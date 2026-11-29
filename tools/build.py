@@ -79,6 +79,7 @@ for name, a in APPS.items():
     # вбудовані дані (якщо є) у хмарну копію не потрапляють: сайт публічний, дані лише в базі
     s = re.sub(r'(<script id="zvData" type="application/json">)[\s\S]*?(</script>)', r'\1null\2', s, count=1)
     s = re.sub(r'(<script id="seedData" type="application/json">)[\s\S]*?(</script>)', r'\1null\2', s, count=1)
+    s = re.sub(r'(<script id="bdSeed" type="application/json">)[\s\S]*?(</script>)', r'\1null\2', s, count=1)  # особисті дні народження — лише в локальній програмі
     inj = ('<script src="config.js"></script><script src="supabase.js"></script>'
            '<script>window.ZV_CLOUD_APP = ' + a['cfg'] + ';</script><script src="cloud.js?v=' + str(int(os.path.getmtime(os.path.join(out, 'cloud.js')))) + '"></script><script src="tips.js?v=' + str(int(os.path.getmtime(os.path.join(out, 'tips.js')))) + '"></script>\n')
     i = s.find('</head>'); assert i > 0
