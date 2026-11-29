@@ -1,7 +1,9 @@
 // Мінімальна імітація Supabase (auth, rest, storage) + статичний сайт для тестів.
 const http = require('http'), fs = require('fs'), path = require('path'), url = require('url');
 const SITE = process.argv[2], PORT = +process.argv[3] || 8787;
-const USERS = { 'a@test.ua': { id: '11111111-1111-1111-1111-111111111111', pass: 'secret123' } };
+const USERS = { 'a@test.ua': { id: '11111111-1111-1111-1111-111111111111', pass: 'secret123' }, 'b@test.ua': { id: '22222222-2222-2222-2222-222222222222', pass: 'secret123' } };
+const ACCESS = []; // {owner, member, app}
+const can = (id, owner, app) => owner === id || ACCESS.some(a => a.owner === owner && a.member === id && a.app === String(app).split('-')[0]);
 const rows = new Map(); // owner|app|key -> row
 const objs = new Map(); // bucket/path -> {buf, type, at}
 const tokens = new Map();
@@ -31,22 +33,27 @@ http.createServer(async (req, res) => {
       return send(res, 200, { id, email: em, aud: 'authenticated', role: 'authenticated' }); }
     if(p === '/sb/auth/v1/logout') return send(res, 204, null);
     if(p === '/sb/auth/v1/recover') return send(res, 200, {});
+    if(p === '/sb/rest/v1/zv_access'){ const id = who(req); const m = (u.query.member || '').replace(/^eq\./, ''); return send(res, 200, ACCESS.filter(a => (a.member === id || a.owner === id) && (!m || a.member === m)).map(a => ({ owner: a.owner, app: a.app }))); }
+    if(p.startsWith('/sb/rest/v1/rpc/')){ const id = who(req); const fn = p.slice(16); const j = JSON.parse(raw || '{}');
+      if(fn === 'zv_grant'){ const em = Object.keys(USERS).find(k => k === j.p_email.toLowerCase()); if(!em) return send(res, 400, { message: 'user not found' }); if(!ACCESS.some(a => a.owner === id && a.member === USERS[em].id && a.app === j.p_app)) ACCESS.push({ owner: id, member: USERS[em].id, app: j.p_app }); return send(res, 204, null); }
+      if(fn === 'zv_revoke'){ for(let i = ACCESS.length - 1; i >= 0; i--) if(ACCESS[i].owner === id && ACCESS[i].member === j.p_member && ACCESS[i].app === j.p_app) ACCESS.splice(i, 1); return send(res, 204, null); }
+      if(fn === 'zv_members') return send(res, 200, ACCESS.filter(a => a.owner === id).map(a => ({ member: a.member, app: a.app, email: Object.keys(USERS).find(k => USERS[k].id === a.member) }))); }
     if(p === '/sb/rest/v1/zv_data'){ const id = who(req); if(!id) return send(res, 401, { message: 'JWT expired', code: 'PGRST301' });
       if(req.method === 'GET'){ const sel = (u.query.select || '*').split(','); const app = (u.query.app || '').replace(/^eq\./, ''); const keys = u.query.key ? parseIn(u.query.key) : null;
-        const out = [...rows.values()].filter(r => r.owner === id && r.app === app && (!keys || keys.includes(r.key))).map(r => { const o = {}; sel.forEach(s => o[s] = r[s]); return o; });
+        const ow = (u.query.owner || '').replace(/^eq\./, ''); const out = [...rows.values()].filter(r => can(id, r.owner, r.app) && (!ow || r.owner === ow) && r.app === app && (!keys || keys.includes(r.key))).map(r => { const o = {}; sel.forEach(s => o[s] = r[s]); return o; });
         return send(res, 200, out); }
       if(req.method === 'POST'){ let arr = JSON.parse(raw); if(!Array.isArray(arr)) arr = [arr];
-        for(const r of arr){ if(r.owner !== id) return send(res, 403, { message: 'new row violates row-level security policy' }); rows.set(r.owner + '|' + r.app + '|' + r.key, Object.assign({}, r, { updated_at: new Date().toISOString() })); }
+        for(const r of arr){ if(!can(id, r.owner, r.app)) return send(res, 403, { message: 'new row violates row-level security policy' }); rows.set(r.owner + '|' + r.app + '|' + r.key, Object.assign({}, r, { updated_at: new Date().toISOString() })); }
         return send(res, 201, null); } }
     if(p.startsWith('/sb/storage/v1/object')){ const id = who(req); if(!id) return send(res, 400, { statusCode: '403', error: 'Unauthorized', message: 'invalid jwt' });
       let rest = p.slice('/sb/storage/v1/object/'.length);
       if(rest.startsWith('list/')){ const bucket = rest.slice(5); const j = JSON.parse(raw); const pre = bucket + '/' + j.prefix + '/';
-        if(!(j.prefix || '').startsWith(id)) return send(res, 200, []);
+        if(!can(id, (j.prefix || '').split('/')[0], (j.prefix || '').split('/')[1])) return send(res, 200, []);
         const out = [...objs.entries()].filter(([k]) => k.startsWith(pre) && !k.slice(pre.length).includes('/')).map(([k, v]) => ({ name: k.slice(pre.length), id: k, metadata: { size: v.buf.length } }));
         out.sort((a, b) => b.name.localeCompare(a.name)); return send(res, 200, out.slice(0, j.limit || 100)); }
       if(req.method === 'DELETE'){ const j = JSON.parse(raw); const bucket = rest; (j.prefixes || []).forEach(x => objs.delete(bucket + '/' + x)); return send(res, 200, []); }
       if(rest.startsWith('authenticated/')) rest = rest.slice(14);
-      const own = rest.split('/')[1]; if(own !== id) return send(res, 400, { statusCode: '403', error: 'Unauthorized', message: 'new row violates row-level security policy' });
+      const own = rest.split('/')[1]; if(!can(id, own, rest.split('/')[2])) return send(res, 400, { statusCode: '403', error: 'Unauthorized', message: 'new row violates row-level security policy' });
       if(req.method === 'GET'){ const o = objs.get(rest); if(!o) return send(res, 400, { statusCode: '404', error: 'not_found', message: 'Object not found' }); return send(res, 200, o.buf, o.type); }
       if(req.method === 'POST' || req.method === 'PUT'){ let buf = raw, type = req.headers['content-type'];
         if(/multipart\/form-data/.test(type || '')){ const bnd = '--' + /boundary=(.*)$/.exec(type)[1]; const s = raw.toString('latin1'); const parts = s.split(bnd);
