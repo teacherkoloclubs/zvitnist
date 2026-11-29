@@ -393,10 +393,12 @@ async function cloudPanel(){
   const old = view.querySelectorAll('.panel'); const drop = ['dSave','dPick','dConn','dZip','zipDl2','bExp','bkList','dRest','zipUl','prevBack'];
   old.forEach(p => { if(drop.some(id => p.querySelector('#' + id))) p.remove(); });
   view.querySelectorAll('.panel h2').forEach(h => { if(/Цей комп.ютер/.test(h.textContent)) h.textContent = 'Цей пристрій'; });
+  ['wipe', 'dSeed'].forEach(id => { const x = view.querySelector('#' + id); if(x && x.closest('.panel')) x.closest('.panel').remove(); }); // «Очистити все» і перенесення з Excel при першому запуску — не для хмари
+  view.querySelectorAll('.panel p').forEach(p => { if(/двох комп.ютерах|папку програми|папки data|папк[уи] backup/i.test(p.textContent)) p.remove(); });
   const at = st.lastOk || meta.lastOk; const box = document.createElement('div');
   box.innerHTML = `<div class="panel zc-cloud"><h2>Хмара</h2>
     <p>Акаунт: <b>${H(email)}</b>.${own !== uid ? ' Ви працюєте зі спільними даними, доступ надав власник.' : ''} ${at ? 'Останнє збереження в хмару: <b>' + H(dS(at)) + '</b>.' : ''} ${st.offline ? '<span class="warn">Зараз немає інтернету: зміни збережено на цьому пристрої й буде надіслано, щойно з’явиться зв’язок.</span>' : ''}</p>
-    <p class="hint">Кожна зміна сама зберігається в хмару за секунду-дві, кнопка «Зберегти дані» не потрібна. На інших пристроях зміни з’являються протягом 20 секунд або одразу, коли ви повертаєтесь до вкладки з програмою.</p>
+    <p class="hint">Кожна зміна сама зберігається в хмару за секунду-дві. На інших пристроях зміни з’являються протягом 20 секунд або одразу, коли ви повертаєтесь до вкладки з програмою.</p>
     <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" id="zcPassBtn">Змінити пароль</button><button class="btn" id="zcOutBtn">Вийти з акаунта</button>${APPC.other ? `<a class="btn" href="${H(APPC.other.href)}">Відкрити «${H(APPC.other.title)}»</a>` : ''}</div></div>
     <div class="panel zc-cloud"><h2>Резервні копії в хмарі</h2>
     <p class="hint">Щодня під час першого збереження програма сама робить копію даних${APP === 'zv' ? ' (без сканів: вони зберігаються в хмарі окремо)' : ''}. Зберігаються останні ${BK_KEEP} копій. Будь-яку копію можна завантажити собі або відновити.</p>
