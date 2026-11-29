@@ -392,7 +392,8 @@ async function cloudPanel(){
   const view = $('view'); if(!view || S.tab !== 'data') return;
   const old = view.querySelectorAll('.panel'); const drop = ['dSave','dPick','dConn','dZip','zipDl2','bExp','bkList','dRest','zipUl','prevBack'];
   old.forEach(p => { if(drop.some(id => p.querySelector('#' + id))) p.remove(); });
-  view.querySelectorAll('.panel h2').forEach(h => { if(/Цей комп.ютер/.test(h.textContent)) h.textContent = 'Цей пристрій'; });
+  // панелі часів локальної папки (з кнопками чи без — у браузерах без доступу до папок кнопок немає)
+  view.querySelectorAll('.panel').forEach(p => { const h = p.querySelector('h2'); if(h && /Папка програми|Де зберігаються дані|Цей комп.ютер|Резервні копії \(папка|Архіви в папці|Один файл з даними/.test(h.textContent)) p.remove(); });
   ['wipe', 'dSeed'].forEach(id => { const x = view.querySelector('#' + id); if(x && x.closest('.panel')) x.closest('.panel').remove(); }); // «Очистити все» і перенесення з Excel при першому запуску — не для хмари
   view.querySelectorAll('.panel p').forEach(p => { if(/двох комп.ютерах|папку програми|папки data|папк[уи] backup/i.test(p.textContent)) p.remove(); });
   const at = st.lastOk || meta.lastOk; const box = document.createElement('div');
