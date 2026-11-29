@@ -1,0 +1,444 @@
+/* Хмарна версія «Звітності» та «Онлайн-замовлення 9119»: вхід за паролем, дані в Supabase.
+   Підключається до звичайного файлу програми: замінює збереження в папку на автоматичне збереження в хмару.
+   Налаштування — у config.js (ZV_CLOUD_CONF) і в рядку, що підключає цей файл (ZV_CLOUD_APP). */
+(function(){
+'use strict';
+const CONF = window.ZV_CLOUD_CONF || {}, APPC = window.ZV_CLOUD_APP || {};
+const APP = APPC.app || 'zv', TITLE = APPC.title || 'Звітність', ZIPP = APPC.zipPrefix || (TITLE + ' копія');
+const BUCKET = CONF.bucket || 'zvitnist', TABLE = CONF.table || 'zv_data', BK_KEEP = 30;
+const META_KEY = 'zvcloud-' + APP, ZDIR = (APPC.zipDir || 'data') + '/';
+const C = window.ZV_CLOUD = { app: APP, ready: false };
+const $ = id => document.getElementById(id);
+const H = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const p2 = n => String(n).padStart(2, '0');
+const tS = t => { const d = new Date(t); return `${p2(d.getHours())}:${p2(d.getMinutes())}`; };
+const dS = t => { const d = new Date(t); return `${p2(d.getDate())}.${p2(d.getMonth()+1)}.${d.getFullYear()} о ${tS(t)}`; };
+const stamp = d => `${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())} ${p2(d.getHours())}-${p2(d.getMinutes())}`;
+const dayKey = d => `${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`;
+/* хеш рядка (cyrb53) — щоб відправляти лише змінені розділи */
+function hash(str){ let h1 = 0xdeadbeef, h2 = 0x41c6ce57; for(let i = 0, ch; i < str.length; i++){ ch = str.charCodeAt(i); h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677); }
+  h1 = Math.imul(h1 ^ (h1>>>16), 2246822507) ^ Math.imul(h2 ^ (h2>>>13), 3266489909); h2 = Math.imul(h2 ^ (h2>>>16), 2246822507) ^ Math.imul(h1 ^ (h1>>>13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1>>>0)).toString(36) + '.' + str.length; }
+
+/* ---------- стан ---------- */
+let sb = null, uid = null, email = '', meta = null;
+const st = { busy:false, again:false, err:null, offline:false, lastOk:0, pullAt:0, retryN:0, note:null, scanTotal:0, scanDone:0, migrating:false };
+function loadMeta(){ try { meta = JSON.parse(localStorage.getItem(META_KEY) || 'null'); } catch(e){ meta = null; } if(!meta || typeof meta !== 'object') meta = {}; meta.h = meta.h || {}; meta.scans = meta.scans || {}; }
+function saveMeta(){ try { localStorage.setItem(META_KEY, JSON.stringify(meta)); } catch(e){} }
+const norm = d => APPC.norm ? APPC.norm(d) : (typeof emptyData === 'function' ? Object.assign(emptyData(), d) : d);
+
+/* ---------- розділи даних ---------- */
+const OTHER_KEYS = ['Налаштування/інше.json'];
+function secMap(){ const m = {}; (typeof DATA_SECTIONS !== 'undefined' ? DATA_SECTIONS : []).forEach(([dir, file, keys]) => { m[dir + '/' + file] = keys; }); return m; }
+const SCAN_RE = /^Скани\/(?!скани\.json$)/;
+const isScanIdx = k => k === 'Скани/скани.json';
+/* поточні дані → {ключ: текст} (без службових полів) + {назва скану: файл} */
+function snapshot(){
+  const files = dataToFiles(), secs = {}, scans = {};
+  for(const [k, v] of Object.entries(files)){
+    if(k === 'info.json') continue;
+    if(SCAN_RE.test(k)){ if(v && typeof v === 'object' && v.data) scans[k.slice(k.indexOf('/') + 1)] = v; continue; }
+    let body = v;
+    if(OTHER_KEYS.includes(k)){ try { const o = JSON.parse(v), c = {}; Object.keys(o).filter(x => x[0] !== '_').sort().forEach(x => { c[x] = o[x]; }); body = JSON.stringify(c, null, 1); } catch(e){} }
+    secs[k] = body;
+  }
+  return { secs, scans };
+}
+/* застосувати розділ з хмари до S.data */
+function applySection(k, body){
+  let o; try { o = JSON.parse(body); } catch(e){ return; }
+  const M = secMap(), D = S.data;
+  if(isScanIdx(k)){
+    const have = new Map((D.files || []).map(f => [f.id, f]));
+    D.files = (Array.isArray(o) ? o : []).map(m => { const old = have.get(m.id); const f = Object.assign({}, m); delete f.file; if(old && old.data) f.data = old.data; return f; });
+    return;
+  }
+  if(M[k]){ M[k].forEach(x => { if(Object.prototype.hasOwnProperty.call(o, x)) D[x] = o[x]; else delete D[x]; }); return; }
+  Object.keys(o).forEach(x => { if(x[0] !== '_') D[x] = o[x]; });
+}
+function blobToDataUrl(b){ return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(b); }); }
+/* докачати скани, яких немає на цьому пристрої */
+async function fetchScans(){
+  const fname = f => f.id + '.' + (typeof extOf === 'function' ? extOf(f.mime) : 'bin');
+  const need = (S.data.files || []).filter(f => !f.data && f.id); if(!need.length || st.fetching) return; st.fetching = true;
+  st.scanTotal = need.length; st.scanDone = 0; mark();
+  let i = 0; const worker = async () => { while(i < need.length){ const f = need[i++];
+    try { const { data, error } = await sb.storage.from(BUCKET).download(`${uid}/${APP}/scans/${fname(f)}`); if(error) throw error;
+      const blob = f.mime && data.type !== f.mime ? new Blob([data], { type: f.mime }) : data; f.data = await blobToDataUrl(blob); meta.scans[fname(f)] = 1; }
+    catch(e){ console.warn('scan', fname(f), e); }
+    st.scanDone++; mark(); } };
+  await Promise.all([worker(), worker(), worker(), worker()]);
+  st.scanTotal = 0; st.fetching = false; saveMeta(); lsSave(); mark(); safeRender();
+}
+const dialogOpen = () => !!document.querySelector('dialog[open]') || !!S.docEdit;
+let renderPending = false;
+function safeRender(){ if(dialogOpen()){ renderPending = true; return; } renderPending = false; try { render(); } catch(e){ console.warn(e); } }
+setInterval(() => { if(renderPending && !dialogOpen()) safeRender(); }, 1500);
+
+/* ---------- читання з хмари ---------- */
+async function remoteList(keys){ let q = sb.from(TABLE).select('key,hash,ts,dev,updated_at').eq('app', APP); if(keys) q = q.in('key', keys); const { data, error } = await q; if(error) throw error; return data || []; }
+async function remoteBodies(keys){ const out = []; for(let i = 0; i < keys.length; i += 4){ const { data, error } = await sb.from(TABLE).select('key,body,hash,ts').eq('app', APP).in('key', keys.slice(i, i + 4)); if(error) throw error; out.push(...(data || [])); } return out; }
+/* підтягнути зміни з інших пристроїв */
+async function pull(rows){
+  rows = rows || await remoteList();
+  const need = rows.filter(r => meta.h[r.key] !== r.hash); st.pullAt = Date.now();
+  if(!need.length) return false;
+  const local = snapshot().secs, ltsN = Number(S.data._ts) || 0; let merged = 0, lost = [];
+  const bodies = await remoteBodies(need.map(r => r.key)); let applied = 0;
+  for(const r of bodies){
+    const mine = local[r.key], myChanged = mine != null && hash(mine) !== meta.h[r.key];
+    if(myChanged && hash(mine) === r.hash){ meta.h[r.key] = r.hash; await baseSet(r.key, r.body); continue; }
+    let body = r.body;
+    if(myChanged){ // зміни і тут, і на іншому пристрої — об’єднуємо за записами
+      const base = await baseGet(r.key), mineNewer = ltsN > (Number(r.ts) || 0);
+      const m = merge3(base, mine, r.body, mineNewer);
+      body = m.body; merged++;
+      if(m.conflicts) lost.push({ key: r.key, body: mineNewer ? r.body : mine, who: mineNewer ? 'інший пристрій' : 'цей пристрій' });
+    }
+    applySection(r.key, body); meta.h[r.key] = r.hash; await baseSet(r.key, r.body); applied++;
+    if((Number(r.ts) || 0) > ltsN && !myChanged) S.data._ts = Number(r.ts);
+  }
+  for(const x of lost) await keepConflict(x).catch(e => console.warn('conflict', e));
+  if(lost.length){ st.note = { kind:'conflict', n: lost.length }; renderBannerC(); }
+  else if(merged){ st.note = { kind:'merged' }; renderBannerC(); }
+  if(applied){ S.data = norm(S.data); if(!hasLocalChanges()) S.data._savedTs = S.data._ts; else schedulePush(400); lsSave(); saveMeta(); safeRender(); fetchScans().catch(e => console.warn(e)); }
+  else saveMeta();
+  return applied > 0;
+}
+/* --- об’єднання змін (база = останній спільний стан розділу) --- */
+const J = v => JSON.stringify(v);
+const isRecArr = a => Array.isArray(a) && a.length > 0 && a.every(x => x && typeof x === 'object' && !Array.isArray(x) && x.id != null);
+const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
+function merge3(baseStr, mineStr, theirStr, mineNewer){
+  const ctx = { conflicts: 0, mineNewer };
+  let b, m, t; try { m = JSON.parse(mineStr); t = JSON.parse(theirStr); } catch(e){ return { body: mineNewer ? mineStr : theirStr, conflicts: 1 }; }
+  try { b = baseStr ? JSON.parse(baseStr) : undefined; } catch(e){ b = undefined; }
+  if(b === undefined){ return { body: mineNewer ? mineStr : theirStr, conflicts: 1 }; }
+  const out = mergeVal(b, m, t, ctx);
+  return { body: JSON.stringify(out, null, 1), conflicts: ctx.conflicts };
+}
+function mergeVal(b, m, t, ctx){
+  const jm = J(m), jt = J(t); if(jm === jt) return m; const jb = J(b);
+  if(jb === jm) return t; if(jb === jt) return m;
+  if((isRecArr(m) || isRecArr(t) || isRecArr(b)) && Array.isArray(m) && Array.isArray(t)) return mergeArr(Array.isArray(b) ? b : [], m, t, ctx);
+  if(Array.isArray(m) && Array.isArray(t) && [...m, ...t].every(x => x == null || typeof x !== 'object')){ // прості списки (дати тощо)
+    const bs = new Set((Array.isArray(b) ? b : []).map(J)), ms = new Set(m.map(J)), ts = new Set(t.map(J)); const out = [], seen = new Set();
+    for(const x of [...m, ...t]){ const k = J(x); if(seen.has(k)) continue; seen.add(k); if(bs.has(k) && (!ms.has(k) || !ts.has(k))) continue; out.push(x); } return out; }
+  if(isObj(m) && isObj(t)){ const bo = isObj(b) ? b : {}, out = {};
+    for(const k of new Set([...Object.keys(m), ...Object.keys(t)])){
+      const inM = k in m, inT = k in t, inB = k in bo;
+      if(inM && inT) out[k] = mergeVal(bo[k], m[k], t[k], ctx);
+      else if(inM){ if(!(inB && J(bo[k]) === J(m[k]))) out[k] = m[k]; }      // у них видалено, а тут не змінювали — видаляємо
+      else if(inT){ if(!(inB && J(bo[k]) === J(t[k]))) out[k] = t[k]; } }
+    return out; }
+  ctx.conflicts++; return ctx.mineNewer ? m : t;
+}
+function mergeArr(b, m, t, ctx){
+  const bm = new Map(b.filter(isObj).map(x => [String(x.id), x])), mm = new Map(m.filter(isObj).map(x => [String(x.id), x])), tm = new Map(t.filter(isObj).map(x => [String(x.id), x]));
+  const order = []; const seen = new Set(); [...m, ...t].forEach(x => { const id = isObj(x) ? String(x.id) : null; if(id != null && !seen.has(id)){ seen.add(id); order.push(id); } });
+  const out = [];
+  for(const id of order){ const bv = bm.get(id), mv = mm.get(id), tv = tm.get(id);
+    if(mv && tv) out.push(mergeVal(bv, mv, tv, ctx));
+    else if(mv){ if(!(bv && J(bv) === J(mv))) out.push(mv); }      // інший пристрій видалив незмінений запис
+    else if(tv){ if(!(bv && J(bv) === J(tv))) out.push(tv); } }
+  return out;
+}
+/* база для об’єднання: останній спільний стан кожного розділу (IndexedDB) */
+const baseMem = new Map();
+function bdb(){ return new Promise((res, rej) => { const r = indexedDB.open('zvcloud', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+async function baseSet(k, v){ baseMem.set(k, v); try { const db = await bdb(); db.transaction('kv', 'readwrite').objectStore('kv').put(v, APP + '|' + uid + '|' + k); } catch(e){} }
+async function baseGet(k){ if(baseMem.has(k)) return baseMem.get(k); try { const db = await bdb(); return await new Promise(res => { const r = db.transaction('kv').objectStore('kv').get(APP + '|' + uid + '|' + k); r.onsuccess = () => res(r.result || null); r.onerror = () => res(null); }); } catch(e){ return null; } }
+function hasLocalChanges(){ const s = snapshot(); if(Object.entries(s.secs).some(([k, v]) => hash(v) !== meta.h[k])) return true; return Object.keys(s.scans).some(n => !meta.scans[n]); }
+/* версію, яку перекрила новіша при одночасній зміні того самого запису, кладемо в хмарні копії */
+async function keepConflict(x){ const enc = new TextEncoder(); const z = makeZip([{ name: ZDIR + x.key, bytes: enc.encode(x.body) }]);
+  await sb.storage.from(BUCKET).upload(`${uid}/${APP}/backup/${ZIPP} ${stamp(new Date())} (${x.who}).zip`, z, { upsert: true, contentType: 'application/zip' }); }
+
+/* ---------- запис у хмару ---------- */
+let pushT = null;
+function schedulePush(ms){ clearTimeout(pushT); pushT = setTimeout(() => push().catch(() => {}), ms == null ? 1200 : ms); }
+async function push(){
+  if(!sb || !uid || !C.ready || S.paused) return;
+  if(st.busy){ st.again = true; return; }
+  st.busy = true; st.again = false; mark(); let repeat = false;
+  const tsAt = Number(S.data._ts) || Date.now();
+  try {
+    const { secs, scans } = snapshot();
+    // скани: спершу файли, потім перелік
+    const newScans = Object.entries(scans).filter(([n]) => !meta.scans[n]);
+    if(newScans.length){ st.scanTotal = newScans.length; st.scanDone = 0; mark(); }
+    for(const [n, f] of newScans){ const bytes = dataUrlBytes(f.data);
+      const { error } = await sb.storage.from(BUCKET).upload(`${uid}/${APP}/scans/${n}`, new Blob([bytes], { type: f.mime || 'application/octet-stream' }), { upsert: true, contentType: f.mime || 'application/octet-stream' });
+      if(error) throw error; meta.scans[n] = 1; st.scanDone++; saveMeta(); mark(); }
+    st.scanTotal = 0;
+    const changed = Object.entries(secs).map(([k, v]) => ({ k, v, h: hash(v) })).filter(x => x.h !== meta.h[x.k]);
+    if(changed.length){
+      // хтось інший змінив ці розділи після нашого останнього отримання — спершу підтягнути
+      const rem = await remoteList(changed.map(x => x.k));
+      if(rem.some(r => r.hash !== meta.h[r.key] && !changed.find(x => x.k === r.key && x.h === r.hash))){ await pull(rem); repeat = true; throw 'repeat'; }
+      const dev = (typeof devName === 'function' && devName()) || deviceLabel();
+      const rows = changed.map(x => ({ owner: uid, app: APP, key: x.k, body: x.v, hash: x.h, ts: tsAt, dev })); const bodyOf = {}; changed.forEach(x => { bodyOf[x.k] = x.v; });
+      for(let i = 0; i < rows.length; i += 4){ const part = rows.slice(i, i + 4);
+        const { error } = await sb.from(TABLE).upsert(part, { onConflict: 'owner,app,key' }); if(error) throw error;
+        for(const r of part){ meta.h[r.key] = r.hash; await baseSet(r.key, bodyOf[r.key]); } saveMeta(); }
+    }
+    if((Number(S.data._ts) || 0) <= tsAt){ S.data._savedTs = S.data._ts; }
+    S.data._savedAt = new Date().toISOString(); lsSave();
+    st.err = null; st.offline = false; st.retryN = 0; st.lastOk = Date.now(); meta.lastOk = st.lastOk; saveMeta();
+    dailyBackup().catch(e => console.warn('backup', e));
+  } catch(e){ if(!repeat) failed(e); }
+  finally { st.busy = false; mark(); if(repeat) schedulePush(50); else if(st.again) schedulePush(300); }
+}
+function isNet(e){ const m = String(e && (e.message || e) || ''); return !navigator.onLine || /fetch|network|Failed to|Load failed|timeout|NetworkError/i.test(m); }
+function isAuth(e){ const m = String(e && (e.message || e.code || e) || ''); return /JWT|jwt|401|not authenticated|invalid claim|refresh/i.test(m) || (e && (e.status === 401 || e.code === 'PGRST301')); }
+function failed(e){ console.warn('cloud', e);
+  if(isNet(e)){ st.offline = true; st.err = null; }
+  else if(isAuth(e)){ st.err = 'Потрібно увійти знову.'; sb.auth.getSession().then(({ data }) => { if(!data.session) showLogin(); }); }
+  else st.err = (e && (e.message || e.error_description)) || String(e);
+  st.retryN++; schedulePush(Math.min(60, [3, 5, 10, 20, 30][st.retryN - 1] || 60) * 1000); }
+function deviceLabel(){ const u = navigator.userAgent; return /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) ? 'iPad' : /Android/.test(u) ? 'Android' : /Windows/.test(u) ? 'Windows' : /Mac/.test(u) ? 'Mac' : 'пристрій'; }
+
+/* ---------- хмарні резервні копії ---------- */
+async function zipNow(withScans){ if(typeof ensureFiles === 'function') await ensureFiles(); const files = dataToFiles(), enc = new TextEncoder(), ents = [];
+  for(const [k, v] of Object.entries(files)){ if(SCAN_RE.test(k)){ if(withScans && v && v.data) ents.push({ name: ZDIR + k, bytes: dataUrlBytes(v.data) }); continue; } ents.push({ name: ZDIR + k, bytes: enc.encode(v) }); }
+  return makeZip(ents); }
+async function dailyBackup(force){ const today = dayKey(new Date()); if(!force && meta.bkDay === today) return;
+  const z = await zipNow(false); const name = `${ZIPP} ${stamp(new Date())}.zip`;
+  const { error } = await sb.storage.from(BUCKET).upload(`${uid}/${APP}/backup/${name}`, z, { upsert: true, contentType: 'application/zip' }); if(error) throw error;
+  meta.bkDay = today; saveMeta();
+  const list = await listBackups(); list.slice(BK_KEEP).forEach(b => sb.storage.from(BUCKET).remove([`${uid}/${APP}/backup/${b.name}`]));
+  return name; }
+async function listBackups(){ const { data, error } = await sb.storage.from(BUCKET).list(`${uid}/${APP}/backup`, { limit: 200, sortBy: { column: 'name', order: 'desc' } }); if(error) throw error;
+  return (data || []).filter(x => /\.zip$/i.test(x.name)).sort((a, b) => b.name.localeCompare(a.name)); }
+async function downloadCloudBackup(name){ const { data, error } = await sb.storage.from(BUCKET).download(`${uid}/${APP}/backup/${name}`); if(error) throw error; saveBlob(data, name); }
+async function restoreCloudBackup(name){ const { data, error } = await sb.storage.from(BUCKET).download(`${uid}/${APP}/backup/${name}`); if(error) throw error; await importZip(await data.arrayBuffer(), true); }
+function saveBlob(b, name){ const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
+async function downloadZipAll(){ const z = await zipNow(true); saveBlob(z, `${ZIPP} ${stamp(new Date())}.zip`); }
+
+/* ---------- імпорт архіву (перенесення даних і відновлення) ---------- */
+async function readArchive(buf){ const raw = await readZip(buf), files = {}; Object.keys(raw).forEach(k => { files[k.replace(/^data(-9119)?\//, '')] = raw[k]; });
+  // скани, яких немає в архіві (хмарна копія без сканів), беремо з хмари
+  const idxRaw = files['Скани/скани.json']; let D;
+  if(idxRaw && sb && uid){ let idx = []; try { idx = JSON.parse(new TextDecoder().decode(idxRaw)); } catch(e){}
+    for(const m of idx){ const p = 'Скани/' + m.file; if(!files[p]){ try { const { data } = await sb.storage.from(BUCKET).download(`${uid}/${APP}/scans/${m.file}`); if(data) files[p] = new Uint8Array(await data.arrayBuffer()); } catch(e){} } } }
+  D = norm(filesToData(p => files[p]));
+  return D; }
+function summary(D){ const n = (k) => Array.isArray(D[k]) ? D[k].length : 0;
+  return APPC.summary ? APPC.summary(D, n) : [['ФОП', n('fops')], ['працівників', n('employees')], ['документів', n('documents')], ['накладних', n('invoices')], ['платежів', n('payments')], ['сканів', n('files')]].filter(x => x[1]).map(x => x[0] + ' ' + x[1]).join(', '); }
+function looksEmpty(D){ return APPC.isEmpty ? APPC.isEmpty(D) : !((D.fops || []).length || (D.employees || []).length); }
+async function importZip(buf, isRestore){ const D = await readArchive(buf);
+  if(looksEmpty(D)) throw new Error(`В архіві немає даних «${TITLE}». Оберіть архів «${ZIPP} ….zip».`);
+  if(isRestore && C.ready){ try { await dailyBackup(true); } catch(e){} }
+  try { localStorage.setItem(APPC.prevKey || 'grafik-data-prev', JSON.stringify(S.data, (k, v) => k === 'files' ? undefined : v)); } catch(e){}
+  S.data = D; S.data._savedTs = 0; save(); try { if(typeof markStart === 'function') markStart(); } catch(e){}
+  safeRender(); return D; }
+
+/* ---------- вхід ---------- */
+const CSS = `
+#zcOv{position:fixed;inset:0;z-index:9999;background:rgba(20,24,35,.55);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px}
+#zcOv .zc-box{background:var(--panel,#fff);color:var(--text,#1d2433);border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.3);padding:26px 24px;width:100%;max-width:400px;max-height:calc(100vh - 32px);overflow:auto}
+#zcOv h2{margin:0 0 6px;font-size:20px}#zcOv p{margin:6px 0 14px;line-height:1.45;font-size:14px;color:var(--muted,#5b6475)}
+#zcOv label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px}
+#zcOv input[type=email],#zcOv input[type=password]{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line,#d6dbe4);border-radius:10px;background:var(--bg,#fff);color:inherit}
+#zcOv .zc-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;align-items:center}
+#zcOv .zc-err{color:#c62828;font-size:13px;min-height:18px;margin-top:8px}
+#zcOv .zc-link{background:none;border:0;color:var(--accent,#2f6fed);cursor:pointer;font:inherit;font-size:13px;padding:0}
+#zcOv .zc-big{width:100%;justify-content:center;padding:11px 14px;font-size:15px}
+.zc-cloud{font-size:13px}.zc-cloud td,.zc-cloud th{padding:5px 8px}
+@media (max-width:760px){#saveState .zc-at{display:none}}
+#zcMenuBtn{display:none}
+@media (max-width:900px){
+ #zcMenuBtn{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:10px;border:1px solid var(--line,#d6dbe4);background:var(--panel,#fff);color:inherit;font-size:20px;cursor:pointer;flex:none;padding:0}
+ body > aside{position:fixed!important;top:0;left:0;bottom:0;width:280px!important;max-width:85vw;height:100vh!important;padding:18px 14px!important;z-index:1000;transform:translateX(-105%);transition:transform .2s ease;overflow-y:auto;box-shadow:0 0 40px rgba(0,0,0,.35)}
+ body.zc-menu > aside{transform:none}
+ body > aside .nav-g{display:flex!important}
+ #zcShade{display:none}
+ body.zc-menu #zcShade{display:block;position:fixed;inset:0;background:rgba(10,12,20,.45);z-index:999}
+ header{flex-wrap:wrap;gap:8px 10px!important;padding-left:12px!important;padding-right:12px!important}
+ header h1{font-size:19px!important;flex:1 1 auto;min-width:0}
+ #saveState{margin-left:auto}
+}
+`;
+function injectCss(){ if($('zcCss')) return; const s = document.createElement('style'); s.id = 'zcCss'; s.textContent = CSS; document.head.appendChild(s); }
+function mobileMenu(){ const hd = document.querySelector('header'), aside = document.querySelector('body > aside'); if(!hd || !aside || $('zcMenuBtn')) return;
+  const b = document.createElement('button'); b.id = 'zcMenuBtn'; b.type = 'button'; b.title = 'Меню'; b.setAttribute('aria-label', 'Меню'); b.textContent = '☰'; hd.prepend(b);
+  const sh = document.createElement('div'); sh.id = 'zcShade'; document.body.appendChild(sh);
+  const tog = on => document.body.classList.toggle('zc-menu', on); b.onclick = () => tog(!document.body.classList.contains('zc-menu')); sh.onclick = () => tog(false);
+  aside.addEventListener('click', ev => { if(ev.target.closest('button[data-tab]')) setTimeout(() => tog(false), 50); }); }
+function overlay(html){ let o = $('zcOv'); if(!o){ o = document.createElement('div'); o.id = 'zcOv'; document.body.appendChild(o); } o.innerHTML = `<div class="zc-box">${html}</div>`; return o; }
+function closeOverlay(){ const o = $('zcOv'); if(o) o.remove(); }
+function authErr(e){ const m = String(e && e.message || e || '');
+  if(/Invalid login/i.test(m)) return 'Неправильна пошта або пароль.';
+  if(/Email not confirmed/i.test(m)) return 'Пошту ще не підтверджено.';
+  if(/rate|too many/i.test(m)) return 'Забагато спроб. Зачекайте кілька хвилин.';
+  if(/fetch|network|Failed/i.test(m)) return 'Немає зв’язку з хмарою. Перевірте інтернет.';
+  if(/should be at least|Password should/i.test(m)) return 'Пароль має бути не коротший за 8 символів.';
+  return m; }
+function showLogin(msg){
+  const o = overlay(`<h2>${H(TITLE)}</h2><p>Увійдіть, щоб відкрити свої дані. Вхід потрібен один раз на кожному пристрої.</p>
+    <form id="zcForm"><label for="zcEmail">Пошта</label><input type="email" id="zcEmail" autocomplete="username" required value="${H(meta.email || '')}">
+    <label for="zcPass">Пароль</label><input type="password" id="zcPass" autocomplete="current-password" required>
+    <div class="zc-err" id="zcErr">${H(msg || '')}</div>
+    <div class="zc-row"><button class="btn primary zc-big" type="submit" id="zcGo">Увійти</button></div>
+    <div class="zc-row"><button type="button" class="zc-link" id="zcForgot">Забули пароль?</button></div></form>`);
+  const f = $('zcForm'); setTimeout(() => { const e = $('zcEmail'); (e.value ? $('zcPass') : e).focus(); }, 50);
+  f.onsubmit = async ev => { ev.preventDefault(); const b = $('zcGo'); b.disabled = true; b.textContent = 'Вхід…'; $('zcErr').textContent = '';
+    try { const { data, error } = await sb.auth.signInWithPassword({ email: $('zcEmail').value.trim(), password: $('zcPass').value }); if(error) throw error;
+      closeOverlay(); await boot(data.session); }
+    catch(e){ $('zcErr').textContent = authErr(e); b.disabled = false; b.textContent = 'Увійти'; } };
+  $('zcForgot').onclick = async () => { const em = $('zcEmail').value.trim(); if(!em){ $('zcErr').textContent = 'Спершу впишіть пошту.'; return; }
+    try { const { error } = await sb.auth.resetPasswordForEmail(em, { redirectTo: location.origin + location.pathname }); if(error) throw error;
+      $('zcErr').style.color = 'inherit'; $('zcErr').textContent = 'Лист для зміни пароля надіслано на ' + em + '. Відкрийте посилання з листа на цьому пристрої.'; }
+    catch(e){ $('zcErr').textContent = authErr(e); } };
+}
+function showNewPassword(){
+  overlay(`<h2>Новий пароль</h2><p>Придумайте новий пароль (не менше 8 символів).</p><form id="zcPf"><label for="zcP1">Новий пароль</label><input type="password" id="zcP1" autocomplete="new-password" required minlength="8">
+    <label for="zcP2">Ще раз</label><input type="password" id="zcP2" autocomplete="new-password" required minlength="8"><div class="zc-err" id="zcErr"></div>
+    <div class="zc-row"><button class="btn primary zc-big" type="submit">Зберегти пароль</button></div>${C.ready ? '<div class="zc-row"><button type="button" class="zc-link" id="zcCancel">Скасувати</button></div>' : ''}</form>`);
+  if($('zcCancel')) $('zcCancel').onclick = closeOverlay;
+  $('zcPf').onsubmit = async ev => { ev.preventDefault(); const a = $('zcP1').value, b = $('zcP2').value; if(a !== b){ $('zcErr').textContent = 'Паролі не збігаються.'; return; }
+    try { const { error } = await sb.auth.updateUser({ password: a }); if(error) throw error; closeOverlay(); st.note = { kind:'pass' }; renderBannerC(); const { data } = await sb.auth.getSession(); if(!C.ready && data.session) await boot(data.session); }
+    catch(e){ $('zcErr').textContent = authErr(e); } };
+}
+/* перший вхід: у хмарі ще немає даних */
+function showMigrate(){
+  const has = !looksEmpty(S.data);
+  overlay(`<h2>Перенесення даних у хмару</h2>
+    <p>У хмарі ще немає даних «${H(TITLE)}». Оберіть найсвіжіший архів <b>«${H(ZIPP)} ….zip»</b> з папки <b>${H(APPC.bkDir || 'backup')}</b> у папці програми на комп’ютері. Усі дані разом зі сканами перенесуться в хмару.</p>
+    <div class="zc-row"><label class="btn primary zc-big">Обрати архів .zip…<input type="file" id="zcZip" accept=".zip,application/zip" hidden></label></div>
+    <div class="zc-err" id="zcErr"></div><div id="zcRes" class="hint"></div>
+    ${has ? `<div class="zc-row"><button type="button" class="btn" id="zcLocal">Перенести дані з цього браузера (${H(summary(S.data))})</button></div>` : ''}
+    <div class="zc-row"><button type="button" class="zc-link" id="zcEmpty">Почати з порожньої програми</button><span style="flex:1"></span><button type="button" class="zc-link" id="zcOut">Вийти</button></div>`);
+  $('zcZip').onchange = async ev => { const f = ev.target.files[0]; if(!f) return; $('zcErr').textContent = ''; $('zcRes').textContent = 'Читаю архів…';
+    try { const D = await readArchive(await f.arrayBuffer()); if(looksEmpty(D)) throw new Error(`В архіві немає даних «${TITLE}». Оберіть архів «${ZIPP} ….zip».`);
+      S.data = D; S.data._ts = Date.now(); S.data._savedTs = 0; await firstUpload(`Архів «${f.name}»: ${summary(D)}.`); }
+    catch(e){ $('zcErr').textContent = e.message || String(e); $('zcRes').textContent = ''; } };
+  if($('zcLocal')) $('zcLocal').onclick = async () => { S.data._ts = Date.now(); S.data._savedTs = 0; await firstUpload(summary(S.data) + '.'); };
+  $('zcEmpty').onclick = async () => { S.data = norm({}); S.data._ts = Date.now(); S.data._savedTs = 0; await firstUpload('Порожня програма.'); };
+  $('zcOut').onclick = signOut;
+}
+async function firstUpload(what){
+  overlay(`<h2>Переношу дані в хмару…</h2><p>${H(what)}</p><p id="zcProg">Зачекайте, не закривайте сторінку.</p><div class="zc-err" id="zcErr"></div>`);
+  meta.h = {}; meta.scans = {}; saveMeta(); lsSave(); C.ready = true; st.migrating = true;
+  const t = setInterval(() => { const p = $('zcProg'); if(p && st.scanTotal) p.textContent = `Скани: ${st.scanDone} з ${st.scanTotal}…`; }, 300);
+  try { await push(); if(st.err || st.offline) throw new Error(st.offline ? 'Немає зв’язку з хмарою. Перевірте інтернет і спробуйте ще раз.' : st.err);
+    await dailyBackup(true).catch(() => {}); clearInterval(t); st.migrating = false; closeOverlay(); st.note = { kind:'migrated', what }; renderBannerC(); safeRender(); }
+  catch(e){ clearInterval(t); st.migrating = false; C.ready = false;
+    overlay(`<h2>Не вдалося перенести</h2><p>${H(e.message || e)}</p><div class="zc-row"><button class="btn primary" id="zcRetry">Спробувати ще раз</button></div>`);
+    $('zcRetry').onclick = () => firstUpload(what); }
+}
+async function signOut(){ try { await sb.auth.signOut(); } catch(e){} uid = null; C.ready = false; showLogin(); }
+
+/* ---------- старт ---------- */
+async function boot(session){
+  injectCss(); uid = session.user.id; email = session.user.email || '';
+  if(meta.uid && meta.uid !== uid){ // інший акаунт — локальний кеш не його
+    S.data = norm({}); meta = { h:{}, scans:{} }; lsSave(); }
+  meta.uid = uid; meta.email = email; saveMeta();
+  if(typeof ensureFiles === 'function') await ensureFiles();
+  overlay(`<h2>${H(TITLE)}</h2><p>Завантажую дані з хмари…</p>`);
+  let rows;
+  try { rows = await remoteList(); }
+  catch(e){ if(isNet(e) && Object.keys(meta.h).length){ closeOverlay(); C.ready = true; st.offline = true; mark(); renderBannerC(); schedulePush(10000); return; }
+    overlay(`<h2>Немає зв’язку з хмарою</h2><p>${H(isNet(e) ? 'Перевірте інтернет.' : (e.message || e))}</p><div class="zc-row"><button class="btn primary" id="zcRetry">Спробувати ще раз</button><button class="btn" id="zcOut">Вийти</button></div>`);
+    $('zcRetry').onclick = () => boot(session); $('zcOut').onclick = signOut; return; }
+  if(!rows.length){ showMigrate(); return; }
+  if(!Object.keys(meta.h).length){ S.data = norm({}); } // перший вхід на цьому пристрої — беремо все з хмари
+  try { await pull(rows); } catch(e){ console.warn(e); }
+  if(!hasLocalChanges()) S.data._savedTs = S.data._ts;
+  closeOverlay(); C.ready = true; lsSave(); safeRender(); mark(); renderBannerC();
+  fetchScans().catch(e => console.warn(e));
+  if(hasLocalChanges()) schedulePush(500);
+}
+/* перевірка змін з інших пристроїв */
+async function poll(){ if(!C.ready || st.busy || S.paused || document.visibilityState !== 'visible') return;
+  if((Number(S.data._ts) || 0) > (Number(S.data._savedTs) || 0)) return schedulePush(200);
+  try { await pull(); st.offline = false; } catch(e){ if(isNet(e)) st.offline = true; } mark(); }
+
+/* ---------- інтерфейс: стан у шапці, банер, вкладка «Дані», інструкція ---------- */
+function mark(){ const el = $('saveState'); if(!el || !C.patched) return; let cls = 'save-st', html;
+  const dirty = (Number(S.data._ts) || 0) > (Number(S.data._savedTs) || 0);
+  if(!uid || !C.ready){ cls += ' busy'; html = `<span class="sdot"></span><span><b>Хмара</b><br>вхід…</span>`; }
+  else if(st.busy || (st.scanTotal && st.scanDone < st.scanTotal)){ cls += ' busy'; html = `<span class="sdot"></span><span><b>Зберігаю в хмару…</b>${st.scanTotal ? `<br>скани ${st.scanDone} з ${st.scanTotal}` : ''}</span>`; }
+  else if(st.offline){ cls += ' warn'; html = `<span class="sdot"></span><span><b>Немає інтернету</b><br><span class="zc-at">${dirty ? 'зміни на пристрої, надішлю пізніше' : 'працюю з даними пристрою'}</span></span>`; }
+  else if(st.err){ cls += ' err'; html = `<span class="sdot"></span><span class="st-err"><b>Не вдалося зберегти в хмару</b><br>${H(st.err)}</span><button class="btn primary" id="zcRetryTop">Повторити</button>`; }
+  else if(dirty){ cls += ' busy'; html = `<span class="sdot"></span><span><b>Зберігаю в хмару…</b></span>`; }
+  else { cls += ' ok'; const at = st.lastOk || meta.lastOk; html = `<span class="sdot"></span><span><b>☁ Збережено в хмарі</b>${at ? `<br><span class="zc-at">${new Date(at).toDateString() === new Date().toDateString() ? 'о ' + tS(at) : dS(at)}</span>` : ''}</span>`; }
+  el.className = cls; el.innerHTML = html; el.title = email ? 'Акаунт: ' + email : '';
+  const r = $('zcRetryTop'); if(r) r.onclick = () => { st.err = null; push(); };
+  const side = $('sideStatus'), stx = $('sideText'); if(side && stx){ side.className = 'side-foot' + (!st.err && !st.offline && !dirty && C.ready ? ' ok' : ''); stx.textContent = C.ready ? (st.offline ? 'Немає інтернету' : 'Дані в хмарі' + (email ? ': ' + email : '')) : 'Хмара: вхід…'; }
+  const sv = $('sideVer'); if(sv && typeof APP_BUILD !== 'undefined') sv.textContent = 'Версія програми ' + APP_BUILD + ' · хмара';
+}
+function renderBannerC(){ const el = $('fileBanner'); if(!el) return; const n = st.note; let h = '';
+  const ban = (cls, text) => `<div class="fbanner${cls}"><span class="fdot"></span><span>${text}</span><button class="btn" id="zcBnX">×</button></div>`;
+  if(n && n.kind === 'migrated') h = ban('', `Дані перенесено в хмару (${H(n.what)}). Тепер кожна зміна зберігається автоматично, а програма відкривається на будь-якому пристрої за цим посиланням.`);
+  else if(n && n.kind === 'conflict') h = ban(' warnb', `Той самий запис одночасно змінили на двох пристроях. Залишено пізнішу зміну, а іншу версію збережено в «Дані» → «Резервні копії в хмарі» (позначка «інший пристрій» або «цей пристрій»). Решту змін з обох пристроїв об’єднано.`);
+  else if(n && n.kind === 'merged') h = ban('', `Поки ви працювали, на іншому пристрої теж внесли зміни. Їх об’єднано з вашими, нічого не загубилось.`);
+  else if(n && n.kind === 'pass') h = ban('', 'Пароль змінено.');
+  el.innerHTML = h; const x = $('zcBnX'); if(x) x.onclick = () => { st.note = null; el.innerHTML = ''; }; }
+async function cloudPanel(){
+  const view = $('view'); if(!view || S.tab !== 'data') return;
+  const old = view.querySelectorAll('.panel'); const drop = ['dSave','dPick','dConn','dZip','zipDl2','bExp','bkList','dRest','zipUl','prevBack'];
+  old.forEach(p => { if(drop.some(id => p.querySelector('#' + id))) p.remove(); });
+  view.querySelectorAll('.panel h2').forEach(h => { if(/Цей комп.ютер/.test(h.textContent)) h.textContent = 'Цей пристрій'; });
+  const at = st.lastOk || meta.lastOk; const box = document.createElement('div');
+  box.innerHTML = `<div class="panel zc-cloud"><h2>Хмара</h2>
+    <p>Акаунт: <b>${H(email)}</b>. ${at ? 'Останнє збереження в хмару: <b>' + H(dS(at)) + '</b>.' : ''} ${st.offline ? '<span class="warn">Зараз немає інтернету: зміни збережено на цьому пристрої й буде надіслано, щойно з’явиться зв’язок.</span>' : ''}</p>
+    <p class="hint">Кожна зміна сама зберігається в хмару за секунду-дві, кнопка «Зберегти дані» не потрібна. На інших пристроях зміни з’являються протягом 20 секунд або одразу, коли ви повертаєтесь до вкладки з програмою.</p>
+    <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" id="zcPassBtn">Змінити пароль</button><button class="btn" id="zcOutBtn">Вийти з акаунта</button>${APPC.other ? `<a class="btn" href="${H(APPC.other.href)}">Відкрити «${H(APPC.other.title)}»</a>` : ''}</div></div>
+    <div class="panel zc-cloud"><h2>Резервні копії в хмарі</h2>
+    <p class="hint">Щодня під час першого збереження програма сама робить копію даних${APP === 'zv' ? ' (без сканів: вони зберігаються в хмарі окремо)' : ''}. Зберігаються останні ${BK_KEEP} копій. Будь-яку копію можна завантажити собі або відновити.</p>
+    <div id="zcBk" class="hint">Завантаження переліку…</div>
+    <div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><button class="btn primary" id="zcBkNow">Зробити копію зараз</button><button class="btn" id="zcZipAll">Завантажити копію собі (.zip${APP === 'zv' ? ', зі сканами' : ''})</button>
+    <label class="btn">Відновити з архіву на пристрої…<input type="file" id="zcRest" accept=".zip,application/zip" hidden></label></div><p class="hint" id="zcBkRes"></p></div>`;
+  view.prepend(...box.children);
+  const on = (id, fn) => { const x = $(id); if(x) x.onclick = () => Promise.resolve(fn(x)).catch(e => alert(e.message || e)); };
+  on('zcPassBtn', showNewPassword); on('zcOutBtn', b => { if(!b.dataset.armed){ b.dataset.armed = 1; b.textContent = 'Вийти? Натисніть ще раз'; return; } return signOut(); });
+  on('zcZipAll', async b => { b.disabled = true; try { await downloadZipAll(); } finally { b.disabled = false; } });
+  on('zcBkNow', async b => { b.disabled = true; try { if((Number(S.data._ts)||0) > (Number(S.data._savedTs)||0)) await push(); const n = await dailyBackup(true); $('zcBkRes').textContent = 'Копію створено: ' + n; fillBk(); } finally { b.disabled = false; } });
+  $('zcRest').onchange = async ev => { const f = ev.target.files[0]; if(!f) return; try { const D = await importZip(await f.arrayBuffer(), true); alert('Дані відновлено з архіву: ' + summary(D) + '. Попередній стан збережено в резервних копіях у хмарі.'); } catch(e){ alert(e.message || e); } };
+  fillBk();
+}
+async function fillBk(){ const el = $('zcBk'); if(!el) return; let list;
+  try { list = await listBackups(); } catch(e){ el.textContent = isNet(e) ? 'Немає інтернету.' : 'Не вдалося отримати перелік: ' + (e.message || e); return; }
+  if(!$('zcBk')) return;
+  el.innerHTML = list.length ? `<table class="list"><thead><tr><th>Копія</th><th>Розмір</th><th></th></tr></thead><tbody>${list.map((b, i) => `<tr><td>${H(b.name.replace(/\.zip$/, ''))}</td><td>${b.metadata && b.metadata.size ? Math.max(1, Math.round(b.metadata.size / 1024)) + ' КБ' : ''}</td><td style="white-space:nowrap"><button class="btn" data-zdl="${i}">Завантажити</button> <button class="btn" data-zrs="${i}">Відновити</button></td></tr>`).join('')}</tbody></table>` : 'Копій ще немає.';
+  el.querySelectorAll('[data-zdl]').forEach(b => b.onclick = () => downloadCloudBackup(list[+b.dataset.zdl].name).catch(e => alert(e.message || e)));
+  el.querySelectorAll('[data-zrs]').forEach(b => b.onclick = async () => { if(!b.dataset.armed){ b.dataset.armed = 1; b.textContent = 'Замінити поточні дані? Ще раз'; return; }
+    b.disabled = true; try { await restoreCloudBackup(list[+b.dataset.zrs].name); alert('Дані відновлено з копії «' + list[+b.dataset.zrs].name + '». Попередній стан теж збережено в копіях.'); } catch(e){ alert(e.message || e); b.disabled = false; } }); }
+
+function patchHelp(){ try { if(typeof HELP === 'undefined' || !Array.isArray(HELP)) return; (APPC.help || []).forEach(x => {
+  const s = HELP.find(h => (x.id && h.id === x.id) || (x.tRe && x.tRe.test(h.t || ''))); if(s){ if(x.t) s.t = x.t; if(x.h) s.h = x.h; if(x.fix) s.h = x.fix(s.h); } else if(x.h) HELP.splice(x.at == null ? 1 : x.at, 0, { id: x.id, t: x.t, h: x.h }); }); } catch(e){ console.warn(e); } }
+
+/* ---------- підключення до програми ---------- */
+C.start = async function(){
+  loadMeta(); injectCss();
+  if(!window.supabase || !CONF.url || !CONF.key){ overlay(`<h2>Хмару не налаштовано</h2><p>Немає адреси бази даних або ключа (файл config.js).</p>`); return; }
+  // замінюємо збереження в папку на хмару
+  const W = window, origSave = W.save, origRenderData = W.renderData;
+  W.save = function(){ origSave.apply(this, arguments); if(C.ready && !S.paused) schedulePush(); mark(); };
+  W.saveData = async function(){ if(C.ready) await push(); };
+  W.connectDir = async function(){}; W.initStore = async function(){};
+  if(typeof W.markBundle === 'function') W.markBundle = mark;
+  if(typeof W.markSave === 'function') W.markSave = mark;
+  if(typeof W.renderStatus === 'function') W.renderStatus = mark;
+  W.renderBanner = renderBannerC;
+  if(typeof origRenderData === 'function') W.renderData = async function(){ await origRenderData.apply(this, arguments); await cloudPanel(); };
+  if(typeof W.downloadZip === 'function') W.downloadZip = downloadZipAll;
+  if(typeof W.restoreZip === 'function') W.restoreZip = buf => importZip(buf, true);
+  mobileMenu(); C.patched = true; S.dirNote = null; S.embNote = null; patchHelp();
+  window.addEventListener('beforeunload', ev => { if(C.ready && !S.paused && ((Number(S.data._ts) || 0) > (Number(S.data._savedTs) || 0))){ push(); ev.preventDefault(); ev.returnValue = ''; } });
+  window.addEventListener('online', () => { st.offline = false; schedulePush(300); setTimeout(poll, 1500); });
+  window.addEventListener('offline', () => { st.offline = true; mark(); });
+  document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') poll(); else if((Number(S.data._ts)||0) > (Number(S.data._savedTs)||0)) push(); });
+  setInterval(poll, 20000);
+  mark(); renderBannerC(); try { render(); } catch(e){}
+  sb = window.supabase.createClient(CONF.url, CONF.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: 'zvcloud-auth' } });
+  C.sb = sb;
+  sb.auth.onAuthStateChange((ev, session) => { if(ev === 'PASSWORD_RECOVERY') setTimeout(showNewPassword, 0); if(ev === 'SIGNED_OUT' && C.ready){ C.ready = false; uid = null; showLogin(); } });
+  const isRecovery = /type=recovery/.test(location.hash);
+  let session = null; try { ({ data: { session } } = await sb.auth.getSession()); } catch(e){}
+  if(isRecovery){ if(session) await boot(session); showNewPassword(); return; }
+  if(session) await boot(session); else showLogin();
+};
+C.push = push; C.pull = pull; C.state = st; C.meta = () => meta; C.backup = dailyBackup;
+})();
