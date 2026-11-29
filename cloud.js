@@ -186,6 +186,7 @@ async function push(){
     S.data._savedAt = new Date().toISOString(); lsSave();
     st.err = null; st.offline = false; st.retryN = 0; st.lastOk = Date.now(); meta.lastOk = st.lastOk; saveMeta();
     dailyBackup().catch(e => console.warn('backup', e));
+    autoReport().catch(e => console.warn('report', e));
   } catch(e){ if(!repeat) failed(e); }
   finally { st.busy = false; mark(); if(repeat) schedulePush(50); else if(st.again) schedulePush(300); }
 }
@@ -358,7 +359,7 @@ async function boot(session){
   closeOverlay(); C.ready = true; lsSave(); safeRender(); mark(); renderBannerC();
   fetchScans().catch(e => console.warn(e));
   if(hasLocalChanges()) schedulePush(500);
-  checkInbox().catch(e => console.warn('inbox', e)); if(S.tab === 'report') safeRender();
+  checkInbox().catch(e => console.warn('inbox', e)); autoReport().catch(e => console.warn('report', e)); if(S.tab === 'report') safeRender();
 }
 /* перевірка змін з інших пристроїв */
 async function poll(){ if(!C.ready || st.busy || S.paused || document.visibilityState !== 'visible') return;
@@ -385,7 +386,7 @@ function renderBannerC(){ const el = $('fileBanner'); if(!el) return; const n = 
   else if(n && n.kind === 'conflict') h = ban(' warnb', `Той самий запис одночасно змінили на двох пристроях. Залишено пізнішу зміну, а іншу версію збережено в «Дані» → «Резервні копії в хмарі» (позначка «інший пристрій» або «цей пристрій»). Решту змін з обох пристроїв об’єднано.`);
   else if(n && n.kind === 'merged') h = ban('', `Поки ви працювали, на іншому пристрої теж внесли зміни. Їх об’єднано з вашими, нічого не загубилось.`);
   else if(n && n.kind === 'pass') h = ban('', 'Пароль змінено.');
-  else if(n && n.kind === 'inbox') h = ban('', 'Отримано звіт з «Онлайн-замовлення 9119»: ' + n.got.map(g => `${H(g.months.map(k => typeof monthTitle === 'function' ? monthTitle(k) : k).join(', '))} (${g.n} замовл., ${H(g.fop)})`).join('; ') + '. Його видно в «Доходи КВВ» → «Онлайн-замовлення 9119».');
+  else if(n && n.kind === 'inbox') h = ban('', 'Отримано звіт з «Онлайн-замовлення 9119»: ' + n.got.map(g => { const mt = k => typeof monthTitle === 'function' ? monthTitle(k) : k; const ms = g.months.length > 2 ? mt(g.months[0]) + ' — ' + mt(g.months[g.months.length - 1]) : g.months.map(mt).join(', '); return `${H(ms)} (${g.n} замовл., ${H(g.fop)})`; }).join('; ') + '. Його видно в «Доходи КВВ» → «Онлайн-замовлення 9119».');
   else if(n && n.kind === 'inboxNoFop') h = ban(' warnb', `Надійшов звіт з «Онлайн-замовлення 9119», але ФОП з РНОКПП ${H(n.tin)} не знайдено на вкладці «ФОП і точки». Перевірте код ФОП, і звіт підхопиться сам.`);
   el.innerHTML = h; const x = $('zcBnX'); if(x) x.onclick = () => { st.note = null; el.innerHTML = ''; }; }
 async function cloudPanel(){
@@ -442,8 +443,10 @@ function reportButton(){ const f = $('rFile'); if(!f || $('zcSend') || !C.ready)
 async function checkInbox(){
   if(APP !== 'zv' || !C.ready || typeof kvvOnl !== 'function') return;
   const { data, error } = await sb.from(TABLE).select('key,hash,ts').eq('owner', own).eq('app', OUT_APP); if(error) throw error;
-  meta.inbox = meta.inbox || {}; const fresh = (data || []).filter(r => meta.inbox[r.key] !== r.hash); if(!fresh.length) return;
-  const { data: rows, error: e2 } = await sb.from(TABLE).select('key,body,hash').eq('owner', own).eq('app', OUT_APP).in('key', fresh.map(r => r.key)); if(e2) throw e2;
+  meta.inbox = meta.inbox || {}; meta.inboxAt = (data || []).reduce((a, r) => Math.max(a, Number(r.ts) || 0), 0) || meta.inboxAt; saveMeta();
+  const fresh = (data || []).filter(r => meta.inbox[r.key] !== r.hash); if(!fresh.length) return 0;
+  const { data: rows0, error: e2 } = await sb.from(TABLE).select('key,body,hash,ts').eq('owner', own).eq('app', OUT_APP).in('key', fresh.map(r => r.key)); if(e2) throw e2;
+  const rows = (rows0 || []).sort((a, b) => (Number(a.ts) || 0) - (Number(b.ts) || 0)); // новіші звіти застосовуються останніми
   const got = [];
   for(const r of rows || []){ let R; try { R = JSON.parse(r.body); } catch(e){ meta.inbox[r.key] = r.hash; continue; }
     const tin = String((R.seller || {}).tin || '').replace(/\D/g, '');
@@ -455,7 +458,28 @@ async function checkInbox(){
     meta.inbox[r.key] = r.hash; got.push({ months: R.months || [], n: (R.rows || []).length, fop: f.short || f.name }); }
   saveMeta();
   if(got.length){ save(); st.note = { kind:'inbox', got }; renderBannerC(); safeRender(); }
-  else if(st.note && st.note.kind === 'inboxNoFop') renderBannerC(); }
+  else if(st.note && st.note.kind === 'inboxNoFop') renderBannerC();
+  return got.length; }
+/* 9119: звіт для «Звітності» оновлюється сам після кожного збереження (усі місяці з оплаченими замовленнями) */
+async function autoReport(){
+  if(APP !== 'z9119' || !C.ready || typeof reportFile !== 'function' || typeof mKey !== 'function') return;
+  const paid = (S.data.orders || []).filter(o => !o.cancel && o.payDate).map(o => mKey(o.payDate)).sort(); if(!paid.length) return;
+  const now = mKey(new Date().toISOString().slice(0, 10)); const to = paid[paid.length - 1] > now ? paid[paid.length - 1] : now;
+  const R = reportFile(paid[0], to); const sig = hash(JSON.stringify(Object.assign({}, R, { createdAt: '' })));
+  if(meta.repSig === sig) return;
+  const body = JSON.stringify(R);
+  const { error } = await sb.from(TABLE).upsert([{ owner: own, app: OUT_APP, key: 'Звіт/усі', body, hash: hash(body), ts: Date.now(), dev: email }], { onConflict: 'owner,app,key' });
+  if(error) throw error; meta.repSig = sig; saveMeta(); }
+/* «Звітність» → Доходи КВВ → Онлайн-замовлення 9119: кнопка замість завантаження файлу */
+function kvvOnlineButton(){ const inp = $('konFile'); if(!inp || $('zcKonPull') || !C.ready) return; const lab = inp.closest('label'); if(!lab) return;
+  const b = document.createElement('button'); b.className = 'btn primary'; b.id = 'zcKonPull'; b.type = 'button'; b.textContent = 'Отримати з 9119';
+  lab.replaceWith(b);
+  const info = document.createElement('div'); info.className = 'hint'; info.id = 'zcKonInfo'; info.style.marginTop = '6px';
+  info.textContent = meta.inboxAt ? 'Останнє оновлення з 9119: ' + dS(meta.inboxAt) + '.' : ''; const p = b.closest('.panel'); if(p) p.appendChild(info);
+  b.onclick = async () => { b.disabled = true; const t = b.textContent; b.textContent = 'Отримую…';
+    try { const n = await checkInbox(); b.textContent = t; b.disabled = false;
+      if(!n){ const i = $('zcKonInfo'); if(i) i.textContent = 'Нових даних з 9119 немає: тут уже найсвіжіший звіт' + (meta.inboxAt ? ' (оновлено в 9119 ' + dS(meta.inboxAt) + ')' : '') + '. Звіт оновлюється сам щоразу, коли в 9119 змінюються замовлення.'; } }
+    catch(e){ alert('Не вдалося отримати дані з 9119: ' + (isNet(e) ? 'немає інтернету' : (e.message || e))); b.textContent = t; b.disabled = false; } }; }
 
 /* ---------- доступ для інших користувачів (лише власник «Звітності») ---------- */
 async function accessPanel(view){
@@ -494,6 +518,7 @@ C.start = async function(){
   if(typeof W.renderStatus === 'function') W.renderStatus = mark;
   W.renderBanner = renderBannerC;
   if(typeof origRenderData === 'function') W.renderData = async function(){ await origRenderData.apply(this, arguments); await cloudPanel(); const v = $('view'); if(v && S.tab === 'data') accessPanel(v).catch(e => console.warn(e)); };
+  if(typeof W.renderKvvOnline === 'function'){ const oK = W.renderKvvOnline; W.renderKvvOnline = function(){ const r = oK.apply(this, arguments); kvvOnlineButton(); return r; }; }
   if(typeof W.renderReport === 'function' && typeof W.reportFile === 'function'){ const oR = W.renderReport; W.renderReport = function(){ const r = oR.apply(this, arguments); reportButton(); return r; }; }
   if(typeof W.downloadZip === 'function') W.downloadZip = downloadZipAll;
   if(typeof W.restoreZip === 'function') W.restoreZip = buf => importZip(buf, true);
