@@ -82,6 +82,10 @@ for name, a in APPS.items():
     s = re.sub(r'(<script id="zvData" type="application/json">)[\s\S]*?(</script>)', r'\1null\2', s, count=1)
     s = re.sub(r'(<script id="seedData" type="application/json">)[\s\S]*?(</script>)', r'\1null\2', s, count=1)
     s = re.sub(r'(<script id="bdSeed" type="application/json">)[\s\S]*?(</script>)', r'\1null\2', s, count=1)  # особисті дні народження — лише в локальній програмі
+    # реальні обороти КВВ (ОДВ) за РНОКПП і податкові реквізити ФОП — лише в локальній програмі; у хмарі вони вже є в даних
+    s = re.sub(r"const KVV_ODV_SEED = \{.*", "const KVV_ODV_SEED = {code:'-', months:{}};", s, count=1)
+    m = re.search(r"const SELLER_DEF = \{[\s\S]*?\};", s)
+    if m: s = s[:m.start()] + re.sub(r"\b(tin|ipn|iban):'[^']*'", r"\1:''", m.group(0)) + s[m.end():]
     inj = ('<script src="config.js"></script><script src="supabase.js"></script>'
            '<script>window.ZV_CLOUD_APP = ' + a['cfg'] + ';</script><script src="cloud.js?v=' + str(int(os.path.getmtime(os.path.join(out, 'cloud.js')))) + '"></script><script src="tips.js?v=' + str(int(os.path.getmtime(os.path.join(out, 'tips.js')))) + '"></script>\n')
     i = s.find('</head>'); assert i > 0
