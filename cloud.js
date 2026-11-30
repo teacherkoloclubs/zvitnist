@@ -1,4 +1,4 @@
-/* Хмарна версія «Звітності» та «Онлайн-замовлення 9119»: вхід за паролем, дані в Supabase.
+/* Хмарна версія «Звітності» та «Постачання та замовлення» (9119): вхід за паролем, дані в Supabase.
    Підключається до звичайного файлу програми: замінює збереження в папку на автоматичне збереження в хмару.
    Налаштування — у config.js (ZV_CLOUD_CONF) і в рядку, що підключає цей файл (ZV_CLOUD_APP). */
 (function(){
@@ -6,7 +6,7 @@
 const CONF = window.ZV_CLOUD_CONF || {}, APPC = window.ZV_CLOUD_APP || {};
 const APP = APPC.app || 'zv', TITLE = APPC.title || 'Звітність', ZIPP = APPC.zipPrefix || (TITLE + ' копія');
 const BUCKET = CONF.bucket || 'zvitnist', TABLE = CONF.table || 'zv_data', BK_KEEP = 30;
-const APP_NAMES = { zv: 'Звітність', z9119: 'Онлайн-замовлення 9119' }, APP_LINKS = { zv: 'index.html', z9119: '9119.html' };
+const APP_NAMES = { zv: 'Звітність', z9119: 'Постачання та замовлення' }, APP_LINKS = { zv: 'index.html', z9119: '9119.html' };
 const META_KEY = 'zvcloud-' + APP, ZDIR = (APPC.zipDir || 'data') + '/';
 const C = window.ZV_CLOUD = { app: APP, ready: false };
 const $ = id => document.getElementById(id);
@@ -386,8 +386,8 @@ function renderBannerC(){ const el = $('fileBanner'); if(!el) return; const n = 
   else if(n && n.kind === 'conflict') h = ban(' warnb', `Той самий запис одночасно змінили на двох пристроях. Залишено пізнішу зміну, а іншу версію збережено в «Дані» → «Резервні копії в хмарі» (позначка «інший пристрій» або «цей пристрій»). Решту змін з обох пристроїв об’єднано.`);
   else if(n && n.kind === 'merged') h = ban('', `Поки ви працювали, на іншому пристрої теж внесли зміни. Їх об’єднано з вашими, нічого не загубилось.`);
   else if(n && n.kind === 'pass') h = ban('', 'Пароль змінено.');
-  else if(n && n.kind === 'inbox') h = ban('', 'Отримано звіт з «Онлайн-замовлення 9119»: ' + n.got.map(g => { const mt = k => typeof monthTitle === 'function' ? monthTitle(k) : k; const ms = g.months.length > 2 ? mt(g.months[0]) + ' — ' + mt(g.months[g.months.length - 1]) : g.months.map(mt).join(', '); return `${H(ms)} (${g.n} замовл., ${H(g.fop)})`; }).join('; ') + '. Його видно в «Доходи КВВ» → «Онлайн-замовлення 9119».');
-  else if(n && n.kind === 'inboxNoFop') h = ban(' warnb', `Надійшов звіт з «Онлайн-замовлення 9119», але ФОП з РНОКПП ${H(n.tin)} не знайдено на вкладці «ФОП і точки». Перевірте код ФОП, і звіт підхопиться сам.`);
+  else if(n && n.kind === 'inbox') h = ban('', 'Отримано звіт з «Постачання та замовлення» (9119): ' + n.got.map(g => { const mt = k => typeof monthTitle === 'function' ? monthTitle(k) : k; const ms = g.months.length > 2 ? mt(g.months[0]) + ' — ' + mt(g.months[g.months.length - 1]) : g.months.map(mt).join(', '); return `${H(ms)} (${g.n} замовл., ${H(g.fop)})`; }).join('; ') + '. Його видно в «Доходи КВВ» → «Онлайн-замовлення 9119».');
+  else if(n && n.kind === 'inboxNoFop') h = ban(' warnb', `Надійшов звіт з «Постачання та замовлення» (9119), але ФОП з РНОКПП ${H(n.tin)} не знайдено на вкладці «ФОП і точки». Перевірте код ФОП, і звіт підхопиться сам.`);
   el.innerHTML = h; const x = $('zcBnX'); if(x) x.onclick = () => { st.note = null; el.innerHTML = ''; }; }
 async function cloudPanel(){
   const view = $('view'); if(!view || S.tab !== 'data') return;
@@ -486,7 +486,7 @@ async function accessPanel(view){
   if(APP !== 'zv' || own !== uid) return;
   const box = document.createElement('div');
   box.innerHTML = `<div class="panel zc-cloud"><h2>Доступ для інших користувачів</h2>
-    <p class="hint">Тут можна дати іншій людині доступ лише до «Онлайн-замовлення 9119». До «Звітності» вона не матиме доступу. Спершу створіть цій людині логін у Supabase (Authentication → Users → Add user), потім впишіть її пошту нижче.</p>
+    <p class="hint">Тут можна дати іншій людині доступ лише до «Постачання та замовлення» (9119). До «Звітності» вона не матиме доступу. Спершу створіть цій людині логін у Supabase (Authentication → Users → Add user), потім впишіть її пошту нижче.</p>
     <div id="zcAcc" class="hint">Завантаження…</div>
     <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px"><input type="email" id="zcAccEmail" placeholder="пошта користувача" style="min-width:240px;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:10px">
     <button class="btn primary" id="zcAccAdd">Дати доступ до 9119</button></div><p class="hint" id="zcAccRes"></p></div>`;
@@ -500,7 +500,7 @@ async function accessPanel(view){
   $('zcAccAdd').onclick = async () => { const em = $('zcAccEmail').value.trim(); if(!em) return; const res = $('zcAccRes');
     const { error } = await sb.rpc('zv_grant', { p_email: em, p_app: 'z9119' });
     if(error){ res.textContent = /not found|не знайдено/i.test(error.message) ? 'Користувача з такою поштою немає. Спершу створіть його в Supabase: Authentication → Users → Add user.' : error.message; return; }
-    res.textContent = 'Готово: ' + em + ' тепер може входити в «Онлайн-замовлення 9119» за посиланням ' + location.origin + location.pathname.replace(/[^/]*$/, '') + '9119.html'; $('zcAccEmail').value = ''; fill(); };
+    res.textContent = 'Готово: ' + em + ' тепер може входити в «Постачання та замовлення» за посиланням ' + location.origin + location.pathname.replace(/[^/]*$/, '') + '9119.html'; $('zcAccEmail').value = ''; fill(); };
   fill();
 }
 
