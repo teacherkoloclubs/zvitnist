@@ -556,7 +556,7 @@ details.inc-warn[open]>summary{margin-bottom:4px}
 <script>
 /* власний код сторінки без вбудованих даних: для «Зберегти файл з даними» */
 /* номер збірки програми: якщо в браузері вже працювала новіша, попереджаємо про стару копію файлу */
-const APP_BUILD = 118;
+const APP_BUILD = 119;
 const APP_OLD = (()=>{ try{ const b = +localStorage.getItem('grafik-build') || 0; if(b > APP_BUILD) return true; localStorage.setItem('grafik-build', String(APP_BUILD)); }catch(e){} return false; })();
 const ZV_TAG = '<scr'+'ipt id="zvData" type="application/json">', ZV_END = '</scr'+'ipt>';
 const APP_SRC = (()=>{ const h = '<!DOCTYPE html>\n' + document.documentElement.outerHTML; const a = h.indexOf(ZV_TAG); if(a<0) return h;
@@ -5853,7 +5853,8 @@ const mvRec = (pt, k) => { const M = mvData(); return M.m[pt+'|'+k] = M.m[pt+'|'
 const MV_MEMO = new Map(); const MV_BUSY = new Set();
 function mvScheme(pt){ const s = (mvData().set||{})[pt.id]||{}; if(s.scheme) return s.scheme; return /sloyka|слойк/i.test((pt.name||'')+' '+(pt.bookTitle||'')) ? 'S' : 'B'; }
 function mvSet(pt){ const P = paySet(pt.ownerFopId); const sch = mvScheme(pt);
-  const def = sch==='S' ? {focusPct:5} : {focusPct:3};
+  const def = sch==='S' ? {focusPct:5} : {focusPct:3, minPlan:7500};
+  { const st = (mvData().set||{})[pt.id]; if(sch==='B' && st && !st.min75){ if((Number(st.minPlan)||0) < 7500) st.minPlan = 7500; st.min75 = 1; } }
   const o = Object.assign({minWage:P.minWage, pdfo:P.pdfo, vz:P.vz, esv:P.esv}, MV_DEF, def, (mvData().set||{})[pt.id]||{});
   o.minWage = P.minWage; o.add = Number(P.salaryUp)||0; o.scheme = sch; return o; }
 /* години: число або «141:31» */
@@ -5883,9 +5884,12 @@ function mvFind(by, e, al){ if(!by) return null; al = al || MV_ALIAS; let best =
 function mvBE(pt, k){ const key = pt.id+'|'+k; if(MV_BUSY.has(key)) return null; MV_BUSY.add(key); try{ const M = prMonth(pt, k); return M.be; } catch(e){ return null; } finally { MV_BUSY.delete(key); } }
 /* виторг місяця для плану: вписаний вручну, інакше автоматичний */
 function mvRevOf(pt, k){ const R = mvData().m[pt.id+'|'+k] || {}; return prNum(R.rev) ?? mvRevAuto(pt, k, R, mvSet(pt)).v; }
+/* середньоденний виторг місяця для плану; якщо виторг лише з «Чеків» КВВ за неповний місяць — ділимо на дні, за які є чеки */
+function mvDayRev(pt, k){ const R = mvData().m[pt.id+'|'+k] || {}; const [y, m] = k.split('-').map(Number); const own = prNum(R.rev);
+  if(own!=null) return own > 0 ? own/daysIn(y, m) : null; const a = mvRevAuto(pt, k, R, mvSet(pt)); if(!(a.v > 0)) return null; return a.v/(a.days || daysIn(y, m)); }
 /* план на наступний місяць з даних місяців до k включно: середньоденний виторг за 3 місяці + %, вгору до 100 грн; не менше беззбитковості (на день) і мінімального плану з умов */
 function mvPlanCalc(pt, k){ const P = mvSet(pt); const f = mvFirstK(pt); const hist = []; let kk = k;
-  for(let i=0;i<3;i++){ const v = mvRevOf(pt, kk); if(v!=null && v>0){ const [y, m] = kk.split('-').map(Number); hist.push(v/daysIn(y, m)); } kk = mvPrevK(kk); }
+  for(let i=0;i<3;i++){ const d = mvDayRev(pt, kk); if(d!=null) hist.push(d); kk = mvPrevK(kk); }
   const avg = hist.length ? hist.reduce((a,v)=>a+v,0)/hist.length : null; const up = Number(P.planUp)||0;
   const byAvg = avg!=null ? mvCeil100(avg*(1 + up/100)) : null;
   let be = null, byBe = null; if(f && k >= f){ be = mvBE(pt, k); if(be > 0){ const [y, m] = k.split('-').map(Number); byBe = mvCeil100(be/daysIn(y, m)); } else be = null; }
@@ -5893,7 +5897,7 @@ function mvPlanCalc(pt, k){ const P = mvSet(pt); const f = mvFirstK(pt); const h
   return {v, avg, n:hist.length, byAvg, be, byBe, up, min:Number(P.minPlan)||0}; }
 /* план місяця: вписаний вручну → розрахований за попередні місяці → останній вписаний раніше */
 function mvPlan(pt, k){ const P = mvSet(pt); const R = mvData().m[pt.id+'|'+k]; const mn = Number(P.minPlan)||0;
-  if(R && prNum(R.plan)!=null) return {v:Math.max(mn, Number(R.plan)), own:true, src:'own', raw:Number(R.plan)};
+  if(R && prNum(R.plan)!=null) return {v:Number(R.plan), own:true, src:'own', raw:Number(R.plan)};
   const c = mvPlanCalc(pt, mvPrevK(k)); if(c.v!=null) return {v:c.v, own:false, src:'calc', calc:c};
   let kk = k; for(let i=0;i<24;i++){ kk = mvPrevK(kk); const r = mvData().m[pt.id+'|'+kk]; if(r && prNum(r.plan)!=null) return {v:Math.max(mn, Number(r.plan)), own:false, src:'prev', from:kk}; }
   return {v:null, own:false, src:'none'}; }
@@ -5907,7 +5911,7 @@ function mvRevAuto(pt, k, R, P){
   { const cb = (R.cat||{}).by, cols = ((R.cat||{}).cols||[]).filter(c=>!mvCig(c)); if(cb && Object.keys(cb).length) return {v:r2(Object.values(cb).reduce((a,x)=>a + cols.reduce((b,c)=>b+(Number(x.v[c])||0),0), 0)), src:'звіт продажів за категоріями без сигарет (усі каси точки)'}; }
   const fop = pt.ownerFopId; if(!fop) return {v:null, src:''}; const C = S.data.kvvChecks || {}; let s = 0, n = 0, ix = null;
   Object.keys(C).forEach(key=>{ const [f, d] = key.split('|'); if(f!==fop || !d.startsWith(k)) return; ix = ix || kvvGoodsIx(); n++; (C[key]||[]).forEach(r=>{ if(kvvGr(r, ix).gr!=='Б') s += Number(r.s)||0; }); });
-  return n ? {v:r2(s), src:`«Чеки» КВВ без групи Б (сигарет), днів: ${n}`} : {v:null, src:''}; }
+  return n ? {v:r2(s), days:n, src:`«Чеки» КВВ без групи Б (сигарет), днів: ${n}`} : {v:null, src:''}; }
 /* дані одного працівника: ручне значення поля, інакше з імпорту */
 function mvInputs(R, P, e, o0){ const o = Object.assign({}, o0||{}); const al = mvAl(P); const pos = mvFind((R.pos||{}).by, e, al), cat = mvFind((R.cat||{}).by, e, al); const cols = ((R.cat||{}).cols || []).filter(c=>!mvCig(c));
   o.persImp = cat ? Math.round(cols.reduce((a,c)=>a+(Number(cat.v[c])||0),0)) : (pos && P.scheme==='S' ? Math.round(pos.paid) : null);
@@ -6439,7 +6443,7 @@ const HELP = [
    <ol><li><b>«Чеки Poster (.xlsx)»</b>: у Poster відкрийте <b>Статистика → Чеки</b>, виберіть звітний місяць, натисніть <b>Експорт → «Експорт лише списком»</b> (файл на зразок export_receipts_261201.xlsx). Беруться лише закриті чеки. Для кожного продавця (стовпчик «Офіціант») рахуються кількість змін — днів, у які продавець пробивав чеки, і сума «Оплачено» (знижка в ній уже врахована). «Оплачено» використовується як виторг, лише якщо немає звіту за категоріями. Місяць визначається за датами чеків. Підказка «Де взяти звіти?» є й на самій сторінці.</li>
    <li><b>«Продажі за категоріями (.xlsx)»</b>: звіт формується у Postie за промптом «зроби звіт за листопад 2026 року з сум продажу кожного продавця по кожній категорії». На сторінці в підказці «Де взяти звіти?» промпт уже містить вибраний місяць і рік, кнопка «Копіювати» копіює його. Файл може мати вигляд (на зразок november-sales-by-seller-category.xlsx або november-2026-category-by-seller.xlsx: продавці в рядках, а категорії в стовпчиках, або навпаки; береться все до стовпчика «Разом», рядки «Разом/Усього» пропускаються). Записується в місяць з назви файлу (november, листопад тощо), інакше у вибраний місяць. Суми округлюються до гривні.</li>
    <li>Продавця з файлу програма шукає серед працівників точки за прізвищем та ім’ям. Під кнопками є рядок «Облікові записи Poster: … → …», де видно, кому зараховано кожен обліковий запис; клацніть його («✎ змінити»), щоб вибрати іншого працівника, «ФОП» або повернути «автоматично (за прізвищем)». Якщо когось не знайдено, з’являється червоне попередження зі списком: виберіть зі списку, який працівник працює під цим обліковим записом Poster (у списку всі працівники ФОП точки з усіх точок, крім звільнених, зокрема й ті, кого оформлено пізніше; вибір запам’ятовується для точки), або перевірте ПІБ у картці працівника. Якщо під обліковим записом працює сам власник, виберіть у списку «ФОП (власник, без з/п)»: його продажі залишаються у виторгу точки, але з/п і премії йому не нараховуються, а командна премія ділиться лише між продавцями. Обліковий запис «Коробка В.В.» у Poster за замовчуванням вважається продавцем Лабун М.В. (навіть якщо в картці Лабун вказана інша точка), а якщо працівника Лабун у списку немає — прив’язується до ФОП; цю прив’язку можна змінити у списку під кнопками. Повторний імпорт за той самий місяць замінює попередній, «×» біля назви файлу прибирає імпорт.</li></ol></li>
-  <li><b>План.</b> План на день = середньоденний виторг за 3 попередні місяці + 5% (відсоток — картка «План: середнє за 3 міс. +%» або умови точки), але не менше точки беззбитковості попереднього місяця на день (з «Рентабельності ТТ», якщо там внесено валовий прибуток) і не менше мінімального плану з умов (типово без мінімуму). Округлюється вгору до 100 грн. План на наступний місяць видно в картці, і наступного місяця він сам стає поточним; вписаний вручну план на день замінює розрахований.</li>
+  <li><b>План.</b> План на день = середньоденний виторг за 3 попередні місяці + 5% (відсоток — картка «План: середнє за 3 міс. +%» або умови точки), але не менше точки беззбитковості попереднього місяця на день (з «Рентабельності ТТ», якщо там внесено валовий прибуток) і не менше мінімального плану з умов (Pan BEERhoff — 7 500 грн, Sloyka — без мінімуму). Якщо виторг місяця відомий лише з «Чеків» КВВ за неповний місяць, середньоденний виторг рахується за дні, за які є чеки. Округлюється вгору до 100 грн. Вписаний вручну план на день не підвищується до мінімального. План на наступний місяць видно в картці, і наступного місяця він сам стає поточним; вписаний вручну план на день замінює розрахований.</li>
   <li><b>Виторг за місяць.</b> Sloyka — сума всіх продавців зі звіту продажів за категоріями (якщо його немає — сума «Оплачено» з імпорту «Чеки»). Pan BEERhoff — без сигарет: зі звіту за категоріями (усі каси точки, без категорій сигарет), а якщо його немає — з «Доходи КВВ → Чеки» ФОП-власника точки, усі групи, крім Б (сигарети). Вписане вручну число замінює автоматичне. <b>Виконання плану</b> = виторг / (план на день × днів місяця) у відсотках; від нього залежить командний бонус.</li>
   <li><b>Офіційна частина.</b> Ставка = мінімальна з/п + надбавка, округлено до гривні; мінімальна з/п і відсоток надбавки беруться зі «Ставок і мінімалки» ФОП («Відомість зарплати» → «Ставки й мінімалка»). ЄСВ платить ФОП зверху. Відрахування ПДФО 18% + ВЗ 5%. «Чистими на руки» = ставка − відрахування (рядок виділено).
    <ol><li><b>Sloyka:</b> «Ставка за зміну» — 500 грн (змінюється в умовах точки або для окремого працівника); «Змін за місяць» — з імпорту «Чеки» (можна виправити); «Ставка з/п за місяць» = змін × ставка за зміну.</li>
