@@ -556,7 +556,7 @@ details.inc-warn[open]>summary{margin-bottom:4px}
 <script>
 /* власний код сторінки без вбудованих даних: для «Зберегти файл з даними» */
 /* номер збірки програми: якщо в браузері вже працювала новіша, попереджаємо про стару копію файлу */
-const APP_BUILD = 114;
+const APP_BUILD = 115;
 const APP_OLD = (()=>{ try{ const b = +localStorage.getItem('grafik-build') || 0; if(b > APP_BUILD) return true; localStorage.setItem('grafik-build', String(APP_BUILD)); }catch(e){} return false; })();
 const ZV_TAG = '<scr'+'ipt id="zvData" type="application/json">', ZV_END = '</scr'+'ipt>';
 const APP_SRC = (()=>{ const h = '<!DOCTYPE html>\n' + document.documentElement.outerHTML; const a = h.indexOf(ZV_TAG); if(a<0) return h;
@@ -5874,7 +5874,7 @@ const MV_BCATS = [['Снеки', 'snack'], ['Пиво', 'beer'], ['Чай', 'tea
 /* продавець з файлу Poster → працівник (за прізвищем і, якщо є, ім’ям) */
 const mvNorm = s => String(s||'').toLowerCase().replace(/[’ʼ`]/g, "'").replace(/\s+/g, ' ').trim();
 function mvHit(e, name){ const t = mvNorm(name).split(' '); const l = mvNorm(e.last), f = mvNorm(e.first); if(!l || !t.includes(l)) return 0; return f && t.includes(f) ? 2 : (t.length < 2 || !f ? 1 : 0.5); }
-/* псевдоніми: обліковий запис Poster → працівник (id або '@прізвище'); типово «Коробка В.В.» у Poster — це Лабун М.В. */
+/* псевдоніми: обліковий запис Poster → працівник (id, '@прізвище' або '@fop' — сам ФОП, без з/п); типово «Коробка В.В.» у Poster — це Лабун М.В., а якщо такого працівника немає — ФОП */
 const MV_ALIAS = {'коробка в.в.':'@лабун'};
 const mvAl = P => Object.assign({}, MV_ALIAS, P.alias||{});
 function mvFind(by, e, al){ if(!by) return null; al = al || MV_ALIAS; let best = null, sc = 0; Object.values(by).forEach(x=>{ const a = al[mvNorm(x.n)]; let h;
@@ -5952,13 +5952,21 @@ function mvMonth(pt, k){ const mk = pt.id+'|'+k; if(MV_MEMO.has(mk)) return MV_M
     const c2 = mvAll(ins2, Object.assign({}, ctx, {rev:planSum, exec:1})); alts = ins2.map((x, i)=>({o:x.o, c:c2[i]})); }
   const rows = ins.map(({e, o}, i)=>({e, o, c:cs[i], alt:alts ? alts[i] : null}));
   const known = new Set(); rows.forEach(r=>{ const a = mvFind((R.pos||{}).by, r.e, mvAl(P)), b = mvFind((R.cat||{}).by, r.e, mvAl(P)); if(a) known.add('p'+a.n); if(b) known.add('c'+b.n); });
-  const lost = [...Object.values((R.pos||{}).by||{}).filter(x=>!known.has('p'+x.n)).map(x=>x.n), ...Object.values((R.cat||{}).by||{}).filter(x=>!known.has('c'+x.n)).map(x=>x.n)].filter((x, i, A)=>A.indexOf(x)===i);
+  const lost0 = [...Object.values((R.pos||{}).by||{}).filter(x=>!known.has('p'+x.n)).map(x=>x.n), ...Object.values((R.cat||{}).by||{}).filter(x=>!known.has('c'+x.n)).map(x=>x.n)].filter((x, i, A)=>A.indexOf(x)===i);
+  /* обліковий запис, прив’язаний до ФОП (вибрано «ФОП» або типовий псевдонім без такого працівника): продажі йдуть у виторг точки, з/п не нараховується */
+  const al0 = mvAl(P), own = P.alias||{}; const isFop = n => { const a = al0[mvNorm(n)]; return a==='@fop' || (!!a && !own[mvNorm(n)]); };
+  const fopN = lost0.filter(isFop), lost = lost0.filter(n=>!isFop(n));
   const has = rev!=null && (prNum(R.rev)!=null || !!R.pos || !!R.cat || Object.keys(R.rows||{}).length>0 || prNum(R.plan)!=null);
-  const out = {R, P, rev, auto, plan, planSum, exec, done, norm, days, rows, has, f, lost, focus, nk:mvNextK(k),
+  const out = {R, P, rev, auto, plan, planSum, exec, done, norm, days, rows, has, f, lost, fopN, focus, nk:mvNextK(k),
     total: rows.reduce((a,x)=>a+x.c.sum,0), cost: r2(rows.reduce((a,x)=>a+x.c.cost,0))};
   MV_MEMO.set(mk, out); return out; }
 function mvEmployees(pt, k){ const R = (mvData().m)[pt.id+'|'+k] || {}; const ids = Object.keys(R.rows||{});
-  const list = monthEmployees(k, e=>e.pointId===pt.id || ids.includes(e.id)); ids.forEach(id=>{ if(!list.some(e=>e.id===id)){ const e = S.data.employees.find(x=>x.id===id); if(e) list.push(e); } }); return list; }
+  const list = monthEmployees(k, e=>e.pointId===pt.id || ids.includes(e.id)); ids.forEach(id=>{ if(!list.some(e=>e.id===id)){ const e = S.data.employees.find(x=>x.id===id); if(e) list.push(e); } });
+  /* працівник, вказаний псевдонімом для облікового запису з імпорту, рахується на цій точці, навіть якщо в картці інша точка */
+  const al = mvAl(mvSet(pt)); const names = [...Object.values((R.pos||{}).by||{}), ...Object.values((R.cat||{}).by||{})].map(x=>mvNorm(x.n));
+  names.forEach(n=>{ const a = al[n]; if(!a || a==='@fop' || list.some(e=>a===e.id || (a[0]==='@' && mvNorm(e.last)===a.slice(1)))) return;
+    const e = S.data.employees.find(x=>(a===x.id || (a[0]==='@' && mvNorm(x.last)===a.slice(1))) && activeInMonth(x, k)); if(e) list.push(e); });
+  return list; }
 const mvPct = v => (Math.round(v*100000)/1000).toString().replace('.', ',') + '%';
 /* таблиця розрахунку. opt: {print, seller (друк для продавця: без ЄСВ і вартості для ФОП), alt (сценарій «план виконано»), ids, cmp (дві колонки: факт і при виконанні плану)} */
 function mvTableHtml(pt, k, opt={}){ const M = mvMonth(pt, k); const P = M.P, sl = P.scheme==='S'; const pr = !!opt.print;
@@ -6053,7 +6061,8 @@ function mvImpHtml(pt, k, M){ const R = M.R, sl = M.P.scheme==='S'; const pp = m
     <label class="btn sm" title="${esc('Звіт з Postie за промптом «'+pp+'»')}">Продажі за категоріями (.xlsx)<input type="file" accept=".xlsx" id="mvCat" hidden></label><span class="hint">${fd(R.cat)}</span>
     <details class="mv-where"><summary class="hint">Де взяти звіти?</summary><div class="hint"><b>Чеки:</b> Poster → <b>Статистика → Чеки</b> → виберіть звітний місяць → <b>Експорт → «Експорт лише списком»</b>. З нього беруться ${sl?'кількість змін (днів, у які продавець пробивав чеки), а якщо немає звіту за категоріями — і виторг («Оплачено»)':'персональний виторг («Оплачено»), якщо немає звіту за категоріями'}. Місяць визначається за датами чеків.<br><b>Категорії:</b> звіт формується у <b>Postie</b> за промптом «<b id="mvPp">${esc(pp)}</b>» <button type="button" class="btn sm" id="mvPpCopy" title="Скопіювати промпт для Postie">Копіювати</button>. Отриманий Excel-файл завантажте кнопкою «Продажі за категоріями». Записується у вибраний місяць (або в місяць з назви файлу). Фокусні категорії для премії вибираються в «Умовах точки».${sl?'':' Категорії сигарет не входять ні у виторг, ні в персональний виторг.'}</div></details>
     ${S.mvMsg?`<div class="mv-ok" style="flex-basis:100%">✓ ${esc(S.mvMsg)}</div>`:''}
-    ${M.lost.length?`<div class="inc-flag" style="flex-basis:100%">Не знайдено серед працівників точки: ${M.lost.map(n=>`<b>${esc(n)}</b> <select class="calIn mvAl" data-n="${esc(n)}" title="Під цим іменем у Poster працює…"><option value="">це працівник…</option>${S.data.employees.filter(e=>activeInMonth(e, k)).map(e=>`<option value="${e.id}">${esc(shortName(e))}</option>`).join('')}</select>`).join(' ')}. Виберіть, хто працює під цим обліковим записом Poster, або перевірте ПІБ і прив’язку до точки в картці працівника.</div>`:''}
+    ${M.lost.length?`<div class="inc-flag" style="flex-basis:100%">Не знайдено серед працівників точки: ${M.lost.map(n=>`<b>${esc(n)}</b> <select class="calIn mvAl" data-n="${esc(n)}" title="Під цим іменем у Poster працює…"><option value="">це працівник…</option><option value="@fop">ФОП (власник, без з/п)</option>${S.data.employees.filter(e=>activeInMonth(e, k)).map(e=>`<option value="${e.id}">${esc(shortName(e))}</option>`).join('')}</select>`).join(' ')}. Виберіть, хто працює під цим обліковим записом Poster (або «ФОП», якщо це сам власник), або перевірте ПІБ і прив’язку до точки в картці працівника.</div>`:''}
+    ${(M.fopN||[]).length?`<div class="hint" style="flex-basis:100%">Прив’язано до ФОП (продажі йдуть у виторг точки, з/п не нараховується): ${M.fopN.map(n=>`<b>${esc(n)}</b> <select class="calIn mvAl" data-n="${esc(n)}" title="Змінити прив’язку"><option value="">ФОП</option>${S.data.employees.filter(e=>activeInMonth(e, k)).map(e=>`<option value="${e.id}">${esc(shortName(e))}</option>`).join('')}</select>`).join(' ')}</div>`:''}
   </div>`; }
 /* шапка для друку */
 function mvPrintHead(M, seller){ const row = (t, v, sub='') => `<tr><td class="l">${t}${sub?`<div class="hint mv-c">${sub}</div>`:''}</td><td class="n">${v}</td></tr>`; const sl = M.P.scheme==='S';
@@ -6414,7 +6423,7 @@ const HELP = [
   <li><b>Імпорт з Poster.</b>
    <ol><li><b>«Чеки Poster (.xlsx)»</b>: у Poster відкрийте <b>Статистика → Чеки</b>, виберіть звітний місяць, натисніть <b>Експорт → «Експорт лише списком»</b> (файл на зразок export_receipts_261201.xlsx). Беруться лише закриті чеки. Для кожного продавця (стовпчик «Офіціант») рахуються кількість змін — днів, у які продавець пробивав чеки, і сума «Оплачено» (знижка в ній уже врахована). «Оплачено» використовується як виторг, лише якщо немає звіту за категоріями. Місяць визначається за датами чеків. Підказка «Де взяти звіти?» є й на самій сторінці.</li>
    <li><b>«Продажі за категоріями (.xlsx)»</b>: звіт формується у Postie за промптом «зроби звіт за листопад 2026 року з сум продажу кожного продавця по кожній категорії». На сторінці в підказці «Де взяти звіти?» промпт уже містить вибраний місяць і рік, кнопка «Копіювати» копіює його. Файл може мати вигляд (на зразок november-sales-by-seller-category.xlsx або november-2026-category-by-seller.xlsx: продавці в рядках, а категорії в стовпчиках, або навпаки; береться все до стовпчика «Разом», рядки «Разом/Усього» пропускаються). Записується в місяць з назви файлу (november, листопад тощо), інакше у вибраний місяць. Суми округлюються до гривні.</li>
-   <li>Продавця з файлу програма шукає серед працівників точки за прізвищем та ім’ям. Якщо когось не знайдено, під кнопками з’являється попередження зі списком: виберіть, який працівник працює під цим обліковим записом Poster (запам’ятовується для точки), або перевірте ПІБ у картці працівника. Обліковий запис «Коробка В.В.» у Poster за замовчуванням вважається продавцем Лабун М.В. Повторний імпорт за той самий місяць замінює попередній, «×» біля назви файлу прибирає імпорт.</li></ol></li>
+   <li>Продавця з файлу програма шукає серед працівників точки за прізвищем та ім’ям. Якщо когось не знайдено, під кнопками з’являється попередження зі списком: виберіть, який працівник працює під цим обліковим записом Poster (запам’ятовується для точки), або перевірте ПІБ у картці працівника. Якщо під обліковим записом працює сам власник, виберіть у списку «ФОП (власник, без з/п)»: його продажі залишаються у виторгу точки, але з/п і премії йому не нараховуються, а командна премія ділиться лише між продавцями. Обліковий запис «Коробка В.В.» у Poster за замовчуванням вважається продавцем Лабун М.В. (навіть якщо в картці Лабун вказана інша точка), а якщо працівника Лабун у списку немає — прив’язується до ФОП; цю прив’язку можна змінити у списку під кнопками. Повторний імпорт за той самий місяць замінює попередній, «×» біля назви файлу прибирає імпорт.</li></ol></li>
   <li><b>План.</b> План на день = середньоденний виторг за 3 попередні місяці + 5% (відсоток — картка «План: середнє за 3 міс. +%» або умови точки), але не менше точки беззбитковості попереднього місяця на день (з «Рентабельності ТТ», якщо там внесено валовий прибуток) і не менше мінімального плану з умов (типово без мінімуму). Округлюється вгору до 100 грн. План на наступний місяць видно в картці, і наступного місяця він сам стає поточним; вписаний вручну план на день замінює розрахований.</li>
   <li><b>Виторг за місяць.</b> Sloyka — сума всіх продавців зі звіту продажів за категоріями (якщо його немає — сума «Оплачено» з імпорту «Чеки»). Pan BEERhoff — без сигарет: зі звіту за категоріями (усі каси точки, без категорій сигарет), а якщо його немає — з «Доходи КВВ → Чеки» ФОП-власника точки, усі групи, крім Б (сигарети). Вписане вручну число замінює автоматичне. <b>Виконання плану</b> = виторг / (план на день × днів місяця) у відсотках; від нього залежить командний бонус.</li>
   <li><b>Офіційна частина.</b> Ставка = мінімальна з/п + надбавка, округлено до гривні; відсоток надбавки береться зі «Ставок і мінімалки» ФОП («Відомість зарплати» → «Ставки й мінімалка»). ЄСВ платить ФОП зверху. Відрахування ПДФО 18% + ВЗ 5%. «Чистими на руки» = ставка − відрахування (рядок виділено).
