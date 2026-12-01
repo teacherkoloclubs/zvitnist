@@ -474,6 +474,21 @@ input[type=checkbox]{accent-color:var(--accent)}
 .mv-k .calIn{width:96px;padding:2px 6px;font-size:13px;text-align:right}
 .mv-k.note{flex:1 1 220px}
 .mv-k.note textarea{width:100%;font:inherit;font-size:12.5px;padding:3px 6px;border:1px solid var(--line);border-radius:6px;resize:vertical;min-height:28px}
+.mv-imp{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:8px;font-size:12px}
+.mv-imp .btn.sm{cursor:pointer}
+.mv-imp .mvImpDel{cursor:pointer;color:#c62828;margin-left:4px;text-decoration:none;font-weight:600}
+.mv-imp details.mv-where{flex-basis:100%}
+.mv-imp details.mv-where>div{padding:4px 0 0;line-height:1.45}
+.mv-ok{color:#2e7d32;font-size:12px}
+.mv-two{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start;margin-top:8px}
+.mv-two>.scroll{min-width:0;max-width:100%}
+.mv-alt{border-left:3px solid var(--line);padding-left:10px}
+.mv-cap{font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);margin:2px 0 4px}
+table.list.mv-t tr.mv-hl td,table.mv-pr tr.mv-hl td{background:rgba(255,213,79,.28)}
+table.list.mv-t tr.mv-sub td{font-weight:600}
+table.list.mv-t tr.mv-own td{color:var(--muted);border-top:1px dashed var(--line)}
+table.list.mv-t td .hint,table.mv-pr td.n .hint{font-size:10.5px;line-height:1.1}
+table.mv-pr .mv-c{font-size:8.5pt;color:#555;font-style:italic}
 .mv-i{display:inline-block;margin-left:4px;color:var(--muted);font-size:11px;cursor:help;opacity:.8}
 table.list.mv-t{font-size:12.5px;width:auto;min-width:min(100%,560px)}
 table.list.mv-t td,table.list.mv-t th{padding:3px 10px;line-height:1.3}
@@ -506,7 +521,7 @@ details.inc-warn[open]>summary{margin-bottom:4px}
 <style id="pageStyle">@page{size:A4 landscape;margin:10mm}</style>
 <script src="config.js"></script><script src="supabase.js"></script><script>window.ZV_CLOUD_APP = {app:'zv', title:'Звітність', zipPrefix:'Звітність копія', bkDir:'backup', other:{href:'9119.html', title:'Постачання та замовлення'}, prevKey:'grafik-data-prev',
    help:[{id:'data', t:'Збереження даних у хмарі', h:"\n  <ol><li><b>Хмарна версія.</b> Ви працюєте з «Звітністю» за посиланням у браузері. Дані зберігаються в хмарній базі даних (Supabase), а не в папці на комп’ютері. Відкрити програму можна на будь-якому пристрої: комп’ютері, ноутбуці, телефоні чи планшеті, у будь-якому сучасному браузері (Chrome, Edge, Safari, Firefox).</li>\n  <li><b>Вхід.</b> На кожному пристрої один раз увійдіть своєю поштою й паролем. Далі програма пам’ятає вхід. Пароль можна змінити на вкладці <b>Дані</b> → «Змінити пароль». Якщо пароль забули, у вікні входу натисніть «Забули пароль?»: на пошту прийде лист із посиланням для нового пароля. Ваші дані бачите тільки ви: без пароля їх ніхто не відкриє.</li>\n  <li><b>Збереження автоматичне.</b> Кожна зміна сама зберігається в хмару за секунду-дві, нічого натискати не треба. Угорі праворуч видно стан: «☁ Збережено в хмарі» з часом або «Зберігаю в хмару…».</li>\n  <li><b>Кілька пристроїв.</b> Зміни, зроблені на одному пристрої, з’являються на інших протягом 20 секунд або одразу, коли ви повертаєтесь до вкладки з програмою. Якщо той самий розділ змінили одночасно на двох пристроях, залишаються новіші зміни, а інша версія зберігається в резервних копіях з позначкою «інший пристрій», угорі з’являється повідомлення.</li>\n  <li><b>Без інтернету.</b> Якщо зв’язок зник, угорі з’явиться «Немає інтернету». Працювати можна далі: зміни зберігаються на цьому пристрої й самі надсилаються в хмару, щойно з’явиться інтернет. Не закривайте вкладку, доки стан не зміниться на «Збережено в хмарі».</li>\n  <li><b>Резервні копії.</b> Щодня під час першого збереження програма сама робить копію всіх даних у хмарі («Звітність копія дата час.zip»). Зберігаються останні 30 копій. На вкладці <b>Дані</b> → «Резервні копії в хмарі» кожну копію можна завантажити собі або відновити (кнопку «Відновити» натиснути двічі). Там же: «Зробити копію зараз», «Завантажити копію собі (.zip, зі сканами)» і «Відновити з архіву на пристрої…». Перед відновленням поточний стан теж зберігається в копію. Час від часу завантажуйте копію собі на комп’ютер.</li>\n  <li><b>Дані з архіву .zip.</b> Старий архів «Звітність копія ….zip» (наприклад, з колишньої папки програми на комп’ютері) можна завантажити на вкладці <b>Дані</b> → «Відновити з архіву на пристрої…». Поточні дані перед цим зберігаються в резервну копію.</li>\n  <li><b>Скани.</b> Фото й PDF документів зберігаються в хмарі окремими файлами. На новому пристрої вони докачуються у фоні після входу (угорі видно «скани N з M»).</li>\n  <li><b>Звіт з «Постачання та замовлення» (9119)</b> приходить сам: щоразу, коли в 9119 змінюються замовлення, звіт за всі місяці оновлюється в хмарі, і «Звітність» підтягує його автоматично (за кілька секунд, коли програма відкрита). Його видно в «Доходи КВВ · заг. система» → «Онлайн-замовлення 9119», ФОП визначається за РНОКПП, угорі з’являється «Отримано звіт…». Кнопка <b>«Отримати з 9119»</b> там же перевіряє оновлення негайно й показує, коли звіт востаннє оновлювався.</li>\n  <li><b>Доступ для інших користувачів.</b> Іншій людині можна дати доступ лише до «Постачання та замовлення» (9119), без доступу до «Звітності»: 1) у Supabase відкрийте Authentication → Users → «Add user» → «Create new user», впишіть її пошту й пароль, залиште «Auto Confirm User»; 2) у «Звітності» на вкладці <b>Дані</b> → «Доступ для інших користувачів» впишіть цю пошту і натисніть «Дати доступ до 9119». Людина входить за посиланням …/zvitnist/9119.html і працює з тими самими даними 9119, що й ви. Якщо вона спробує відкрити «Звітність», побачить «Немає доступу». Там же доступ можна забрати (кнопку натиснути двічі).</li>\n  <li><b>Одна вкладка.</b> На одному пристрої працюйте з програмою в одній вкладці. Якщо відкрити «Звітність» у новій вкладці, попередня призупиняється з повідомленням «Програму відкрито в іншій вкладці».</li>\n  <li><b>Оновлення програми</b> відбуваються самі: просто оновіть сторінку. Номер версії видно внизу лівого меню з позначкою «хмара».</li>\n  <li><b>Підказки.</b> Якщо навести мишку на будь-яку кнопку, через секунду з’явиться коротка підказка, що вона робить (на телефоні підказок немає).</li>\n  <li><b>Вихід.</b> На чужому пристрої після роботи натисніть «Дані» → «Вийти з акаунта».</li>\n  <li>Дані містять персональні дані працівників (паспорти, РНОКПП, скани). Не повідомляйте свій пароль стороннім і не входьте з чужих пристроїв без потреби.</li></ol>"},
-         {id:'start', fix:h => h.replace(/<li>Перший запуск:\s*<ol>/, "<li>Перший запуск: відкрийте програму за посиланням і увійдіть своєю поштою й паролем (див. розділ «Збереження даних у хмарі»). Далі:\n   <ol>").replace(/<li>покладіть файл програми[^]*?<\/li>/, '')}]};</script><script src="cloud.js?v=1796070381"></script><script src="tips.js?v=1796070381"></script>
+         {id:'start', fix:h => h.replace(/<li>Перший запуск:\s*<ol>/, "<li>Перший запуск: відкрийте програму за посиланням і увійдіть своєю поштою й паролем (див. розділ «Збереження даних у хмарі»). Далі:\n   <ol>").replace(/<li>покладіть файл програми[^]*?<\/li>/, '')}]};</script><script src="cloud.js?v=1796110151"></script><script src="tips.js?v=1796110151"></script>
 </head>
 <body>
 <aside>
@@ -539,7 +554,7 @@ details.inc-warn[open]>summary{margin-bottom:4px}
 <script>
 /* власний код сторінки без вбудованих даних: для «Зберегти файл з даними» */
 /* номер збірки програми: якщо в браузері вже працювала новіша, попереджаємо про стару копію файлу */
-const APP_BUILD = 113;
+const APP_BUILD = 114;
 const APP_OLD = (()=>{ try{ const b = +localStorage.getItem('grafik-build') || 0; if(b > APP_BUILD) return true; localStorage.setItem('grafik-build', String(APP_BUILD)); }catch(e){} return false; })();
 const ZV_TAG = '<scr'+'ipt id="zvData" type="application/json">', ZV_END = '</scr'+'ipt>';
 const APP_SRC = (()=>{ const h = '<!DOCTYPE html>\n' + document.documentElement.outerHTML; const a = h.indexOf(ZV_TAG); if(a<0) return h;
@@ -3449,6 +3464,7 @@ function initSortTables(){
     ths.forEach((th,i)=>{ th.onclick = ()=>{ const st = S.sort[key]; S.sort[key] = !st || st.c!==i ? {c:i, d:'asc'} : st.d==='asc' ? {c:i, d:'desc'} : null; apply(); }; });
     apply(); }); }
 function render(){
+  MV_MEMO.clear();
   if(S.tab!==S._prevTab){ if(S.tab==='invoices'){ S.sort = S.sort || {}; S.sort.inv = {c:0, d:'desc'}; } S._prevTab = S.tab; } // «Накладні»: при відкритті — за датою, найновіші зверху
   try{ fixOrderNos(); }catch(e){ console.warn(e); }
   try{ if(S.tab==='payments') S.tab = 'expenses'; expMigrate(); }catch(e){ console.warn(e); }
@@ -5824,134 +5840,247 @@ function renderProfit(){ const D = S.data; const pts = D.points;
 
 
 
-/* ============ мотиваційна зарплата (не офіційна) — як аркуш «зп» у файлі «рентабельность ТТ» ============
-   S.data.motiv = {set:{ptId:{minWage,mult,add,pdfo,vz,esv,adv,snack,beer,split}}, m:{'ptId|YYYY-MM':{rev, plan, norm, note, rows:{empId:{pers,snack,beer,hours,recount,adv}}}}} */
-const MV_DEF = {add:0.6, adv:7000, snack:10, beer:5, split:2};
+/* ============ мотиваційна зарплата (не офіційна) ============
+   Дві схеми: 'S' — Sloyka (ставка за зміну, імпорт чеків і категорій Poster), 'B' — Pan BEERhoff (аванс + друга частина, виторг з Чеків КВВ без сигарет).
+   S.data.motiv = {set:{ptId:{scheme,minWage,pdfo,vz,esv,adv,shift,catMax,catMin,split,minPlan}},
+     m:{'ptId|YYYY-MM':{rev, plan, beUp, norm, note, pos:{file,at,by:{ім'я:{n,paid,disc,days}}}, cat:{file,at,cols,by:{ім'я:{n,v:{категорія:сума}}}},
+        rows:{empId:{pers,shifts,shiftRate,snack,beer,tea,hours,recount,adv}}}}} */
+const MV_DEF = {adv:7000, shift:500, catMax:10, split:1};
 const mvData = () => { const M = S.data.motiv = S.data.motiv || {}; M.set = M.set || {}; M.m = M.m || {}; return M; };
 const mvRec = (pt, k) => { const M = mvData(); return M.m[pt+'|'+k] = M.m[pt+'|'+k] || {}; };
-function mvSet(pt){ const P = paySet(pt.ownerFopId); return Object.assign({minWage:P.minWage, pdfo:P.pdfo, vz:P.vz, esv:P.esv}, MV_DEF, (mvData().set||{})[pt.id]||{}); }
+const MV_MEMO = new Map(); const MV_BUSY = new Set();
+function mvScheme(pt){ const s = (mvData().set||{})[pt.id]||{}; if(s.scheme) return s.scheme; return /sloyka|слойк/i.test((pt.name||'')+' '+(pt.bookTitle||'')) ? 'S' : 'B'; }
+function mvSet(pt){ const P = paySet(pt.ownerFopId); const sch = mvScheme(pt);
+  const def = sch==='S' ? {catMin:1, minPlan:7500, split:1} : {catMin:3, minPlan:10000, split:2};
+  const o = Object.assign({minWage:P.minWage, pdfo:P.pdfo, vz:P.vz, esv:P.esv}, MV_DEF, def, (mvData().set||{})[pt.id]||{});
+  o.add = Number(P.salaryUp)||0; o.scheme = sch; return o; }
 /* години: число або «141:31» */
 function mvHours(v){ if(v===undefined || v===null || v==='') return null; const s = String(v).trim().replace(',', '.'); const m = s.match(/^(\d+):(\d{1,2})$/); if(m) return Number(m[1]) + Number(m[2])/60; const n = Number(s); return isNaN(n) ? null : n; }
 const mvHFmt = h => { if(h==null) return '—'; const t = Math.round(h*60); return Math.floor(t/60) + ':' + pad(t%60); };
-/* план: внесений за цей місяць, інакше останній внесений раніше */
-function mvPlan(pt, k){ const R = (mvData().m)[pt.id+'|'+k]; if(R && prNum(R.plan)!=null) return {v:Number(R.plan), own:true};
-  let [y, m] = k.split('-').map(Number); for(let i=0;i<24;i++){ m--; if(m<1){ m = 12; y--; } const r = (mvData().m)[pt.id+'|'+mKey(y, m)]; if(r && prNum(r.plan)!=null) return {v:Number(r.plan), own:false}; }
-  return {v:null, own:false}; }
-function mvEmployees(pt, k){ const R = (mvData().m)[pt.id+'|'+k] || {}; const ids = Object.keys(R.rows||{});
-  const list = monthEmployees(k, e=>e.pointId===pt.id || ids.includes(e.id)); ids.forEach(id=>{ if(!list.some(e=>e.id===id)){ const e = S.data.employees.find(x=>x.id===id); if(e) list.push(e); } }); return list; }
 const mvCeil100 = x => Math.ceil(x/100 - 1e-9)*100;
 const mvFirstDigit = x => { const s = String(Math.floor(Math.abs(Number(x)||0))); return Number(s[0])||0; };
+const mvM0 = x => Math.round(Number(x)||0).toLocaleString('uk-UA');
+const mvPctN = p => String(Math.round(p*100)/100).replace('.', ',') + '%';
+const mvPrevK = k => { let [y, m] = k.split('-').map(Number); m--; if(m<1){ m = 12; y--; } return mKey(y, m); };
+const mvNextK = k => { let [y, m] = k.split('-').map(Number); m++; if(m>12){ m = 1; y++; } return mKey(y, m); };
+const mvFirstK = pt => Object.keys(mvData().m).filter(x=>x.startsWith(pt.id+'|')).map(x=>x.split('|')[1]).sort()[0] || null;
+/* категорії Poster: сигарети (не входять у персональний виторг BEERhoff) і вид премії BEERhoff */
+const mvCig = c => /сигар|тютюн|стік|iqos|heets|terea|вейп|кальян/i.test(c);
+function mvCatKind(c){ const t = String(c).toLowerCase(); if(mvCig(t)) return ''; if(/ча[йю]/.test(t)) return 'Чай'; if(/пив|сидр|пінн/.test(t)) return 'Пиво';
+  if(/смакол|снек|чипс|сухар|горіх|горіш|арахіс|фісташ|насінн|закуск|риб|кальмар|в.ялен|сушен|снеки|джерк|ковбаск/.test(t)) return 'Снеки'; return ''; }
+const MV_BCATS = [['Снеки', 'snack'], ['Пиво', 'beer'], ['Чай', 'tea']];
+/* продавець з файлу Poster → працівник (за прізвищем і, якщо є, ім’ям) */
+const mvNorm = s => String(s||'').toLowerCase().replace(/[’ʼ`]/g, "'").replace(/\s+/g, ' ').trim();
+function mvHit(e, name){ const t = mvNorm(name).split(' '); const l = mvNorm(e.last), f = mvNorm(e.first); if(!l || !t.includes(l)) return 0; return f && t.includes(f) ? 2 : (t.length < 2 || !f ? 1 : 0.5); }
+/* псевдоніми: обліковий запис Poster → працівник (id або '@прізвище'); типово «Коробка В.В.» у Poster — це Лабун М.В. */
+const MV_ALIAS = {'коробка в.в.':'@лабун'};
+const mvAl = P => Object.assign({}, MV_ALIAS, P.alias||{});
+function mvFind(by, e, al){ if(!by) return null; al = al || MV_ALIAS; let best = null, sc = 0; Object.values(by).forEach(x=>{ const a = al[mvNorm(x.n)]; let h;
+  if(a) h = (a===e.id || (a[0]==='@' && mvNorm(e.last)===a.slice(1))) ? 3 : 0; else h = mvHit(e, x.n); if(h > sc){ sc = h; best = x; } }); return best; }
+/* точка беззбитковості місяця (з «Рентабельності ТТ»), з захистом від циклу */
+function mvBE(pt, k){ const key = pt.id+'|'+k; if(MV_BUSY.has(key)) return null; MV_BUSY.add(key); try{ const M = prMonth(pt, k); return M.be; } catch(e){ return null; } finally { MV_BUSY.delete(key); } }
+/* % до беззбитковості: внесений у цьому місяці, інакше останній внесений раніше, інакше 0 */
+function mvBeUp(pt, k){ let kk = k; for(let i=0;i<24;i++){ const r = mvData().m[pt.id+'|'+kk]; if(r && prNum(r.beUp)!=null) return {v:Number(r.beUp), own:i===0}; kk = mvPrevK(kk); } return {v:0, own:false}; }
+/* план на наступний місяць з даних місяця k: (беззбитковість / днів) + %, вгору до 100 грн, не менше мінімального */
+function mvPlanCalc(pt, k){ const P = mvSet(pt); const f = mvFirstK(pt); const up = mvBeUp(pt, k);
+  if(!f || k < f) return {v:null, be:null, up:up.v, min:P.minPlan};
+  const be = mvBE(pt, k); if(be==null || !(be > 0)) return {v:null, be:null, up:up.v, min:P.minPlan};
+  const [y, m] = k.split('-').map(Number); const days = daysIn(y, m); const daily = be/days*(1 + up.v/100); const c = Math.ceil(daily/100 - 1e-9)*100;
+  return {v:Math.max(P.minPlan, c), be, days, daily, ceil:c, up:up.v, min:P.minPlan}; }
+/* план місяця: вписаний вручну → розрахований у попередньому місяці → останній вписаний раніше → мінімальний; завжди не менше мінімального */
+function mvPlan(pt, k){ const P = mvSet(pt); const R = mvData().m[pt.id+'|'+k];
+  if(R && prNum(R.plan)!=null) return {v:Math.max(P.minPlan, Number(R.plan)), own:true, src:'own', raw:Number(R.plan)};
+  const c = mvPlanCalc(pt, mvPrevK(k)); if(c.v!=null) return {v:c.v, own:false, src:'calc', calc:c};
+  let kk = k; for(let i=0;i<24;i++){ kk = mvPrevK(kk); const r = mvData().m[pt.id+'|'+kk]; if(r && prNum(r.plan)!=null) return {v:Math.max(P.minPlan, Number(r.plan)), own:false, src:'prev', from:kk}; }
+  return {v:P.minPlan, own:false, src:'min'}; }
+/* виторг точки автоматично: Sloyka — з імпорту чеків Poster (оплачено − знижка); BEERhoff — з «Чеків КВВ» ФОП-власника без групи Б (сигарети) */
+function mvRevAuto(pt, k, R, P){
+  if(P.scheme==='S'){ const cb = (R.cat||{}).by, cols = (R.cat||{}).cols||[]; if(cb && Object.keys(cb).length) return {v:r2(Object.values(cb).reduce((a,x)=>a + cols.reduce((b,c)=>b+(Number(x.v[c])||0),0), 0)), src:'звіт продажів за категоріями (сума всіх продавців)'};
+    const by = (R.pos||{}).by; if(by && Object.keys(by).length) return {v:r2(Object.values(by).reduce((a,x)=>a + x.paid, 0)), src:'імпорт чеків Poster: «Оплачено»'}; return {v:null, src:''}; }
+  { const cb = (R.cat||{}).by, cols = ((R.cat||{}).cols||[]).filter(c=>!mvCig(c)); if(cb && Object.keys(cb).length) return {v:r2(Object.values(cb).reduce((a,x)=>a + cols.reduce((b,c)=>b+(Number(x.v[c])||0),0), 0)), src:'звіт продажів за категоріями без сигарет (усі каси точки)'}; }
+  const fop = pt.ownerFopId; if(!fop) return {v:null, src:''}; const C = S.data.kvvChecks || {}; let s = 0, n = 0, ix = null;
+  Object.keys(C).forEach(key=>{ const [f, d] = key.split('|'); if(f!==fop || !d.startsWith(k)) return; ix = ix || kvvGoodsIx(); n++; (C[key]||[]).forEach(r=>{ if(kvvGr(r, ix).gr!=='Б') s += Number(r.s)||0; }); });
+  return n ? {v:r2(s), src:`«Чеки» КВВ без групи Б (сигарет), днів: ${n}`} : {v:null, src:''}; }
+/* дані одного працівника: ручне значення поля, інакше з імпорту */
+function mvInputs(R, P, e, o0){ const o = Object.assign({}, o0||{}); const al = mvAl(P); const pos = mvFind((R.pos||{}).by, e, al), cat = mvFind((R.cat||{}).by, e, al); const cols = (R.cat||{}).cols || [];
+  if(P.scheme==='S'){ o.persImp = cat ? Math.round(cols.reduce((a,c)=>a+(Number(cat.v[c])||0),0)) : (pos ? Math.round(pos.paid) : null); o.shiftsImp = pos ? (pos.days||[]).length : null;
+    o.shifts = prNum(o.shifts) ?? o.shiftsImp ?? 0; o.cats = cat ? cols.map(c=>({n:c, v:Math.round(Number(cat.v[c])||0)})) : []; }
+  else { o.persImp = cat ? Math.round(cols.filter(c=>!mvCig(c)).reduce((a,c)=>a+(Number(cat.v[c])||0),0)) : null;
+    const g = {}; let any = false; if(cat) cols.forEach(c=>{ const kd = mvCatKind(c); if(kd){ g[kd] = (g[kd]||0) + (Number(cat.v[c])||0); any = true; } });
+    o.cats = MV_BCATS.map(([n, f])=>{ const imp = any ? Math.round(g[n]||0) : null; return {n, f, imp, v:Math.round(prNum(o[f]) ?? imp ?? 0)}; }); }
+  o.pers = prNum(o.pers) ?? o.persImp ?? 0; o.posHit = !!pos; o.catHit = !!cat; return o; }
+/* градація премій по категоріях: найменший персональний виторг — max %, найбільший — min %, решта пропорційно */
+function mvGrade(cats, max, min){ const vs = cats.map(c=>c.v).filter(v=>v>0); if(!vs.length) return cats.map(()=>0); const lo = Math.min(...vs), hi = Math.max(...vs);
+  return cats.map(c=> c.v>0 ? Math.round((hi===lo ? max : max - (c.v-lo)/(hi-lo)*(max-min))*100)/100 : 0); }
 /* розрахунок одного працівника; o — вхідні дані, ctx — дані точки за місяць */
-function mvOne(o, ctx, done){ const P = ctx.P; const half = done ? 1 : 2;
+function mvOne(o, ctx, done){ const P = ctx.P, sl = P.scheme==='S'; const half = done ? 1 : 2;
   const base = Math.round(P.minWage*100)/100, addSum = base*P.add/100, rate = Math.round(base + addSum);
   const esv = r2(rate*P.esv/100), pdfo = r2(rate*P.pdfo/100), vz = r2(rate*P.vz/100), hold = r2(pdfo+vz), net = r2(rate - hold);
-  const adv = prNum(o.adv) ?? P.adv; const zp2 = Math.round(net - adv);
-  const rev = ctx.rev || 0; const p1 = mvFirstDigit(rev)/100/2/half; const b1 = Math.round(rev*p1/(Number(P.split)||1));
+  let adv = 0, zp2 = 0, shiftRate = 0, shifts = 0, monthRate = 0;
+  if(sl){ shiftRate = prNum(o.shiftRate) ?? P.shift; shifts = Number(o.shifts)||0; monthRate = r2(shifts*shiftRate); }
+  else { adv = prNum(o.adv) ?? P.adv; zp2 = Math.round(net - adv); }
+  const rev = ctx.rev || 0; const p1 = sl ? (done ? 0.01 : 0.005) : mvFirstDigit(rev)/100/2/half; const b1 = sl ? Math.round(rev*p1*(ctx.shiftSum ? (Number(o.shifts)||0)/ctx.shiftSum : 1/(ctx.n||1))) : Math.round(rev*p1/(Number(P.split)||1));
   const share = ctx.persSum ? (Number(o.pers)||0)/ctx.persSum : 0; const p2 = share/100/half; const b2 = Math.round(p2*rev);
-  const p3 = P.snack/100/half, b3 = r2((Number(o.snack)||0)*p3); const p4 = P.beer/100/half, b4 = r2((Number(o.beer)||0)*p4);
+  const gr = mvGrade(o.cats||[], Number(P.catMax)||0, Number(P.catMin)||0); const cats = (o.cats||[]).map((c, i)=>{ const p = gr[i]/half; return {n:c.n, v:c.v, p, b:r2(c.v*p/100)}; });
+  const bc = r2(cats.reduce((a,c)=>a+c.b,0));
   const hours = o.hours, ratio = ctx.norm && hours!=null ? Math.round(hours/ctx.norm*100)/100 : 0; const otK = done ? 1 : 0.5;
   const ot = ratio < 1 ? 0 : Math.round((ratio-1)*net*otK); const recount = Number(o.recount)||0;
-  const total = mvCeil100(zp2 + b1 + b2 + b3 + b4 + ot + recount/2); const sum = total + adv;
-  return {base, addSum, rate, esv, pdfo, vz, hold, net, adv, zp2, p1, b1, share, p2, b2, p3, b3, p4, b4, hours, ratio, otK, ot, recount, total, sum, cost:r2(sum + hold + esv)}; }
-function mvMonth(pt, k){ const R = (mvData().m)[pt.id+'|'+k] || {}; const P = mvSet(pt); const [y, m] = k.split('-').map(Number); const days = daysIn(y, m);
-  const rev = prNum(R.rev); const plan = mvPlan(pt, k); const norm = prNum(R.norm) ?? monthNorm(k);
-  const planSum = plan.v!=null ? plan.v*days : null; const exec = planSum ? (rev||0)/planSum : null; const done = exec!=null && exec >= 1;
+  const bonus = r2(b1 + b2 + bc + ot + recount/2);
+  let total, sum; if(sl){ total = r2(monthRate + bonus); sum = Math.max(0, mvCeil100(total - hold)); } else { total = mvCeil100(zp2 + bonus); sum = total + adv; }
+  return {base, addSum, rate, esv, pdfo, vz, hold, net, adv, zp2, shiftRate, shifts, monthRate, p1, b1, share, p2, b2, cats, bc, hours, ratio, otK, ot, recount, bonus, total, sum, cost:r2(sum + hold + esv)}; }
+function mvMonth(pt, k){ const mk = pt.id+'|'+k; if(MV_MEMO.has(mk)) return MV_MEMO.get(mk);
+  const R = (mvData().m)[mk] || {}; const P = mvSet(pt); const [y, m] = k.split('-').map(Number); const days = daysIn(y, m);
+  const auto = mvRevAuto(pt, k, R, P); const rev = prNum(R.rev) ?? auto.v; const plan = mvPlan(pt, k); const norm = prNum(R.norm) ?? monthNorm(k);
+  const planSum = plan.v!=null ? plan.v*days : null; const exec = planSum && rev!=null ? rev/planSum : null; const done = exec!=null && exec >= 1;
   const emps = mvEmployees(pt, k);
-  const ins = emps.map(e=>{ const o = Object.assign({}, (R.rows||{})[e.id]||{}); const auto = (()=>{ try{ return buildRow(e, k).total; }catch(er){ return null; } })();
-    o.hoursAuto = auto; o.hours = mvHours(o.hours) ?? auto; return {e, o}; });
+  const ins = emps.map(e=>{ const o = mvInputs(R, P, e, (R.rows||{})[e.id]); const a = (()=>{ try{ return buildRow(e, k).total; }catch(er){ return null; } })();
+    o.hoursAuto = a; o.hours = mvHours(o.hours) ?? a; return {e, o}; });
   const persSum = ins.reduce((a,x)=>a+(Number(x.o.pers)||0),0);
-  const ctx = {P, rev:rev||0, persSum, norm};
+  const shiftSum = ins.reduce((a,x)=>a+(Number(x.o.shifts)||0),0);
+  const ctx = {P, rev:rev||0, persSum, norm, shiftSum, n:ins.length};
+  const f = planSum && !done ? (rev ? Math.max(1, planSum/rev) : 1) : 1;
   const rows = ins.map(({e, o})=>{ const c = mvOne(o, ctx, done);
-    let alt = null; if(planSum && !done){ const f = rev ? Math.max(1, planSum/rev) : 1; const o2 = Object.assign({}, o, {pers:(Number(o.pers)||0)*f, snack:(Number(o.snack)||0)*f, beer:(Number(o.beer)||0)*f, recount:0});
-      alt = mvOne(o2, {P, rev:planSum, persSum:persSum*f, norm}, true); }
+    let alt = null; if(planSum && !done){ const o2 = Object.assign({}, o, {pers:(Number(o.pers)||0)*f, cats:(o.cats||[]).map(x=>Object.assign({}, x, {v:Math.round(x.v*f)}))});
+      alt = {o:o2, c:mvOne(o2, Object.assign({}, ctx, {rev:planSum, persSum:persSum*f}), true)}; }
     return {e, o, c, alt}; });
-  const nk = (()=>{ let yy = y, mm = m+1; if(mm>12){ mm = 1; yy++; } return mKey(yy, mm); })();
-  return {R, P, rev, plan, planSum, exec, done, norm, days, rows, has: rev!=null, next:mvPlan(pt, nk), nk,
-    total: rows.reduce((a,x)=>a+x.c.sum,0), cost: r2(rows.reduce((a,x)=>a+x.c.cost,0))}; }
+  const known = new Set(); rows.forEach(r=>{ const a = mvFind((R.pos||{}).by, r.e, mvAl(P)), b = mvFind((R.cat||{}).by, r.e, mvAl(P)); if(a) known.add('p'+a.n); if(b) known.add('c'+b.n); });
+  const lost = [...Object.values((R.pos||{}).by||{}).filter(x=>!known.has('p'+x.n)).map(x=>x.n), ...Object.values((R.cat||{}).by||{}).filter(x=>!known.has('c'+x.n)).map(x=>x.n)].filter((x, i, A)=>A.indexOf(x)===i);
+  const has = rev!=null && (prNum(R.rev)!=null || !!R.pos || !!R.cat || Object.keys(R.rows||{}).length>0 || prNum(R.plan)!=null);
+  const out = {R, P, rev, auto, plan, planSum, exec, done, norm, days, rows, has, f, lost, nk:mvNextK(k),
+    total: rows.reduce((a,x)=>a+x.c.sum,0), cost: r2(rows.reduce((a,x)=>a+x.c.cost,0))};
+  MV_MEMO.set(mk, out); return out; }
+function mvEmployees(pt, k){ const R = (mvData().m)[pt.id+'|'+k] || {}; const ids = Object.keys(R.rows||{});
+  const list = monthEmployees(k, e=>e.pointId===pt.id || ids.includes(e.id)); ids.forEach(id=>{ if(!list.some(e=>e.id===id)){ const e = S.data.employees.find(x=>x.id===id); if(e) list.push(e); } }); return list; }
 const mvPct = v => (Math.round(v*100000)/1000).toString().replace('.', ',') + '%';
-function mvTableHtml(pt, k, forPrint, ids){ const M = mvMonth(pt, k); const rows = ids ? M.rows.filter(r=>ids.includes(r.e.id)) : M.rows;
+/* таблиця розрахунку. opt: {print, seller (друк для продавця: без ЄСВ і вартості для ФОП), alt (сценарій «план виконано»), ids, cmp (дві колонки: факт і при виконанні плану)} */
+function mvTableHtml(pt, k, opt={}){ const M = mvMonth(pt, k); const P = M.P, sl = P.scheme==='S'; const pr = !!opt.print;
+  let rows = opt.ids ? M.rows.filter(r=>opt.ids.includes(r.e.id)) : M.rows;
   if(!rows.length) return `<p class="hint">У точці ${esc(pt.name)} за ${monthTitle(k)} немає працівників. Працівника прив’язують до точки в його картці («Працівники» → поле «Торгова точка»).</p>`;
-  const inp = (e, f, v, ph, w=110) => forPrint ? esc(v==null||v===''?'—':String(v)) : `<input class="calIn mvIn" data-e="${e.id}" data-f="${f}" value="${esc(v??'')}" placeholder="${esc(ph??'')}" style="width:${w}px;text-align:right">`;
-  const tip = x => String(x).replace(/<[^>]+>/g,'').replace(/"/g,'&quot;');
-  const tr = (t, cells, cls='', sub='') => `<tr class="${cls}"><td class="l"${sub && !forPrint?` title="${tip(sub)}"`:''}>${t}${sub?(forPrint?`<div class="hint">${sub}</div>`:'<span class="mv-i">ⓘ</span>'):''}</td>${cells.map(c=>`<td class="n">${c}</td>`).join('')}</tr>`;
-  const col = f => rows.map(f); const hd = t => `<tr class="pr-h"><td colspan="${rows.length+1}">${t}</td></tr>`;
-  const P = M.P; const yn = M.done ? 'так' : 'ні';
-  return `<table class="${forPrint?'sbk inc-pr':'list pr-t mv-t'}"><thead><tr><th></th>${rows.map(r=>`<th class="n">${esc(shortName(r.e))}</th>`).join('')}</tr></thead><tbody>
-    ${hd('Офіційна частина (від мінімальної з/п)')}
-    ${tr('Мінімальна з/п', col(r=>money(r.c.base)), '', forPrint?'':'встановлена мінімальна заробітна плата (умови точки внизу)')}
-    ${tr('Надбавка '+String(P.add).replace('.', ',')+'%', col(r=>money(r.c.addSum)))}
-    ${tr('<b>Ставка з/п всього</b>', col(r=>`<b>${money(r.c.rate)}</b>`))}
-    ${tr(`Нарахування на з/п (ЄСВ ${P.esv}%)`, col(r=>money(r.c.esv)), '', forPrint?'':'платить ФОП зверху, на руки не впливає')}
-    ${tr(`Відрахування: ПДФО ${P.pdfo}% + ВЗ ${P.vz}%`, col(r=>money(r.c.hold)))}
-    ${tr('Чистими «на руки»', col(r=>money(r.c.net)))}
-    ${tr('Аванс', col(r=>forPrint?money(r.c.adv):inp(r.e, 'adv', r.o.adv, String(P.adv), 90)))}
-    ${tr('<b>З/п (друга частина)</b>', col(r=>`<b>${money(r.c.zp2)}</b>`), '', forPrint?'':'чистими мінус аванс')}
-    ${hd('Показники за місяць')}
-    ${tr('Персональний виторг (окрім сигарет)', col(r=>forPrint?money(r.o.pers):inp(r.e, 'pers', r.o.pers, '0')))}
-    ${tr('Персональний виторг по снекам', col(r=>forPrint?money(r.o.snack):inp(r.e, 'snack', r.o.snack, '0')))}
-    ${tr('Персональний виторг по пиву', col(r=>forPrint?money(r.o.beer):inp(r.e, 'beer', r.o.beer, '0')))}
-    ${tr('Відпрацьовано годин', col(r=>forPrint?mvHFmt(r.c.hours):inp(r.e, 'hours', r.o.hours!=null && r.o.hours!==r.o.hoursAuto ? mvHFmt(r.o.hours) : '', r.o.hoursAuto!=null?mvHFmt(r.o.hoursAuto):'', 90)), '', forPrint?'':`порожнє — з табеля; можна «141:31». Норма: ${mvHFmt(M.norm)} год`)}
-    ${tr('Співвідношення відпрацьованого часу', col(r=>String(r.c.ratio).replace('.', ',')))}
-    ${tr('Результат переобліку (+ / −)', col(r=>forPrint?money(r.o.recount):inp(r.e, 'recount', r.o.recount, '0', 90)), '', forPrint?'':'у зарплату йде половина')}
-    ${hd(`Мотиваційні виплати · план ${M.done?'виконано':'не виконано'} («${yn}»)`)}
-    ${tr('1. Від загального виторгу точки', col(r=>money(r.c.b1)), '', `${mvPct(r0(rows).p1)} = перша цифра виторгу (${mvFirstDigit(M.rev)}) / 2${M.done?'':' / 2 (план не виконано)'}; сума ділиться на ${P.split}`)}
-    ${tr('2. За частку в персональних продажах', col(r=>money(r.c.b2)), '', forPrint?'':col(r=>esc(shortName(r.e))+' '+mvPct(r.c.share)).join(', ')+` частки; % = частка / 100${M.done?'':' / 2'} від загального виторгу`)}
-    ${tr(`3. Премія по снекам ${String(r0(rows).p3*100).replace('.', ',')}%`, col(r=>money(r.c.b3)), '', forPrint?'':`${P.snack}% від персонального виторгу по снекам${M.done?'':', при невиконанні плану — половина'}`)}
-    ${tr(`4. Премія по пиву ${String(r0(rows).p4*100).replace('.', ',')}%`, col(r=>money(r.c.b4)), '', forPrint?'':`${P.beer}% від персонального виторгу по пиву${M.done?'':', при невиконанні плану — половина'}`)}
-    ${tr('5. За години понад норму', col(r=>money(r.c.ot)), '', forPrint?'':`(співвідношення − 1) × «на руки»${M.done?'':' × 0,5'}; якщо годин менше норми — 0`)}
-    ${tr('6. Половина результату переобліку', col(r=>money(r.c.recount/2)))}
-    ${tr('<b>Всього з/п</b>', col(r=>`<b>${money(r.c.total)}</b>`), 'inc-tot', forPrint?'':'друга частина + пункти 1–6, округлено вгору до 100 грн')}
-    ${tr('<b>З/п РАЗОМ</b>', col(r=>`<b>${money(r.c.sum)}</b>`), 'inc-tot', forPrint?'':'всього з/п + аванс')}
-    ${M.planSum && !M.done ? tr('Можлива з/п при виконанні плану', col(r=>r.alt?money(r.alt.sum):'—'), '', forPrint?'':`якби виторг був ${money(M.planSum)} (план × ${M.days} днів), а частки продажів і години ті самі`) : ''}
-    ${forPrint?'':tr('Вартість для ФОП', col(r=>money(r.c.cost)), '', 'з/п разом + ПДФО і ВЗ + ЄСВ; саме ця сума йде у «Рентабельність ТТ»')}
-  </tbody></table>`; }
-const r0 = rows => (rows[0]||{c:{}}).c;
-/* шапка місяця на екрані: компактні картки замість таблиці */
-function mvKpiHtml(pt, k, M){ const auto = (()=>{ try{ return prRevenue(pt, k); }catch(e){ return {sum:0, src:''}; } })(); const R = M.R;
+  /* колонки: {r, o, c, edit, t} */
+  let cols; if(opt.cmp){ const r = rows[0]; cols = [{r, o:r.o, c:r.c, edit:false, t:'Фактично'}]; if(r.alt) cols.push({r, o:r.alt.o, c:r.alt.c, edit:false, t:'Якби план виконано', alt:true}); }
+  else cols = rows.map(r=> opt.alt ? {r, o:r.alt.o, c:r.alt.c, edit:false, t:shortName(r.e), alt:true} : {r, o:r.o, c:r.c, edit:!pr, t:shortName(r.e)});
+  const done = opt.alt ? true : M.done; const rev = opt.alt ? M.planSum : M.rev;
+  const inp = (x, f, v, ph, w=84) => `<input class="calIn mvIn" data-e="${x.r.e.id}" data-f="${f}" value="${esc(v??'')}" placeholder="${esc(ph??'')}" style="width:${w}px;text-align:right">`;
+  const tip = s => String(s).replace(/<[^>]+>/g,'').replace(/"/g,'&quot;');
+  const tr = (t, cells, cls='', sub='') => `<tr class="${cls}"><td class="l"${sub && !pr?` title="${tip(sub)}"`:''}>${t}${sub?(pr?`<div class="hint mv-c">${sub}</div>`:'<span class="mv-i">ⓘ</span>'):''}</td>${cells.map(c=>`<td class="n">${c}</td>`).join('')}</tr>`;
+  const col = fn => cols.map(fn); const hd = t => `<tr class="pr-h"><td colspan="${cols.length+1}">${t}</td></tr>`;
+  const half = done ? '' : ' (план не виконано — половина)';
+  const catNames = []; cols.forEach(x=>(x.c.cats||[]).forEach(c=>{ if(!catNames.includes(c.n)) catNames.push(c.n); }));
+  const catOf = (x, n) => (x.c.cats||[]).find(c=>c.n===n);
+  const gradTip = `найменший персональний виторг серед категорій — ${mvPctN(P.catMax)}, найбільший — ${mvPctN(P.catMin)}, решта — пропорційно між ними за виторгом; при невиконанні плану — половина`;
+  const n1 = 1, n3 = 3, nOt = sl ? 4 : 6, nRc = sl ? 5 : 7;
+  let h = `<table class="${pr?'sbk inc-pr mv-pr':'list pr-t mv-t'}"><thead><tr><th></th>${cols.map(x=>`<th class="n">${esc(x.t)}</th>`).join('')}</tr></thead><tbody>`;
+  h += hd('Офіційна частина');
+  h += tr('Мінімальна з/п', col(x=>money(x.c.base)), '', 'встановлена мінімальна заробітна плата');
+  h += tr('Надбавка '+String(P.add).replace('.', ',')+'%', col(x=>money(x.c.addSum)), '', 'надбавка до мінімальної з/п (% з «Ставки й мінімалка»)');
+  h += tr('<b>Ставка з/п всього</b>', col(x=>`<b>${money(x.c.rate)}</b>`), '', 'мінімальна з/п + надбавка, округлено до гривні');
+  if(!opt.seller) h += tr(`Нарахування на з/п (ЄСВ ${P.esv}%)`, col(x=>money(x.c.esv)), '', 'платить роботодавець зверху, на руки не впливає');
+  h += tr(`Відрахування: ПДФО ${P.pdfo}% + ВЗ ${P.vz}%`, col(x=>money(x.c.hold)), '', 'утримується зі ставки');
+  h += tr('<b>Чистими «на руки»</b>', col(x=>`<b>${money(x.c.net)}</b>`), 'mv-hl', 'ставка − ПДФО − ВЗ');
+  if(sl){
+    h += tr('Ставка за зміну', col(x=>x.edit ? inp(x, 'shiftRate', x.r.o0sr, String(P.shift), 70) : money(x.c.shiftRate)), '', `типово ${money(P.shift)} грн; змінюється для працівника або в умовах точки`);
+    h += tr('Змін за місяць', col(x=>x.edit ? inp(x, 'shifts', x.r.o0sh, x.o.shiftsImp!=null?String(x.o.shiftsImp):'0', 60) : String(x.c.shifts)), '', 'днів, у які продавець пробивав чеки (з імпорту «Чеки» Poster); можна змінити');
+    h += tr('<b>Ставка з/п за місяць</b>', col(x=>`<b>${money(x.c.monthRate)}</b>`), '', 'змін за місяць × ставка за зміну');
+  } else {
+    h += tr('Аванс', col(x=>x.edit ? inp(x, 'adv', x.r.o0adv, String(P.adv), 84) : money(x.c.adv)), '', `типово ${money(P.adv)} грн`);
+    h += tr('<b>З/п (друга частина)</b>', col(x=>`<b>${money(x.c.zp2)}</b>`), '', 'чистими «на руки» − аванс');
+  }
+  h += hd('Показники за місяць');
+  const persT = sl ? 'Персональний виторг' : 'Персональний виторг (окрім сигарет)';
+  h += tr(persT, col(x=>x.edit ? inp(x, 'pers', x.r.o0pers, x.o.persImp!=null?String(x.o.persImp):'0', 90) : mvM0(x.o.pers)), '', sl ? 'сума всіх категорій продавця зі звіту продажів за категоріями (якщо його немає — «Оплачено» з імпорту «Чеки» Poster)' : 'сума категорій продавця без сигарет (імпорт «Продажі за категоріями»)');
+  if(sl){ if(catNames.length){ h += tr('Персональний виторг по категоріям', col(()=>''), 'mv-sub', 'з імпорту «Продажі по продавцях за категоріями», без копійок');
+      catNames.forEach(n=>{ h += tr(`&nbsp;&nbsp;${esc(n)}`, col(x=>{ const c = catOf(x, n); return c ? mvM0(c.v) : '—'; })); }); }
+    else h += tr('Персональний виторг по категоріям', col(()=>'—'), '', 'завантажте файл «Продажі по продавцях за категоріями»'); }
+  else MV_BCATS.forEach(([n, f])=>{ h += tr(`Персональний виторг по ${({Снеки:'снекам', Пиво:'пиву', Чай:'чаю'})[n]}`, col(x=>{ const c = catOf(x, n) || {}; return x.edit ? inp(x, f, x.r['o0'+f], c.imp!=null?String(c.imp):'0', 90) : mvM0(c.v); }), '', 'з імпорту «Продажі за категоріями» (категорії зі словами в назві); порожнє поле — з імпорту, можна вписати своє'); });
+  h += tr('Відпрацьовано годин', col(x=>x.edit ? inp(x, 'hours', x.r.o0h, x.o.hoursAuto!=null?mvHFmt(x.o.hoursAuto):'', 70) : mvHFmt(x.c.hours)), '', `з табеля; норма місяця ${mvHFmt(M.norm)} год`);
+  h += tr('Співвідношення відпрацьованого часу', col(x=>String(x.c.ratio).replace('.', ',')), '', 'відпрацьовані години / норма, до сотих');
+  h += tr('Результат переобліку (+ / −)', col(x=>x.edit ? inp(x, 'recount', x.r.o0rc, '0', 80) : money(x.c.recount)), '', 'нестача зі знаком «−»');
+  h += hd(`Мотиваційні виплати · план ${done?'виконано':'не виконано'}`);
+  h += tr(`${n1}. Від загального виторгу точки`, col(x=>money(x.c.b1)+`<div class="hint">${mvPct(x.c.p1)}</div>`), '', sl ? `1% від виторгу точки (${money(rev)}), якщо план виконано; 0,5% — якщо ні; сума ділиться між продавцями пропорційно кількості змін (змін продавця / змін усіх)` : `% = перша цифра виторгу (${mvFirstDigit(rev)}) / 100 / 2${done?'':' / 2 (план не виконано)'}; сума = виторг точки × %${Number(P.split)>1?`, ділиться на ${P.split}`:''}`);
+  h += tr('2. За частку в персональних продажах', col(x=>money(x.c.b2)+`<div class="hint">частка ${mvPct(x.c.share)}</div>`), '', `частка = персональний виторг / сума персональних виторгів продавців точки; % = частка / 100${done?'':' / 2'}; сума = % × виторг точки`);
+  if(sl){ h += tr(`<b>${n3}. Премії по категоріям</b>`, col(x=>`<b>${money(x.c.bc)}</b>`), '', gradTip);
+    catNames.forEach(n=>{ h += tr(`&nbsp;&nbsp;${esc(n)}`, col(x=>{ const c = catOf(x, n); return c ? money(c.b)+`<div class="hint">${mvPctN(c.p)}</div>` : '—'; })); }); }
+  else MV_BCATS.forEach(([n], i)=>{ h += tr(`${3+i}. Премія по ${({Снеки:'снекам', Пиво:'пиву', Чай:'чаю'})[n]}`, col(x=>{ const c = catOf(x, n); return c ? money(c.b)+`<div class="hint">${mvPctN(c.p)}</div>` : '—'; }), '', i===0 ? gradTip : 'градація як у п. 3'); });
+  h += tr(`${nOt}. За години понад норму`, col(x=>money(x.c.ot)), '', `(співвідношення − 1) × «на руки»${done?'':' × 0,5'}; якщо годин менше норми — 0`);
+  h += tr(`${nRc}. Половина результату переобліку`, col(x=>money(x.c.recount/2)));
+  h += tr('Мотиваційні виплати разом', col(x=>money(x.c.bonus)), '', `пункти 1–${nRc}`);
+  if(sl){
+    h += tr('<b>Всього з/п</b>', col(x=>`<b>${money(x.c.total)}</b>`), 'inc-tot', 'ставка з/п за місяць + мотиваційні виплати, без округлення');
+    h += tr('Податки', col(x=>money(x.c.hold)), '', `ПДФО ${P.pdfo}% + ВЗ ${P.vz}% зі ставки з/п`);
+    h += tr('<b>З/п РАЗОМ</b>', col(x=>`<b>${money(x.c.sum)}</b>`), 'inc-tot mv-hl', 'всього з/п − податки, округлено вгору до 100 грн');
+  } else {
+    h += tr('<b>Всього з/п</b>', col(x=>`<b>${money(x.c.total)}</b>`), 'inc-tot', `друга частина + пункти 1–${nRc}, округлено вгору до 100 грн`);
+    h += tr('<b>З/п РАЗОМ</b>', col(x=>`<b>${money(x.c.sum)}</b>`), 'inc-tot mv-hl', 'всього з/п + аванс');
+  }
+  if(!pr && !opt.alt && !opt.seller) h += tr('Вартість для ФОП <span class="hint">(не друкується)</span>', col(x=>money(x.c.cost)), 'mv-own', 'з/п разом + ПДФО і ВЗ + ЄСВ; саме ця сума йде у «Рентабельність ТТ». Продавцям не показується');
+  return h + '</tbody></table>'; }
+/* поля, вписані вручну (щоб у полі було видно лише ручне значення, а автоматичне — як підказку) */
+function mvOwn(R, rows){ rows.forEach(r=>{ const o = (R.rows||{})[r.e.id] || {}; r.o0sr = o.shiftRate; r.o0sh = o.shifts; r.o0adv = o.adv; r.o0pers = o.pers; r.o0snack = o.snack; r.o0beer = o.beer; r.o0tea = o.tea; r.o0rc = o.recount;
+  r.o0h = o.hours!=null && o.hours!=='' ? mvHFmt(mvHours(o.hours)) : ''; }); }
+/* шапка місяця на екрані: компактні картки */
+function mvKpiHtml(pt, k, M){ const R = M.R, P = M.P, sl = P.scheme==='S';
   const tipA = x => String(x).replace(/"/g,'&quot;');
   const inp = (n, v, ph, w) => `<input type="number" step="0.01" class="calIn mvM" data-f="${n}" value="${esc(v??'')}" placeholder="${esc(ph??'')}"${w?` style="width:${w}px"`:''}>`;
   const card = (t, v, tip='') => `<div class="mv-k"${tip?` title="${tipA(tip)}"`:''}><span>${t}${tip?'<span class="mv-i">ⓘ</span>':''}</span>${v}</div>`;
+  const pl = M.plan; const plTip = pl.src==='own' ? `Вписано вручну${pl.raw<P.minPlan?` (${money(pl.raw)} менше мінімального, взято ${money(P.minPlan)})`:''}. Очистіть поле, щоб узяти розрахований план.`
+    : pl.src==='calc' ? `Встановлено в ${MONTHS_GEN[Number(mvPrevK(k).slice(5))-1]}: беззбитковість ${money(pl.calc.be)} / ${pl.calc.days} дн. + ${String(pl.calc.up).replace('.', ',')}% = ${money(pl.calc.daily)}, вгору до 100 грн, не менше ${money(P.minPlan)}`
+    : pl.src==='prev' ? `Як у ${MONTHS_GEN[Number(pl.from.slice(5))-1]} (беззбитковість попереднього місяця не порахована)` : `Мінімальний план ${money(P.minPlan)}: беззбитковість попереднього місяця не порахована (потрібен валовий прибуток у «Рентабельності ТТ»)`;
+  const nx = mvPlanCalc(pt, k); const up = mvBeUp(pt, k); const nm = MONTHS[Number(M.nk.slice(5))-1];
+  const revT = sl ? 'Виторг за місяць' : 'Виторг за місяць (без сигарет)';
+  const revTip = M.auto.v!=null ? `Автоматично: ${money(M.auto.v)} (${M.auto.src}). Вписане число замінює автоматичне; очистіть поле, щоб повернути.` : (sl ? 'Завантажте «Чеки» з Poster (кнопка нижче) або впишіть суму' : 'Завантажте чеки в «Доходи КВВ» → «Чеки» або впишіть суму без сигарет');
   return `<div class="mv-kpi">
-    ${card(`План на день, ${MONTHS[Number(k.slice(5))-1]}`, inp('plan', R.plan, M.plan.v!=null?String(M.plan.v):'10000'), M.plan.v!=null && !M.plan.own ? `Порожнє — як у попередньому місяці: ${money(M.plan.v)}` : 'Середньоденний план, грн на день, окрім сигарет')}
-    ${card('Виторг за місяць (без сигарет)', inp('rev', R.rev, '', 110), auto.sum ? `Для довідки: виторг точки ${money(auto.sum)} (${auto.src}, разом із сигаретами)` : 'Внесіть з Poster або звіту ПРРО без сигарет')}
-    ${card('План за місяць', `<b>${M.planSum!=null ? money(M.planSum) : '—'}</b>`, `${M.plan.v!=null?money(M.plan.v):'—'} × ${M.days} днів`)}
+    ${card(`План на день, ${MONTHS[Number(k.slice(5))-1]}`, inp('plan', R.plan, pl.v!=null?String(pl.v):String(P.minPlan)), plTip)}
+    ${card(revT, inp('rev', R.rev, M.auto.v!=null?String(M.auto.v):'', 110), revTip)}
+    ${card('План за місяць', `<b>${M.planSum!=null ? money(M.planSum) : '—'}</b>`, `${pl.v!=null?money(pl.v):'—'} × ${M.days} днів`)}
     ${card('Виконання плану', `<b class="${M.done?'':'neg'}">${M.exec==null?'—':(M.done?'так':'ні')+' · '+(Math.round(M.exec*1000)/10).toString().replace('.', ',')+'%'}</b>`)}
     ${card('Норма, год', inp('norm', R.norm, String(monthNorm(k)), 70), 'З виробничого календаря; можна змінити')}
-    ${card(`План на ${MONTHS[Number(M.nk.slice(5))-1]}`, `<b>${M.next.v!=null ? money(M.next.v) : '—'}</b>`, 'Середньоденний план наступного місяця, вноситься у наступному місяці')}
+    ${card('До беззбитковості +%', inp('beUp', R.beUp, String(up.v), 60), `Скільки відсотків додати до точки беззбитковості ${MONTHS_GEN[Number(k.slice(5))-1]}, щоб отримати план на ${nm}. Порожнє — як у попередньому місяці (${String(up.v).replace('.', ',')}%)`)}
+    ${card(`План на ${nm}`, `<b>${nx.v!=null ? money(nx.v) : '—'}</b>`, nx.v!=null ? `Беззбитковість ${money(nx.be)} / ${nx.days} дн. = ${money(nx.be/nx.days)} + ${String(nx.up).replace('.', ',')}% = ${money(nx.daily)} → вгору до 100 грн = ${money(nx.ceil)}; не менше ${money(P.minPlan)}. Автоматично стане планом ${MONTHS_GEN[Number(M.nk.slice(5))-1]}` : 'Точка беззбитковості ще не порахована: внесіть валовий прибуток за місяць у «Рентабельності ТТ»')}
     <div class="mv-k note"><span>Примітка за місяць</span><textarea id="mvNote" rows="1">${esc(R.note||'')}</textarea></div>
   </div>`; }
-function mvHeadHtml(pt, k, forPrint){ const M = mvMonth(pt, k); const auto = (()=>{ try{ return prRevenue(pt, k); }catch(e){ return {sum:0, src:''}; } })();
-  const R = M.R; const f = (n, v, ph, w=130) => forPrint ? esc(v==null?'—':money(v)) : `<input type="number" step="0.01" class="calIn mvM" data-f="${n}" value="${esc(v??'')}" placeholder="${esc(ph??'')}" style="width:${w}px;text-align:right">`;
-  const row = (t, v, sub='') => `<tr><td class="l">${t}${sub?`<div class="hint">${sub}</div>`:''}</td><td class="n">${v}</td></tr>`;
-  return `<table class="${forPrint?'sbk inc-pr':'list pr-t'}"><tbody>
-    ${row(`<b>Середньоденний план на ${monthTitle(k)}</b>`, f('plan', R.plan, M.plan.v!=null?String(M.plan.v):'10000'), forPrint?'':(M.plan.v!=null && !M.plan.own ? `порожнє — як у попередньому місяці: ${money(M.plan.v)}` : 'грн на день, окрім сигарет'))}
-    ${row('<b>Виторг загальний за місяць (окрім сигарет)</b>', f('rev', R.rev, ''), forPrint?'':(auto.sum ? `для довідки: виторг точки ${money(auto.sum)} (${esc(auto.src)}, разом із сигаретами)` : 'внесіть з Poster або звіту ПРРО без сигарет'))}
-    ${row('План за місяць', M.planSum!=null ? money(M.planSum) : '—', `${M.plan.v!=null?money(M.plan.v):'—'} × ${M.days} днів`)}
-    ${row('<b>Виконання плану</b>', `<b class="${M.done?'':'neg'}">${M.exec==null?'—':(M.done?'так':'ні')+' · '+(Math.round(M.exec*1000)/10).toString().replace('.', ',')+'%'}</b>`)}
-    ${row('Норма робочого часу, год', forPrint ? mvHFmt(M.norm) : f('norm', R.norm, String(monthNorm(k)), 90), forPrint?'':'з виробничого календаря; можна змінити')}
-    ${row(`Середньоденний план на ${monthTitle(M.nk)}`, M.next.v!=null ? money(M.next.v) : '—', forPrint?'':'вноситься у наступному місяці')}
+/* рядок імпорту файлів Poster */
+function mvImpHtml(pt, k, M){ const R = M.R, sl = M.P.scheme==='S'; const fd = x => x ? `<b>${esc(x.file||'файл')}</b> · продавців ${Object.keys(x.by||{}).length}${x.at?' · '+fmtD(x.at):''} <a class="mvImpDel" data-k="${x===R.pos?'pos':'cat'}" title="Прибрати імпорт за цей місяць">×</a>` : 'не завантажено';
+  return `<div class="mv-imp">
+    <label class="btn sm" title="Poster → Статистика → Чеки → звітний місяць → Експорт → «Експорт лише списком»">Чеки Poster (.xlsx)<input type="file" accept=".xlsx" id="mvPos" hidden></label><span class="hint">${fd(R.pos)}</span>
+    <label class="btn sm" title="Звіт продажів по продавцях за категоріями (на зразок november-sales-by-seller-category.xlsx)">Продажі за категоріями (.xlsx)<input type="file" accept=".xlsx" id="mvCat" hidden></label><span class="hint">${fd(R.cat)}</span>
+    <details class="mv-where"><summary class="hint">Де взяти звіти?</summary><div class="hint"><b>Чеки:</b> Poster → <b>Статистика → Чеки</b> → виберіть звітний місяць → <b>Експорт → «Експорт лише списком»</b>. З нього беруться ${sl?'кількість змін (днів, у які продавець пробивав чеки), а якщо немає звіту за категоріями — і виторг («Оплачено»)':'персональний виторг («Оплачено»), якщо немає звіту за категоріями'}. Місяць визначається за датами чеків.<br><b>Категорії:</b> звіт продажів по продавцях за категоріями (файл на зразок «november-sales-by-seller-category.xlsx»: продавці в рядках, категорії в стовпчиках). Записується у вибраний місяць (або в місяць з назви файлу). ${sl?'Кожна категорія — окремий рядок премії.':'Категорії зі словами «смаколики/снеки/чипси/горіхи/риба», «пиво/сидр/пінні», «чай/чаювання» ідуть у премії; категорії сигарет не входять ні у виторг, ні в персональний виторг.'}</div></details>
+    ${S.mvMsg?`<div class="mv-ok" style="flex-basis:100%">✓ ${esc(S.mvMsg)}</div>`:''}
+    ${M.lost.length?`<div class="inc-flag" style="flex-basis:100%">Не знайдено серед працівників точки: ${M.lost.map(n=>`<b>${esc(n)}</b> <select class="calIn mvAl" data-n="${esc(n)}" title="Під цим іменем у Poster працює…"><option value="">це працівник…</option>${S.data.employees.filter(e=>activeInMonth(e, k)).map(e=>`<option value="${e.id}">${esc(shortName(e))}</option>`).join('')}</select>`).join(' ')}. Виберіть, хто працює під цим обліковим записом Poster, або перевірте ПІБ і прив’язку до точки в картці працівника.</div>`:''}
+  </div>`; }
+/* шапка для друку */
+function mvPrintHead(M, seller){ const row = (t, v, sub='') => `<tr><td class="l">${t}${sub?`<div class="hint mv-c">${sub}</div>`:''}</td><td class="n">${v}</td></tr>`; const sl = M.P.scheme==='S';
+  return `<table class="sbk inc-pr mv-pr"><tbody>
+    ${row('Середньоденний план', M.plan.v!=null ? money(M.plan.v) : '—', `не менше ${money(M.P.minPlan)} грн на день${sl?'':', окрім сигарет'}`)}
+    ${row('План за місяць', M.planSum!=null ? money(M.planSum) : '—', `план на день × ${M.days} днів`)}
+    ${row(sl?'Виторг точки за місяць':'Виторг точки за місяць (без сигарет)', M.rev!=null ? money(M.rev) : '—')}
+    ${row('<b>Виконання плану</b>', `<b>${M.exec==null?'—':(M.done?'так':'ні')+' · '+(Math.round(M.exec*1000)/10).toString().replace('.', ',')+'%'}</b>`, 'від 100% — план виконано; якщо ні, відсотки мотиваційних виплат зменшуються вдвічі')}
+    ${row('Норма робочого часу', mvHFmt(M.norm)+' год')}
   </tbody></table>`; }
 function renderMotiv(){ const pts = S.data.points;
   if(!pts.length){ view.innerHTML = '<div class="panel empty">Немає торгових точок. Додайте їх у «ФОП і точки».</div>'; return; }
   if(!S.mvPt || !ptById(S.mvPt)) S.mvPt = (pts.find(p=>S.data.employees.some(e=>e.pointId===p.id && activeInMonth(e, S.month))) || pts[0]).id;
-  const pt = ptById(S.mvPt); const k = S.month, y = k.slice(0,4); const M = mvMonth(pt, k); const P = M.P;
+  const pt = ptById(S.mvPt); const k = S.month, y = k.slice(0,4); const M = mvMonth(pt, k); const P = M.P, sl = P.scheme==='S'; mvOwn(M.R, M.rows);
   const R = mvRec(pt.id, k); if(!Object.keys(R).length) delete mvData().m[pt.id+'|'+k];
   const yr = []; for(let m=1;m<=12;m++){ const kk = mKey(Number(y), m); yr.push({k:kk, M:mvMonth(pt, kk)}); }
   const emps = []; yr.forEach(x=>x.M.has && x.M.rows.forEach(r=>{ if(!emps.some(e=>e.id===r.e.id)) emps.push(r.e); }));
   const sf = (n, t, v, st='0.01', w=90) => `<label style="display:flex;flex-direction:column;gap:4px;font-size:12px">${t}<input type="number" step="${st}" class="calIn mvS" data-f="${n}" value="${esc(v)}" style="width:${w}px"></label>`;
   const yrV = S.mvAllM ? yr : yr.filter(x=>x.M.has || x.k===k); const hid = yr.length - yrV.length;
-  view.innerHTML = `<div class="panel cpt"><div class="cpt-hd"><div class="seg">${pts.map(p=>`<button type="button" data-mvs="${p.id}" class="${p.id===pt.id?'on':''}">${esc(p.name)}</button>`).join('')}</div><h2>${esc(pt.name)} · ${monthTitle(k)}</h2><span class="hint" title="Розрахунок, як на аркуші «зп» у файлі «рентабельность ТТ». На «Відомість зарплати» він не впливає.">неофіційна, мотиваційна<span class="mv-i">ⓘ</span></span><span style="flex:1"></span>${M.rows.length>1?`<select class="calIn" id="mvPrE" title="Кого друкувати"><option value="">Кожен продавець окремо (${M.rows.length} арк.)</option>${M.rows.map(r=>`<option value="${r.e.id}" ${r.e.id===S.mvPrE?'selected':''}>${esc(shortName(r.e))}</option>`).join('')}<option value="*" ${S.mvPrE==='*'?'selected':''}>Усі продавці в одній таблиці</option></select>`:''}<button class="btn" id="mvPrint">Друк / PDF</button></div>
+  const alt = M.planSum && !M.done && M.rows.some(r=>r.alt);
+  view.innerHTML = `<div class="panel cpt"><div class="cpt-hd"><div class="seg">${pts.map(p=>`<button type="button" data-mvs="${p.id}" class="${p.id===pt.id?'on':''}">${esc(p.name)}</button>`).join('')}</div><h2>${esc(pt.name)} · ${monthTitle(k)}</h2><span class="hint" title="На «Відомість зарплати», ЄСВ і звітність не впливає.">неофіційна, мотиваційна<span class="mv-i">ⓘ</span></span><span style="flex:1"></span><select class="calIn" id="mvPrE" title="Кого друкувати">${M.rows.length>1?`<option value="">Кожен продавець окремо (${M.rows.length} арк.)</option>`:''}${M.rows.map(r=>`<option value="${r.e.id}" ${r.e.id===S.mvPrE?'selected':''}>${esc(shortName(r.e))}</option>`).join('')}${M.rows.length>1?`<option value="*" ${S.mvPrE==='*'?'selected':''}>Усі продавці в одній таблиці</option>`:''}</select><button class="btn" id="mvPrint" title="Форма для продавців: без даних ФОП і без «Вартості для ФОП»">Друк для продавців</button></div>
     ${mvKpiHtml(pt, k, M)}
-    <div class="scroll" style="margin-top:8px">${mvTableHtml(pt, k)}</div></div>
-  <div class="panel cpt"><div class="cpt-hd"><h2>${esc(pt.name)} · ${y} рік, з/п разом</h2><span class="hint" title="Місяць рахується, коли внесено «Виторг загальний за місяць». Клацніть місяць, щоб перейти до нього.">клацніть місяць, щоб перейти<span class="mv-i">ⓘ</span></span><span style="flex:1"></span>${hid || S.mvAllM ? `<button class="btn sm" id="mvAllM">${S.mvAllM ? 'Лише заповнені місяці' : 'Усі 12 місяців'}</button>` : ''}</div><div class="scroll" style="margin-top:6px"><table class="list mv-y"><thead><tr><th>Місяць</th><th class="n">Виторг</th><th>План</th>${emps.map(e=>`<th class="n">${esc(shortName(e))}</th>`).join('')}<th class="n">Разом</th><th class="n">Вартість для ФОП</th></tr></thead><tbody>
+    ${mvImpHtml(pt, k, M)}
+    <div class="mv-two"><div class="scroll">${mvTableHtml(pt, k)}</div>${alt?`<div class="scroll mv-alt"><div class="mv-cap">Якби план було виконано (для інформації)<span class="mv-i" title="Виторг точки = план за місяць (${money(M.planSum)}), персональні виторги пропорційно більші, години й переоблік ті самі">ⓘ</span></div>${mvTableHtml(pt, k, {alt:true})}</div>`:''}</div></div>
+  <div class="panel cpt"><div class="cpt-hd"><h2>${esc(pt.name)} · ${y} рік, з/п разом</h2><span class="hint" title="Місяць рахується, коли є виторг і внесено хоч щось (план, імпорт, дані продавців). Клацніть місяць, щоб перейти до нього.">клацніть місяць, щоб перейти<span class="mv-i">ⓘ</span></span><span style="flex:1"></span>${hid || S.mvAllM ? `<button class="btn sm" id="mvAllM">${S.mvAllM ? 'Лише заповнені місяці' : 'Усі 12 місяців'}</button>` : ''}</div><div class="scroll" style="margin-top:6px"><table class="list mv-y"><thead><tr><th>Місяць</th><th class="n">Виторг</th><th>План</th>${emps.map(e=>`<th class="n">${esc(shortName(e))}</th>`).join('')}<th class="n">Разом</th><th class="n">Вартість для ФОП</th></tr></thead><tbody>
     ${yrV.map(({k:kk, M:X})=>`<tr data-mvk="${kk}" style="cursor:pointer" class="${kk===k?'sel':''} ${X.has?'':'inc-empty'}"><td>${cap(MONTHS[Number(kk.slice(5))-1])}</td><td class="n">${X.has?money(X.rev):''}</td><td>${X.has&&X.exec!=null?(X.done?'так':'ні'):''}</td>${emps.map(e=>{ const r = X.has && X.rows.find(z=>z.e.id===e.id); return `<td class="n">${r?money(r.c.sum):''}</td>`; }).join('')}<td class="n">${X.has?money(X.total):''}</td><td class="n">${X.has?money(X.cost):''}</td></tr>`).join('')}
     <tr class="inc-tot"><td>Разом</td><td class="n">${money(yr.reduce((a,x)=>a+(x.M.has?x.M.rev:0),0))}</td><td></td>${emps.map(e=>`<td class="n">${money(yr.reduce((a,x)=>{ const r = x.M.has && x.M.rows.find(z=>z.e.id===e.id); return a + (r?r.c.sum:0); },0))}</td>`).join('')}<td class="n">${money(yr.reduce((a,x)=>a+(x.M.has?x.M.total:0),0))}</td><td class="n">${money(yr.reduce((a,x)=>a+(x.M.has?x.M.cost:0),0))}</td></tr></tbody></table></div>
     </div>
-  <details class="panel cpt" id="mvSetD"${S.mvSetOpen?' open':''}><summary>Умови для точки ${esc(pt.name)}<span class="hint">мінімальна ${money(P.minWage)}, надбавка ${String(P.add).replace('.', ',')}%, аванс ${money(P.adv)}, снеки ${P.snack}%, пиво ${P.beer}%</span></summary><div class="row mv-set" style="gap:10px;flex-wrap:wrap;align-items:flex-end">
-    ${sf('minWage', 'Мінімальна з/п, грн', P.minWage, '1', 100)}${sf('add', 'Надбавка, %', P.add, '0.01', 70)}${sf('pdfo', 'ПДФО, %', P.pdfo, '0.1', 60)}${sf('vz', 'ВЗ, %', P.vz, '0.1', 60)}${sf('esv', 'ЄСВ, %', P.esv, '0.1', 60)}
-    ${sf('adv', 'Аванс, грн', P.adv, '1', 90)}${sf('snack', 'Снеки, %', P.snack, '0.1', 60)}${sf('beer', 'Пиво, %', P.beer, '0.1', 60)}${sf('split', 'Пункт 1 ділити на', P.split, '1', 60)}
+  <details class="panel cpt" id="mvSetD"${S.mvSetOpen?' open':''}><summary>Умови для точки ${esc(pt.name)}<span class="hint">${sl?'схема Sloyka':'схема Pan BEERhoff'} · мінімальний план ${money(P.minPlan)} · надбавка ${String(P.add).replace('.', ',')}% · ${sl?`ставка за зміну ${money(P.shift)}`:`аванс ${money(P.adv)}`} · категорії ${mvPctN(P.catMax)}…${mvPctN(P.catMin)}</span></summary><div class="row mv-set" style="gap:10px;flex-wrap:wrap;align-items:flex-end">
+    <label style="display:flex;flex-direction:column;gap:4px;font-size:12px">Схема розрахунку<select class="calIn" id="mvSch"><option value="S" ${sl?'selected':''}>Sloyka (ставка за зміну)</option><option value="B" ${sl?'':'selected'}>Pan BEERhoff (аванс, без сигарет)</option></select></label>
+    ${sf('minPlan', 'Мінімальний план на день, грн', P.minPlan, '100', 110)}${sf('minWage', 'Мінімальна з/п, грн', P.minWage, '1', 100)}${sf('pdfo', 'ПДФО, %', P.pdfo, '0.1', 60)}${sf('vz', 'ВЗ, %', P.vz, '0.1', 60)}${sf('esv', 'ЄСВ, %', P.esv, '0.1', 60)}
+    ${sl?sf('shift', 'Ставка за зміну, грн', P.shift, '1', 80):sf('adv', 'Аванс, грн', P.adv, '1', 90)}${sf('catMax', 'Категорія з найменшим виторгом, %', P.catMax, '0.1', 70)}${sf('catMin', 'з найбільшим, %', P.catMin, '0.1', 70)}${sl?'':sf('split', 'Пункт 1 ділити на', P.split, '1', 60)}
     <button class="btn" id="mvReset">Типові умови</button></div>
-    <p class="hint" style="margin:6px 0 0">Мінімальна з/п, ПДФО, ВЗ і ЄСВ за замовчуванням беруться зі ставок ФОП ${esc(fopShortOf(pt.ownerFopId))}. Умови діють для всіх місяців точки.</p></details>`;
+    <p class="hint" style="margin:6px 0 0">Надбавка (${String(P.add).replace('.', ',')}%) береться зі «Ставок і мінімалки» ФОП ${esc(fopShortOf(pt.ownerFopId))} («Відомість зарплати» → «Ставки й мінімалка»), як і мінімальна з/п, ПДФО, ВЗ і ЄСВ за замовчуванням. Умови діють для всіх місяців точки.</p></details>`;
+  S.mvMsg = '';
   document.getElementById('mvSetD').ontoggle = ev=>{ S.mvSetOpen = ev.target.open; };
   const am = document.getElementById('mvAllM'); if(am) am.onclick = ()=>{ S.mvAllM = !S.mvAllM; render(); };
   view.querySelectorAll('[data-mvs]').forEach(el=>el.onclick = ()=>{ S.mvPt = el.dataset.mvs; render(); });
@@ -5961,16 +6090,55 @@ function renderMotiv(){ const pts = S.data.points;
     if(v==='') delete o[f]; else if(f==='hours'){ const h = mvHours(v); if(h==null) return; o[f] = Math.round(h*100)/100; } else { const n = Number(v.replace(/\s/g,'').replace(',', '.')); if(isNaN(n)) return; o[f] = n; }
     save(); render(); });
   view.querySelectorAll('.mvS').forEach(inp=>inp.onchange = ()=>{ const D = mvData(); const s = D.set[pt.id] = D.set[pt.id] || {}; if(inp.value==='') delete s[inp.dataset.f]; else s[inp.dataset.f] = Number(inp.value); save(); render(); });
-  document.getElementById('mvReset').onclick = ()=>{ delete mvData().set[pt.id]; save(); render(); };
+  document.getElementById('mvSch').onchange = ev=>{ const D = mvData(); const s = D.set[pt.id] = D.set[pt.id] || {}; s.scheme = ev.target.value; delete s.catMin; delete s.minPlan; delete s.split; save(); render(); };
+  document.getElementById('mvReset').onclick = ()=>{ const s = mvData().set[pt.id]; const sch = s && s.scheme; delete mvData().set[pt.id]; if(sch) mvData().set[pt.id] = {scheme:sch}; save(); render(); };
   document.getElementById('mvNote').onchange = ev=>{ mvRec(pt.id, k).note = ev.target.value; save(); };
+  view.querySelectorAll('.mvAl').forEach(sel=>sel.onchange = ()=>{ if(!sel.value) return; const D = mvData(); const st = D.set[pt.id] = D.set[pt.id] || {}; (st.alias = st.alias || {})[mvNorm(sel.dataset.n)] = sel.value; const e = S.data.employees.find(x=>x.id===sel.value); if(e && !e.pointId) e.pointId = pt.id; save(); render(); });
+  view.querySelectorAll('.mvImpDel').forEach(a=>a.onclick = ()=>{ const r = mvRec(pt.id, k); delete r[a.dataset.k]; save(); render(); });
+  document.getElementById('mvPos').onchange = async ev=>{ const f = ev.target.files[0]; if(!f) return; try{ const x = await mvParsePos(f); const r = mvRec(pt.id, x.k); r.pos = {file:f.name, at:todayS(), by:x.by}; save(); if(x.k!==k){ S.month = x.k; } S.mvMsg = `Чеки Poster: ${Object.keys(x.by).length} продавців, ${x.n} чеків, ${monthTitle(x.k)}`; render(); } catch(e){ alert('Не вдалося прочитати файл: ' + (e.message||e)); } };
+  document.getElementById('mvCat').onchange = async ev=>{ const f = ev.target.files[0]; if(!f) return; try{ const x = await mvParseCat(f); const kk = mvMonthFromName(f.name, k); const r = mvRec(pt.id, kk); r.cat = {file:f.name, at:todayS(), cols:x.cols, by:x.by}; save(); if(kk!==k) S.month = kk; S.mvMsg = `Категорії: ${Object.keys(x.by).length} продавців, ${x.cols.length} категорій, ${monthTitle(kk)}`; render(); } catch(e){ alert('Не вдалося прочитати файл: ' + (e.message||e)); } };
   const pe = document.getElementById('mvPrE'); if(pe) pe.onchange = ()=>{ S.mvPrE = pe.value; };
-  document.getElementById('mvPrint').onclick = ()=>{ const sel = M.rows.some(r=>r.e.id===S.mvPrE) ? S.mvPrE : (S.mvPrE==='*' ? '*' : ''); const one = sel && sel!=='*' ? M.rows.find(r=>r.e.id===sel) : null;
-    const h1 = e => `<h1 style="letter-spacing:0">Мотиваційна зарплата: ${esc(pt.name)}, ${monthTitle(k)}${e?`<br><span style="font-size:.8em">${esc(fullName(e))}</span>`:''}</h1>`;
+  document.getElementById('mvPrint').onclick = ()=>{ const sel = !M.rows.length ? '*' : M.rows.some(r=>r.e.id===S.mvPrE) ? S.mvPrE : (S.mvPrE==='*' && M.rows.length>1 ? '*' : ''); const one = sel && sel!=='*' ? M.rows.find(r=>r.e.id===sel) : null;
+    const h1 = e => `<h1 style="letter-spacing:0">Розрахунок заробітної плати за ${monthTitle(k)}</h1>${e?`<p style="margin:-4px 0 10px;font-size:13pt">Продавець: <b>${esc(fullName(e))}</b></p>`:''}`;
     const sg = e => `<div class="pv-sg" style="margin-top:22px"><span>Ознайомлений(а) ____________________ ${esc(shortName(e))}</span></div>`;
-    const page = (e, last) => `<div class="page mv-pg" style="${last?'':'page-break-after:always;break-after:page'}">${h1(e)}${mvHeadHtml(pt, k, true)}<div style="height:10px"></div>${mvTableHtml(pt, k, true, [e.id])}${sg(e)}</div>`;
-    openPrintForm({title:`Мотиваційна зарплата · ${pt.name} · ${monthTitle(k)}${one?' · '+shortName(one.e):''}`, fop:fopOfId(pt.ownerFopId)||{}, orient:'portrait', report:true, filename:fileName(['Мотиваційна зарплата', pt.name, one?shortName(one.e):'', k].filter(Boolean)),
-      build:()=> sel==='*' || !M.rows.length ? `${h1()}${mvHeadHtml(pt, k, true)}<div style="height:10px"></div>${mvTableHtml(pt, k, true)}` : (one ? [one] : M.rows).map((r, i, A)=>page(r.e, i===A.length-1)).join('')}); };
+    const note = `<p class="hint" style="margin:8px 0 0">Офіційна частина нараховується за відомістю зарплати; мотиваційні виплати залежать від виконання плану точки та персональних продажів. Під кожним рядком — умова розрахунку.</p>`;
+    const page = (r, last) => `<div class="page mv-pg" style="${last?'':'page-break-after:always;break-after:page'}">${h1(r.e)}${mvPrintHead(M, true)}<div style="height:10px"></div>${mvTableHtml(pt, k, {print:true, seller:true, ids:[r.e.id], cmp:true})}${note}${sg(r.e)}</div>`;
+    openPrintForm({title:`Розрахунок з/п для продавців · ${monthTitle(k)}${one?' · '+shortName(one.e):''}`, fop:{}, orient:'portrait', report:true, filename:fileName(['Розрахунок зарплати', one?shortName(one.e):'', k].filter(Boolean)),
+      build:()=> sel==='*' ? `${h1()}${mvPrintHead(M, true)}<div style="height:10px"></div>${mvTableHtml(pt, k, {print:true, seller:true})}${M.planSum && !M.done ? `<h2 style="margin:14px 0 6px;font-size:13pt">Якби план було виконано (для інформації)</h2>${mvTableHtml(pt, k, {print:true, seller:true, alt:true})}` : ''}${note}` : (one ? [one] : M.rows).map((r, i, A)=>page(r, i===A.length-1)).join('')}); };
 }
+/* імпорт «Чеки» Poster (Статистика → Чеки → Експорт лише списком) */
+async function mvParsePos(file){ const X = await readXlsx(await file.arrayBuffer()); const rows = Object.values(X)[0] || [];
+  const hi = rows.findIndex(r=>r && r.some(v=>/офіціант|продавець|касир|співробітник/i.test(String(v??''))) && r.some(v=>/оплачено/i.test(String(v??''))));
+  if(hi<0) throw new Error('не знайдено стовпчиків «Офіціант» і «Оплачено». Потрібен експорт Poster «Статистика → Чеки → Експорт лише списком».');
+  const H = rows[hi].map(v=>String(v??'').trim().toLowerCase()); const ci = re => H.findIndex(h=>re.test(h));
+  const cW = ci(/офіціант|продавець|касир|співробітник/), cO = ci(/^відкрит/), cC = ci(/^закрит/), cP = ci(/оплачено/), cD = ci(/знижка/), cS = ci(/статус/);
+  const day = v => typeof v==='number' ? xlDate(Math.floor(v)) : (String(v??'').match(/(\d{4})-(\d\d)-(\d\d)/)||[''])[0] || (()=>{ const m = String(v??'').match(/(\d\d)\.(\d\d)\.(\d{4})/); return m ? `${m[3]}-${m[2]}-${m[1]}` : ''; })();
+  const by = {}, mc = {}; let n = 0;
+  rows.slice(hi+1).forEach(r=>{ if(!r) return; const w = String(r[cW]??'').trim(); if(!w) return; if(cS>=0 && !/закрит/i.test(String(r[cS]??''))) return;
+    const d = day(cC>=0 && r[cC] ? r[cC] : r[cO]) || day(r[cO]); if(!d) return; const paid = kvvNum(r[cP]), disc = cD>=0 ? kvvNum(r[cD]) : 0;
+    const x = by[mvNorm(w)] = by[mvNorm(w)] || {n:w, paid:0, disc:0, days:[]}; x.paid = r2(x.paid + paid); x.disc = r2(x.disc + disc); if(paid > 0 && !x.days.includes(d)) x.days.push(d); mc[d.slice(0,7)] = (mc[d.slice(0,7)]||0) + 1; n++; });
+  if(!n) throw new Error('у файлі немає закритих чеків.');
+  Object.values(by).forEach(x=>x.days.sort()); const k = Object.entries(mc).sort((a,b)=>b[1]-a[1])[0][0]; return {by, k, n}; }
+/* імпорт «Продажі по продавцях за категоріями»: продавці в рядках, категорії в стовпчиках */
+async function mvParseCat(file){ const X = await readXlsx(await file.arrayBuffer()); const rows = Object.values(X)[0] || [];
+  const TOT = /разом|усього|всього|итого|total/i;
+  const hi = rows.findIndex((r, i)=>r && r.filter(v=>typeof v==='string' && v.trim()).length >= 2 && rows.slice(i+1).some(q=>q && q.some(v=>typeof v==='number')));
+  if(hi<0) throw new Error('не знайдено рядка заголовків (продавці й категорії).');
+  const H = rows[hi]; const hs = H.map(v=>String(v??'').trim());
+  /* стовпчики даних — від другого до першого «Разом» (далі можуть бути «Жовтень», «Зміна») */
+  const idx = []; for(let i=1;i<hs.length;i++){ if(TOT.test(hs[i])) break; if(hs[i]) idx.push(i); }
+  const body = rows.slice(hi+1).filter(r=>r && String(r[0]??'').trim() && !TOT.test(String(r[0])));
+  const by = {};
+  if(/категор/i.test(hs[0])){ /* категорії в рядках, продавці в стовпчиках */
+    const cols = body.map(r=>String(r[0]).trim()); idx.forEach(i=>{ const v = {}; body.forEach((r, j)=>{ v[cols[j]] = r2(kvvNum(r[i])); }); by[mvNorm(hs[i])] = {n:hs[i], v}; });
+    if(!Object.keys(by).length) throw new Error('у файлі немає стовпчиків продавців.'); return {cols, by}; }
+  const cols = idx.map(i=>hs[i]);
+  body.forEach(r=>{ const w = String(r[0]).trim(); const v = {}; idx.forEach((i, j)=>{ v[cols[j]] = r2(kvvNum(r[i])); }); by[mvNorm(w)] = {n:w, v}; });
+  if(!Object.keys(by).length) throw new Error('у файлі немає рядків продавців.'); return {cols, by}; }
+/* місяць з назви файлу (november-…, листопад-…), рік — вибраного місяця; інакше вибраний місяць */
+function mvMonthFromName(name, k){ const en = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'], uk = ['січ','лют','бер','квіт','трав','черв','лип','серп','вер','жовт','лист','груд']; const s = String(name).toLowerCase();
+  let m = en.findIndex(x=>new RegExp('(^|[^a-z])'+x).test(s)); if(m<0) m = uk.findIndex(x=>s.includes(x)); if(m<0) return k;
+  let y = Number(k.slice(0,4)); if(m+1 > Number(k.slice(5)) + 1) y--; return mKey(y, m+1); }
 
 /* ============ закриття місяця: редагування блоків і пунктів ============
    mcTpl.ov[key] = {t, note, g} — змінені типові пункти; mcTpl.gName[g] — нова назва блоку; mcTpl.gOrder — порядок блоків */
@@ -6153,7 +6321,7 @@ function renderEvents(){
 function evBadge(){ const b = document.getElementById('evBadge'); if(!b) return; try{ const keep = [S.evFop, S.evOff]; S.evFop = '_all'; S.evOff = {holiday:true, bday:false}; const n = collectEvents(todayS(), addDays(todayS(), 7)).filter(x=>!x.done).length; [S.evFop, S.evOff] = keep; b.textContent = n || ''; b.hidden = !n; }catch(e){ b.hidden = true; } }
 
 /* ============ інструкція користувача (доповнюється з кожною зміною програми) ============ */
-const HELP_VER = '30.11.2026';
+const HELP_VER = '01.12.2026';
 /* Інструкція: кожна зміна програми вноситься одразу у відповідний пункт (окремого розділу «Що нового» немає) */
 const HELP = [
  {id:'start', t:'Початок роботи', h:`
@@ -6222,26 +6390,38 @@ const HELP = [
   <li><b>Два результати.</b> <b>Прибуток / збиток за місяць</b> рахується з продажів: валовий прибуток мінус витрати точки. <b>Фінансовий результат</b> рахується з накладних, бо це обігові кошти: виручка мінус закупівлі товару мінус витрати.</li>
   <li><b>Виручка</b> береться сама: з «Продажів» (звіти ПРРО, Poster для КАІ), інакше з Poster за змінами (точка Poster прив’язана до точки «Звітності»), інакше з ПРРО ФОП у «Чеках КВВ», якщо в цього ФОП лише одна точка. Звідки взято, видно під сумою. Суму можна вписати вручну, тоді вона замінить автоматичну (щоб повернути автоматичну, очистіть поле).</li>
   <li><b>Валовий прибуток з продажів</b> вноситься вручну з Poster (звіт «Прибуток») чи іншого звіту продажів. Від нього рахуються маржа і точка беззбитковості.</li>
-  <li><b>Витрати точки</b>: усі оплати з «Витрат» за місяць по картках, де вибрано цю точку (оренда, світло, ліцензія тощо); зарплата працівників точки з відомості (нараховано + ЄСВ); «Інші витрати точки» (праворуч: світло за показами, госпвитрати з Poster, транспорт, будь-яка стаття); <b>частка спільних витрат</b>.. Якщо для точки за цей місяць пораховано <b>Мотиваційну зарплату</b> (внесено виторг), замість відомості береться вона: з/п разом + ПДФО і ВЗ + ЄСВ з офіційної ставки</li>
+  <li><b>Витрати точки</b>: усі оплати з «Витрат» за місяць по картках, де вибрано цю точку (оренда, світло, ліцензія тощо); зарплата працівників точки з відомості (нараховано + ЄСВ); «Інші витрати точки» (праворуч: світло за показами, госпвитрати з Poster, транспорт, будь-яка стаття); <b>частка спільних витрат</b>.. Якщо для точки за цей місяць пораховано <b>Мотиваційну зарплату</b> (є виторг і внесено план, імпорт Poster або дані продавців), замість відомості береться вона: з/п разом + ПДФО і ВЗ + ЄСВ з офіційної ставки</li>
   <li><b>Спільні витрати</b> (картки «Витрат» без точки: бухгалтер, офіс, податки ФОП тощо) програма сама не ділить. Під полем «Частка спільних витрат» показано їхню загальну суму за місяць по ФОП-власнику точки з розбивкою; скільки віднести на точку, ви вписуєте самі.</li>
   <li><b>Закупівлі товару</b> — накладні цієї точки за місяць (за датою надходження), згруповані за постачальниками.</li>
   <li><b>Вкладення й окупність.</b> Внизу внесіть стартові вкладення (обладнання, ремонт, реклама) з датою. Вони не входять у витрати місяця. Програма показує, скільки вкладено, скільки повернулося прибутком (де валовий прибуток не внесено — фінрезультатом) з місяця першого вкладення, залишок і приблизний строк окупності за середнім прибутком останніх 3 місяців.</li>
   <li><b>Друк.</b> «Друк / PDF» друкує розрахунок точки за місяць.</li></ol>`},
  {id:'motiv', t:'Мотиваційна зарплата', h:`
-  <ol><li><b>Що це.</b> <b>Аналітика → Мотиваційна зарплата</b> — неофіційна (мотиваційна) зарплата продавців, як аркуш «зп» у файлі «рентабельность ТТ». На «Відомість зарплати», ЄСВ і звітність вона не впливає. Розрахунок ведеться по точці за місяць (місяць перемикається вгорі сторінки), стовпчики — працівники точки (прив’язка до точки в картці працівника).</li>
-  <li><b>Що вносити щомісяця.</b> Угорі: середньоденний план (якщо не внести, береться план попереднього місяця) і виторг загальний за місяць без сигарет (для довідки під полем показано виторг точки з «Рентабельності ТТ», але він разом із сигаретами). Сторінка компактна: угорі рядок карток (план на день, виторг за місяць, план за місяць, виконання, норма годин, план на наступний місяць, примітка). Пояснення до полів і рядків розрахунку сховані у знаку ⓘ: наведіть на назву, щоб побачити підказку (у друкованій формі пояснення пишуться повністю). У таблиці по кожному працівнику: персональний виторг без сигарет, персональний виторг по снеках і по пиву, результат переобліку (зі знаком «−», якщо нестача). Години беруться з табеля; якщо фактичні інші, впишіть їх, можна у вигляді «141:31». Аванс за замовчуванням з умов точки, його можна змінити для працівника.</li>
-  <li><b>Офіційна частина.</b> Ставка = встановлена мінімальна з/п (без множення) + надбавка 0,6%, округлено до гривні. ЄСВ 22% платить ФОП зверху. Відрахування ПДФО 18% + ВЗ 5%. «Чистими на руки» = ставка − відрахування; «З/п (друга частина)» = на руки − аванс.</li>
-  <li><b>Виконання плану</b> = виторг за місяць / (середньоденний план × кількість днів місяця). Від 100% — «так», інакше «ні». При «ні» всі відсотки пунктів 1–4 і коефіцієнт за години діляться навпіл.</li>
-  <li><b>Пункти мотивації:</b>
-   <ol><li><b>Від загального виторгу точки</b>: % = перша цифра виторгу / 100 / 2 (при «ні» ще / 2); сума = виторг × % і ділиться на 2 (на двох продавців; змінюється в умовах точки). Наприклад, 88 702 грн: 8% / 2 / 2 = 2%, 88 702 × 2% / 2 = 887 грн.</li>
-   <li><b>За частку в персональних продажах</b>: частка = персональний виторг / сума персональних виторгів працівників точки; % = частка / 100 (при «ні» / 2); сума = % × загальний виторг.</li>
-   <li><b>Премія по снекам</b>: 10% від персонального виторгу по снеках (при «ні» 5%).</li>
-   <li><b>Премія по пиву</b>: 5% від персонального виторгу по пиву (при «ні» 2,5%).</li>
-   <li><b>За години понад норму</b>: співвідношення = відпрацьовані години / норма (виробничий календар, можна змінити), округлено до сотих. Якщо менше 1 — 0; інакше (співвідношення − 1) × «на руки» (при «ні» × 0,5).</li>
-   <li><b>Результат переобліку</b>: половина суми (плюс чи мінус).</li></ol></li>
-  <li><b>Підсумок.</b> «Всього з/п» = друга частина + пункти 1–6, округлено вгору до 100 грн. «З/п РАЗОМ» = всього з/п + аванс. Якщо план не виконано, рядок «Можлива з/п при виконанні плану» показує, скільки працівник отримав би, якби виторг дорівнював плану (частки продажів і години ті самі, без переобліку). «Вартість для ФОП» = з/п разом + ПДФО і ВЗ + ЄСВ; ця сума йде у витрати точки в «Рентабельності ТТ».</li>
-  <li><b>Умови точки</b> (внизу, згорнуті в один рядок із короткими значеннями; клацніть, щоб розгорнути й змінити): мінімальна з/п, надбавка, ПДФО, ВЗ, ЄСВ (за замовчуванням зі ставок ФОП), аванс, % по снеках і пиву, на скільки ділити пункт 1. Діють для всіх місяців точки. «Типові умови» повертає значення за замовчуванням.</li>
-  <li><b>Рік і друк.</b> Таблиця за рік показує з/п разом кожного працівника по місяцях: лише місяці з внесеним виторгом і поточний; кнопка «Усі 12 місяців» показує весь рік. Клацніть місяць, щоб перейти до нього. «Друк / PDF» друкує розрахунок точки за місяць. Список біля кнопки задає, кого друкувати: «Кожен продавець окремо» — кожен продавець на окремому аркуші лише зі своїм стовпчиком і рядком «Ознайомлений(а)», щоб роздати кожному; можна вибрати одного продавця або «Усі продавці в одній таблиці».</li></ol>`},
+  <ol><li><b>Що це.</b> <b>Аналітика → Мотиваційна зарплата</b> — неофіційна (мотиваційна) зарплата продавців. На «Відомість зарплати», ЄСВ і звітність вона не впливає. Розрахунок ведеться по точці за місяць (місяць перемикається вгорі сторінки), стовпчики — працівники точки (прив’язка до точки в картці працівника). Є дві схеми: <b>Sloyka</b> (ставка за зміну, дані з Poster) і <b>Pan BEERhoff</b> (аванс і друга частина, усе без сигарет). Схема вибирається сама за назвою точки, її можна змінити в «Умовах точки».</li>
+  <li><b>Сторінка.</b> Угорі рядок карток: план на день, виторг за місяць, план за місяць, виконання, норма годин, «До беззбитковості +%», план на наступний місяць, примітка. Нижче кнопки імпорту файлів Poster, далі таблиця розрахунку. Пояснення до полів і рядків сховані у знаку ⓘ: наведіть на назву, щоб побачити умову (у друкованій формі умови пишуться під кожним рядком). У полях сірим видно автоматичне значення; вписане число його замінює, а щоб повернути автоматичне, поле очищають.</li>
+  <li><b>Імпорт з Poster.</b>
+   <ol><li><b>«Чеки Poster (.xlsx)»</b>: у Poster відкрийте <b>Статистика → Чеки</b>, виберіть звітний місяць, натисніть <b>Експорт → «Експорт лише списком»</b> (файл на зразок export_receipts_261201.xlsx). Беруться лише закриті чеки. Для кожного продавця (стовпчик «Офіціант») рахуються кількість змін — днів, у які продавець пробивав чеки, і сума «Оплачено» (знижка в ній уже врахована). «Оплачено» використовується як виторг, лише якщо немає звіту за категоріями. Місяць визначається за датами чеків. Підказка «Де взяти звіти?» є й на самій сторінці.</li>
+   <li><b>«Продажі за категоріями (.xlsx)»</b>: звіт продажів по продавцях за категоріями (файл на зразок november-sales-by-seller-category.xlsx або november-2026-category-by-seller.xlsx: продавці в рядках, а категорії в стовпчиках, або навпаки; береться все до стовпчика «Разом», рядки «Разом/Усього» пропускаються). Записується в місяць з назви файлу (november, листопад тощо), інакше у вибраний місяць. Суми округлюються до гривні.</li>
+   <li>Продавця з файлу програма шукає серед працівників точки за прізвищем та ім’ям. Якщо когось не знайдено, під кнопками з’являється попередження зі списком: виберіть, який працівник працює під цим обліковим записом Poster (запам’ятовується для точки), або перевірте ПІБ у картці працівника. Обліковий запис «Коробка В.В.» у Poster за замовчуванням вважається продавцем Лабун М.В. Повторний імпорт за той самий місяць замінює попередній, «×» біля назви файлу прибирає імпорт.</li></ol></li>
+  <li><b>План.</b> Мінімальний середньоденний план: Sloyka — не менше 7 500 грн, Pan BEERhoff — не менше 10 000 грн (змінюється в «Умовах точки»); менший план піднімається до мінімального. План на наступний місяць = точка беззбитковості місяця з «Рентабельності ТТ» / кількість днів + відсоток з картки «До беззбитковості +%», округлено вгору до 100 грн (наприклад, 7 622 → 7 700). Для беззбитковості в «Рентабельності ТТ» має бути внесено валовий прибуток. Наступного місяця цей план сам стає поточним; якщо вписати план на день вручну, він замінить розрахований. Відсоток, не внесений у місяці, береться з попереднього.</li>
+  <li><b>Виторг за місяць.</b> Sloyka — сума всіх продавців зі звіту продажів за категоріями (якщо його немає — сума «Оплачено» з імпорту «Чеки»). Pan BEERhoff — без сигарет: зі звіту за категоріями (усі каси точки, без категорій сигарет), а якщо його немає — з «Доходи КВВ → Чеки» ФОП-власника точки, усі групи, крім Б (сигарети). Вписане вручну число замінює автоматичне. <b>Виконання плану</b> = виторг / (план на день × днів місяця): від 100% — виконано, інакше відсотки мотиваційних виплат і коефіцієнт за години діляться навпіл.</li>
+  <li><b>Офіційна частина.</b> Ставка = мінімальна з/п + надбавка, округлено до гривні; відсоток надбавки береться зі «Ставок і мінімалки» ФОП («Відомість зарплати» → «Ставки й мінімалка»). ЄСВ платить ФОП зверху. Відрахування ПДФО 18% + ВЗ 5%. «Чистими на руки» = ставка − відрахування (рядок виділено).
+   <ol><li><b>Sloyka:</b> «Ставка за зміну» — 500 грн (змінюється в умовах точки або для окремого працівника); «Змін за місяць» — з імпорту «Чеки» (можна виправити); «Ставка з/п за місяць» = змін × ставка за зміну.</li>
+   <li><b>Pan BEERhoff:</b> аванс (типово 7 000 грн) і «З/п (друга частина)» = на руки − аванс.</li></ol></li>
+  <li><b>Показники за місяць.</b> Персональний виторг: Sloyka — сума категорій продавця зі звіту за категоріями (без нього — «Оплачено» з імпорту «Чеки»); Pan BEERhoff — сума категорій продавця без сигарет з імпорту «Продажі за категоріями». Персональний виторг по категоріях без копійок: Sloyka — кожна категорія з файлу окремим рядком; Pan BEERhoff — снеки, пиво й чай (категорії, у назві яких є «смаколики/снеки/чипси/сухарі/горіхи/риба» — снеки, «пиво/сидр/пінні» — пиво, «чай/чаювання» — чай; можна вписати вручну). Години беруться з табеля, можна вписати «141:31». Результат переобліку — зі знаком «−», якщо нестача.</li>
+  <li><b>Мотиваційні виплати</b> (заголовок показує, виконано план чи ні):
+   <ol><li><b>Від загального виторгу точки</b>: Sloyka — 1% виторгу точки, якщо план виконано, 0,5% — якщо ні; ця сума ділиться між продавцями пропорційно кількості змін. Pan BEERhoff — % = перша цифра виторгу / 100 / 2 (при невиконанні ще / 2), сума ділиться на 2 (на скільки ділити — в умовах точки).</li>
+   <li><b>За частку в персональних продажах</b>: частка = персональний виторг / сума персональних виторгів продавців точки; % = частка / 100 (при невиконанні / 2); сума = % × виторг точки.</li>
+   <li><b>Премії по категоріях</b> (Sloyka — п. 3 з рядком на кожну категорію; Pan BEERhoff — п. 3 снеки, п. 4 пиво, п. 5 чай). Градація по кожному продавцю: категорія з найменшим персональним виторгом отримує максимум (10%), з найбільшим — мінімум (Sloyka 1%, Pan BEERhoff 3%), решта — пропорційно між ними за виторгом. При невиконанні плану — половина. Відсоток видно під сумою.</li>
+   <li><b>За години понад норму</b> (Sloyka п. 4, Pan BEERhoff п. 6): співвідношення = години / норма, до сотих; менше 1 — 0, інакше (співвідношення − 1) × «на руки» (при невиконанні × 0,5).</li>
+   <li><b>Половина результату переобліку</b> (Sloyka п. 5, Pan BEERhoff п. 7).</li></ol></li>
+  <li><b>Підсумок.</b>
+   <ol><li><b>Sloyka:</b> «Всього з/п» = ставка з/п за місяць + мотиваційні виплати, без округлення; «Податки» = ПДФО + ВЗ; «З/п РАЗОМ» = всього з/п − податки, округлено вгору до 100 грн.</li>
+   <li><b>Pan BEERhoff:</b> «Всього з/п» = друга частина + мотиваційні виплати, округлено вгору до 100 грн; «З/п РАЗОМ» = всього з/п + аванс.</li>
+   <li>«Вартість для ФОП» = з/п разом + ПДФО і ВЗ + ЄСВ. Її видно лише на екрані (рядок «не друкується») і в таблиці за рік; ця сума йде у витрати точки в «Рентабельності ТТ».</li></ol></li>
+  <li><b>Якби план було виконано.</b> Лише коли план не виконано, поруч з’являється така сама таблиця «для інформації»: виторг точки дорівнює плану за місяць, персональні виторги пропорційно більші, години й переоблік ті самі, усі відсотки повні.</li>
+  <li><b>Умови точки</b> (внизу, згорнуті; клацніть, щоб змінити): схема розрахунку, мінімальний план на день, мінімальна з/п, ПДФО, ВЗ, ЄСВ, ставка за зміну (Sloyka) або аванс (Pan BEERhoff), відсотки для категорій з найменшим і найбільшим виторгом, на скільки ділити пункт 1 (лише Pan BEERhoff). Діють для всіх місяців точки. «Типові умови» повертає значення за замовчуванням.</li>
+  <li><b>Рік.</b> Таблиця за рік показує з/п разом кожного працівника по місяцях (місяці, де є виторг і внесено хоч щось: план, імпорт або дані продавців; кнопка «Усі 12 місяців» показує решту). Клацніть місяць, щоб перейти до нього.</li>
+  <li><b>Друк для продавців.</b> Кнопка «Друк для продавців» формує форму, з якої зрозуміло, який продавець і як нараховано всю зарплату (офіційна частина + мотиваційні виплати), але не видно ФОП: немає назви ФОП, РНОКПП, рахунку, фірмового бланка, назви точки, ЄСВ і «Вартості для ФОП». У формі: місяць, ПІБ продавця, план, виторг точки й виконання, таблиця з умовою під кожним рядком, а якщо план не виконано — колонка «Якби план виконано»; внизу «Ознайомлений(а)». У списку поруч вибирають: кожен продавець на окремому аркуші, один продавець або всі в одній таблиці.</li></ol>`},
  {id:'kvvakc', t:'Звіт з акцизу (КВВ)', h:`
   <ol><li><b>Що це.</b> <b>Доходи КВВ → Звіт з акцизу</b> — як аркуш «Звіт з акцизу» у файлі «Крамничка»: надходження товарів за видами (горілка, вино, пиво, сигарети), продаж за видами з акцизним збором (АЗ) і сумою без АЗ, підсумок «Акцизний збір». Місяць перемикається вгорі сторінки.</li>
   <li><b>Продаж</b> береться з чеків місяця, групи Г (пиво, вино, міцні, з АЗ) і Б (сигарети). АЗ = продаж / 21 (5% уже в ціні); на сигарети АЗ не нараховується. Вид товару програма визначає за категорією чи назвою; у таблиці «Вид товару за категоріями чеків» його можна змінити для категорії, вибір запам’ятовується.</li>
