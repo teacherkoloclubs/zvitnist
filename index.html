@@ -491,6 +491,18 @@ table.list.mv-t tr.mv-sub td{font-weight:600}
 table.list.mv-t tr.mv-own td{color:var(--muted);border-top:1px dashed var(--line)}
 table.list.mv-t td .hint,table.mv-pr td.n .hint{font-size:10.5px;line-height:1.1}
 table.mv-pr .mv-c{font-size:8.5pt;color:#555;font-style:italic}
+.mv-half{font-size:var(--mvfs,7.2pt);line-height:1.15;color:#000}
+.mv-half .mv-hh{font-size:1.3em;margin-bottom:.6mm}.mv-half .mv-hp{font-size:.92em;color:#333;margin-bottom:1mm}
+.mv-half table.mv-pr{width:100%;border-collapse:collapse;table-layout:auto}
+.mv-half table.mv-pr th,.mv-half table.mv-pr td{font-size:1em;padding:.15mm 1mm;line-height:1.12;border:0;border-bottom:.2mm solid #e2e2e2;height:auto;background:none;text-align:right;white-space:nowrap}
+.mv-half table.mv-pr td.l{text-align:left;white-space:nowrap}
+.mv-half table.mv-pr th{font-weight:600;font-size:.95em;border-bottom:.3mm solid #999}
+.mv-half table.mv-pr .mv-cc{font-size:.8em;color:#555;font-style:italic;text-align:left;white-space:normal;width:48%}
+.mv-half table.mv-pr td .hint{font-size:.78em;line-height:1;display:inline;margin-left:1mm}
+.mv-half table.mv-pr tr.pr-h td{padding-top:.8mm;font-weight:700;color:#555;text-align:left}
+.mv-half table.mv-pr tr.mv-hl td{background:rgba(255,213,79,.3)}
+.mv-half .mv-hf{display:flex;justify-content:space-between;gap:6mm;font-size:.85em;color:#444;margin-top:1.2mm}.mv-half .mv-hf span:last-child{white-space:nowrap;color:#000;font-size:1.1em}
+.mv-cut{text-align:center;color:#999;font-size:8pt;letter-spacing:.5mm;margin:3mm 0;overflow:hidden;white-space:nowrap}
 .mv-i{display:inline-block;margin-left:4px;color:var(--muted);font-size:11px;cursor:help;opacity:.8}
 table.list.mv-t{font-size:12.5px;width:auto;min-width:min(100%,560px)}
 table.list.mv-t td,table.list.mv-t th{padding:3px 10px;line-height:1.3}
@@ -556,7 +568,7 @@ details.inc-warn[open]>summary{margin-bottom:4px}
 <script>
 /* власний код сторінки без вбудованих даних: для «Зберегти файл з даними» */
 /* номер збірки програми: якщо в браузері вже працювала новіша, попереджаємо про стару копію файлу */
-const APP_BUILD = 122;
+const APP_BUILD = 123;
 const APP_OLD = (()=>{ try{ const b = +localStorage.getItem('grafik-build') || 0; if(b > APP_BUILD) return true; localStorage.setItem('grafik-build', String(APP_BUILD)); }catch(e){} return false; })();
 const ZV_TAG = '<scr'+'ipt id="zvData" type="application/json">', ZV_END = '</scr'+'ipt>';
 const APP_SRC = (()=>{ const h = '<!DOCTYPE html>\n' + document.documentElement.outerHTML; const a = h.indexOf(ZV_TAG); if(a<0) return h;
@@ -5996,12 +6008,14 @@ function mvTableHtml(pt, k, opt={}){ const M = mvMonth(pt, k); const P = M.P, sl
   const done = opt.alt ? true : M.done; const rev = opt.alt ? M.planSum : M.rev;
   const inp = (x, f, v, ph, w=84, need=false) => `<input class="calIn mvIn${need && (v==null || v==='') ? ' mv-need' : ''}"${need && (v==null || v==='') ? ' title="Не заповнено: впишіть значення (0, якщо немає)"' : ''} data-e="${x.r.e.id}" data-f="${f}" value="${esc(v??'')}" placeholder="${esc(ph??'')}" style="width:${w}px;text-align:right">`;
   const tip = s => String(s).replace(/<[^>]+>/g,'').replace(/"/g,'&quot;');
-  const tr = (t, cells, cls='', sub='') => `<tr class="${cls}"><td class="l"${sub && !pr?` title="${tip(sub)}"`:''}>${t}${sub?(pr?`<div class="hint mv-c">${sub}</div>`:'<span class="mv-i">ⓘ</span>'):''}</td>${cells.map(c=>`<td class="n">${c}</td>`).join('')}</tr>`;
-  const col = fn => cols.map(fn); const hd = t => `<tr class="pr-h"><td colspan="${cols.length+1}">${t}</td></tr>`;
+  const cp = !!opt.compact; /* компактний друк: умова розрахунку — окремою колонкою праворуч */
+  const tr = (t, cells, cls='', sub='') => cp ? `<tr class="${cls}"><td class="l">${t}</td>${cells.map(c=>`<td class="n">${c}</td>`).join('')}<td class="mv-cc">${sub||''}</td></tr>`
+    : `<tr class="${cls}"><td class="l"${sub && !pr?` title="${tip(sub)}"`:''}>${t}${sub?(pr?`<div class="hint mv-c">${sub}</div>`:'<span class="mv-i">ⓘ</span>'):''}</td>${cells.map(c=>`<td class="n">${c}</td>`).join('')}</tr>`;
+  const col = fn => cols.map(fn); const hd = t => `<tr class="pr-h"><td colspan="${cols.length+1+(cp?1:0)}">${t}</td></tr>`;
   const catNames = []; cols.forEach(x=>(x.o.cats||[]).forEach(c=>{ if(!catNames.includes(c.n)) catNames.push(c.n); }));
   const catOf = (x, n) => (x.o.cats||[]).find(c=>c.n===n);
   const ex = opt.alt ? 1 : M.exec; const pd = M.plan.v; const fnames = M.focus || [];
-  let h = `<table class="${pr?'sbk inc-pr mv-pr':'list pr-t mv-t'}"><thead><tr><th></th>${cols.map(x=>`<th class="n">${esc(x.t)}</th>`).join('')}</tr></thead><tbody>`;
+  let h = `<table class="${pr?'sbk inc-pr mv-pr':'list pr-t mv-t'}"><thead><tr><th></th>${cols.map(x=>`<th class="n">${esc(x.t)}</th>`).join('')}${cp?'<th class="mv-cc">Умова розрахунку</th>':''}</tr></thead><tbody>`;
   h += hd('Офіційна частина');
   h += tr('Мінімальна з/п', col(x=>money(x.c.base)), '', 'мінімальна заробітна плата з «Ставки й мінімалка» (Час і зарплата) для ФОП точки');
   h += tr('Надбавка '+String(P.add).replace('.', ',')+'%', col(x=>money(x.c.addSum)), '', 'надбавка до мінімальної з/п (% з «Ставки й мінімалка»)');
@@ -6101,7 +6115,7 @@ function renderMotiv(){ const pts = S.data.points;
   const sf = (n, t, v, st='0.01', w=90) => `<label style="display:flex;flex-direction:column;gap:4px;font-size:12px">${t}<input type="number" step="${st}" class="calIn mvS" data-f="${n}" value="${esc(v)}" style="width:${w}px"></label>`;
   const yrV = S.mvAllM ? yr : yr.filter(x=>x.M.has || x.k===k); const hid = yr.length - yrV.length;
   const alt = M.planSum && !M.done && M.rows.some(r=>r.alt);
-  view.innerHTML = `<div class="panel cpt"><div class="cpt-hd"><div class="seg">${pts.map(p=>`<button type="button" data-mvs="${p.id}" class="${p.id===pt.id?'on':''}">${esc(p.name)}</button>`).join('')}</div><h2>${esc(pt.name)} · ${monthTitle(k)}</h2><span class="hint" title="На «Відомість зарплати», ЄСВ і звітність не впливає.">неофіційна, мотиваційна<span class="mv-i">ⓘ</span></span><span style="flex:1"></span><select class="calIn" id="mvPrE" title="Кого друкувати">${M.rows.length>1?`<option value="">Кожен продавець окремо (${M.rows.length} арк.)</option>`:''}${M.rows.map(r=>`<option value="${r.e.id}" ${r.e.id===S.mvPrE?'selected':''}>${esc(shortName(r.e))}</option>`).join('')}${M.rows.length>1?`<option value="*" ${S.mvPrE==='*'?'selected':''}>Усі продавці в одній таблиці</option>`:''}</select><button class="btn" id="mvPrint" title="Форма для продавців: без даних ФОП і без «Вартості для ФОП»">Друк для продавців</button></div>
+  view.innerHTML = `<div class="panel cpt"><div class="cpt-hd"><div class="seg">${pts.map(p=>`<button type="button" data-mvs="${p.id}" class="${p.id===pt.id?'on':''}">${esc(p.name)}</button>`).join('')}</div><h2>${esc(pt.name)} · ${monthTitle(k)}</h2><span class="hint" title="На «Відомість зарплати», ЄСВ і звітність не впливає.">неофіційна, мотиваційна<span class="mv-i">ⓘ</span></span><span style="flex:1"></span><select class="calIn" id="mvPrE" title="Кого друкувати">${M.rows.length>1?`<option value="">Кожен продавець, по двоє на аркуші (${Math.ceil(M.rows.length/2)} арк.)</option>`:''}${M.rows.map(r=>`<option value="${r.e.id}" ${r.e.id===S.mvPrE?'selected':''}>${esc(shortName(r.e))}</option>`).join('')}${M.rows.length>1?`<option value="*" ${S.mvPrE==='*'?'selected':''}>Усі продавці в одній таблиці</option>`:''}</select><button class="btn" id="mvPrint" title="Форма для продавців: без даних ФОП і без «Вартості для ФОП»">Друк для продавців</button></div>
     ${mvKpiHtml(pt, k, M)}
     ${mvImpHtml(pt, k, M)}
     <div class="mv-two"><div class="scroll">${mvTableHtml(pt, k)}</div>${alt?`<div class="scroll mv-alt"><div class="mv-cap">Якби план було виконано (для інформації)<span class="mv-i" title="Виторг точки = план за місяць (${money(M.planSum)}), персональні виторги пропорційно більші, години й переоблік ті самі">ⓘ</span></div>${mvTableHtml(pt, k, {alt:true})}</div>`:''}</div></div>
@@ -6144,10 +6158,16 @@ function renderMotiv(){ const pts = S.data.points;
     const h1 = e => `<h1 style="letter-spacing:0">Розрахунок заробітної плати за ${monthTitle(k)}</h1>${e?`<p style="margin:-4px 0 10px;font-size:13pt">Продавець: <b>${esc(fullName(e))}</b></p>`:''}`;
     const sg = e => `<div class="pv-sg" style="margin-top:22px"><span>Ознайомлений(а) ____________________ ${esc(shortName(e))}</span></div>`;
     const note = `<p class="hint" style="margin:8px 0 0">Офіційна частина нараховується за відомістю зарплати; мотиваційні виплати залежать від виконання плану точки та персональних продажів. Під кожним рядком — умова розрахунку.</p>`;
-    const page = (r, last) => `<div class="page mv-pg" style="${last?'':'page-break-after:always;break-after:page'}">${h1(r.e)}${mvPrintHead(M, true)}<div style="height:10px"></div>${mvTableHtml(pt, k, {print:true, seller:true, ids:[r.e.id], cmp:true})}${note}${sg(r.e)}</div>`;
+    const pl = `План на день <b>${M.plan.v!=null ? money(M.plan.v) : '—'}</b> (середнє за 3 міс. + ${String(M.P.planUp).replace('.', ',')}%, не менше беззбитковості) · план за місяць <b>${M.planSum!=null ? money(M.planSum) : '—'}</b> (${M.days} дн.) · виторг точки${sl?'':' без сигарет'} <b>${M.rev!=null ? money(M.rev) : '—'}</b> · виконання плану <b>${M.exec==null?'—':(M.done?'так':'ні')+' · '+(Math.round(M.exec*1000)/10).toString().replace('.', ',')+'%'}</b> · норма часу ${mvHFmt(M.norm)} год`;
+    const half = r => `<div class="mv-half"><div class="mv-hh"><b>Розрахунок заробітної плати за ${monthTitle(k)}</b> · продавець <b>${esc(fullName(r.e))}</b></div><div class="mv-hp">${pl}</div>${mvTableHtml(pt, k, {print:true, seller:true, ids:[r.e.id], cmp:true, compact:true})}<div class="mv-hf"><span>Офіційна частина нараховується за відомістю зарплати; мотиваційні виплати залежать від виконання плану точки та персональних продажів.</span><span>Ознайомлений(а) ______________ ${esc(shortName(r.e))}</span></div></div>`;
+    const sheets = A => { const out = []; for(let i=0;i<A.length;i+=2) out.push(`<div class="mv-sheet" style="${i+2<A.length?'page-break-after:always;break-after:page':''}">${half(A[i])}${A[i+1]?`<div class="mv-cut">✂ · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · ·</div>${half(A[i+1])}`:''}</div>`); return mvFitHalves(out.join('')); };
     openPrintForm({title:`Розрахунок з/п для продавців · ${monthTitle(k)}${one?' · '+shortName(one.e):''}`, fop:{}, orient:'portrait', report:true, filename:fileName(['Розрахунок зарплати', one?shortName(one.e):'', k].filter(Boolean)),
-      build:()=> sel==='*' ? `${h1()}${mvPrintHead(M, true)}<div style="height:10px"></div>${mvTableHtml(pt, k, {print:true, seller:true})}${M.planSum && !M.done ? `<h2 style="margin:14px 0 6px;font-size:13pt">Якби план було виконано (для інформації)</h2>${mvTableHtml(pt, k, {print:true, seller:true, alt:true})}` : ''}${note}` : (one ? [one] : M.rows).map((r, i, A)=>page(r, i===A.length-1)).join('')}); };
+      build:()=> sel==='*' ? `${h1()}${mvPrintHead(M, true)}<div style="height:10px"></div>${mvTableHtml(pt, k, {print:true, seller:true})}${M.planSum && !M.done ? `<h2 style="margin:14px 0 6px;font-size:13pt">Якби план було виконано (для інформації)</h2>${mvTableHtml(pt, k, {print:true, seller:true, alt:true})}` : ''}${note}` : sheets(one ? [one] : M.rows)}); };
 }
+/* друк для продавців: кожна половина аркуша A4 (книжкова, поле 267 мм) не вища за 128 мм — інакше зменшуємо шрифт цієї половини */
+function mvFitHalves(html){ const host = document.createElement('div'); host.className = 'pdf-host'; host.innerHTML = `<div class="rep-root pdf-src" style="width:178mm;background:#fff">${html}</div>`; document.body.appendChild(host);
+  try{ const mm = host.firstChild.getBoundingClientRect().width/178; host.querySelectorAll('.mv-half').forEach(h=>{ let fs = 7.2; h.style.setProperty('--mvfs', fs+'pt'); while(h.getBoundingClientRect().height > 128*mm && fs > 5){ fs -= .2; h.style.setProperty('--mvfs', fs.toFixed(1)+'pt'); } h.setAttribute('data-fs', fs.toFixed(1)); });
+    host.querySelectorAll('.mv-half').forEach(h=>{ h.setAttribute('style', `--mvfs:${h.getAttribute('data-fs')}pt`); }); return host.firstChild.innerHTML; } finally { host.remove(); } }
 /* імпорт «Чеки» Poster (Статистика → Чеки → Експорт лише списком) */
 async function mvParsePos(file){ const X = await readXlsx(await file.arrayBuffer()); const rows = Object.values(X)[0] || [];
   const hi = rows.findIndex(r=>r && r.some(v=>/офіціант|продавець|касир|співробітник/i.test(String(v??''))) && r.some(v=>/оплачено/i.test(String(v??''))));
@@ -6464,7 +6484,7 @@ const HELP = [
   <li><b>Якби план було виконано.</b> Лише коли план не виконано, поруч з’являється така сама таблиця «для інформації»: виторг точки дорівнює плану за місяць (командний бонус 1%), персональні виторги й продажі по категоріях пропорційно більші, зміни, години й переоблік ті самі.</li>
   <li><b>Умови точки</b> (внизу, згорнуті; клацніть, щоб змінити): схема розрахунку, відсоток плану над середнім виторгом, мінімальний план на день (0 — без мінімуму), ПДФО, ВЗ, ЄСВ, ставка за зміну (Sloyka) або аванс (Pan BEERhoff), відсотки командного бонусу за сходинками, особистого бонусу, фокусних категорій, стеля у % виторгу, галочки фокусних категорій. Діють для всіх місяців точки. «Типові умови» повертає значення за замовчуванням (схема й відповідність облікових записів Poster зберігаються).</li>
   <li><b>Рік.</b> Таблиця за рік показує з/п разом кожного працівника по місяцях (місяці, де є виторг і внесено хоч щось: план, імпорт або дані продавців; кнопка «Усі 12 місяців» показує решту). Клацніть місяць, щоб перейти до нього.</li>
-  <li><b>Друк для продавців.</b> Кнопка «Друк для продавців» формує форму, з якої зрозуміло, який продавець і як нараховано всю зарплату (офіційна частина + мотиваційні виплати), але не видно ФОП: немає назви ФОП, РНОКПП, рахунку, фірмового бланка, назви точки, ЄСВ і «Вартості для ФОП». У формі: місяць, ПІБ продавця, план, виторг точки й виконання, таблиця з умовою під кожним рядком, а якщо план не виконано — колонка «Якби план виконано»; внизу «Ознайомлений(а)». У списку поруч вибирають: кожен продавець на окремому аркуші, один продавець або всі в одній таблиці.</li></ol>`},
+  <li><b>Друк для продавців.</b> Кнопка «Друк для продавців» формує форму, з якої зрозуміло, який продавець і як нараховано всю зарплату (офіційна частина + мотиваційні виплати), але не видно ФОП: немає назви ФОП, РНОКПП, рахунку, фірмового бланка, назви точки, ЄСВ і «Вартості для ФОП». У формі: місяць, ПІБ продавця, план, виторг точки й виконання, таблиця з умовою розрахунку в колонці праворуч, а якщо план не виконано — колонка «Якби план виконано»; внизу «Ознайомлений(а)». На одному аркуші A4 вміщаються два продавці (верхня й нижня половини, між ними лінія для розрізання); якщо таблиця довга, шрифт половини трохи зменшується, щоб вона вмістилась. У списку поруч вибирають: усіх продавців по двоє на аркуші, одного продавця або всіх в одній таблиці.</li></ol>`},
  {id:'kvvakc', t:'Звіт з акцизу (КВВ)', h:`
   <ol><li><b>Що це.</b> <b>Доходи КВВ → Звіт з акцизу</b> — як аркуш «Звіт з акцизу» у файлі «Крамничка»: надходження товарів за видами (горілка, вино, пиво, сигарети), продаж за видами з акцизним збором (АЗ) і сумою без АЗ, підсумок «Акцизний збір». Місяць перемикається вгорі сторінки.</li>
   <li><b>Продаж</b> береться з чеків місяця, групи Г (пиво, вино, міцні, з АЗ) і Б (сигарети). АЗ = продаж / 21 (5% уже в ціні); на сигарети АЗ не нараховується. Вид товару програма визначає за категорією чи назвою; у таблиці «Вид товару за категоріями чеків» його можна змінити для категорії, вибір запам’ятовується.</li>
