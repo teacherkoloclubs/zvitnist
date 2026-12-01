@@ -556,7 +556,7 @@ details.inc-warn[open]>summary{margin-bottom:4px}
 <script>
 /* власний код сторінки без вбудованих даних: для «Зберегти файл з даними» */
 /* номер збірки програми: якщо в браузері вже працювала новіша, попереджаємо про стару копію файлу */
-const APP_BUILD = 121;
+const APP_BUILD = 122;
 const APP_OLD = (()=>{ try{ const b = +localStorage.getItem('grafik-build') || 0; if(b > APP_BUILD) return true; localStorage.setItem('grafik-build', String(APP_BUILD)); }catch(e){} return false; })();
 const ZV_TAG = '<scr'+'ipt id="zvData" type="application/json">', ZV_END = '</scr'+'ipt>';
 const APP_SRC = (()=>{ const h = '<!DOCTYPE html>\n' + document.documentElement.outerHTML; const a = h.indexOf(ZV_TAG); if(a<0) return h;
@@ -5932,7 +5932,7 @@ function mvOne(o, ctx){ const P = ctx.P, sl = P.scheme==='S'; const ex = ctx.exe
   const p2 = pRatio==null ? 0 : pRatio >= 1 ? Number(P.pHi)||0 : pRatio >= 0.8 ? Number(P.pLo)||0 : 0; const b2r = pers*p2/100;
   const fc = (o.cats||[]).filter(c=>(ctx.focus||[]).includes(c.n)); const fSum = fc.reduce((a,c)=>a+c.v,0); const p3 = Number(P.focusPct)||0; const b3r = fSum*p3/100;
   const hours = o.hours, ratio = ctx.norm && hours!=null ? Math.round(hours/ctx.norm*100)/100 : 0; const otK = ex!=null && ex >= 1 ? 1 : 0.5;
-  const otr = ratio < 1 ? 0 : (ratio-1)*net*otK; const recount = Number(o.recount)||0; const rc = recount < 0 ? recount : 0;
+  const otr = ratio < 1 ? 0 : (ratio-1)*net*otK; const recount = Number(o.recount)||0; const rc = recount < 0 ? r2(recount/(ctx.n||1)) : 0;
   const raw = b1r + b2r + b3r + otr;
   const b1 = Math.round(b1r*kc), b2 = Math.round(b2r*kc), b3 = Math.round(b3r*kc), ot = Math.round(otr*kc);
   const bonus = r2(b1 + b2 + b3 + ot + rc);
@@ -6027,14 +6027,14 @@ function mvTableHtml(pt, k, opt={}){ const M = mvMonth(pt, k); const P = M.P, sl
   else h += tr('Персональний виторг по категоріям', col(()=>'—'), '', 'завантажте звіт «Продажі за категоріями»');
   h += tr('Відпрацьовано годин', col(x=>x.edit ? inp(x, 'hours', x.r.o0h, x.o.hoursAuto!=null?mvHFmt(x.o.hoursAuto):'', 70, true) : mvHFmt(x.c.hours)), '', `з табеля; норма місяця ${mvHFmt(M.norm)} год`);
   h += tr('Співвідношення відпрацьованого часу', col(x=>String(x.c.ratio).replace('.', ',')), '', 'відпрацьовані години / норма, до сотих');
-  h += tr('Результат переобліку (+ / −)', col(x=>x.edit ? inp(x, 'recount', x.r.o0rc, '0', 80, true) : money(x.c.recount)), '', 'нестача зі знаком «−»');
+  h += tr('Результат переобліку точки (+ / −)', col(x=>x.edit ? inp(x, 'recount', x.r.o0rc, '0', 80, true) : money(x.c.recount)), '', 'результат переобліку всієї точки, нестача зі знаком «−»; вписане значення ставиться всім продавцям точки');
   const exT = ex==null ? '—' : String(Math.round(ex*1000)/10).replace('.', ',')+'%';
   h += hd(`Мотиваційні виплати · план виконано на ${exT}`);
   h += tr('1. Командний бонус', col(x=>money(x.c.b1)+`<div class="hint">${mvPctN(x.c.p1)} · змін ${Math.round(x.c.sh*100)}%</div>`), '', `від виторгу точки (${money(rev)}) за виконанням плану: нижче 90% — 0; 90–99% — ${mvPctN(P.t1)}; 100–109% — ${mvPctN(P.t2)}; від 110% — ${mvPctN(P.t3)}. Сума ділиться між продавцями пропорційно кількості змін`);
   h += tr('2. Особистий бонус', col(x=>money(x.c.b2)+`<div class="hint">${mvPctN(x.c.p2)} від персонального</div>`), '', `від персонального виторгу: якщо виторг за зміну не менший за план на день — ${mvPctN(P.pHi)}; 80–99% плану — ${mvPctN(P.pLo)}; нижче — 0`);
   h += tr(`3. Фокусні категорії`, col(x=>money(x.c.b3)+`<div class="hint">${mvM0(x.c.fSum)} × ${mvPctN(x.c.p3)}</div>`), '', `${mvPctN(P.focusPct)} від персональних продажів у фокусних категоріях місяця: ${fnames.length?fnames.join(', '):'не вибрано (умови точки)'}`);
   h += tr('4. За години понад норму', col(x=>money(x.c.ot)), '', `(співвідношення − 1) × «на руки»; якщо план не виконано — × 0,5; якщо годин менше норми — 0`);
-  h += tr('5. Нестача за переобліком', col(x=>money(x.c.rc)), '', 'нестача утримується повністю, надлишок не виплачується');
+  h += tr('5. Нестача за переобліком', col(x=>money(x.c.rc)), '', 'нестача точки ділиться порівну на кількість продавців точки за місяць; надлишок не виплачується');
   h += tr('Мотиваційні виплати разом', col(x=>money(x.c.bonus)+(x.c.kc<1?`<div class="hint">зменшено до стелі</div>`:'')), '', `пункти 1–5; разом для точки не більше ${mvPctN(P.cap)} виторгу (якщо більше — кожна виплата зменшується пропорційно)`);
   if(sl){
     h += tr('<b>Всього з/п</b>', col(x=>`<b>${money(x.c.total)}</b>`), 'inc-tot', 'ставка з/п за місяць + мотиваційні виплати, без округлення');
@@ -6124,6 +6124,7 @@ function renderMotiv(){ const pts = S.data.points;
   view.querySelectorAll('[data-mvk]').forEach(el=>el.onclick = ()=>{ S.month = el.dataset.mvk; render(); });
   view.querySelectorAll('.mvM').forEach(inp=>inp.onchange = ()=>{ const r = mvRec(pt.id, k); if(inp.value==='') delete r[inp.dataset.f]; else r[inp.dataset.f] = Number(inp.value); save(); render(); });
   view.querySelectorAll('.mvIn').forEach(inp=>inp.onchange = ()=>{ const r = mvRec(pt.id, k); const rows = r.rows = r.rows || {}; const o = rows[inp.dataset.e] = rows[inp.dataset.e] || {}; const f = inp.dataset.f; const v = inp.value.trim();
+    if(f==='recount'){ const n = Number(v.replace(/\s/g,'').replace(',', '.')); if(v!=='' && isNaN(n)) return; mvEmployees(pt, k).forEach(e=>{ const oo = rows[e.id] = rows[e.id] || {}; if(v==='') delete oo.recount; else oo.recount = n; }); save(); render(); return; }
     if(v==='') delete o[f]; else if(f==='hours'){ const h = mvHours(v); if(h==null) return; o[f] = Math.round(h*100)/100; } else { const n = Number(v.replace(/\s/g,'').replace(',', '.')); if(isNaN(n)) return; o[f] = n; }
     save(); render(); });
   view.querySelectorAll('.mvS').forEach(inp=>inp.onchange = ()=>{ const D = mvData(); const s = D.set[pt.id] = D.set[pt.id] || {}; if(inp.value==='') delete s[inp.dataset.f]; else s[inp.dataset.f] = Number(inp.value); save(); render(); });
@@ -6454,7 +6455,7 @@ const HELP = [
    <li><b>Особистий бонус</b> — від персонального виторгу: якщо виторг за зміну не менший за план на день — 2%; 80–99% плану — 1%; нижче — 0.</li>
    <li><b>Фокусні категорії</b> — 5% у Sloyka, 3% у Pan BEERhoff від персональних продажів у фокусних категоріях. Їх вибирають в умовах точки галочками (типово Sloyka — «Кава та чай» і «Напої», BEERhoff — «Панська книга пінних традицій» і «Панські смаколики»); у таблиці вони позначені ★.</li>
    <li><b>За години понад норму</b>: співвідношення = години / норма, до сотих; менше 1 — 0, інакше (співвідношення − 1) × «на руки» (якщо план не виконано, × 0,5).</li>
-   <li><b>Нестача за переобліком</b> утримується повністю; надлишок не виплачується.</li></ol>
+   <li><b>Нестача за переобліком</b>: у рядку «Результат переобліку точки» вписується результат усієї точки (нестача зі знаком «−»); значення ставиться всім продавцям, а нестача ділиться порівну на кількість продавців точки за місяць. Надлишок не виплачується.</li></ol>
    <b>Стеля:</b> пункти 1–4 разом по точці — не більше 5% виторгу; якщо більше, кожна виплата зменшується пропорційно (під сумою з’являється «зменшено до стелі»). Усі відсотки змінюються в умовах точки.</li>
   <li><b>Підсумок.</b>
    <ol><li><b>Sloyka:</b> «Всього з/п» = ставка з/п за місяць + мотиваційні виплати, без округлення; «Податки» = ПДФО + ВЗ; «З/п РАЗОМ» = всього з/п − податки, округлено вгору до 100 грн; «Виплачено» = ставка з/п за місяць (уже виплачена за зміни); «До ВИПЛАТИ» = з/п РАЗОМ − виплачено (якщо менше 0 — 0).</li>
