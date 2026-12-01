@@ -5866,13 +5866,17 @@ const mvNextK = k => { let [y, m] = k.split('-').map(Number); m++; if(m>12){ m =
 const mvFirstK = pt => Object.keys(mvData().m).filter(x=>x.startsWith(pt.id+'|')).map(x=>x.split('|')[1]).sort()[0] || null;
 /* категорії Poster: сигарети (не входять у персональний виторг BEERhoff) і вид премії BEERhoff */
 const mvCig = c => /сигар|тютюн|стік|iqos|heets|terea|вейп|кальян/i.test(c);
-function mvCatKind(c){ const t = String(c).toLowerCase(); if(mvCig(t)) return ''; if(/чай/.test(t)) return 'Чай'; if(/пив|сидр/.test(t)) return 'Пиво';
-  if(/снек|чипс|сухар|горіх|горіш|арахіс|фісташ|насінн|закуск|риб|кальмар|в.ялен|сушен|снеки|джерк|ковбаск/.test(t)) return 'Снеки'; return ''; }
+function mvCatKind(c){ const t = String(c).toLowerCase(); if(mvCig(t)) return ''; if(/ча[йю]/.test(t)) return 'Чай'; if(/пив|сидр|пінн/.test(t)) return 'Пиво';
+  if(/смакол|снек|чипс|сухар|горіх|горіш|арахіс|фісташ|насінн|закуск|риб|кальмар|в.ялен|сушен|снеки|джерк|ковбаск/.test(t)) return 'Снеки'; return ''; }
 const MV_BCATS = [['Снеки', 'snack'], ['Пиво', 'beer'], ['Чай', 'tea']];
 /* продавець з файлу Poster → працівник (за прізвищем і, якщо є, ім’ям) */
 const mvNorm = s => String(s||'').toLowerCase().replace(/[’ʼ`]/g, "'").replace(/\s+/g, ' ').trim();
 function mvHit(e, name){ const t = mvNorm(name).split(' '); const l = mvNorm(e.last), f = mvNorm(e.first); if(!l || !t.includes(l)) return 0; return f && t.includes(f) ? 2 : (t.length < 2 || !f ? 1 : 0.5); }
-function mvFind(by, e){ if(!by) return null; let best = null, sc = 0; Object.values(by).forEach(x=>{ const h = mvHit(e, x.n); if(h > sc){ sc = h; best = x; } }); return best; }
+/* псевдоніми: обліковий запис Poster → працівник (id або '@прізвище'); типово «Коробка В.В.» у Poster — це Лабун М.В. */
+const MV_ALIAS = {'коробка в.в.':'@лабун'};
+const mvAl = P => Object.assign({}, MV_ALIAS, P.alias||{});
+function mvFind(by, e, al){ if(!by) return null; al = al || MV_ALIAS; let best = null, sc = 0; Object.values(by).forEach(x=>{ const a = al[mvNorm(x.n)]; let h;
+  if(a) h = (a===e.id || (a[0]==='@' && mvNorm(e.last)===a.slice(1))) ? 3 : 0; else h = mvHit(e, x.n); if(h > sc){ sc = h; best = x; } }); return best; }
 /* точка беззбитковості місяця (з «Рентабельності ТТ»), з захистом від циклу */
 function mvBE(pt, k){ const key = pt.id+'|'+k; if(MV_BUSY.has(key)) return null; MV_BUSY.add(key); try{ const M = prMonth(pt, k); return M.be; } catch(e){ return null; } finally { MV_BUSY.delete(key); } }
 /* % до беззбитковості: внесений у цьому місяці, інакше останній внесений раніше, інакше 0 */
@@ -5893,11 +5897,12 @@ function mvPlan(pt, k){ const P = mvSet(pt); const R = mvData().m[pt.id+'|'+k];
 function mvRevAuto(pt, k, R, P){
   if(P.scheme==='S'){ const cb = (R.cat||{}).by, cols = (R.cat||{}).cols||[]; if(cb && Object.keys(cb).length) return {v:r2(Object.values(cb).reduce((a,x)=>a + cols.reduce((b,c)=>b+(Number(x.v[c])||0),0), 0)), src:'звіт продажів за категоріями (сума всіх продавців)'};
     const by = (R.pos||{}).by; if(by && Object.keys(by).length) return {v:r2(Object.values(by).reduce((a,x)=>a + x.paid, 0)), src:'імпорт чеків Poster: «Оплачено»'}; return {v:null, src:''}; }
+  { const cb = (R.cat||{}).by, cols = ((R.cat||{}).cols||[]).filter(c=>!mvCig(c)); if(cb && Object.keys(cb).length) return {v:r2(Object.values(cb).reduce((a,x)=>a + cols.reduce((b,c)=>b+(Number(x.v[c])||0),0), 0)), src:'звіт продажів за категоріями без сигарет (усі каси точки)'}; }
   const fop = pt.ownerFopId; if(!fop) return {v:null, src:''}; const C = S.data.kvvChecks || {}; let s = 0, n = 0, ix = null;
   Object.keys(C).forEach(key=>{ const [f, d] = key.split('|'); if(f!==fop || !d.startsWith(k)) return; ix = ix || kvvGoodsIx(); n++; (C[key]||[]).forEach(r=>{ if(kvvGr(r, ix).gr!=='Б') s += Number(r.s)||0; }); });
   return n ? {v:r2(s), src:`«Чеки» КВВ без групи Б (сигарет), днів: ${n}`} : {v:null, src:''}; }
 /* дані одного працівника: ручне значення поля, інакше з імпорту */
-function mvInputs(R, P, e, o0){ const o = Object.assign({}, o0||{}); const pos = mvFind((R.pos||{}).by, e), cat = mvFind((R.cat||{}).by, e); const cols = (R.cat||{}).cols || [];
+function mvInputs(R, P, e, o0){ const o = Object.assign({}, o0||{}); const al = mvAl(P); const pos = mvFind((R.pos||{}).by, e, al), cat = mvFind((R.cat||{}).by, e, al); const cols = (R.cat||{}).cols || [];
   if(P.scheme==='S'){ o.persImp = cat ? Math.round(cols.reduce((a,c)=>a+(Number(cat.v[c])||0),0)) : (pos ? Math.round(pos.paid) : null); o.shiftsImp = pos ? (pos.days||[]).length : null;
     o.shifts = prNum(o.shifts) ?? o.shiftsImp ?? 0; o.cats = cat ? cols.map(c=>({n:c, v:Math.round(Number(cat.v[c])||0)})) : []; }
   else { o.persImp = cat ? Math.round(cols.filter(c=>!mvCig(c)).reduce((a,c)=>a+(Number(cat.v[c])||0),0)) : null;
@@ -5938,7 +5943,7 @@ function mvMonth(pt, k){ const mk = pt.id+'|'+k; if(MV_MEMO.has(mk)) return MV_M
     let alt = null; if(planSum && !done){ const o2 = Object.assign({}, o, {pers:(Number(o.pers)||0)*f, cats:(o.cats||[]).map(x=>Object.assign({}, x, {v:Math.round(x.v*f)}))});
       alt = {o:o2, c:mvOne(o2, Object.assign({}, ctx, {rev:planSum, persSum:persSum*f}), true)}; }
     return {e, o, c, alt}; });
-  const known = new Set(); rows.forEach(r=>{ const a = mvFind((R.pos||{}).by, r.e), b = mvFind((R.cat||{}).by, r.e); if(a) known.add('p'+a.n); if(b) known.add('c'+b.n); });
+  const known = new Set(); rows.forEach(r=>{ const a = mvFind((R.pos||{}).by, r.e, mvAl(P)), b = mvFind((R.cat||{}).by, r.e, mvAl(P)); if(a) known.add('p'+a.n); if(b) known.add('c'+b.n); });
   const lost = [...Object.values((R.pos||{}).by||{}).filter(x=>!known.has('p'+x.n)).map(x=>x.n), ...Object.values((R.cat||{}).by||{}).filter(x=>!known.has('c'+x.n)).map(x=>x.n)].filter((x, i, A)=>A.indexOf(x)===i);
   const has = rev!=null && (prNum(R.rev)!=null || !!R.pos || !!R.cat || Object.keys(R.rows||{}).length>0 || prNum(R.plan)!=null);
   const out = {R, P, rev, auto, plan, planSum, exec, done, norm, days, rows, has, f, lost, nk:mvNextK(k),
@@ -6038,9 +6043,9 @@ function mvImpHtml(pt, k, M){ const R = M.R, sl = M.P.scheme==='S'; const fd = x
   return `<div class="mv-imp">
     <label class="btn sm" title="Poster → Статистика → Чеки → звітний місяць → Експорт → «Експорт лише списком»">Чеки Poster (.xlsx)<input type="file" accept=".xlsx" id="mvPos" hidden></label><span class="hint">${fd(R.pos)}</span>
     <label class="btn sm" title="Звіт продажів по продавцях за категоріями (на зразок november-sales-by-seller-category.xlsx)">Продажі за категоріями (.xlsx)<input type="file" accept=".xlsx" id="mvCat" hidden></label><span class="hint">${fd(R.cat)}</span>
-    <details class="mv-where"><summary class="hint">Де взяти звіти?</summary><div class="hint"><b>Чеки:</b> Poster → <b>Статистика → Чеки</b> → виберіть звітний місяць → <b>Експорт → «Експорт лише списком»</b>. З нього беруться ${sl?'кількість змін (днів, у які продавець пробивав чеки), а якщо немає звіту за категоріями — і виторг («Оплачено»)':'персональний виторг («Оплачено»), якщо немає звіту за категоріями'}. Місяць визначається за датами чеків.<br><b>Категорії:</b> звіт продажів по продавцях за категоріями (файл на зразок «november-sales-by-seller-category.xlsx»: продавці в рядках, категорії в стовпчиках). Записується у вибраний місяць (або в місяць з назви файлу). ${sl?'Кожна категорія — окремий рядок премії.':'Категорії зі словами «снек/чипси/сухарі/горіхи/риба», «пиво/сидр», «чай» ідуть у премії; категорії сигарет не входять у персональний виторг.'}</div></details>
+    <details class="mv-where"><summary class="hint">Де взяти звіти?</summary><div class="hint"><b>Чеки:</b> Poster → <b>Статистика → Чеки</b> → виберіть звітний місяць → <b>Експорт → «Експорт лише списком»</b>. З нього беруться ${sl?'кількість змін (днів, у які продавець пробивав чеки), а якщо немає звіту за категоріями — і виторг («Оплачено»)':'персональний виторг («Оплачено»), якщо немає звіту за категоріями'}. Місяць визначається за датами чеків.<br><b>Категорії:</b> звіт продажів по продавцях за категоріями (файл на зразок «november-sales-by-seller-category.xlsx»: продавці в рядках, категорії в стовпчиках). Записується у вибраний місяць (або в місяць з назви файлу). ${sl?'Кожна категорія — окремий рядок премії.':'Категорії зі словами «смаколики/снеки/чипси/горіхи/риба», «пиво/сидр/пінні», «чай/чаювання» ідуть у премії; категорії сигарет не входять ні у виторг, ні в персональний виторг.'}</div></details>
     ${S.mvMsg?`<div class="mv-ok" style="flex-basis:100%">✓ ${esc(S.mvMsg)}</div>`:''}
-    ${M.lost.length?`<div class="inc-flag" style="flex-basis:100%">Не знайдено серед працівників точки: ${M.lost.map(esc).join(', ')}. Перевірте прізвище та ім’я в картці працівника і прив’язку до точки.</div>`:''}
+    ${M.lost.length?`<div class="inc-flag" style="flex-basis:100%">Не знайдено серед працівників точки: ${M.lost.map(n=>`<b>${esc(n)}</b> <select class="calIn mvAl" data-n="${esc(n)}" title="Під цим іменем у Poster працює…"><option value="">це працівник…</option>${S.data.employees.filter(e=>activeInMonth(e, k)).map(e=>`<option value="${e.id}">${esc(shortName(e))}</option>`).join('')}</select>`).join(' ')}. Виберіть, хто працює під цим обліковим записом Poster, або перевірте ПІБ і прив’язку до точки в картці працівника.</div>`:''}
   </div>`; }
 /* шапка для друку */
 function mvPrintHead(M, seller){ const row = (t, v, sub='') => `<tr><td class="l">${t}${sub?`<div class="hint mv-c">${sub}</div>`:''}</td><td class="n">${v}</td></tr>`; const sl = M.P.scheme==='S';
@@ -6088,6 +6093,7 @@ function renderMotiv(){ const pts = S.data.points;
   document.getElementById('mvSch').onchange = ev=>{ const D = mvData(); const s = D.set[pt.id] = D.set[pt.id] || {}; s.scheme = ev.target.value; delete s.catMin; delete s.minPlan; delete s.split; save(); render(); };
   document.getElementById('mvReset').onclick = ()=>{ const s = mvData().set[pt.id]; const sch = s && s.scheme; delete mvData().set[pt.id]; if(sch) mvData().set[pt.id] = {scheme:sch}; save(); render(); };
   document.getElementById('mvNote').onchange = ev=>{ mvRec(pt.id, k).note = ev.target.value; save(); };
+  view.querySelectorAll('.mvAl').forEach(sel=>sel.onchange = ()=>{ if(!sel.value) return; const D = mvData(); const st = D.set[pt.id] = D.set[pt.id] || {}; (st.alias = st.alias || {})[mvNorm(sel.dataset.n)] = sel.value; const e = S.data.employees.find(x=>x.id===sel.value); if(e && !e.pointId) e.pointId = pt.id; save(); render(); });
   view.querySelectorAll('.mvImpDel').forEach(a=>a.onclick = ()=>{ const r = mvRec(pt.id, k); delete r[a.dataset.k]; save(); render(); });
   document.getElementById('mvPos').onchange = async ev=>{ const f = ev.target.files[0]; if(!f) return; try{ const x = await mvParsePos(f); const r = mvRec(pt.id, x.k); r.pos = {file:f.name, at:todayS(), by:x.by}; save(); if(x.k!==k){ S.month = x.k; } S.mvMsg = `Чеки Poster: ${Object.keys(x.by).length} продавців, ${x.n} чеків, ${monthTitle(x.k)}`; render(); } catch(e){ alert('Не вдалося прочитати файл: ' + (e.message||e)); } };
   document.getElementById('mvCat').onchange = async ev=>{ const f = ev.target.files[0]; if(!f) return; try{ const x = await mvParseCat(f); const kk = mvMonthFromName(f.name, k); const r = mvRec(pt.id, kk); r.cat = {file:f.name, at:todayS(), cols:x.cols, by:x.by}; save(); if(kk!==k) S.month = kk; S.mvMsg = `Категорії: ${Object.keys(x.by).length} продавців, ${x.cols.length} категорій, ${monthTitle(kk)}`; render(); } catch(e){ alert('Не вдалося прочитати файл: ' + (e.message||e)); } };
@@ -6110,16 +6116,24 @@ async function mvParsePos(file){ const X = await readXlsx(await file.arrayBuffer
   const by = {}, mc = {}; let n = 0;
   rows.slice(hi+1).forEach(r=>{ if(!r) return; const w = String(r[cW]??'').trim(); if(!w) return; if(cS>=0 && !/закрит/i.test(String(r[cS]??''))) return;
     const d = day(cC>=0 && r[cC] ? r[cC] : r[cO]) || day(r[cO]); if(!d) return; const paid = kvvNum(r[cP]), disc = cD>=0 ? kvvNum(r[cD]) : 0;
-    const x = by[mvNorm(w)] = by[mvNorm(w)] || {n:w, paid:0, disc:0, days:[]}; x.paid = r2(x.paid + paid); x.disc = r2(x.disc + disc); if(!x.days.includes(d)) x.days.push(d); mc[d.slice(0,7)] = (mc[d.slice(0,7)]||0) + 1; n++; });
+    const x = by[mvNorm(w)] = by[mvNorm(w)] || {n:w, paid:0, disc:0, days:[]}; x.paid = r2(x.paid + paid); x.disc = r2(x.disc + disc); if(paid > 0 && !x.days.includes(d)) x.days.push(d); mc[d.slice(0,7)] = (mc[d.slice(0,7)]||0) + 1; n++; });
   if(!n) throw new Error('у файлі немає закритих чеків.');
   Object.values(by).forEach(x=>x.days.sort()); const k = Object.entries(mc).sort((a,b)=>b[1]-a[1])[0][0]; return {by, k, n}; }
 /* імпорт «Продажі по продавцях за категоріями»: продавці в рядках, категорії в стовпчиках */
 async function mvParseCat(file){ const X = await readXlsx(await file.arrayBuffer()); const rows = Object.values(X)[0] || [];
-  const hi = rows.findIndex(r=>r && r.filter(v=>typeof v==='string' && v.trim()).length >= 2 && rows.slice(rows.indexOf(r)+1).some(q=>q && q.some(v=>typeof v==='number')));
-  if(hi<0) throw new Error('не знайдено рядка заголовків (продавець і категорії).');
-  const H = rows[hi]; const cols = [], idx = []; H.forEach((v, i)=>{ if(i===0) return; const t = String(v??'').trim(); if(!t || /разом|усього|всього|итого|total/i.test(t)) return; cols.push(t); idx.push(i); });
-  const by = {}; rows.slice(hi+1).forEach(r=>{ if(!r) return; const w = String(r[0]??'').trim(); if(!w || /^(разом|усього|всього|итого|total)/i.test(w)) return;
-    const v = {}; idx.forEach((i, j)=>{ v[cols[j]] = r2(kvvNum(r[i])); }); by[mvNorm(w)] = {n:w, v}; });
+  const TOT = /разом|усього|всього|итого|total/i;
+  const hi = rows.findIndex((r, i)=>r && r.filter(v=>typeof v==='string' && v.trim()).length >= 2 && rows.slice(i+1).some(q=>q && q.some(v=>typeof v==='number')));
+  if(hi<0) throw new Error('не знайдено рядка заголовків (продавці й категорії).');
+  const H = rows[hi]; const hs = H.map(v=>String(v??'').trim());
+  /* стовпчики даних — від другого до першого «Разом» (далі можуть бути «Жовтень», «Зміна») */
+  const idx = []; for(let i=1;i<hs.length;i++){ if(TOT.test(hs[i])) break; if(hs[i]) idx.push(i); }
+  const body = rows.slice(hi+1).filter(r=>r && String(r[0]??'').trim() && !TOT.test(String(r[0])));
+  const by = {};
+  if(/категор/i.test(hs[0])){ /* категорії в рядках, продавці в стовпчиках */
+    const cols = body.map(r=>String(r[0]).trim()); idx.forEach(i=>{ const v = {}; body.forEach((r, j)=>{ v[cols[j]] = r2(kvvNum(r[i])); }); by[mvNorm(hs[i])] = {n:hs[i], v}; });
+    if(!Object.keys(by).length) throw new Error('у файлі немає стовпчиків продавців.'); return {cols, by}; }
+  const cols = idx.map(i=>hs[i]);
+  body.forEach(r=>{ const w = String(r[0]).trim(); const v = {}; idx.forEach((i, j)=>{ v[cols[j]] = r2(kvvNum(r[i])); }); by[mvNorm(w)] = {n:w, v}; });
   if(!Object.keys(by).length) throw new Error('у файлі немає рядків продавців.'); return {cols, by}; }
 /* місяць з назви файлу (november-…, листопад-…), рік — вибраного місяця; інакше вибраний місяць */
 function mvMonthFromName(name, k){ const en = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'], uk = ['січ','лют','бер','квіт','трав','черв','лип','серп','вер','жовт','лист','груд']; const s = String(name).toLowerCase();
@@ -6386,14 +6400,14 @@ const HELP = [
   <li><b>Сторінка.</b> Угорі рядок карток: план на день, виторг за місяць, план за місяць, виконання, норма годин, «До беззбитковості +%», план на наступний місяць, примітка. Нижче кнопки імпорту файлів Poster, далі таблиця розрахунку. Пояснення до полів і рядків сховані у знаку ⓘ: наведіть на назву, щоб побачити умову (у друкованій формі умови пишуться під кожним рядком). У полях сірим видно автоматичне значення; вписане число його замінює, а щоб повернути автоматичне, поле очищають.</li>
   <li><b>Імпорт з Poster.</b>
    <ol><li><b>«Чеки Poster (.xlsx)»</b>: у Poster відкрийте <b>Статистика → Чеки</b>, виберіть звітний місяць, натисніть <b>Експорт → «Експорт лише списком»</b> (файл на зразок export_receipts_261201.xlsx). Беруться лише закриті чеки. Для кожного продавця (стовпчик «Офіціант») рахуються кількість змін — днів, у які продавець пробивав чеки, і сума «Оплачено» (знижка в ній уже врахована). «Оплачено» використовується як виторг, лише якщо немає звіту за категоріями. Місяць визначається за датами чеків. Підказка «Де взяти звіти?» є й на самій сторінці.</li>
-   <li><b>«Продажі за категоріями (.xlsx)»</b>: звіт продажів по продавцях за категоріями (файл на зразок november-sales-by-seller-category.xlsx: продавці в рядках, категорії в стовпчиках, «Разом» і «Усього» пропускаються). Записується в місяць з назви файлу (november, листопад тощо), інакше у вибраний місяць. Суми округлюються до гривні.</li>
-   <li>Продавця з файлу програма шукає серед працівників точки за прізвищем та ім’ям. Якщо когось не знайдено, під кнопками з’являється попередження: перевірте ПІБ у картці працівника. Повторний імпорт за той самий місяць замінює попередній, «×» біля назви файлу прибирає імпорт.</li></ol></li>
+   <li><b>«Продажі за категоріями (.xlsx)»</b>: звіт продажів по продавцях за категоріями (файл на зразок november-sales-by-seller-category.xlsx або november-2026-category-by-seller.xlsx: продавці в рядках, а категорії в стовпчиках, або навпаки; береться все до стовпчика «Разом», рядки «Разом/Усього» пропускаються). Записується в місяць з назви файлу (november, листопад тощо), інакше у вибраний місяць. Суми округлюються до гривні.</li>
+   <li>Продавця з файлу програма шукає серед працівників точки за прізвищем та ім’ям. Якщо когось не знайдено, під кнопками з’являється попередження зі списком: виберіть, який працівник працює під цим обліковим записом Poster (запам’ятовується для точки), або перевірте ПІБ у картці працівника. Обліковий запис «Коробка В.В.» у Poster за замовчуванням вважається продавцем Лабун М.В. Повторний імпорт за той самий місяць замінює попередній, «×» біля назви файлу прибирає імпорт.</li></ol></li>
   <li><b>План.</b> Мінімальний середньоденний план: Sloyka — не менше 7 500 грн, Pan BEERhoff — не менше 10 000 грн (змінюється в «Умовах точки»); менший план піднімається до мінімального. План на наступний місяць = точка беззбитковості місяця з «Рентабельності ТТ» / кількість днів + відсоток з картки «До беззбитковості +%», округлено вгору до 100 грн (наприклад, 7 622 → 7 700). Для беззбитковості в «Рентабельності ТТ» має бути внесено валовий прибуток. Наступного місяця цей план сам стає поточним; якщо вписати план на день вручну, він замінить розрахований. Відсоток, не внесений у місяці, береться з попереднього.</li>
-  <li><b>Виторг за місяць.</b> Sloyka — сума всіх продавців зі звіту продажів за категоріями (якщо його немає — сума «Оплачено» з імпорту «Чеки»). Pan BEERhoff — без сигарет, з «Доходи КВВ → Чеки» ФОП-власника точки: усі групи, крім Б (сигарети). Вписане вручну число замінює автоматичне. <b>Виконання плану</b> = виторг / (план на день × днів місяця): від 100% — виконано, інакше відсотки мотиваційних виплат і коефіцієнт за години діляться навпіл.</li>
+  <li><b>Виторг за місяць.</b> Sloyka — сума всіх продавців зі звіту продажів за категоріями (якщо його немає — сума «Оплачено» з імпорту «Чеки»). Pan BEERhoff — без сигарет: зі звіту за категоріями (усі каси точки, без категорій сигарет), а якщо його немає — з «Доходи КВВ → Чеки» ФОП-власника точки, усі групи, крім Б (сигарети). Вписане вручну число замінює автоматичне. <b>Виконання плану</b> = виторг / (план на день × днів місяця): від 100% — виконано, інакше відсотки мотиваційних виплат і коефіцієнт за години діляться навпіл.</li>
   <li><b>Офіційна частина.</b> Ставка = мінімальна з/п + надбавка, округлено до гривні; відсоток надбавки береться зі «Ставок і мінімалки» ФОП («Відомість зарплати» → «Ставки й мінімалка»). ЄСВ платить ФОП зверху. Відрахування ПДФО 18% + ВЗ 5%. «Чистими на руки» = ставка − відрахування (рядок виділено).
    <ol><li><b>Sloyka:</b> «Ставка за зміну» — 500 грн (змінюється в умовах точки або для окремого працівника); «Змін за місяць» — з імпорту «Чеки» (можна виправити); «Ставка з/п за місяць» = змін × ставка за зміну.</li>
    <li><b>Pan BEERhoff:</b> аванс (типово 7 000 грн) і «З/п (друга частина)» = на руки − аванс.</li></ol></li>
-  <li><b>Показники за місяць.</b> Персональний виторг: Sloyka — сума категорій продавця зі звіту за категоріями (без нього — «Оплачено» з імпорту «Чеки»); Pan BEERhoff — сума категорій продавця без сигарет з імпорту «Продажі за категоріями». Персональний виторг по категоріях без копійок: Sloyka — кожна категорія з файлу окремим рядком; Pan BEERhoff — снеки, пиво й чай (категорії, у назві яких є «снек/чипси/сухарі/горіхи/риба», «пиво/сидр», «чай»; можна вписати вручну). Години беруться з табеля, можна вписати «141:31». Результат переобліку — зі знаком «−», якщо нестача.</li>
+  <li><b>Показники за місяць.</b> Персональний виторг: Sloyka — сума категорій продавця зі звіту за категоріями (без нього — «Оплачено» з імпорту «Чеки»); Pan BEERhoff — сума категорій продавця без сигарет з імпорту «Продажі за категоріями». Персональний виторг по категоріях без копійок: Sloyka — кожна категорія з файлу окремим рядком; Pan BEERhoff — снеки, пиво й чай (категорії, у назві яких є «смаколики/снеки/чипси/сухарі/горіхи/риба» — снеки, «пиво/сидр/пінні» — пиво, «чай/чаювання» — чай; можна вписати вручну). Години беруться з табеля, можна вписати «141:31». Результат переобліку — зі знаком «−», якщо нестача.</li>
   <li><b>Мотиваційні виплати</b> (заголовок показує, виконано план чи ні):
    <ol><li><b>Від загального виторгу точки</b>: Sloyka — 1% виторгу точки, якщо план виконано, 0,5% — якщо ні; ця сума ділиться між продавцями пропорційно кількості змін. Pan BEERhoff — % = перша цифра виторгу / 100 / 2 (при невиконанні ще / 2), сума ділиться на 2 (на скільки ділити — в умовах точки).</li>
    <li><b>За частку в персональних продажах</b>: частка = персональний виторг / сума персональних виторгів продавців точки; % = частка / 100 (при невиконанні / 2); сума = % × виторг точки.</li>
