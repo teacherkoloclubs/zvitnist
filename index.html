@@ -109,6 +109,7 @@ header h1{font-size:21px;margin:0;font-weight:700;letter-spacing:-.2px}
 main{padding:22px 28px 40px}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px;margin-bottom:18px;box-shadow:var(--shadow)}
 .panel h2{font-size:15.5px;margin:0 0 12px;font-weight:650;display:flex;align-items:center;gap:8px}
+.arc-n{font-weight:600;color:var(--muted);font-size:.92em}.arc-add{display:flex;flex-direction:column;gap:6px;align-items:flex-start}.arc-src{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}.arc-sb{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:inherit;cursor:pointer;font:inherit}.arc-sb:hover{border-color:var(--accent);background:var(--accent-soft)}.arc-ztree{max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:6px 10px}.arc-zc{display:flex!important;flex-direction:row!important;align-items:center;gap:6px;font-weight:500!important;padding-top:3px;padding-bottom:3px}.arc-zc input{width:auto!important;margin:0}.arc-zc .arc-ic{width:15px;height:15px}
 .panel h2 .tag{font-size:11.5px;font-weight:600;color:var(--accent);background:var(--accent-soft);padding:2px 9px;border-radius:999px}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:18px}
@@ -537,7 +538,7 @@ details.inc-warn[open]>summary{margin-bottom:4px}
 <style id="pageStyle">@page{size:A4 landscape;margin:10mm}</style>
 <script src="config.js"></script><script src="supabase.js"></script><script>window.ZV_CLOUD_APP = {app:'zv', title:'Звітність', zipPrefix:'Звітність копія', bkDir:'backup', other:{href:'9119.html', title:'Постачання та замовлення'}, prevKey:'grafik-data-prev',
    help:[{id:'data', t:'Збереження даних у хмарі', h:"\n  <ol><li><b>Хмарна версія.</b> Ви працюєте з «Звітністю» за посиланням у браузері. Дані зберігаються в хмарній базі даних (Supabase), а не в папці на комп’ютері. Відкрити програму можна на будь-якому пристрої: комп’ютері, ноутбуці, телефоні чи планшеті, у будь-якому сучасному браузері (Chrome, Edge, Safari, Firefox).</li>\n  <li><b>Значок на головному екрані.</b> Щоб відкривати програму як окремий застосунок, додайте її на головний екран: на iPhone/iPad у Safari кнопка «Поділитися» → «На екран „Додому“», на Android і в Chrome/Edge на комп’ютері меню браузера → «Встановити застосунок» або «Додати на головний екран». «Звітність» має фіолетовий значок зі звітом і стовпчиками, «Постачання та замовлення» (9119) має бірюзовий значок з коробкою, тож їх легко розрізнити.</li>\n  <li><b>Вхід.</b> На кожному пристрої один раз увійдіть своєю поштою й паролем. Далі програма пам’ятає вхід. Пароль можна змінити на вкладці <b>Дані</b> → «Змінити пароль». Якщо пароль забули, у вікні входу натисніть «Забули пароль?»: на пошту прийде лист із посиланням для нового пароля. Ваші дані бачите тільки ви: без пароля їх ніхто не відкриє.</li>\n  <li><b>Збереження автоматичне.</b> Кожна зміна сама зберігається в хмару за секунду-дві, нічого натискати не треба. Угорі праворуч видно стан: «☁ Збережено в хмарі» з часом або «Зберігаю в хмару…».</li>\n  <li><b>Кілька пристроїв.</b> Зміни, зроблені на одному пристрої, з’являються на інших протягом 20 секунд або одразу, коли ви повертаєтесь до вкладки з програмою. Якщо той самий розділ змінили одночасно на двох пристроях, залишаються новіші зміни, а інша версія зберігається в резервних копіях з позначкою «інший пристрій», угорі з’являється повідомлення.</li>\n  <li><b>Без інтернету.</b> Якщо зв’язок зник, угорі з’явиться «Немає інтернету». Працювати можна далі: зміни зберігаються на цьому пристрої й самі надсилаються в хмару, щойно з’явиться інтернет. Не закривайте вкладку, доки стан не зміниться на «Збережено в хмарі».</li>\n  <li><b>Резервні копії.</b> Щодня під час першого збереження програма сама робить копію всіх даних у хмарі («Звітність копія дата час.zip»). Зберігаються останні 30 копій. На вкладці <b>Дані</b> → «Резервні копії в хмарі» кожну копію можна завантажити собі або відновити (кнопку «Відновити» натиснути двічі). Там же: «Зробити копію зараз», «Завантажити копію собі (.zip, зі сканами)» і «Відновити з архіву на пристрої…». Перед відновленням поточний стан теж зберігається в копію. Час від часу завантажуйте копію собі на комп’ютер.</li>\n  <li><b>Дані з архіву .zip.</b> Старий архів «Звітність копія ….zip» (наприклад, з колишньої папки програми на комп’ютері) можна завантажити на вкладці <b>Дані</b> → «Відновити з архіву на пристрої…». Поточні дані перед цим зберігаються в резервну копію.</li>\n  <li><b>Скани.</b> Фото й PDF документів зберігаються в хмарі окремими файлами. На новому пристрої вони докачуються у фоні після входу (угорі видно «скани N з M»).</li>\n  <li><b>Звіт з «Постачання та замовлення» (9119)</b> приходить сам: щоразу, коли в 9119 змінюються замовлення, звіт за всі місяці оновлюється в хмарі, і «Звітність» підтягує його автоматично (за кілька секунд, коли програма відкрита). Його видно в «Доходи КВВ · заг. система» → «Онлайн-замовлення 9119», ФОП визначається за РНОКПП, угорі з’являється «Отримано звіт…». Кнопка <b>«Отримати з 9119»</b> там же перевіряє оновлення негайно й показує, коли звіт востаннє оновлювався.</li>\n  <li><b>Доступ для інших користувачів.</b> Іншій людині можна дати доступ лише до «Постачання та замовлення» (9119), без доступу до «Звітності»: 1) у Supabase відкрийте Authentication → Users → «Add user» → «Create new user», впишіть її пошту й пароль, залиште «Auto Confirm User»; 2) у «Звітності» на вкладці <b>Дані</b> → «Доступ для інших користувачів» впишіть цю пошту і натисніть «Дати доступ до 9119». Людина входить за посиланням …/zvitnist/9119.html і працює з тими самими даними 9119, що й ви. Якщо вона спробує відкрити «Звітність», побачить «Немає доступу». Там же доступ можна забрати (кнопку натиснути двічі).</li>\n  <li><b>Одна вкладка.</b> На одному пристрої працюйте з програмою в одній вкладці. Якщо відкрити «Звітність» у новій вкладці, попередня призупиняється з повідомленням «Програму відкрито в іншій вкладці».</li>\n  <li><b>Оновлення програми</b> відбуваються самі: просто оновіть сторінку. Номер версії видно внизу лівого меню з позначкою «хмара».</li>\n  <li><b>Підказки.</b> Якщо навести мишку на будь-яку кнопку, через секунду з’явиться коротка підказка, що вона робить (на телефоні підказок немає).</li>\n  <li><b>Вихід.</b> На чужому пристрої після роботи натисніть «Дані» → «Вийти з акаунта».</li>\n  <li>Дані містять персональні дані працівників (паспорти, РНОКПП, скани). Не повідомляйте свій пароль стороннім і не входьте з чужих пристроїв без потреби.</li></ol>"},
-         {id:'start', fix:h => h.replace(/<li>Перший запуск:\s*<ol>/, "<li>Перший запуск: відкрийте програму за посиланням і увійдіть своєю поштою й паролем (див. розділ «Збереження даних у хмарі»). Далі:\n   <ol>").replace(/<li>покладіть файл програми[^]*?<\/li>/, '')}]};</script><script src="cloud.js?v=1796158503"></script><script src="tips.js?v=1796158503"></script>
+         {id:'start', fix:h => h.replace(/<li>Перший запуск:\s*<ol>/, "<li>Перший запуск: відкрийте програму за посиланням і увійдіть своєю поштою й паролем (див. розділ «Збереження даних у хмарі»). Далі:\n   <ol>").replace(/<li>покладіть файл програми[^]*?<\/li>/, '')}]};</script><script src="cloud.js?v=1796158503"></script><script src="tips.js?v=1796233856"></script>
 </head>
 <body>
 <aside>
@@ -570,7 +571,7 @@ details.inc-warn[open]>summary{margin-bottom:4px}
 <script>
 /* власний код сторінки без вбудованих даних: для «Зберегти файл з даними» */
 /* номер збірки програми: якщо в браузері вже працювала новіша, попереджаємо про стару копію файлу */
-const APP_BUILD = 139;
+const APP_BUILD = 140;
 const APP_OLD = (()=>{ try{ const b = +localStorage.getItem('grafik-build') || 0; if(b > APP_BUILD) return true; localStorage.setItem('grafik-build', String(APP_BUILD)); }catch(e){} return false; })();
 const ZV_TAG = '<scr'+'ipt id="zvData" type="application/json">', ZV_END = '</scr'+'ipt>';
 const APP_SRC = (()=>{ const h = '<!DOCTYPE html>\n' + document.documentElement.outerHTML; const a = h.indexOf(ZV_TAG); if(a<0) return h;
@@ -3635,13 +3636,14 @@ function renderKvvOnline(){ const fop = kvvFop(); if(!fop){ view.innerHTML = KVV
 const RENDERERS = ()=>({schedule:renderSchedule, timesheet:renderTimesheet, employees:renderEmployees, absences:renderAbsences, docs:renderDocs, orders:renderOrders, payroll:renderPayroll, paydetail:renderPayDetail, paycalc:renderPayCalc, points:renderPoints, calendar:renderCalendar, data:renderData, help:renderHelp, checks:renderChecks, events:renderEvents, suppliers:renderSuppliers, invoices:renderInvoices, stock:renderStock, payments:renderExpenses, expenses:renderExpenses, expmonth:renderExpMonth, payarch:renderPayArch, payplan:renderPayPlan, sales:renderSales, incbook:renderIncBook, inclimit:renderIncLimit, poster:renderPoster, kvvchecks:renderKvvChecks, kvvgoods:renderKvvGoods, kvvagent:renderKvvAgent, kvvpn:renderKvvPn, kvvodv:renderKvvOdv, kvvonline:renderKvvOnline, kvvregpn:renderKvvRegPn, contracts:renderContracts, monthclose:renderMonthClose, archive:renderArchive, profit:renderProfit, motiv:renderMotiv, kvvakc:renderKvvAkc});
 /* вікно перегляду поверх поточної вкладки (з чек-листа): S.ov = {main, tab, closeOnDocExit} */
 function openOv(tab, closeOnDocExit){ S.ov = {main:S.tab, tab, closeOnDocExit:!!closeOnDocExit}; render(); }
-function closeOv(){ const d = document.getElementById('ovDlg'); S.ov = null; S.docEdit = null; window.onresize = null; if(d.open) d.close(); render(); }
+function closeOv(){ const d = document.getElementById('ovDlg'); try{ arcPendApply(); }catch(e){ console.warn(e); } S.ov = null; S.docEdit = null; window.onresize = null; if(d.open) d.close(); render(); }
 function renderOv(){
   const d = document.getElementById('ovDlg'); const keepTab = S.tab;
   S.tab = S.ov.tab; view = document.getElementById('ovView');
   try{ RENDERERS()[S.tab](); } finally { if(S.ov) S.ov.tab = S.tab; S.tab = keepTab; view = MAIN_VIEW; }
   const tb = document.querySelector(`#tabs button[data-tab="${S.ov.tab}"] span`); document.getElementById('ovTitle').textContent = tb ? tb.textContent : '';
   document.getElementById('ovMonth').textContent = monthTitle(S.month);
+  document.getElementById('ovClose').textContent = S.ov.main==='archive' ? 'Закрити й повернутися до архіву' : S.ov.main==='monthclose' ? 'Закрити й повернутися до закриття місяця' : 'Закрити й повернутися до чек-листа';
   document.getElementById('ovHint').textContent = S.ov.tab==='docs' && S.docEdit ? 'Документ зберігається кнопкою «Зберегти в журнал»' : 'Зміни зберігаються автоматично';
   if(!d.open) d.showModal();
 }
@@ -5837,7 +5839,7 @@ function arcPut(f, o){ const D = S.data; D.files = D.files || [];
 function arcRows(){ const D = S.data, out = [];
   const empOf = id => D.employees.find(e=>e.id===id); const invOf = id => (D.invoices||[]).find(i=>i.id===id); const payOf = id => (D.payments||[]).find(p=>p.id===id); const ctrOf = id => (D.contracts||[]).find(c=>c.id===id);
   for(const f of D.files||[]){
-    if(f.arc){ out.push({f, kind:f.kind, fopId:f.fopId, month:f.month || ymOf(f.date), date:f.date, name:f.name, from:f.src==='manual' ? 'Додано вручну' : 'Оригінал імпорту', go:f.tab ? {tab:f.tab} : null, note:f.note}); continue; }
+    if(f.arc){ out.push({f, kind:f.kind, fopId:f.fopId, month:f.month || '', date:f.date, name:f.name, from:f.src==='manual' ? 'Додано вручну' : 'Оригінал імпорту', go:f.tab ? {tab:f.tab} : null, note:f.note}); continue; }
     if(f.empId){ const e = empOf(f.empId); out.push({f, kind:'Кадри: '+(f.kind||'скан'), fopId:e ? e.fopId : '', month:ymOf(f.date), date:f.date, name:f.name, from:'Працівник: '+(e ? shortName(e) : '?'), go:e ? {emp:e.id} : null}); continue; }
     if(f.payRefs && f.payRefs.length){ const r = f.payRefs[0];
       if(String(r).startsWith('ctr:')){ const c = ctrOf(r.slice(4)); out.push({f, kind:'Договір', fopId:c ? c.fopId : '', month:ymOf(c && c.date || f.date), date:c && c.date || f.date, name:f.name, from:c ? `Договір № ${c.no||''} ${c.party||supName(c.supplierId)||''}` : 'Договір', go:{tab:'contracts'}}); continue; }
@@ -5897,30 +5899,126 @@ function arcMoveDialog(rows){ if(!rows.length) return; const cur = rows.length==
     fd=>{ let cat = fd.cat||''; const fl = !!(document.getElementById('arcFlat')||{}).checked; if(String(fd.nw||'').trim()){ const n = arcNewCat(fd.nw, cat); if(n){ cat = n.id; const o = arcOpenSet(); o['c:'+n.id] = true; arcOpenSave(); } }
       rows.forEach(r=>{ const o = r.f || r.doc; arcSetCat(o, cat); if(fl) o.arcFlat = true; else delete o.arcFlat; }); S.arcSel = {}; });
 }
-function arcDialog(f, preCat){ const isNew = !f; const D = S.data; f = f || {kind:ARC_KINDS[ARC_KINDS.length-1], fopId:S.arcFop && S.arcFop!=='_all' ? S.arcFop : '', month:(S.arcPer||'all')==='month' ? S.month : '', note:'', arcCat:preCat||''};
+function arcDialog(f, preCat, preMonth, preKind){ const isNew = !f; const D = S.data; f = f || {kind:preKind || ARC_KINDS[ARC_KINDS.length-1], fopId:S.arcFop && S.arcFop!=='_all' ? S.arcFop : '', month:preMonth!==undefined ? preMonth : S.month, note:'', arcCat:preCat||''};
   openDialog(`<h3>${isNew?'Додати документ в архів':'Документ в архіві'}</h3><div class="fields">
     ${isNew?`<label style="grid-column:1/-1">Файл (PDF, фото, Excel, Word; до 8 МБ)<input type="file" id="arcF" required></label>`:`<label style="grid-column:1/-1">Файл<input value="${esc(f.name)}" disabled></label>`}
     <label style="grid-column:1/-1">Категорія<select name="arcCat">${arcCatOptions(f.arcCat||'')}</select></label>
     <label>Вид документа<input name="kind" list="arcKinds" value="${esc(f.kind)}" required><datalist id="arcKinds">${[...new Set([...ARC_KINDS, ...(D.files||[]).filter(x=>x.arc).map(x=>x.kind)])].map(k=>`<option value="${esc(k)}">`).join('')}</datalist></label>
     <label>ФОП<select name="fopId"><option value="">—</option>${D.fops.map(x=>`<option value="${x.id}" ${f.fopId===x.id?'selected':''}>${esc(x.short||x.name)}</option>`).join('')}</select></label>
-    <label>За місяць<input name="month" type="month" value="${esc(f.month||'')}"></label>
-    <label style="grid-column:1/-1">Примітка<input name="note" value="${esc(f.note||'')}"></label></div>
-    <p class="hint" style="margin:0">Якщо вказати місяць, документ ляже в категорії в підкатегорію з цим місяцем і роком (створюється сама). Без місяця документ лежить просто в категорії.</p>`,
+    <label>За місяць<input name="month" id="arcMon" type="month" value="${esc(f.month||'')}"><span class="hint" id="arcMonH" style="font-weight:400"></span></label>
+    <label style="grid-column:1/-1">Примітка<input name="note" value="${esc(f.note||'')}"></label>
+    <label style="grid-column:1/-1;flex-direction:row;align-items:center;gap:8px;font-weight:600"><input type="checkbox" id="arcFlatD" ${f.arcFlat?'checked':''} style="width:auto;margin:0"> Не прив’язувати до дати: класти просто в категорію, без підкатегорії місяця</label></div>
+    <p class="hint" style="margin:0">Місяць підставляється робочий (${esc(monthTitle(S.month))}) або той, у підкатегорії якого ви натиснули «+». Якщо в назві файлу є місяць (наприклад, «2026-11», «11.2026» чи «листопад 2026»), програма візьме його з назви. Документ ляже в підкатегорію з цим місяцем і роком. Очистіть поле або позначте галочку, щоб документ лежав просто в категорії (договори, статути, накази без строку).</p>`,
     fd=>{ if(isNew){ const inp = document.getElementById('arcF'); const file = inp && inp.files[0]; if(!file) return; if(file.size > ARC_MAX) return alert('Файл більший за 8 МБ');
-        arcKeep(file, {kind:fd.kind||'Інший документ', fopId:fd.fopId, month:fd.month, note:fd.note, src:'manual', arcCat:fd.arcCat}).then(()=>{ if(fd.arcCat){ const o = arcOpenSet(); o['c:'+fd.arcCat] = true; if(fd.month) o['c:'+fd.arcCat+':m:'+fd.month] = true; arcOpenSave(); } render(); }); return; }
-      Object.assign(f, {kind:fd.kind||f.kind, fopId:fd.fopId, month:fd.month, note:fd.note}); arcSetCat(f, fd.arcCat); },
+        const kd = fd.kind||'Інший документ', fl = !!(document.getElementById('arcFlatD')||{}).checked;
+        arcKeep(file, {kind:kd, fopId:fd.fopId, month:fd.month, note:fd.note, src:'manual', arcCat:fd.arcCat}).then(rec=>{ if(rec){ if(fl) rec.arcFlat = true; else delete rec.arcFlat; save(); } arcOpenPath(fd.arcCat, kd, fl ? '' : fd.month); render(); }); return; }
+      Object.assign(f, {kind:fd.kind||f.kind, fopId:fd.fopId, month:fd.month, note:fd.note}); arcSetCat(f, fd.arcCat); if((document.getElementById('arcFlatD')||{}).checked) f.arcFlat = true; else delete f.arcFlat; },
     isNew ? null : ()=>{ S.data.files = S.data.files.filter(x=>x!==f); });
+  const inp = document.getElementById('arcF'), mi = document.getElementById('arcMon'), mh = document.getElementById('arcMonH');
+  if(inp) inp.onchange = ()=>{ const file = inp.files[0]; if(!file) return; const m = arcGuessMonth(file.name); if(m){ mi.value = m; mh.textContent = 'з назви файлу'; } else mh.textContent = ''; };
+}
+/* місяць із назви файлу: 2026-11, 2026_11, 11.2026, 30.11.2026, «листопад 2026» / «листопада» (рік — з назви або робочого місяця) */
+const ARC_MN = ['січ','лют','берез','квіт','трав','черв','лип','серп','верес','жовт','листоп','груд'];
+function arcGuessMonth(name){ const n = String(name||'').toLowerCase(); let m;
+  if((m = n.match(/(?:^|\D)(20\d\d)[-_. ](0[1-9]|1[0-2])(?!\d)/))) return m[1]+'-'+m[2];
+  if((m = n.match(/(?:^|\D)(0?[1-9]|1[0-2])[-_. ](20\d\d)(?!\d)/))) return m[2]+'-'+String(m[1]).padStart(2,'0');
+  const i = ARC_MN.findIndex(x=>new RegExp('(^|[^а-яіїєґ’\'])'+x).test(n)); if(i<0) return '';
+  const y = (n.match(/(?:^|\D)(20\d\d)(?!\d)/)||[])[1] || S.month.slice(0,4); return y+'-'+String(i+1).padStart(2,'0'); }
+/* розгорнути шлях до щойно доданого документа */
+function arcOpenPath(cat, kind, month){ const o = arcOpenSet();
+  if(cat){ let c = arcCatById(cat), n = 0; while(c && n++ < 50){ o['c:'+c.id] = true; c = arcCatById(c.parent); } if(month) o['c:'+cat+':m:'+month] = true; }
+  else { o.u = true; if(kind){ o['u:k:'+kind] = true; if(month) o['u:k:'+kind+':m:'+month] = true; } }
+  arcOpenSave(); }
+/* звідки беруться документи (build 140): вкладка, де їх імпортують або створюють; відкривається у вікні поверх архіву */
+const ARC_SRC = [
+  {k:'Банківська виписка', t:'Імпорт виписки', tab:'sales', how:'кнопка «Імпорт виписки»'},
+  {k:'Періодичний звіт ПРРО', t:'Імпорт звіту ПРРО', tab:'sales', how:'кнопка «Імпорт звіту ПРРО» або Excel змін'},
+  {k:'Чеки (Postie AI)', t:'Імпорт чеків', tab:'kvvchecks', how:'імпорт Excel з Postie AI'},
+  {k:'Звіт комісіонера', t:'Звіт комісіонера', tab:'kvvagent', how:'сформувати й надрукувати'},
+  {k:'Зареєстровані ПН (кабінет)', t:'Імпорт ПН з кабінету', tab:'kvvregpn', how:'файли з електронного кабінету'},
+  {k:'Звіт 9119', t:'Звіт 9119', tab:'kvvonline', how:'отримати або імпортувати звіт'},
+  {k:'Створено в програмі', t:'Створити документ', tab:'docs', how:'наказ, заява, договір, довідка'},
+  {k:'Кадри', t:'Скан працівника', tab:'employees', how:'картка працівника → скани'},
+  {k:'Договір', t:'Договір з контрагентом', tab:'contracts', how:'договір і його скан'},
+  {k:'Оплата (скріншот)', t:'Скріншот оплати', tab:'invoices', how:'накладна → оплата → скріншот'}];
+const arcSrcOf = kind => ARC_SRC.find(s=>s.k===kind || (s.k==='Кадри' && String(kind||'').startsWith('Кадри: ')));
+const arcTabName = tab => { const b = document.querySelector(`#tabs button[data-tab="${tab}"] span`); return b ? b.textContent.trim() : tab; };
+/* відкрити місце імпорту/створення поверх архіву; нові файли й документи після закриття вікна ляжуть у вибрану категорію */
+async function arcGoSrc(s, cat, month){ try{ await ensureFiles(); }catch(e){}
+  const D = S.data; S.arcPend = {cat:cat||'', ids:new Set([...(D.files||[]), ...(D.documents||[])].map(o=>o.id))};
+  if(month) S.month = month; const fop = S.arcFop && S.arcFop!=='_all' ? S.arcFop : ''; if(fop){ S.incFop = fop; S.payFop = fop; S.kvvFop = fop; S.docFop = fop; }
+  S.docEdit = null; const dlg = document.getElementById('dlg'); if(dlg.open) dlg.close(); openOv(s.tab, false); }
+function arcPendApply(){ const p = S.arcPend; S.arcPend = null; if(!p || !p.cat || !arcCatById(p.cat) || !S.ov || S.ov.main!=='archive') return;
+  let n = 0; [...(S.data.files||[]), ...(S.data.documents||[])].forEach(o=>{ if(!p.ids.has(o.id) && !o.arcCat){ o.arcCat = p.cat; n++; } });
+  if(n){ arcOpenPath(p.cat); save(); } }
+/* просте вікно без кнопки «Зберегти» */
+function arcModal(html, actions){ const dlg = document.getElementById('dlg'), f = document.getElementById('dlgForm');
+  f.innerHTML = html + `<div class="actions"><span style="flex:1"></span>${actions||''}<button type="button" class="btn" id="dCancel">Закрити</button></div>`;
+  f.querySelector('#dCancel').onclick = ()=>dlg.close(); dlg.showModal(); return f; }
+/* «+ Додати документ»: вручну або перейти до імпорту / створення потрібного виду документа */
+function arcAddMenu(cat, month, kind){ const all = arcRows(); const nOf = s => all.filter(r=>arcSrcOf(r.kind)===s).length;
+  const where = [cat ? `категорія «${esc(arcCatPath(cat))}»` : '', month ? esc(arcMonthT(month)) : ''].filter(Boolean).join(', ');
+  const srcs = kind && arcSrcOf(kind) ? [arcSrcOf(kind), ...ARC_SRC.filter(s=>s!==arcSrcOf(kind))] : ARC_SRC;
+  const f = arcModal(`<h3>Додати документ${where?` <span class="hint" style="font-weight:400">(${where})</span>`:''}</h3>
+    <div class="arc-add"><button type="button" class="btn primary" id="arcManual">Завантажити файл вручну…</button><span class="hint">PDF, фото, Excel, Word до 8 МБ: акт, рахунок, податкова звітність, договір, будь-який інший документ</span></div>
+    <h4 style="margin:14px 0 6px">Імпортувати або створити в програмі</h4>
+    <div class="arc-src">${srcs.map((s,i)=>`<button type="button" class="arc-sb" data-si="${ARC_SRC.indexOf(s)}"><b>${esc(s.t)} <span class="arc-n">(${nOf(s)})</span></b><span class="hint">${esc(arcTabName(s.tab))}: ${esc(s.how)}</span></button>`).join('')}</div>
+    <p class="hint" style="margin:10px 0 0">Розділ відкривається у вікні поверх архіву${month?`, робочий місяць перемкнеться на ${esc(arcMonthT(month).toLowerCase())}`:''}. Оригінали імпортованих файлів і створені документи самі потрапляють в архів${cat?`; після закриття вікна нові з них ляжуть у категорію «${esc(arcCatPath(cat))}»`:''}. У дужках — скільки таких документів уже в архіві.</p>`);
+  f.querySelector('#arcManual').onclick = ()=>{ document.getElementById('dlg').close(); arcDialog(null, cat, month!==undefined && month!=='' ? month : undefined, kind && !arcSrcOf(kind) ? kind : undefined); };
+  f.querySelectorAll('.arc-sb').forEach(b=>b.onclick = ()=>arcGoSrc(ARC_SRC[+b.dataset.si], cat, month));
+}
+/* вивантаження архіву в ZIP: вибір категорій (дерево з галочками), місяця або року, ФОП */
+const arcSafe = s => String(s||'').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '_').replace(/\s+/g, ' ').trim().replace(/[. ]+$/, '') || 'файл';
+async function arcZipDialog(preCats, preMonth){ try{ await ensureFiles(); }catch(e){}
+  const D = S.data; const all = arcRows().filter(r=>r.f); const months = [...new Set(all.map(r=>r.month).filter(Boolean))].sort((a,b)=>b.localeCompare(a)); const years = [...new Set(months.map(m=>m.slice(0,4)))];
+  const pre = preCats ? new Set(preCats) : null; const ck = id => !pre || pre.has(id) ? 'checked' : '';
+  const nIn = id => all.filter(r=>r.cat===id).length;
+  const tree = []; const walk = (pid, d) => arcKids(pid).forEach(c=>{ tree.push(`<label class="arc-zc" style="padding-left:${d*22}px"><input type="checkbox" class="arcZc" data-c="${c.id}" data-p="${esc(c.parent||'')}" ${ck(c.id)}> ${ARC_ICO.fold} ${esc(c.name)} <span class="arc-n">(${nIn(c.id)})</span></label>`); walk(c.id, d+1); });
+  walk('', 0); tree.push(`<label class="arc-zc"><input type="checkbox" class="arcZc" data-c="" ${ck('')}> ${ARC_ICO.fold} ${arcCats().length ? 'Без категорії' : 'Усі документи'} <span class="arc-n">(${nIn('')})</span></label>`);
+  const pm = preMonth || '';
+  const f = arcModal(`<h3>Вивантажити архів у ZIP</h3><div class="fields">
+    <label style="grid-column:1/-1">Місяць<select id="arcZm"><option value="">усі місяці (і документи без місяця)</option>${years.map(y=>`<option value="y:${y}" ${pm==='y:'+y?'selected':''}>${y} рік, усі місяці</option>`).join('')}${months.map(m=>`<option value="${m}" ${pm===m?'selected':''}>${esc(arcMonthT(m))}</option>`).join('')}</select></label>
+    <label>ФОП<select id="arcZf"><option value="">усі</option>${D.fops.map(x=>`<option value="${x.id}" ${S.arcFop===x.id?'selected':''}>${esc(x.short||x.name)}</option>`).join('')}</select></label>
+    <label style="flex-direction:row;align-items:center;gap:8px;font-weight:600;align-self:end"><input type="checkbox" id="arcZsub" checked style="width:auto;margin:0"> Підпапки за місяцями</label></div>
+    <div class="row" style="gap:8px;margin:10px 0 4px"><b>Папки категорій</b><span style="flex:1"></span><button type="button" class="btn" id="arcZall">Усі</button><button type="button" class="btn" id="arcZnone">Жодної</button></div>
+    <div class="arc-ztree">${tree.join('')}</div>
+    <p class="hint" style="margin:8px 0 0" id="arcZsum"></p>
+    <p class="hint" style="margin:4px 0 0">Галочка на категорії позначає й усі її підкатегорії; зняти можна окремо. У ZIP кожна категорія — окрема папка, усередині підпапки за місяцями. Документи, створені в програмі (накази, заяви), — це записи, а не файли: їх друкують у PDF з «Документів», у ZIP вони не входять.</p>`,
+    `<button type="button" class="btn primary" id="arcZgo">Вивантажити ZIP</button>`);
+  const boxes = [...f.querySelectorAll('.arcZc')];
+  const pick = () => { const cats = new Set(boxes.filter(b=>b.checked).map(b=>b.dataset.c)); const m = f.querySelector('#arcZm').value, fop = f.querySelector('#arcZf').value;
+    return all.filter(r=>cats.has(r.cat||'') && (!fop || !r.fopId || r.fopId===fop) && (!m || (m.startsWith('y:') ? (r.month||'').startsWith(m.slice(2)) : r.month===m))); };
+  const upd = () => { const L = pick(), miss = L.filter(r=>!r.f.data).length, mb = L.reduce((a,r)=>a + (r.f.size||0), 0)/1048576;
+    f.querySelector('#arcZsum').textContent = L.length ? `Буде вивантажено файлів: ${L.length - miss} (≈ ${mb.toFixed(1).replace('.', ',')} МБ)${miss?`; ще не завантажено з хмари: ${miss}, зачекайте кілька секунд і відкрийте вікно знову`:''}.` : 'Немає файлів для вибраних папок і місяця.';
+    f.querySelector('#arcZgo').disabled = !(L.length - miss); };
+  boxes.forEach(b=>b.onchange = ()=>{ const id = b.dataset.c; if(id) boxes.forEach(x=>{ if(x.dataset.c && arcIsUnder(x.dataset.c, id)) x.checked = b.checked; }); upd(); });
+  f.querySelector('#arcZall').onclick = ()=>{ boxes.forEach(b=>b.checked = true); upd(); };
+  f.querySelector('#arcZnone').onclick = ()=>{ boxes.forEach(b=>b.checked = false); upd(); };
+  f.querySelector('#arcZm').onchange = upd; f.querySelector('#arcZf').onchange = upd; upd();
+  f.querySelector('#arcZgo').onclick = ()=>{ const L = pick().filter(r=>r.f.data), sub = f.querySelector('#arcZsub').checked, m = f.querySelector('#arcZm').value; if(!L.length) return;
+    const used = new Set(), ents = [];
+    L.forEach(r=>{ const parts = r.cat ? arcCatPath(r.cat).split(' / ').map(arcSafe) : [arcCats().length ? 'Без категорії' : 'Усі документи', arcSafe(r.kind)];
+      if(sub && r.amonth && !r.flat) parts.push(arcSafe(r.amonth+' '+arcMonthT(r.amonth)));
+      let nm = arcSafe(r.f.name || ('файл.'+extOf(r.f.mime))); const dot = nm.lastIndexOf('.'); const base = dot>0 ? nm.slice(0,dot) : nm, ext = dot>0 ? nm.slice(dot) : '';
+      let path = parts.concat(nm).join('/'), i = 2; while(used.has(path.toLowerCase())){ path = parts.concat(`${base} (${i++})${ext}`).join('/'); } used.add(path.toLowerCase());
+      try{ ents.push({name:path, bytes:dataUrlBytes(r.f.data)}); }catch(e){ console.warn(e); } });
+    const z = makeZip(ents); const fopN = (D.fops.find(x=>x.id===f.querySelector('#arcZf').value)||{}).short || '';
+    const per = !m ? '' : m.startsWith('y:') ? ' '+m.slice(2) : ' '+m;
+    const a = document.createElement('a'); a.href = URL.createObjectURL(z); a.download = arcSafe(`Архів документів${fopN?' '+fopN:''}${per}`)+'.zip'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href), 60000);
+    document.getElementById('dlg').close(); };
 }
 const ARC_ICO = {fold:'<svg class="arc-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
   cal:'<svg class="arc-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>',
   move:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M10 13h6M13 10l3 3-3 3"/></svg>',
-  pen:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>'};
+  pen:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',
+  zip:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8"/><path d="M1 3h22v5H1z"/><path d="M10 12h4"/></svg>',
+  plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>'};
 function renderArchive(){ const D = S.data; const fops = D.fops;
   if(S.arcFop===undefined) S.arcFop = '_all'; const per = S.arcPer || 'all'; const k = S.month, y = k.slice(0,4);
   const open = arcOpenSet(); const sel = S.arcSel = S.arcSel || {};
   const all = arcRows(); const kinds = [...new Set(all.map(r=>r.kind))].sort((a,b)=>a.localeCompare(b, 'uk'));
   const q = (S.arcQ||'').toLowerCase(); const filt = !!(q || S.arcKind);
-  const list = all.filter(r=>(S.arcFop==='_all' || r.fopId===S.arcFop || !r.fopId) && (per==='all' || (per==='year' ? (r.month||'').startsWith(y) : r.month===k)) && (!S.arcKind || r.kind===S.arcKind) && (!q || (r.name+' '+r.kind+' '+r.from+' '+(r.note||'')+' '+arcCatPath(r.cat)).toLowerCase().includes(q)))
+  const list = all.filter(r=>(S.arcFop==='_all' || r.fopId===S.arcFop || !r.fopId) && (per==='all' || !r.month || (per==='year' ? (r.month||'').startsWith(y) : r.month===k)) && (!S.arcKind || r.kind===S.arcKind) && (!q || (r.name+' '+r.kind+' '+r.from+' '+(r.note||'')+' '+arcCatPath(r.cat)).toLowerCase().includes(q)))
     .sort((a,b)=>(b.month||'').localeCompare(a.month||'') || (b.date||'').localeCompare(a.date||''));
   const fopN = id => { const f = fops.find(x=>x.id===id); return f ? f.short||f.name : ''; };
   const perT = per==='month' ? monthTitle(k) : per==='year' ? y+' рік' : 'увесь час';
@@ -5929,15 +6027,18 @@ function renderArchive(){ const D = S.data; const fops = D.fops;
   const isOpen = key => filt || !!open[key];
   const rowsOut = []; S.arcList = [];
   const head = (key, depth, title, n, o) => { const op = isOpen(key);
-    return `<tr class="arc-g${op?'':' coll'}${o.auto?' auto':''}" data-k="${esc(key)}"${o.cat!==undefined?` data-drop="${esc(o.cat)}"`:''}><td colspan="7"><div class="arc-gh" style="padding-left:${depth*22}px"><span class="chev">▾</span>${o.auto?ARC_ICO.cal:ARC_ICO.fold}<span class="arc-gn">${esc(title)}</span> <span class="tag">${n}</span><span style="flex:1"></span>
-      ${o.c?`<span class="act"><button type="button" class="btn arcSub" data-c="${o.c.id}">+ Підкатегорія</button><button type="button" class="btn arcAddIn" data-c="${o.c.id}">+ Документ</button><button type="button" class="icon-btn arcUp" data-c="${o.c.id}" title="Вище">▲</button><button type="button" class="icon-btn arcDn" data-c="${o.c.id}" title="Нижче">▼</button><button type="button" class="icon-btn arcCatEd" data-c="${o.c.id}" title="Перейменувати, перенести або видалити категорію">${ARC_ICO.pen}</button></span>`:''}</div></td></tr>`; };
+    return `<tr class="arc-g${op?'':' coll'}${o.auto?' auto':''}" data-k="${esc(key)}"${o.cat!==undefined?` data-drop="${esc(o.cat)}"`:''}><td colspan="7"><div class="arc-gh" style="padding-left:${depth*22}px"><span class="chev">▾</span>${o.auto?ARC_ICO.cal:ARC_ICO.fold}<span class="arc-gn">${esc(title)}</span> <span class="arc-n">(${n})</span><span style="flex:1"></span>
+      ${o.acts?`<span class="act">${o.acts}</span>`:''}${o.c?`<span class="act"><button type="button" class="btn arcSub" data-c="${o.c.id}">+ Підкатегорія</button><button type="button" class="btn arcAddIn" data-c="${o.c.id}">+ Документ</button><button type="button" class="icon-btn arcZipC" data-c="${o.c.id}" title="Вивантажити цю категорію в ZIP">${ARC_ICO.zip}</button><button type="button" class="icon-btn arcUp" data-c="${o.c.id}" title="Вище">▲</button><button type="button" class="icon-btn arcDn" data-c="${o.c.id}" title="Нижче">▼</button><button type="button" class="icon-btn arcCatEd" data-c="${o.c.id}" title="Перейменувати, перенести або видалити категорію">${ARC_ICO.pen}</button></span>`:''}</div></td></tr>`; };
   const docRow = (r, depth) => { const i = S.arcList.push(r) - 1;
     return `<tr data-ai="${i}" draggable="true"><td style="width:28px"><input type="checkbox" class="arcCk" ${sel[r.key]?'checked':''}></td><td><div style="padding-left:${depth*22+4}px">${esc(r.name||'')}${r.note?`<div class="hint">${esc(r.note)}</div>`:''}</div></td><td>${esc(r.kind)}</td><td>${r.amonth?esc(r.amonth.slice(5)+'.'+r.amonth.slice(0,4)):''}</td><td>${esc(fopN(r.fopId))}</td><td class="hint">${esc(r.from)}</td>
       <td class="act">${r.f?`<button class="btn arcView">Відкрити</button><button class="icon-btn arcDl" title="Завантажити файл"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg></button>`:''}${r.go?`<button class="btn arcGo">${r.f?'Звідки':'Відкрити'}</button>`:''}<button class="icon-btn arcMv" title="Категорія документа">${ARC_ICO.move}</button>${r.f&&r.f.arc?`<button class="icon-btn arcEd" title="Змінити або видалити">${ARC_ICO.pen}</button>`:''}</td></tr>`; };
   /* документи однієї папки: підпапки за місяцем (автоматично), далі документи без місяця */
   const docsIn = (rows, base, depth, auto) => { const byM = {}, loose = [];
     rows.forEach(r=>{ const m = auto && !r.flat ? r.amonth : ''; if(m) (byM[m] = byM[m] || []).push(r); else loose.push(r); });
-    Object.keys(byM).sort((a,b)=>b.localeCompare(a)).forEach(m=>{ const key = base+':m:'+m; rowsOut.push(head(key, depth, arcMonthT(m), byM[m].length, {auto:true, cat:base.startsWith('c:') ? base.slice(2) : undefined}));
+    const bc = base.startsWith('c:') ? base.slice(2) : '', bk = base.startsWith('u:k:') ? base.slice(4) : '';
+    Object.keys(byM).sort((a,b)=>b.localeCompare(a)).forEach(m=>{ const key = base+':m:'+m;
+      const acts = `<button type="button" class="icon-btn arcAddM" data-c="${esc(bc)}" data-m="${m}" data-kd="${esc(bk)}" title="Додати документ за ${esc(arcMonthT(m).toLowerCase())}">${ARC_ICO.plus}</button><button type="button" class="icon-btn arcZipM" data-c="${esc(bc)}" data-m="${m}" title="Вивантажити ${esc(arcMonthT(m).toLowerCase())} цієї папки в ZIP">${ARC_ICO.zip}</button>`;
+      rowsOut.push(head(key, depth, arcMonthT(m), byM[m].length, {auto:true, cat:base.startsWith('c:') ? base.slice(2) : undefined, acts}));
       if(isOpen(key)) byM[m].forEach(r=>rowsOut.push(docRow(r, depth+1))); });
     loose.forEach(r=>rowsOut.push(docRow(r, depth))); };
   const walk = (pid, depth) => arcKids(pid).forEach(c=>{ const n = count(c.id); if(filt && !n) return; const key = 'c:'+c.id;
@@ -5947,16 +6048,17 @@ function renderArchive(){ const D = S.data; const fops = D.fops;
   const un = byCat['']||[];
   if(un.length){ const key = 'u'; rowsOut.push(head(key, 0, arcCats().length ? 'Без категорії' : 'Усі документи', un.length, {cat:''}));
     if(isOpen(key)){ const byK = {}; un.forEach(r=>{ (byK[r.kind] = byK[r.kind] || []).push(r); });
-      Object.keys(byK).sort((a,b)=>a.localeCompare(b, 'uk')).forEach(kd=>{ const kk = 'u:k:'+kd; rowsOut.push(head(kk, 1, kd, byK[kd].length, {cat:''})); if(isOpen(kk)) docsIn(byK[kd], kk, 2, true); }); } }
+      Object.keys(byK).sort((a,b)=>a.localeCompare(b, 'uk')).forEach(kd=>{ const kk = 'u:k:'+kd; const sr = arcSrcOf(kd);
+        rowsOut.push(head(kk, 1, kd, byK[kd].length, {cat:'', acts: sr ? `<button type="button" class="btn arcSrcK" data-si="${ARC_SRC.indexOf(sr)}" title="Відкрити «${esc(arcTabName(sr.tab))}» у вікні поверх архіву">${esc(sr.t)}…</button>` : `<button type="button" class="btn arcAddK" data-kd="${esc(kd)}">+ Документ</button>`})); if(isOpen(kk)) docsIn(byK[kd], kk, 2, true); }); } }
   const nSel = Object.keys(sel).filter(x=>sel[x] && list.some(r=>r.key===x)).length;
   view.innerHTML = `<div class="panel"><div class="row" style="flex-wrap:wrap;gap:8px">
       <div class="seg">${[['all','Усе'],['year','Рік'],['month','Місяць']].map(([v,l])=>`<button type="button" data-ap="${v}" class="${per===v?'on':''}">${l}</button>`).join('')}</div>
       <div class="seg">${fops.map(f=>`<button type="button" data-af="${f.id}" class="${S.arcFop===f.id?'on':''}">${esc(f.short||f.name)}</button>`).join('')}<button type="button" data-af="_all" class="${S.arcFop==='_all'?'on':''}">Усі</button></div>
       <select class="calIn" id="arcKind"><option value="">усі види</option>${kinds.map(x=>`<option ${S.arcKind===x?'selected':''}>${esc(x)}</option>`).join('')}</select>
       <input class="calIn" id="arcQ" placeholder="Пошук" value="${esc(S.arcQ||'')}" style="width:170px">
-      <span style="flex:1"></span><button class="btn" id="arcCatAdd">+ Категорія</button><button class="btn primary" id="arcAdd">+ Додати документ</button></div>
-      <p class="hint" style="margin:8px 0 0">Усі файли програми в одному місці, розкладені за вашими категоріями: оригінали імпортованих виписок, звітів ПРРО, чеків, звітів комісіонера, файлів з кабінету ПН і звітів 9119, скани працівників, договорів і оплат, документи, створені в програмі. Створюйте категорії й підкатегорії кнопкою «+ Категорія», переносьте документи кнопкою з папкою або перетягуванням на назву категорії. Якщо в документа є місяць, у категорії сама з’являється підкатегорія з місяцем і роком.</p></div>
-    <div class="panel"><div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:8px"><h2 style="margin:0">${esc(cap(perT))} <span class="tag">${list.length}</span></h2><span style="flex:1"></span>
+      <span style="flex:1"></span><button class="btn" id="arcZip">Вивантажити ZIP…</button><button class="btn" id="arcCatAdd">+ Категорія</button><button class="btn primary" id="arcAdd">+ Додати документ</button></div>
+      <p class="hint" style="margin:8px 0 0">Усі файли програми в одному місці, розкладені за вашими категоріями: оригінали імпортованих виписок, звітів ПРРО, чеків, звітів комісіонера, файлів з кабінету ПН і звітів 9119, скани працівників, договорів і оплат, документи, створені в програмі. Створюйте категорії й підкатегорії кнопкою «+ Категорія», переносьте документи кнопкою з папкою або перетягуванням на назву категорії. Якщо в документа є місяць, у категорії сама з’являється підкатегорія з місяцем і роком. «+ Додати документ» дає завантажити файл вручну або відкрити імпорт чи створення потрібного документа у вікні поверх архіву. «Вивантажити ZIP…» зберігає вибрані папки категорій за вибраний місяць одним архівом. У дужках — кількість документів.</p></div>
+    <div class="panel"><div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:8px"><h2 style="margin:0">${esc(cap(perT))} <span class="arc-n">(${list.length})</span></h2><span style="flex:1"></span>
       ${nSel?`<span class="hint">вибрано ${nSel}</span><button class="btn primary" id="arcMvSel">Перенести в категорію…</button><button class="btn" id="arcSelClr">Зняти вибір</button>`:''}
       <button class="btn" id="arcOpenAll">Розгорнути все</button><button class="btn" id="arcCollAll">Згорнути все</button></div>
     ${rowsOut.length?`<div class="scroll"><table class="list arc-t"><thead><tr><th style="width:28px"><input type="checkbox" id="arcCkAll" title="Вибрати всі видимі"></th><th>Назва</th><th style="width:170px">Вид</th><th style="width:80px">Місяць</th><th style="width:80px">ФОП</th><th>Звідки</th><th style="width:250px"></th></tr></thead><tbody>${rowsOut.join('')}</tbody></table></div>`
@@ -5965,7 +6067,8 @@ function renderArchive(){ const D = S.data; const fops = D.fops;
   view.querySelectorAll('[data-af]').forEach(b=>b.onclick = ()=>{ S.arcFop = b.dataset.af; render(); });
   document.getElementById('arcKind').onchange = ev=>{ S.arcKind = ev.target.value; render(); };
   const qi = document.getElementById('arcQ'); qi.onchange = ()=>{ S.arcQ = qi.value.trim(); render(); };
-  document.getElementById('arcAdd').onclick = ()=>arcDialog(null);
+  document.getElementById('arcAdd').onclick = ()=>arcAddMenu('', per==='month' ? k : undefined);
+  document.getElementById('arcZip').onclick = ()=>arcZipDialog(null, per==='month' ? k : per==='year' ? 'y:'+y : '');
   document.getElementById('arcCatAdd').onclick = ()=>arcCatDialog(null, '');
   const allKeys = () => { const ks = ['u']; arcCats().forEach(c=>ks.push('c:'+c.id)); list.forEach(r=>{ if(r.cat){ if(r.amonth && !r.flat) ks.push('c:'+r.cat+':m:'+r.amonth); } else { ks.push('u:k:'+r.kind); if(r.amonth && !r.flat) ks.push('u:k:'+r.kind+':m:'+r.amonth); } }); return ks; };
   document.getElementById('arcOpenAll').onclick = ()=>{ allKeys().forEach(x=>open[x] = true); arcOpenSave(); render(); };
@@ -5980,7 +6083,13 @@ function renderArchive(){ const D = S.data; const fops = D.fops;
     tr.ondragleave = ()=>tr.classList.remove('dov');
     tr.ondrop = ev=>{ ev.preventDefault(); tr.classList.remove('dov'); const rows = S.arcDrag; S.arcDrag = null; if(!rows) return; rows.forEach(r=>arcSetCat(r.f || r.doc, tr.dataset.drop)); S.arcSel = {}; save(); render(); }; });
   view.querySelectorAll('.arcSub').forEach(b=>b.onclick = ()=>arcCatDialog(null, b.dataset.c));
-  view.querySelectorAll('.arcAddIn').forEach(b=>b.onclick = ()=>arcDialog(null, b.dataset.c));
+  view.querySelectorAll('.arcAddIn').forEach(b=>b.onclick = ()=>arcAddMenu(b.dataset.c, per==='month' ? k : undefined));
+  view.querySelectorAll('.arcAddM').forEach(b=>b.onclick = ()=>arcAddMenu(b.dataset.c, b.dataset.m, b.dataset.kd || undefined));
+  view.querySelectorAll('.arcAddK').forEach(b=>b.onclick = ()=>arcDialog(null, '', undefined, b.dataset.kd));
+  view.querySelectorAll('.arcSrcK').forEach(b=>b.onclick = ()=>arcGoSrc(ARC_SRC[+b.dataset.si], '', per==='month' ? k : undefined));
+  const sub = id => [id, ...arcCats().filter(c=>arcIsUnder(c.id, id)).map(c=>c.id)];
+  view.querySelectorAll('.arcZipC').forEach(b=>b.onclick = ()=>arcZipDialog(sub(b.dataset.c), per==='month' ? k : per==='year' ? 'y:'+y : ''));
+  view.querySelectorAll('.arcZipM').forEach(b=>b.onclick = ()=>arcZipDialog(b.dataset.c ? [b.dataset.c] : [''], b.dataset.m));
   view.querySelectorAll('.arcCatEd').forEach(b=>b.onclick = ()=>{ const c = catOf(b); if(c) arcCatDialog(c); });
   view.querySelectorAll('.arcUp').forEach(b=>b.onclick = ()=>{ const c = catOf(b); if(c) arcCatMove(c, -1); });
   view.querySelectorAll('.arcDn').forEach(b=>b.onclick = ()=>{ const c = catOf(b); if(c) arcCatMove(c, 1); });
@@ -6638,7 +6747,7 @@ function renderEvents(){
 function evBadge(){ const b = document.getElementById('evBadge'); if(!b) return; try{ const keep = [S.evFop, S.evOff]; S.evFop = '_all'; S.evOff = {holiday:true, bday:false}; const n = collectEvents(todayS(), addDays(todayS(), 7)).filter(x=>!x.done).length; [S.evFop, S.evOff] = keep; b.textContent = n || ''; b.hidden = !n; }catch(e){ b.hidden = true; } }
 
 /* ============ інструкція користувача (доповнюється з кожною зміною програми) ============ */
-const HELP_VER = '01.12.2026';
+const HELP_VER = '02.12.2026';
 /* Інструкція: кожна зміна програми вноситься одразу у відповідний пункт (окремого розділу «Що нового» немає) */
 const HELP = [
  {id:'start', t:'Початок роботи', h:`
@@ -6692,15 +6801,17 @@ const HELP = [
   <li><b>Нагадування.</b> Поки в місяці є невиконані пункти, у «Календарі подій» у перший робочий день наступного місяця з’являється подія «Закриття місяця за …». Клацніть її, щоб відкрити чек-лист.</li></ol>`},
  {id:'archive', t:'Архів документів', h:`
   <ol><li><b>Що це.</b> Пункт меню <b>Архів документів</b> показує в одному місці всі файли програми: оригінали імпортованих банківських виписок, періодичних звітів ПРРО, чеків Postie AI, звітів комісіонера, файлів із кабінету ПН і звітів 9119; скани працівників (заяви, документи з чек-листів); скани договорів і скріншоти оплат; а також документи, створені в програмі (накази, договори, заяви). Документи розкладені за категоріями, які ви створюєте самі.</li>
-  <li><b>Категорії й підкатегорії.</b> Кнопка «+ Категорія» створює категорію верхнього рівня (наприклад, «Агентський договір»). У рядку категорії: «+ Підкатегорія» створює вкладену категорію (наприклад, «Договір», «Наказ ціноутворення»), вкладати можна скільки завгодно рівнів; «+ Документ» додає файл одразу в цю категорію; ▲▼ змінюють порядок категорій; олівець перейменовує категорію, переносить її в іншу (поле «Усередині категорії») або видаляє. Якщо видалити категорію, її підкатегорії й документи переходять на рівень вище, самі документи не видаляються.</li>
-  <li><b>Підкатегорія з місяцем і роком створюється сама.</b> Якщо в документа вказано місяць (поле «За місяць» або місяць імпорту, дата скану чи документа), у його категорії автоматично з’являється підкатегорія «Листопад 2026» тощо, і документ лежить у ній. Документи без місяця лежать просто в категорії. Такі підкатегорії окремо створювати чи видаляти не треба: вони зникають, коли в них не лишається документів. Щоб документ лежав одразу в категорії без підкатегорії місяця, у вікні «Категорія документа» (кнопка з папкою) позначте <b>«Не прив’язувати до дати»</b>: місяць у самому документі (колонка «Місяць») залишиться як був. Щоб знову розкласти документ за місяцем, зніміть цю галочку.</li>
+  <li><b>Категорії й підкатегорії.</b> Кнопка «+ Категорія» створює категорію верхнього рівня (наприклад, «Агентський договір»). У рядку категорії: «+ Підкатегорія» створює вкладену категорію (наприклад, «Договір», «Наказ ціноутворення»), вкладати можна скільки завгодно рівнів; «+ Документ» додає документ одразу в цю категорію (вручну або через імпорт, див. п. 10); кнопка з коробкою вивантажує категорію в ZIP (п. 12); ▲▼ змінюють порядок категорій; олівець перейменовує категорію, переносить її в іншу (поле «Усередині категорії») або видаляє. Якщо видалити категорію, її підкатегорії й документи переходять на рівень вище, самі документи не видаляються.</li>
+  <li><b>Підкатегорія з місяцем і роком створюється сама.</b> Якщо в документа вказано місяць (поле «За місяць» або місяць імпорту, дата скану чи документа), у його категорії автоматично з’являється підкатегорія «Листопад 2026» тощо, і документ лежить у ній. Документи без місяця лежать просто в категорії. Такі підкатегорії окремо створювати чи видаляти не треба: вони зникають, коли в них не лишається документів. У рядку місяця кнопка «+» додає документ саме за цей місяць, а кнопка з коробкою вивантажує цей місяць папки в ZIP. Щоб документ лежав одразу в категорії без підкатегорії місяця, у вікні «Категорія документа» (кнопка з папкою) позначте <b>«Не прив’язувати до дати»</b>: місяць у самому документі (колонка «Місяць») залишиться як був. Щоб знову розкласти документ за місяцем, зніміть цю галочку.</li>
   <li><b>Як покласти документ у категорію.</b> Кнопка з папкою біля документа відкриває вікно «Категорія документа»: там вибирають категорію, можна одразу створити нову підкатегорію, а галочка «Не прив’язувати до дати» кладе документ просто в категорію, без підкатегорії місяця (діє і для кількох позначених документів). Документ також можна перетягнути мишкою на назву категорії. Щоб перенести кілька документів, позначте їх галочками зліва (галочка в заголовку таблиці вибирає всі видимі) і натисніть «Перенести в категорію…» або перетягніть будь-який із позначених. Категорію можна змінити в усіх документів, і в сканах працівників, договорів, оплат, і в документах, створених у програмі.</li>
-  <li><b>Без категорії.</b> Документи, яким ще не вибрано категорію, лежать унизу в «Без категорії», згруповані за видом документа, а всередині виду за місяцями. Поки категорій немає, цей розділ називається «Усі документи».</li>
+  <li><b>Без категорії.</b> Документи, яким ще не вибрано категорію, лежать унизу в «Без категорії», згруповані за видом документа, а всередині виду за місяцями. Поки категорій немає, цей розділ називається «Усі документи». У рядку виду є кнопка, яка відкриває місце імпорту або створення таких документів (наприклад, «Імпорт виписки…», «Створити документ…»); для видів, які додаються лише вручну, — «+ Документ». Кількість документів у кожній категорії, місяці й виді показано в дужках, наприклад «Листопад 2026 (12)».</li>
   <li><b>Згортання.</b> Клік по назві категорії чи місяця згортає або розгортає її. «Розгорнути все» і «Згорнути все» вгорі списку. Програма пам’ятає, що розгорнуто. Під час пошуку чи фільтра за видом усе розгортається саме, а порожні категорії ховаються.</li>
   <li><b>Оригінали зберігаються самі.</b> Під час імпорту (Журнал продаж → «Імпорт виписки» і «Імпорт звіту ПРРО», Чеки КВВ, Звіт комісіонера, Зареєстровані ПН, Онлайн-замовлення 9119) програма кладе в архів і сам файл, з ФОП і місяцем. Якщо звіт ПРРО вставлено текстом, в архів іде цей текст (файл .txt). Повторний імпорт того самого файлу не дублює його і залишає його в тій самій категорії. Файли, імпортовані до появи архіву, не збереглися: за потреби додайте їх вручну.</li>
-  <li><b>Фільтри.</b> «Усе» (за замовчуванням), «Рік» або «Місяць» (рік і місяць перемикаються вгорі сторінки); ФОП; вид документа; пошук за назвою, видом, приміткою і назвою категорії.</li>
+  <li><b>Фільтри.</b> «Усе» (за замовчуванням), «Рік» або «Місяць» (рік і місяць перемикаються вгорі сторінки; файли, додані вручну без місяця, видно за будь-який період); ФОП; вид документа; пошук за назвою, видом, приміткою і назвою категорії.</li>
   <li><b>Дії.</b> «Відкрити» показує файл, кнопка зі стрілкою завантажує його на комп’ютер, «Звідки» відкриває місце, звідки файл узявся (картку працівника, Продажі, Накладні, Договори тощо). Документи, створені в програмі, відкриваються для перегляду й друку.</li>
-  <li><b>Додати вручну.</b> «+ Додати документ» (або «+ Документ» у рядку категорії): виберіть файл (PDF, фото, Excel, Word, до 8 МБ), категорію, вид (зі списку або свій), ФОП, місяць і примітку. Місяць можна не вказувати: тоді документ лежить просто в категорії (зручно для договорів, статутів, наказів без строку). Олівець біля файлу архіву змінює ці дані або видаляє файл. Самі скани працівників, договорів і оплат змінюються там, де їх додано, а в архіві для них змінюється лише категорія.</li>
+  <li><b>Додати документ: вручну, імпортом або створенням.</b> «+ Додати документ» (або «+ Документ» у рядку категорії, «+» у рядку місяця) відкриває вікно вибору. «Завантажити файл вручну…» — для актів, рахунків, податкової звітності та будь-яких інших файлів. Нижче кнопки «Імпортувати або створити в програмі»: імпорт банківської виписки, звіту ПРРО, чеків Postie AI, ПН з кабінету, звіту 9119, звіт комісіонера, створення документа (наказ, заява, договір), скан працівника, договір з контрагентом, скріншот оплати; у дужках — скільки таких документів уже в архіві. Потрібний розділ відкривається у вікні поверх архіву (з ФОП, вибраним у фільтрі, і місяцем рядка, з якого ви натиснули); кнопка «Закрити й повернутися до архіву» повертає назад. Якщо ви відкрили вікно з категорії, усі нові файли й документи, які з’явилися за цей час і ще не мали категорії, після закриття вікна самі лягають у цю категорію.</li>
+  <li><b>Місяць при додаванні вручну.</b> У вікні «Додати документ в архів» виберіть файл (PDF, фото, Excel, Word, до 8 МБ), категорію, вид (зі списку або свій), ФОП, місяць і примітку. Поле «За місяць» заповнюється само: місяцем рядка, де натиснуто «+», або робочим місяцем угорі сторінки; якщо в назві файлу є місяць («2026-11», «11.2026», «30.11.2026», «листопад 2026»), програма бере його з назви (під полем з’являється «з назви файлу»). Документ ляже в категорії в підкатегорію цього місяця, і її буде одразу розгорнуто. Щоб документ лежав просто в категорії (договори, статути, накази без строку), очистіть поле місяця або позначте «Не прив’язувати до дати». Олівець біля файлу архіву змінює ці дані або видаляє файл. Самі скани працівників, договорів і оплат змінюються там, де їх додано, а в архіві для них змінюється лише категорія.</li>
+  <li><b>Вивантажити в ZIP.</b> Кнопка «Вивантажити ZIP…» вгорі (а також кнопка з коробкою в рядку категорії чи місяця) відкриває вікно: виберіть місяць (усі місяці, цілий рік або конкретний місяць), ФОП і папки категорій галочками («Усі» / «Жодної»; галочка на категорії позначає й її підкатегорії). Внизу видно, скільки файлів і якого розміру буде в архіві. У ZIP кожна категорія — окрема папка з тією самою вкладеністю, усередині підпапки за місяцями (галочку «Підпапки за місяцями» можна зняти); документи без категорії лежать у папці «Без категорії» за видами. Документи, створені в програмі (накази, заяви), у ZIP не входять: це записи програми, їх друкують у PDF з «Документів». У веб-версії скани підтягуються з хмари: якщо програма пише «ще не завантажено з хмари», зачекайте кілька секунд.</li>
   <li><b>Де лежать файли.</b> Разом зі сканами (у локальній програмі — папка data/Скани, у веб-версії — у хмарі). Категорії зберігаються разом із документами (розділ «Документи»).</li></ol>`},
  {id:'profit', t:'Рентабельність ТТ', h:`
   <ol><li><b>Що це.</b> <b>Аналітика → Рентабельність ТТ</b> рахує по кожній торговій точці, чи заробляє вона, замість файлів «рентабельность ТТ». Угорі таблиця всіх точок за місяць, нижче розрахунок вибраної точки, підсумки за рік і вкладення з окупністю. Місяць перемикається вгорі сторінки.</li>
