@@ -572,7 +572,7 @@ details.inc-warn[open]>summary{margin-bottom:4px}
 <script>
 /* власний код сторінки без вбудованих даних: для «Зберегти файл з даними» */
 /* номер збірки програми: якщо в браузері вже працювала новіша, попереджаємо про стару копію файлу */
-const APP_BUILD = 153;
+const APP_BUILD = 154;
 const APP_OLD = (()=>{ try{ const b = +localStorage.getItem('grafik-build') || 0; if(b > APP_BUILD) return true; localStorage.setItem('grafik-build', String(APP_BUILD)); }catch(e){} return false; })();
 const ZV_TAG = '<scr'+'ipt id="zvData" type="application/json">', ZV_END = '</scr'+'ipt>';
 const APP_SRC = (()=>{ const h = '<!DOCTYPE html>\n' + document.documentElement.outerHTML; const a = h.indexOf(ZV_TAG); if(a<0) return h;
@@ -3466,7 +3466,25 @@ function incLimitEvents(ev){ const t = todayS(); const y = t.slice(0,4);
 const kvvRp = () => S.data.kvvRegPn || (S.data.kvvRegPn = {});
 const KRP_GR = {'1':'Г','2':'Б','3':'А','4':'онлайн','9':'АА','8':'винагорода'};
 const KRP_ZERO_COST = 0.9464; /* «Сума закупки за ст. 0%» = ПН за ставкою 0% × 0,9464 (як у вашій таблиці) */
-function krpMonth(fopId, k){ return ((kvvRp()[fopId]||{})[k]) || null; }
+function krpMonth(fopId, k){ const M = ((kvvRp()[fopId]||{})[k]) || null; if(M && M.out) krpAnnot(fopId, k, M.out.rows); return M; }
+/* група виданої ПН без прив'язки до формату номера: 1) ПН програми з тим самим № (зокрема зміненим вручну); 2) остання цифра № (РРММДД + група);
+   3) ПН програми за ту саму дату з тією самою сумою (± 5 коп.) або сума кількох ПН дня (напр. Г + АА однією накладною); 4) ПДВ 0 → Б.
+   Результат — невидиме поле r._gi = {g, com (обсяг АА — дог. комісії), how, m (авто-№ ПН програми)}; у файл даних не пишеться. */
+const KRP_ANN = {};
+function krpAnnot(fopId, k, rows){ const key = fopId+'|'+k, c = KRP_ANN[key], now = Date.now(); if(c && c.rows===rows && now - c.t < 1500) return; KRP_ANN[key] = {rows, t:now};
+  let docs = []; try{ docs = kvvPnData(fopId, k).docs || []; }catch(e){}
+  const byNum = {}; docs.forEach(d=>{ byNum[d.num] = d; }); const near = (a, b) => Math.abs(r2(a - b)) <= 0.05;
+  const gi = (ds, how) => { const g = [...new Set(ds.flatMap(d=>d.grs))]; const com = r2(ds.filter(d=>d.grs.length===1 && d.grs[0]==='АА').reduce((a,d)=>a+d.tot,0)) || (g.length===1 && g[0]==='АА' ? r2(ds.reduce((a,d)=>a+d.tot,0)) : 0);
+    return {g:g.join('+'), com, how, m:ds.map(d=>d.auto)}; };
+  const used = new Set(); rows.forEach(r=>{ const n = String(r.no||'').replace(/\D/g,''); const d = byNum[n]; if(d){ used.add(d.auto); define(r, gi([d], 'num')); } else define(r, null); });
+  rows.forEach(r=>{ if(r._gi) return; const n = String(r.no||'').replace(/\D/g,''); const dg = n.length===7 && r.d && n.slice(0,6)===r.d.slice(2,4)+r.d.slice(5,7)+r.d.slice(8,10) ? KRP_GR[n.slice(-1)] : '';
+    if(dg){ define(r, {g:dg, com:dg==='АА' ? r.sum : 0, how:'dig', m:[]}); return; }
+    const day = docs.filter(d=>d.d===(r.d||'').slice(0,10) && !used.has(d.auto)); let hit = null;
+    for(let mask=1; mask < (1<<Math.min(day.length, 8)) && !hit; mask++){ const ds = day.filter((_,i)=>mask & (1<<i)); if(near(ds.reduce((a,d)=>a+d.tot,0), r.sum) && near(ds.reduce((a,d)=>a+d.vat,0), r.vat)) hit = ds; }
+    if(hit){ hit.forEach(d=>used.add(d.auto)); define(r, gi(hit, 'sum')); return; }
+    if(r.sum > 0 && !r.vat) define(r, {g:'Б', com:0, how:'vat0', m:[]}); else if(KRP_GR[n.slice(-1)]) define(r, {g:KRP_GR[n.slice(-1)], com:n.slice(-1)==='9' ? r.sum : 0, how:'dig', m:[]}); });
+  function define(r, v){ Object.defineProperty(r, '_gi', {value:v, writable:true, configurable:true, enumerable:false}); } }
+const KRP_HOW = {num:'за номером ПН програми', dig:'за останньою цифрою номера', sum:'за датою і сумою ПН програми', vat0:'ПДВ 0 — сигарети'};
 function krpDate(v){ if(v==null || v==='') return ''; if(typeof v==='number'){ const d = new Date(Math.round((v - 25569) * 864e5)); const p = n=>String(n).padStart(2,'0');
     const s = `${d.getUTCFullYear()}-${p(d.getUTCMonth()+1)}-${p(d.getUTCDate())}`; const t = v % 1 ? ` ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}` : ''; return s + t; }
   const s = String(v).trim(); let m = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{1,2}):(\d{2}))?/); if(m) return `${m[1]}-${m[2]}-${m[3]}` + (m[4] ? ` ${m[4].padStart(2,'0')}:${m[5]}` : '');
@@ -3475,10 +3493,12 @@ const krpName = s => String(s||'').replace(/ТОВАРИСТВО\s+З\s+ОБМЕ
 const krpShort = s => { let t = krpName(s).split(/,|(?<=["»])\s*(?:Чернігівський|Структурний|База)/)[0].trim(); return t.length > 42 ? t.slice(0, 40).trim() + '…' : t; };
 const krpNum = v => { if(typeof v==='number') return v; const n = Number(String(v||'').replace(/\s/g,'').replace(',','.')); return isFinite(n) ? n : 0; };
 const krpOk = r => !r.st || /зареєстр/i.test(r.st);
-const krpCom = r => /9$/.test(String(r.no||'').replace(/\D/g,'')); /* остання цифра № ПН = 9 → товар АА (договір комісії) */
-const krpGr = r => KRP_GR[String(r.no||'').replace(/\D/g,'').slice(-1)] || '';
+const krpGi = r => r._gi || (/9$/.test(String(r.no||'').replace(/\D/g,'')) ? {g:'АА', com:r.sum} : {g:KRP_GR[String(r.no||'').replace(/\D/g,'').slice(-1)] || '', com:0});
+const krpComSum = r => krpGi(r).com || 0; /* обсяг товарів АА (договір комісії) у ПН */
+const krpCom = r => krpComSum(r) > 0;
+const krpGr = r => krpGi(r).g || '';
 /* «Сума без АЗ» (колонка N вашої таблиці): товар комісії або ПН без ПДВ → 0; «Неплатник» → обсяг − обсяг/21; інакше — обсяг */
-const krpNoAz = r => (krpCom(r) || r.vat <= 0) ? 0 : (/^неплатник/i.test(String(r.bName||'').trim()) ? r2(r.sum - r.sum/21) : r.sum);
+const krpNoAz = r => { const b = r2(r.sum - krpComSum(r)); return (b <= 0 || r.vat <= 0) ? 0 : (/^неплатник/i.test(String(r.bName||'').trim()) ? r2(b - b/21) : b); };
 function krpParse(rows){ const H = (rows[0]||[]).map(x=>String(x??'').toLowerCase()); const col = (re, d) => { const i = H.findIndex(h=>re.test(h)); return i>=0 ? i : d; };
   const C = {reg:col(/реєстраційний/,0), no:col(/порядковий/,1), d:col(/складання/,2), rd:col(/дата реєстрації/,3), sTin:col(/податковий номер продавця/,4), sIpn:col(/іпн продавця/,5), sName:col(/найменування продавця/,6),
     bTin:col(/податковий номер покупця/,7), bIpn:col(/іпн покупця/,8), bName:col(/найменування покупця/,9), st:col(/статус/,10), sum:col(/обсяг/,11), vat:col(/(сум[ав]|сума) пдв|^пдв/,12)};
@@ -3490,7 +3510,7 @@ function krpParse(rows){ const H = (rows[0]||[]).map(x=>String(x??'').toLowerCas
 function krpTot(side, rows){ const ok = (rows||[]).filter(krpOk); const T = {n:ok.length, bad:(rows||[]).length - ok.length, sum:0, vat:0, zero:0};
   ok.forEach(r=>{ T.sum += r.sum; T.vat += r.vat; if(r.vat===0) T.zero += r.sum; }); T.sum = r2(T.sum); T.vat = r2(T.vat); T.zero = r2(T.zero); T.r20 = r2(T.sum - T.zero);
   if(side==='out'){ T.noAz = r2(ok.reduce((a,r)=>a + krpNoAz(r), 0)); T.vat20 = r2(T.noAz/6); T.zeroCost = r2(T.zero*KRP_ZERO_COST);
-    T.com = r2(ok.filter(krpCom).reduce((a,r)=>a + r.sum, 0)); T.comVat = r2(T.com/6); T.fee = r2(T.com*0.05); T.feeVat = r2(T.fee/6); }
+    T.com = r2(ok.reduce((a,r)=>a + krpComSum(r), 0)); T.comVat = r2(T.com/6); T.fee = r2(T.com*0.05); T.feeVat = r2(T.fee/6); }
   return T; }
 /* реєстр з кабінету: .xlsx (власний читач) або старий .xls (Excel 97–2003, «export.xls») — через SheetJS; результат {аркуш: рядки[][]} */
 async function krpReadBook(buf){ const b = new Uint8Array(buf.slice(0, 4)); if(b[0]===0x50 && b[1]===0x4B) return readXlsx(buf);
@@ -3540,8 +3560,8 @@ function krpAnalytics(fop, k, V, forPrint){ const out = V.M.out ? V.M.out.rows.f
   const tb = (head, rows, foot) => `<table class="krp-sum krp-an"><thead><tr>${head.map((x,i)=>`<th${i?'':' style="text-align:left"'}>${x}</th>`).join('')}</tr></thead><tbody>${rows.join('')}${foot||''}</tbody></table>`;
   const tr = (c, cls, title) => `<tr${cls?` class="${cls}"`:''}${title?` title="${esc(title)}"`:''}>${c.map(x=>`<td>${x}</td>`).join('')}</tr>`;
   if(out.length){ const G = {}; out.forEach(r=>{ const g = krpGr(r) || 'інші'; const o = G[g] || (G[g] = {n:0, sum:0, vat:0}); o.n++; o.sum += r.sum; o.vat += r.vat; });
-    const tot = V.To; cards.push(`<div class="krp-card"><h3>ПДВ за групами (видані)<span>за останньою цифрою №</span></h3>${tb(['Група','ПН','Обсяг','ПДВ','Частка ПДВ'],
-      KRP_GORD.filter(g=>G[g]).map(g=>tr([esc(g), G[g].n, money(r2(G[g].sum)), money(r2(G[g].vat)), tot.vat ? (G[g].vat / tot.vat * 100).toFixed(1).replace('.',',')+'%' : '—'])),
+    const tot = V.To; cards.push(`<div class="krp-card"><h3>ПДВ за групами (видані)<span>за колонкою «Гр.»</span></h3>${tb(['Група','ПН','Обсяг','ПДВ','Частка ПДВ'],
+      [...KRP_GORD, ...Object.keys(G).filter(g=>!KRP_GORD.includes(g))].filter(g=>G[g]).map(g=>tr([esc(g), G[g].n, money(r2(G[g].sum)), money(r2(G[g].vat)), tot.vat ? (G[g].vat / tot.vat * 100).toFixed(1).replace('.',',')+'%' : '—'])),
       tr(['Разом', tot.n, money(tot.sum), money(tot.vat), ''], 'b'))}</div>`);
     const late = out.map(r=>({r, d:krpLate(r)})).filter(x=>x.d > 0).sort((a,b)=>b.d-a.d); const pen = r2(late.reduce((a,x)=>a + x.r.vat * krpPen(x.d) / 100, 0));
     cards.push(`<div class="krp-card${late.length?' krp-bad':''}"><h3>Строки реєстрації (видані)<span>${late.length?'з порушенням: '+late.length:'усі вчасно'}</span></h3>
@@ -3550,8 +3570,8 @@ function krpAnalytics(fop, k, V, forPrint){ const out = V.M.out ? V.M.out.rows.f
         : `<p class="hint" style="margin:2px 0 0">Усі ${out.length} ПН зареєстровано вчасно. Строк: ПН, складені 1–15 числа, — до кінця того ж місяця; складені 16-го і пізніше — до 15-го наступного.</p>`}</div>`); }
   /* звірка з ПН, які склала програма (з чеків) */
   let docs = []; try{ docs = kvvPnData(fop.id, k).docs || []; }catch(e){}
-  if(docs.length && !forPrint){ const reg = {}; (V.M.out ? V.M.out.rows : []).forEach(r=>{ reg[String(r.no).replace(/\D/g,'')] = r; }); const t = todayS();
-    const L = docs.map(d=>{ const r = reg[d.num]; const dl = krpDl(d.d); return {d, r, dl, st: r ? (Math.abs(r2(r.sum - d.tot)) > 0.05 || Math.abs(r2(r.vat - d.vat)) > 0.05 ? 'diff' : 'ok') : (dl < t ? 'over' : 'wait')}; });
+  if(docs.length && !forPrint){ const reg = {}; const regC = {}; (V.M.out ? V.M.out.rows : []).forEach(r=>{ reg[String(r.no).replace(/\D/g,'')] = r; const g = r._gi; if(g && g.how==='sum') g.m.forEach(a=>{ regC[a] = r; }); }); const t = todayS();
+    const L = docs.map(d=>{ const dl = krpDl(d.d); if(!reg[d.num] && regC[d.auto]) return {d, r:regC[d.auto], dl, st:'ok'}; const r = reg[d.num]; return {d, r, dl, st: r ? (Math.abs(r2(r.sum - d.tot)) > 0.05 || Math.abs(r2(r.vat - d.vat)) > 0.05 ? 'diff' : 'ok') : (dl < t ? 'over' : 'wait')}; });
     const nOk = L.filter(x=>x.st==='ok').length, bad = L.filter(x=>x.st!=='ok').sort((a,b)=>({over:0,diff:1,wait:2})[a.st]-({over:0,diff:1,wait:2})[b.st] || a.d.num.localeCompare(b.d.num));
     const stT = {over:'не зареєстровано, строк минув', diff:'суми відрізняються', wait:'ще не зареєстровано'}; const ZG = kvvZg(), near = (a, b) => Math.abs(r2(a - b)) <= 0.05;
     const prro = d => { const z = ZG[fop.id+'|'+d.d]; if(!z || d.grs.length!==1) return null; const g = d.grs[0];
@@ -3592,9 +3612,14 @@ function krpCards(fop, k, V, forPrint){ const R = (t, v, cls) => `<tr${cls?` cla
       ${V.prev ? `<p class="hint" style="margin:4px 0 0">Минулий місяць: ${V.prev.res<0?'від\'ємне значення':'до сплати'} ${money(Math.abs(V.prev.res))}, навантаження ${V.prev.pct.toFixed(2).replace('.',',')}%${V.prev.has && V.res>0 && V.prev.res>0 ? ` (${V.res>=V.prev.res?'+':'−'}${money(Math.abs(r2(V.res-V.prev.res)))})` : ''}.</p>` : ''}
       ${forPrint ? '' : `${pay && pay.paid ? `<p class="hint" style="margin:6px 0 0">Оплачено ${fmtD(pay.paidDate)}: ${money(pay.sum)} грн.</p>`
         : `<button class="btn primary" id="krpPay" ${V.res > 0 && V.has ? '' : 'disabled'} style="margin-top:6px;width:100%">${pay ? `Оновити оплату ПДВ у Плані оплат (зараз ${money(pay.sum)})` : 'Додати оплату ПДВ у План оплат'}</button>`}`}</div></div>`; }
-function krpRowsHtml(side, rows, cls){ const o = side==='out';
-  return `<table class="${cls}"><thead><tr><th>№</th><th>Реєстр. №</th><th>№ ПН/РК</th><th>Складена</th><th>Зареєстр.</th><th style="text-align:left">${o?'Покупець':'Продавець'}</th><th>${o?'ІПН покупця':'ІПН продавця'}</th>${o?'<th>Гр.</th>':''}<th>Статус</th><th>Обсяг</th><th>ПДВ</th>${o?'<th>Ком.</th>':''}</tr></thead><tbody>
-    ${rows.map((r,i)=>{ const lt = o ? krpLate(r) : 0; return `<tr class="${krpOk(r)?(lt?'kvv-warn':''):'kvv-err'}"${lt?` title="Зареєстровано із запізненням на ${lt} дн. (строк ${fmtD(krpDl(r.d))})"`:''}><td>${i+1}</td><td>${esc(r.reg)}</td><td>${esc(r.no)}</td><td>${fmtD(r.d)}</td><td>${r.rd?fmtD(r.rd.slice(0,10))+(r.rd.length>10?' '+r.rd.slice(11):''):''}</td><td class="l" style="text-align:left">${esc(krpName(o?r.bName:r.sName))}</td><td>${esc(o?r.bIpn:r.sIpn)}</td>${o?`<td>${esc(krpGr(r))}</td>`:''}<td>${esc(r.st)}</td><td>${money(r.sum)}</td><td>${money(r.vat)}</td>${o?`<td>${krpCom(r)?'+':''}</td>`:''}</tr>`; }).join('')}</tbody></table>`; }
+const KRP_SORT = {i:(r,i)=>i, reg:r=>r.reg, no:r=>r.no, d:r=>r.d, rd:r=>r.rd, name:r=>krpName(r.bName||r.sName), nameIn:r=>krpName(r.sName), ipn:r=>r.bIpn, ipnIn:r=>r.sIpn, gr:r=>krpGr(r), st:r=>r.st, sum:r=>r.sum, vat:r=>r.vat, com:r=>krpComSum(r)};
+function krpSorted(side, rows){ const s = (S.krpSort||{})[side]; if(!s || !KRP_SORT[s.c] || s.c==='i') return rows.map((r,i)=>[r,i]);
+  const f = KRP_SORT[s.c], L = rows.map((r,i)=>[r,i]); return L.sort((a,b)=>{ const x = f(a[0], a[1]), y = f(b[0], b[1]); const c = typeof x==='number' && typeof y==='number' ? x - y : String(x??'').localeCompare(String(y??''), 'uk', {numeric:true}); return (c || a[1]-b[1]) * s.d; }); }
+function krpRowsHtml(side, rows, cls, sortable){ const o = side==='out'; const so = sortable ? (S.krpSort||{})[side] : null;
+  const th = (c, t, st) => sortable ? `<th data-krsort="${c}" style="cursor:pointer;user-select:none${st?';'+st:''}" title="Сортувати">${t}${so && so.c===c ? (so.d > 0 ? ' ▲' : ' ▼') : ''}</th>` : `<th${st?` style="${st}"`:''}>${t}</th>`;
+  const L = sortable ? krpSorted(side, rows) : rows.map((r,i)=>[r,i]);
+  return `<table class="${cls}"><thead><tr>${th('i','№')}${th('reg','Реєстр. №')}${th('no','№ ПН/РК')}${th('d','Складена')}${th('rd','Зареєстр.')}${th(o?'name':'nameIn', o?'Покупець':'Продавець', 'text-align:left')}${th(o?'ipn':'ipnIn', o?'ІПН покупця':'ІПН продавця')}${o?th('gr','Гр.'):''}${th('st','Статус')}${th('sum','Обсяг')}${th('vat','ПДВ')}${o?th('com','Ком.'):''}</tr></thead><tbody>
+    ${L.map(([r,i])=>{ const lt = o ? krpLate(r) : 0; return `<tr class="${krpOk(r)?(lt?'kvv-warn':''):'kvv-err'}"${lt?` title="Зареєстровано із запізненням на ${lt} дн. (строк ${fmtD(krpDl(r.d))})"`:''}><td>${i+1}</td><td>${esc(r.reg)}</td><td>${esc(r.no)}</td><td>${fmtD(r.d)}</td><td>${r.rd?fmtD(r.rd.slice(0,10))+(r.rd.length>10?' '+r.rd.slice(11):''):''}</td><td class="l" style="text-align:left">${esc(krpName(o?r.bName:r.sName))}</td><td>${esc(o?r.bIpn:r.sIpn)}</td>${o?`<td${r._gi && r._gi.how!=='dig' ? ` title="Група визначена ${esc(KRP_HOW[r._gi.how]||'')}${r._gi.com && r._gi.g!=='АА' ? `; з них АА (дог. комісії) ${money(r._gi.com)}` : ''}"` : ''}>${esc(krpGr(r))}${r._gi && (r._gi.how==='sum' || r._gi.how==='vat0') ? '<span class="hint">*</span>' : ''}</td>`:''}<td>${esc(r.st)}</td><td>${money(r.sum)}</td><td>${money(r.vat)}</td>${o?`<td>${krpCom(r) ? (r2(krpComSum(r))!==r2(r.sum) ? `<span title="АА (дог. комісії) у цій ПН">${money(krpComSum(r))}</span>` : '+') : ''}</td>`:''}</tr>`; }).join('')}</tbody></table>`; }
 function krpPrintHtml(fop, k, M){ const V = krpVat(fop.id, k); const part = side => { const D = M && M[side]; if(!D || !D.rows.length) return '';
     return `<h3 style="margin:12px 0 4px">${side==='out'?'Видані ПН/РК (зобов\'язання)':'Отримані ПН/РК (кредит)'} · ${D.rows.length} шт.</h3>${krpRowsHtml(side, D.rows, 'krp-pt')}`; };
   return `<div class="doc rep" style="${repVars(fop)}">${brandHead(`ЗАРЕЄСТРОВАНІ ПОДАТКОВІ НАКЛАДНІ за ${monthTitle(k)} р.`, `${esc(fop.name||'')} · ${esc(fop.code||'')} · дані Електронного кабінету (ЄРПН)`, fop)}
@@ -3614,12 +3639,13 @@ function renderKvvRegPn(){ const fop = kvvFop(); if(!fop){ view.innerHTML = KVV_
   <div class="panel krp-list"><div class="row" style="gap:6px;margin-bottom:6px"><div class="seg"><button type="button" data-krs="out" class="${side==='out'?'on':''}">Видані ПН (продаж)${M.out?` · ${M.out.rows.length}`:''}</button><button type="button" data-krs="in" class="${side==='in'?'on':''}">Отримані ПН (закупка)${M.in?` · ${M.in.rows.length}`:''}</button></div><span style="flex:1"></span>
       ${D?`<span class="hint">Імпортовано ${esc(dtS(D.at))} з «${esc(D.file||'')}»</span><button class="btn" id="krpDel">Видалити</button>`:''}</div>
     ${T.bad?`<p class="hint warn" style="margin:0 0 6px"><b>${T.bad} ПН/РК зі статусом не «зареєстровано» — виділено червоним і не входять у суми.</b></p>`:''}
-    <div class="scroll">${rows.length ? krpRowsHtml(side, rows, 'list inv-tbl kvv-tbl krp-tbl') : `<p class="hint">${side==='out'?'Виданих':'Отриманих'} ПН за ${esc(monthTitle(k))} не імпортовано.</p>`}</div></div>
+    <div class="scroll">${rows.length ? krpRowsHtml(side, rows, 'list inv-tbl kvv-tbl krp-tbl', true) : `<p class="hint">${side==='out'?'Виданих':'Отриманих'} ПН за ${esc(monthTitle(k))} не імпортовано.</p>`}</div></div>
   <div class="panel krp-list"><h2>${y} рік по місяцях</h2><div class="scroll"><table class="list inv-tbl kvv-tbl krp-tbl"><thead><tr><th>Місяць</th><th class="kvv-sep">Видані ПН</th><th>Обсяг</th><th>Зобов'язання</th><th class="kvv-sep">Отримані ПН</th><th>Обсяг</th><th>Кредит</th><th class="kvv-sep">ПДВ до сплати</th><th>Навант., %</th><th>Оплата</th></tr></thead><tbody>
     ${yr.map(x=>{ const v = x.v, p = krpVatPay(fop.id, x.mk); return `<tr data-krm="${x.mk}" style="cursor:pointer"${x.mk===k?' class="on"':''}><td>${esc(MONTHS[+x.mk.slice(5)-1])}</td>${v.has?`<td class="kvv-sep">${v.M.out?v.To.n:'—'}</td><td>${v.M.out?money(v.To.sum):''}</td><td>${money(v.obl)}</td><td class="kvv-sep">${v.M.in?v.Ti.n:'—'}</td><td>${v.M.in?money(v.Ti.sum):''}</td><td>${money(v.cred)}</td><td class="kvv-sep"><b>${v.res<0?'−':''}${money(Math.abs(v.res))}</b></td><td>${v.M.out?v.pct.toFixed(2).replace('.',','):''}</td><td>${p?(p.paid?'оплачено '+fmtD(p.paidDate).slice(0,5):'в плані'):''}</td>`:'<td class="kvv-sep hint" colspan="9" style="text-align:left">—</td>'}</tr>`; }).join('')}
     <tr class="inc-tot"><td>Разом за рік</td><td class="kvv-sep">${ys(v=>v.To.n)}</td><td>${money(ys(v=>v.To.sum))}</td><td>${money(ys(v=>v.obl))}</td><td class="kvv-sep">${ys(v=>v.Ti.n)}</td><td>${money(ys(v=>v.Ti.sum))}</td><td>${money(ys(v=>v.cred))}</td><td class="kvv-sep">${money(ys(v=>v.res))}</td><td>${(b=>b?(ys(v=>Math.max(v.res,0))/b*100).toFixed(2).replace('.',','):'')(ys(v=>v.base))}</td><td></td></tr></tbody></table></div></div>`;
   kvvBind();
   view.querySelectorAll('[data-krs]').forEach(b=>b.onclick = ()=>{ S.krpSide = b.dataset.krs; render(); });
+  view.querySelectorAll('[data-krsort]').forEach(h=>h.onclick = ()=>{ const A = S.krpSort = S.krpSort || {}, c = h.dataset.krsort, o = A[side]; A[side] = o && o.c===c ? (o.d > 0 ? {c, d:-1} : null) : {c, d:1}; if(!A[side]) delete A[side]; render(); });
   const pv = document.getElementById('krpPay'); if(pv) pv.onclick = ()=>krpVatToPlan(fop, k);
   document.getElementById('krpFile').onchange = ev=>{ const fs = [...ev.target.files]; if(fs.length) krpImport(fs, fop).then(()=>fs.forEach(f=>arcKeep(f, {kind:'Зареєстровані ПН (кабінет)', fopId:fop.id, month:S.month, tab:'kvvregpn'}))); };
   const pb = document.getElementById('krpPrint'); if(pb) pb.onclick = ()=>openPrintForm({title:`Зареєстровані ПН · ${monthTitle(k)}`, fop, orient:'landscape', report:true, filename:fileName(['Зареєстровані ПН', fop.short||fop.name, k]), build:()=>krpPrintHtml(fop, k, M)});
@@ -7293,17 +7319,17 @@ const HELP = [
   <ol><li>В Електронному кабінеті відкрийте реєстр ПН/РК за місяць: <b>відправлені</b> (продаж) і <b>отримані</b> (закупка). Збережіть кожен в Excel: підходить і .xlsx, і файл «export.xls», який кабінет вивантажує кнопкою експорту (старий формат Excel 97–2003; для нього програма один раз підвантажує з інтернету модуль читання .xls). Колонки: Реєстраційний номер, Порядковий № ПН/РК, Дата складання, Дата реєстрації в ЄРПН, Податковий номер та ІПН продавця і покупця, найменування, Статус, Обсяг операцій, Сума ПДВ.</li>
   <li>Натисніть «Імпорт Excel з кабінету…» і виберіть один або обидва файли. Сторону програма визначає за податковим номером ФОП (продавець — ви: «Видані ПН»; покупець — ви: «Отримані ПН»), місяць — за датою складання ПН. Повторний імпорт замінює ту саму сторону того самого місяця. «Товариство з обмеженою відповідальністю» показано як «ТОВ».</li>
   <li>Над таблицями — три зведення за місяць:
-   <br><b>Видані ПН (зобов’язання):</b> обсяг операцій; ПДВ за виданими ПН (як зареєстровано в ЄРПН — це і є податкові зобов’язання); ПН за ставкою 0%; закупка за ст. 0% = сума за 0% × 0,9464; ПН за ставкою 20%; ПН 20% по договору комісії — ПН з останньою цифрою номера 9 (група АА, у колонці «Ком.» стоїть «+»), ПДВ по ній = / 6; винагорода 5% і ПДВ з винагороди = / 6.
+   <br><b>Видані ПН (зобов’язання):</b> обсяг операцій; ПДВ за виданими ПН (як зареєстровано в ЄРПН — це і є податкові зобов’язання); ПН за ставкою 0%; закупка за ст. 0% = сума за 0% × 0,9464; ПН за ставкою 20%; ПН 20% по договору комісії — ПН групи АА (у колонці «Ком.» стоїть «+»; для об’єднаної ПН — сума АА в ній), ПДВ по ній = / 6; винагорода 5% і ПДВ з винагороди = / 6.
    <br><b>Отримані ПН (кредит):</b> обсяг операцій, ПН за ставкою 20% і 0%, податковий кредит (сума ПДВ).
    <br><b>Навантаження з ПДВ:</b> податкові зобов’язання − податковий кредит − від’ємне значення попереднього місяця (якщо минулого місяця кредит перевищив зобов’язання) = <b>ПДВ до сплати</b> (або від’ємне значення, яке переходить на наступний місяць); навантаження у % від продажу без ПДВ; строк сплати — 10 днів після 20-го числа наступного місяця (декларація до 20-го); порівняння з минулим місяцем.
    <br>Зобов’язання рахуються за ЄРПН: в «Обсязі операцій» ПН групи Г акцизного збору вже немає (ПН складається на суму чека мінус АЗ, бо роздрібний акциз не входить у базу ПДВ), тому окремо віднімати АЗ не потрібно.</li>
   <li><b>Аналітика за місяць</b> (під зведеннями):
-   <br>• <b>ПДВ за групами</b> — видані ПН за останньою цифрою номера (Г, Б, А, АА, онлайн, винагорода): кількість, обсяг, ПДВ і частка в загальному ПДВ.
+   <br>• <b>ПДВ за групами</b> — видані ПН за групою з колонки «Гр.» (Г, Б, А, АА, онлайн, винагорода, об’єднані на зразок «Г+АА»): кількість, обсяг, ПДВ і частка в загальному ПДВ.
    <br>• <b>Строки реєстрації</b> — видані ПН, зареєстровані пізніше строку (п. 201.10 ПКУ: складені 1–15 числа — до кінця того ж місяця, 16-го і пізніше — до 15-го наступного), з кількістю днів запізнення й орієнтовним штрафом за п. 120¹.1 ПКУ (2% ПДВ — до 15 днів, 5% — 16–30, 10% — 31–60, 20% — 61–365, 40% — понад рік). У списку ПН такі рядки виділено жовтим.
    <br>• <b>Звірка з ПН програми</b> — щоденні ПН, які програма склала з чеків (пункт «Податкові накладні»), порівнюються за номером з виданими ПН з кабінету: «ще не зареєстровано (до …)», «не зареєстровано, строк минув», «суми відрізняються». Номер ПН — посилання: відкриває чеки цього дня; «змінити №» поруч відкриває зміну номера (див. «Податкові накладні»). Колонка «Різниця» = ЄРПН − програма. Під «суми відрізняються» програма підказує, де помилка, звіривши обидві суми з ПРРО за групами (з «Суми ПРРО…»): якщо зареєстрована ПН дорівнює ПРРО — неправильні чеки дня в програмі, виправте їх у вікні дня; якщо з ПРРО збігається програма — помилкова зареєстрована ПН, її виправляють розрахунком коригування (РК) у кабінеті; для А і АА порівняння можливе, лише коли за день є тільки одна з цих груп (ПРРО їх не розділяє). Видно, лише якщо за місяць є чеки.
    <br>• <b>Постачальники</b> — отримані ПН по кожному постачальнику (кількість, обсяг, ПДВ) поруч із сумою накладних за місяць від постачальників-платників ПДВ з «Постачання» (за кодом ЄДРПОУ / РНОКПП). Червоним — є накладні, але немає зареєстрованої ПН: нагадайте постачальнику, інакше кредит не підтвердиться; «різниця» — суми накладних і ПН не збігаються.</li>
   <li><b>«Додати оплату ПДВ у План оплат»</b> ставить платіж «ПДВ» (розділ «Податки», ФОП КВВ) на суму до сплати, з датою сплати і плановою датою — понеділок не пізніше строку сплати. Після нового імпорту кнопка «Оновити оплату ПДВ…» оновлює суму. Якщо в «Плані оплат» суму ПДВ змінили з перенесенням різниці, ця різниця додасться до оплати ПДВ за наступний місяць. У Книгу обліку доходів і витрат ПДВ не потрапляє (непрямий податок).</li>
-  <li>Нижче — компактний список ПН вибраної сторони (перемикач «Видані ПН» / «Отримані ПН»); колонка «Гр.» — група за останньою цифрою номера (1 — Г, 2 — Б, 3 — А, 4 — онлайн, 8 — винагорода комісіонера, 9 — АА). ПН/РК зі статусом не «зареєстровано» виділено червоним і не враховано в сумах. «Видалити» прибирає вибрану сторону місяця.</li>
+  <li>Нижче — компактний список ПН вибраної сторони (перемикач «Видані ПН» / «Отримані ПН»); колонка «Гр.» — група товарів у ПН. Програма визначає її сама, не покладаючись лише на формат номера: 1) якщо є ПН програми з таким самим номером (зокрема зміненим через «Змінити №…») — її група; 2) інакше за останньою цифрою номера РРММДД + група (1 — Г, 2 — Б, 3 — А, 4 — онлайн, 8 — винагорода комісіонера, 9 — АА); 3) якщо номер іншого формату (напр. 2611250) — шукається ПН програми за ту саму дату з тією самою сумою і ПДВ (± 5 коп.) або сума кількох ПН дня: тоді група пишеться, напр., «Г+АА», а в колонці «Ком.» — сума АА в цій накладній; 4) ПН з ПДВ 0 — Б. Групи, визначені за сумою чи за ПДВ 0, позначено «*», у підказці до клітинки видно, як саме. ПН програми, які покриває така об’єднана накладна, у «Звірці» рахуються зареєстрованими. <b>Сортування:</b> клацніть заголовок колонки — за зростанням (▲), ще раз — за спаданням (▼), утретє — початковий порядок. ПН/РК зі статусом не «зареєстровано» виділено червоним і не враховано в сумах. «Видалити» прибирає вибрану сторону місяця.</li>
   <li>«Рік по місяцях»: видані й отримані ПН, зобов’язання, кредит, ПДВ до сплати, навантаження у % і стан оплати. Клацніть місяць, щоб перейти до нього.</li>
   <li>«Друк / PDF» — звіт за місяць (A4, альбомна): три зведення, аналітика (групи, строки реєстрації, постачальники) і обидва списки.</li></ol>`},
  {id:'kvvonline', t:'Онлайн-замовлення 9119 (продажі інтернет-магазину з ПДВ)', h:`
