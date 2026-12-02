@@ -572,7 +572,7 @@ details.inc-warn[open]>summary{margin-bottom:4px}
 <script>
 /* власний код сторінки без вбудованих даних: для «Зберегти файл з даними» */
 /* номер збірки програми: якщо в браузері вже працювала новіша, попереджаємо про стару копію файлу */
-const APP_BUILD = 151;
+const APP_BUILD = 152;
 const APP_OLD = (()=>{ try{ const b = +localStorage.getItem('grafik-build') || 0; if(b > APP_BUILD) return true; localStorage.setItem('grafik-build', String(APP_BUILD)); }catch(e){} return false; })();
 const ZV_TAG = '<scr'+'ipt id="zvData" type="application/json">', ZV_END = '</scr'+'ipt>';
 const APP_SRC = (()=>{ const h = '<!DOCTYPE html>\n' + document.documentElement.outerHTML; const a = h.indexOf(ZV_TAG); if(a<0) return h;
@@ -3479,8 +3479,12 @@ function krpTot(side, rows){ const ok = (rows||[]).filter(krpOk); const T = {n:o
   if(side==='out'){ T.noAz = r2(ok.reduce((a,r)=>a + krpNoAz(r), 0)); T.vat20 = r2(T.noAz/6); T.zeroCost = r2(T.zero*KRP_ZERO_COST);
     T.com = r2(ok.filter(krpCom).reduce((a,r)=>a + r.sum, 0)); T.comVat = r2(T.com/6); T.fee = r2(T.com*0.05); T.feeVat = r2(T.fee/6); }
   return T; }
+/* реєстр з кабінету: .xlsx (власний читач) або старий .xls (Excel 97–2003, «export.xls») — через SheetJS; результат {аркуш: рядки[][]} */
+async function krpReadBook(buf){ const b = new Uint8Array(buf.slice(0, 4)); if(b[0]===0x50 && b[1]===0x4B) return readXlsx(buf);
+  if(!window.XLSX) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');
+  const wb = XLSX.read(new Uint8Array(buf), {type:'array'}); const R = {}; wb.SheetNames.forEach(n=>{ R[n] = XLSX.utils.sheet_to_json(wb.Sheets[n], {header:1, raw:true, defval:null}); }); return R; }
 async function krpImport(files, fop){ const code = String(fop.code||'').replace(/\D/g,''); const msgs = [];
-  for(const file of files){ let X; try{ X = await readXlsx(await file.arrayBuffer()); } catch(e){ msgs.push(`«${file.name}»: не вдалося прочитати (${e.message||e})`); continue; }
+  for(const file of files){ let X; try{ X = await krpReadBook(await file.arrayBuffer()); } catch(e){ msgs.push(`«${file.name}»: не вдалося прочитати (${e.message||e})`); continue; }
     const sh = Object.keys(X).find(n=>/реєстраційний/i.test(String(((X[n]||[])[0]||[])[0]??''))) || Object.keys(X)[0]; let rows;
     try{ rows = krpParse(X[sh]||[]); } catch(e){ msgs.push(`«${file.name}»: ${e.message}`); continue; }
     if(!rows.length){ msgs.push(`«${file.name}»: рядків з ПН немає`); continue; }
@@ -3589,7 +3593,7 @@ function renderKvvRegPn(){ const fop = kvvFop(); if(!fop){ view.innerHTML = KVV_
   const yr = Array.from({length:12}, (_,i)=>{ const mk = y+'-'+String(i+1).padStart(2,'0'); const v = krpVat(fop.id, mk); return {mk, v}; });
   const ys = f => r2(yr.reduce((a,x)=>a + (x.v.has ? f(x.v) : 0), 0));
   view.innerHTML = `<div class="panel inc-top krp-top"><div class="row" style="flex-wrap:wrap;gap:6px">${kvvTop(fop)}<span style="flex:1"></span>
-      <label class="btn primary">Імпорт Excel з кабінету…<input type="file" id="krpFile" accept=".xlsx" multiple hidden></label><button class="btn" id="krpPrint" ${V.has?'':'disabled'}>Друк / PDF</button></div>
+      <label class="btn primary">Імпорт Excel з кабінету…<input type="file" id="krpFile" accept=".xlsx,.xls" multiple hidden></label><button class="btn" id="krpPrint" ${V.has?'':'disabled'}>Друк / PDF</button></div>
     ${kvvMsg()}
     <p class="hint" style="margin:6px 0 0">Реєстри ПН/РК з Електронного кабінету (відправлені й отримані) за місяць в Excel. Можна вибрати обидва файли одразу: сторону програма визначає за податковим номером ФОП, місяць — за датою складання. Повторний імпорт замінює той самий місяць.</p>
     ${krpCards(fop, k, V, false)}</div>
@@ -7272,7 +7276,7 @@ const HELP = [
    <li>«XML податкової накладної» — файл податкової накладної F1201016 на винагороду (покупець «Неплатник», дата — 1-ше число наступного місяця, № РРММДД8, кодування windows-1251) для завантаження в Електронний кабінет / M.E.Doc. Для нього в картці ФОП КВВ має бути вказано РНОКПП.</li></ol></li></ol>`},
  {id:'kvvregpn', t:'Зареєстровані ПН та навантаження з ПДВ', h:`
   <p>Пункт <b>«Зареєстровані ПН»</b> у групі «Доходи КВВ · заг. система» зберігає по місяцях реєстри податкових накладних і розрахунків коригування, зареєстрованих в ЄРПН (з Електронного кабінету), і рахує ПДВ до сплати.</p>
-  <ol><li>В Електронному кабінеті відкрийте реєстр ПН/РК за місяць: <b>відправлені</b> (продаж) і <b>отримані</b> (закупка). Збережіть кожен в Excel (.xlsx). Колонки: Реєстраційний номер, Порядковий № ПН/РК, Дата складання, Дата реєстрації в ЄРПН, Податковий номер та ІПН продавця і покупця, найменування, Статус, Обсяг операцій, Сума ПДВ.</li>
+  <ol><li>В Електронному кабінеті відкрийте реєстр ПН/РК за місяць: <b>відправлені</b> (продаж) і <b>отримані</b> (закупка). Збережіть кожен в Excel: підходить і .xlsx, і файл «export.xls», який кабінет вивантажує кнопкою експорту (старий формат Excel 97–2003; для нього програма один раз підвантажує з інтернету модуль читання .xls). Колонки: Реєстраційний номер, Порядковий № ПН/РК, Дата складання, Дата реєстрації в ЄРПН, Податковий номер та ІПН продавця і покупця, найменування, Статус, Обсяг операцій, Сума ПДВ.</li>
   <li>Натисніть «Імпорт Excel з кабінету…» і виберіть один або обидва файли. Сторону програма визначає за податковим номером ФОП (продавець — ви: «Видані ПН»; покупець — ви: «Отримані ПН»), місяць — за датою складання ПН. Повторний імпорт замінює ту саму сторону того самого місяця. «Товариство з обмеженою відповідальністю» показано як «ТОВ».</li>
   <li>Над таблицями — три зведення за місяць:
    <br><b>Видані ПН (зобов’язання):</b> обсяг операцій; ПДВ за виданими ПН (як зареєстровано в ЄРПН — це і є податкові зобов’язання); ПН за ставкою 0%; закупка за ст. 0% = сума за 0% × 0,9464; ПН за ставкою 20%; ПН 20% по договору комісії — ПН з останньою цифрою номера 9 (група АА, у колонці «Ком.» стоїть «+»), ПДВ по ній = / 6; винагорода 5% і ПДВ з винагороди = / 6.
