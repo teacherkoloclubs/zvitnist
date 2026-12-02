@@ -100,7 +100,7 @@ nav button.active{background:linear-gradient(135deg,var(--accent),var(--accent-2
 .side-foot.ok .dot{background:#3ad29f}
 .wrap{flex:1;min-width:0;display:flex;flex-direction:column}
 header{display:flex;align-items:center;gap:14px;padding:18px 28px;position:sticky;top:0;z-index:5;background:rgba(244,245,251,.85);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-header h1{font-size:21px;margin:0;font-weight:700;letter-spacing:-.2px}
+header h1{font-size:21px;margin:0;font-weight:700;letter-spacing:-.2px}header h1 .page-sub{display:block;font-size:13px;font-weight:600;color:#dc2626;letter-spacing:0;margin-top:2px}
 .month{display:flex;align-items:center;gap:4px;margin-left:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px;box-shadow:var(--shadow)}
 .month b{min-width:150px;text-align:center;font-weight:600;text-transform:capitalize}
 .month button{border:0;background:none;width:32px;height:32px;border-radius:8px;cursor:pointer;color:var(--muted);font-size:18px}
@@ -572,7 +572,7 @@ details.inc-warn[open]>summary{margin-bottom:4px}
 <script>
 /* власний код сторінки без вбудованих даних: для «Зберегти файл з даними» */
 /* номер збірки програми: якщо в браузері вже працювала новіша, попереджаємо про стару копію файлу */
-const APP_BUILD = 155;
+const APP_BUILD = 156;
 const APP_OLD = (()=>{ try{ const b = +localStorage.getItem('grafik-build') || 0; if(b > APP_BUILD) return true; localStorage.setItem('grafik-build', String(APP_BUILD)); }catch(e){} return false; })();
 const ZV_TAG = '<scr'+'ipt id="zvData" type="application/json">', ZV_END = '</scr'+'ipt>';
 const APP_SRC = (()=>{ const h = '<!DOCTYPE html>\n' + document.documentElement.outerHTML; const a = h.indexOf(ZV_TAG); if(a<0) return h;
@@ -3701,6 +3701,8 @@ function renderKvvOnline(){ const fop = kvvFop(); if(!fop){ view.innerHTML = KVV
   const pb = document.getElementById('konPrint'); if(pb) pb.onclick = ()=>openPrintForm({title:`Онлайн-замовлення 9119 · ${monthTitle(k)}`, fop, orient:'landscape', report:true, filename:fileName(['Онлайн-замовлення 9119', fop.short||fop.name, k]), build:()=>kvvOnlHtml(fop, k, rows)});
   view.querySelectorAll('[data-kom]').forEach(tr=>tr.onclick = ()=>{ S.month = tr.dataset.kom; render(); }); }
 
+/* пояснення під назвою сторінки (червоним) */
+const PAGE_SUB = {kvvregpn:'Імпортувати Видані та отримані ПН не раніше 15 числа'};
 const RENDERERS = ()=>({schedule:renderSchedule, timesheet:renderTimesheet, employees:renderEmployees, absences:renderAbsences, docs:renderDocs, orders:renderOrders, payroll:renderPayroll, paydetail:renderPayDetail, paycalc:renderPayCalc, points:renderPoints, calendar:renderCalendar, data:renderData, help:renderHelp, checks:renderChecks, events:renderEvents, suppliers:renderSuppliers, invoices:renderInvoices, stock:renderStock, payments:renderExpenses, expenses:renderExpenses, expmonth:renderExpMonth, payarch:renderPayArch, payplan:renderPayPlan, sales:renderSales, incbook:renderIncBook, inclimit:renderIncLimit, poster:renderPoster, kvvchecks:renderKvvChecks, kvvgoods:renderKvvGoods, kvvagent:renderKvvAgent, kvvpn:renderKvvPn, kvvodv:renderKvvOdv, kvvonline:renderKvvOnline, kvvregpn:renderKvvRegPn, contracts:renderContracts, monthclose:renderMonthClose, archive:renderArchive, profit:renderProfit, motiv:renderMotiv, kvvakc:renderKvvAkc});
 /* вікно перегляду поверх поточної вкладки (з чек-листа): S.ov = {main, tab, closeOnDocExit} */
 function openOv(tab, closeOnDocExit){ S.ov = {main:S.tab, tab, closeOnDocExit:!!closeOnDocExit}; render(); }
@@ -3744,7 +3746,7 @@ function render(){
   document.getElementById('monthLabel').textContent = monthTitle(S.month);
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('active', b.dataset.tab===S.tab));
   navSync();
-  const tb = document.querySelector(`#tabs button[data-tab="${S.tab}"] span`); document.getElementById('pageTitle').textContent = tb ? tb.textContent : '';
+  const tb = document.querySelector(`#tabs button[data-tab="${S.tab}"] span`); const sub = PAGE_SUB[S.tab]; document.getElementById('pageTitle').innerHTML = esc(tb ? tb.textContent : '') + (sub ? `<small class="page-sub">${esc(sub)}</small>` : '');
   try{ localStorage.setItem('grafik-tab', S.tab); }catch(e){}
   RENDERERS()[S.tab]();
   try{ initSortTables(); }catch(e){ console.warn(e); }
@@ -7321,7 +7323,7 @@ const HELP = [
    <li>«XML податкової накладної» — файл податкової накладної F1201016 на винагороду (покупець «Неплатник», дата — 1-ше число наступного місяця, № РРММДД8, кодування windows-1251) для завантаження в Електронний кабінет / M.E.Doc. Для нього в картці ФОП КВВ має бути вказано РНОКПП.</li></ol></li></ol>`},
  {id:'kvvregpn', t:'Зареєстровані ПН та навантаження з ПДВ', h:`
   <p>Пункт <b>«Зареєстровані ПН»</b> у групі «Доходи КВВ · заг. система» зберігає по місяцях реєстри податкових накладних і розрахунків коригування, зареєстрованих в ЄРПН (з Електронного кабінету), і рахує ПДВ до сплати.</p>
-  <ol><li>В Електронному кабінеті відкрийте реєстр ПН/РК за місяць: <b>відправлені</b> (продаж) і <b>отримані</b> (закупка). Збережіть кожен в Excel: підходить і .xlsx, і файл «export.xls», який кабінет вивантажує кнопкою експорту (старий формат Excel 97–2003; для нього програма один раз підвантажує з інтернету модуль читання .xls). Колонки: Реєстраційний номер, Порядковий № ПН/РК, Дата складання, Дата реєстрації в ЄРПН, Податковий номер та ІПН продавця і покупця, найменування, Статус, Обсяг операцій, Сума ПДВ.</li>
+  <ol><li>Під назвою сторінки червоним нагадування: <b>імпортувати видані та отримані ПН не раніше 15 числа</b> наступного місяця: ПН, складені з 16-го по останнє число, реєструють до 15-го наступного місяця, тож раніше реєстр буде неповним. В Електронному кабінеті відкрийте реєстр ПН/РК за місяць: <b>відправлені</b> (продаж) і <b>отримані</b> (закупка). Збережіть кожен в Excel: підходить і .xlsx, і файл «export.xls», який кабінет вивантажує кнопкою експорту (старий формат Excel 97–2003; для нього програма один раз підвантажує з інтернету модуль читання .xls). Колонки: Реєстраційний номер, Порядковий № ПН/РК, Дата складання, Дата реєстрації в ЄРПН, Податковий номер та ІПН продавця і покупця, найменування, Статус, Обсяг операцій, Сума ПДВ.</li>
   <li>Натисніть «Імпорт Excel з кабінету…» і виберіть один або обидва файли. Сторону програма визначає за податковим номером ФОП (продавець — ви: «Видані ПН»; покупець — ви: «Отримані ПН»), місяць — за датою складання ПН. Повторний імпорт замінює ту саму сторону того самого місяця. «Товариство з обмеженою відповідальністю» показано як «ТОВ».</li>
   <li>Над таблицями — три зведення за місяць:
    <br><b>Видані ПН (зобов’язання):</b> обсяг операцій; ПДВ за виданими ПН (як зареєстровано в ЄРПН — це і є податкові зобов’язання); ПН за ставкою 0%; закупка за ст. 0% = сума за 0% × 0,9464; ПН за ставкою 20%; ПН 20% по договору комісії — ПН групи АА (у колонці «Ком.» стоїть «+»; для об’єднаної ПН — сума АА в ній); під нею — звірка з «Реалізовано товарів» у «Звіті комісіонера» (сума чеків АА за місяць): «✓ збігається», «✓ різниця … — округлення» (до 0,50 грн) або червоним «різниця …», посилання «Звіт комісіонера» відкриває той пункт, ПДВ по ній = / 6; винагорода 5% і ПДВ з винагороди = / 6.
