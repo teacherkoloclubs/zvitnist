@@ -572,7 +572,7 @@ details.inc-warn[open]>summary{margin-bottom:4px}
 <script>
 /* власний код сторінки без вбудованих даних: для «Зберегти файл з даними» */
 /* номер збірки програми: якщо в браузері вже працювала новіша, попереджаємо про стару копію файлу */
-const APP_BUILD = 164;
+const APP_BUILD = 165;
 const APP_OLD = (()=>{ try{ const b = +localStorage.getItem('grafik-build') || 0; if(b > APP_BUILD) return true; localStorage.setItem('grafik-build', String(APP_BUILD)); }catch(e){} return false; })();
 const ZV_TAG = '<scr'+'ipt id="zvData" type="application/json">', ZV_END = '</scr'+'ipt>';
 const APP_SRC = (()=>{ const h = '<!DOCTYPE html>\n' + document.documentElement.outerHTML; const a = h.indexOf(ZV_TAG); if(a<0) return h;
@@ -5865,11 +5865,18 @@ const MC_STEPS = [
  {id:'acc_vat', g:'Передати бухгалтеру', t:'ПДВ'},
  {id:'acc_td', g:'Передати бухгалтеру', t:'Нові трудові договори'}];
 const MC_OWN_G = 'Власні пункти';
+/* build 165: розділ для кнопки «Відкрити» у власних пунктах — вибирається в «Редагувати» (mcTpl.extra[].tab; '-' = без розділу),
+   а якщо не вибрано — вгадується за назвою пункту: усі значущі слова назви розділу з меню (основи без 2 останніх літер) є в тексті пункту */
+let MC_TABS = null; const mcTabList = () => MC_TABS && MC_TABS.length ? MC_TABS : (MC_TABS = [...document.querySelectorAll('#tabs button[data-tab]')].map(b=>({tab:b.dataset.tab, t:((b.querySelector('span')||b).textContent||'').trim()})).filter(x=>x.t && RENDERERS()[x.tab]));
+function mcGuessTab(t){ const txt = String(t||'').toLowerCase().replace(/[’']/g, ''); if(!txt) return ''; let best = '', bn = 0, tie = false;
+  mcTabList().forEach(x=>{ const st = x.t.toLowerCase().replace(/[’']/g, '').split(/[^a-zа-яіїєґ0-9]+/i).filter(w=>w.length >= 4).map(w=>w.slice(0, Math.max(4, w.length - 2)));
+    if(!st.length || !st.every(w=>txt.includes(w))) return; if(st.length > bn){ best = x.tab; bn = st.length; tie = false; } else if(st.length===bn) tie = true; });
+  return tie ? '' : best; }
 const mcTpl = () => (S.data.mcTpl = S.data.mcTpl || {hidden:[], order:[], extra:[]});
 const mcRec = k => { S.data.mc = S.data.mc || {}; return S.data.mc[k] = S.data.mc[k] || {done:{}, sum:{}, note:''}; };
 /* пункти: типові + власні, без прихованих, у порядку mcTpl.order; групи — у порядку першої появи */
 function mcSteps(){ const T = S.data.mcTpl || {}; const hid = T.hidden||[]; const ov = T.ov||{};
-  const all = [...MC_STEPS.map(s=>Object.assign({key:s.id}, s, ov[s.id]||{})), ...(T.extra||[]).map(x=>({key:x.id, t:x.t, note:x.note||'', g:x.g||MC_OWN_G, own:true}))].filter(s=>!hid.includes(s.key));
+  const all = [...MC_STEPS.map(s=>Object.assign({key:s.id}, s, ov[s.id]||{})), ...(T.extra||[]).map(x=>({key:x.id, t:x.t, note:x.note||'', g:x.g||MC_OWN_G, own:true, tab:x.tab==='-' ? '' : (x.tab || mcGuessTab(x.t))}))].filter(s=>!hid.includes(s.key));
   const gOrd = (T.gOrder||[]).slice(); all.forEach(s=>{ if(!gOrd.includes(s.g)) gOrd.push(s.g); });
   const ord = T.order||[]; const pos = k => { const i = ord.indexOf(k); return i<0 ? 1e6 : i; };
   return all.map((s,i)=>[s,i]).sort((a,b)=>(gOrd.indexOf(a[0].g)-gOrd.indexOf(b[0].g)) || (pos(a[0].key)-pos(b[0].key)) || a[1]-b[1]).map(x=>x[0]); }
@@ -5897,12 +5904,15 @@ const mcFiles = (k, key) => (S.data.files||[]).filter(f=>f.arc && f.mc && f.mc.k
 const MC_ARC_NEED = {bank_pdf:{k:['банківська виписка']}, ts:{k:['табел']}, payroll:{k:['відомість з/п', 'відомість зарплати']}, sched:{k:['графік'], next:true}, prro:{k:['періодичний звіт прро']},
   agent:{k:['звіт комісіонера']}, book:{k:['книга обліку доходів'], not:'витрат'}, kvv_checks:{k:['чеки']}, kvv_akc:{k:['звіт з акцизу']}, odv:{k:['книга обліку доходів і витрат']},
   jr:{k:['форма обліку товарних', 'облік товарних']}, vat_inc:{k:['звіт 9119']}, o_term:{}, o_np:{}, o_rz:{}, o_mist:{}};
+/* вид файлу в архіві за розділом пункту (для власних пунктів з «Відкрити» і ввімкненою перевіркою): форма друку зберігається з назвою розділу */
+const MC_TAB_ARC = {kvvregpn:{k:['зареєстровані пн'], not:'кабінет'}, kvvakc:{k:['звіт з акцизу']}, kvvagent:{k:['звіт комісіонера']}, timesheet:{k:['табел']}, payroll:{k:['відомість з/п', 'відомість зарплати']},
+  incbook:{k:['книга обліку доходів'], not:'витрат'}, kvvodv:{k:['книга обліку доходів і витрат']}, kvvchecks:{k:['чеки']}, stock:{k:['форма обліку товарних', 'облік товарних']}};
 const mcNextM = k => { let [y, m] = k.split('-').map(Number); m++; if(m>12){ m = 1; y++; } return mKey(y, m); };
 const arcRemFrom = () => S.data.arcRemFrom || '2026-11';
 const arcSkipSet = () => (S.data.arcSkip = S.data.arcSkip || {});
 /* null — пункт не перевіряється; true — документ в архіві є; false — немає */
 /* build 145: перемикач «Перевіряти в архіві» для будь-якого пункту (mcTpl.arcChk[key] = true/false); власні пункти перевіряються лише з увімкненим перемикачем */
-function mcArcNeed(s){ const ch = ((S.data.mcTpl||{}).arcChk||{})[s.key]; if(ch===false) return null; if(ch===true) return MC_ARC_NEED[s.key] || {}; return MC_ARC_NEED[s.key] || null; }
+function mcArcNeed(s){ const ch = ((S.data.mcTpl||{}).arcChk||{})[s.key]; if(ch===false) return null; if(ch===true) return MC_ARC_NEED[s.key] || MC_TAB_ARC[s.tab] || {}; return MC_ARC_NEED[s.key] || null; }
 function mcArcOk(k, s){ const need = mcArcNeed(s); if(!need) return null; if(mcFiles(k, s.key).length) return true; if(!need.k) return false;
   const m = need.next ? mcNextM(k) : k;
   return (S.data.files||[]).some(f=>{ if(!f.arc || (f.month||'')!==m) return false; const kd = String(f.kind||'').toLowerCase(); return need.k.some(x=>kd.startsWith(x)) && !(need.not && kd.includes(need.not)); }); }
@@ -6824,12 +6834,14 @@ function mcEdit(s){ const groups = mcGroupOrder(); const T = mcTpl(); const def 
     <label style="grid-column:1/-1">Підказка під пунктом<input name="note" value="${esc(s.note||'')}"></label>
     <label>Блок<select name="g">${groups.map(g=>`<option value="${esc(g)}" ${g===s.g?'selected':''}>${esc(mcGName(g))}</option>`).join('')}</select></label>
     <label>або новий блок<input name="ng" placeholder="Назва нового блоку"></label>
+    <label style="grid-column:1/-1">Розділ для кнопки «Відкрити»<select name="tab"><option value="-">— без розділу (кнопка «В архів») —</option>${mcTabList().map(x=>`<option value="${x.tab}" ${x.tab===s.tab?'selected':''}>${esc(x.t)}</option>`).join('')}</select></label>
     <label style="grid-column:1/-1;flex-direction:row;align-items:center;gap:8px;font-weight:600"><input type="checkbox" id="mcArcChk" ${mcArcNeed(s)?'checked':''} style="width:auto;margin:0"> Перевіряти в архіві: нагадувати «⚠ Немає в архіві», поки до пункту не додано файл</label></div>
     <p class="hint">${s.tab?'Пункт з кнопкою «Відкрити» вважається виконаним для архіву, коли в архіві є файл потрібного виду за цей місяць (сформуйте документ і натисніть «В архів» у формі друку).':'Для пункту без «Відкрити» нагадування зникає, щойно до нього додано файл кнопкою «В архів».'}${def?' Щоб повернути типовий текст, очистіть поле «Текст пункту».':''}</p>`,
     fd=>{ const g = String(fd.ng||'').trim() || fd.g || s.g; const t = String(fd.t||'').trim(), note = String(fd.note||'').trim();
       const ac = !!(document.getElementById('mcArcChk')||{}).checked; T.arcChk = T.arcChk || {}; if(ac === !!MC_ARC_NEED[s.key]) delete T.arcChk[s.key]; else T.arcChk[s.key] = ac;
-      if(s.own){ const x = (T.extra||[]).find(z=>z.id===s.key); if(x){ if(t) x.t = t; x.note = note; x.g = g; } return; }
-      T.ov = T.ov || {}; const o = {}; if(t && t!==def.t) o.t = t; if(note!==(def.note||'')) o.note = note; if(g!==def.g) o.g = g;
+      const tab = fd.tab || '-';
+      if(s.own){ const x = (T.extra||[]).find(z=>z.id===s.key); if(x){ if(t) x.t = t; x.note = note; x.g = g; if(tab==='-' ? !mcGuessTab(x.t) : tab===mcGuessTab(x.t)) delete x.tab; else x.tab = tab; } return; }
+      T.ov = T.ov || {}; const o = {}; if(t && t!==def.t) o.t = t; if(note!==(def.note||'')) o.note = note; if(g!==def.g) o.g = g; if((tab==='-' ? '' : tab)!==(def.tab||'')) o.tab = tab==='-' ? '' : tab;
       if(Object.keys(o).length) T.ov[s.key] = o; else delete T.ov[s.key]; }); }
 
 /* ============ звіт з акцизу (КВВ): надходження й продаж підакцизних товарів за видами, акцизний збір 5% ============
@@ -7145,6 +7157,7 @@ const HELP = [
   <li><b>Відмітки.</b> Клацніть пункт, щоб відмітити виконання: запишеться сьогоднішня дата, її можна змінити. Біля назви кожного блоку видно, скільки в ньому виконано. Кнопка <b>«Відкрити»</b> показує потрібний розділ програми (Продажі, Табель, Відомість, Графік, План оплат, Звіт комісіонера, Книгу, Чеки, Облік товарних запасів, Витрати, Онлайн-замовлення 9119) у вікні поверх чек-листа, за той самий місяць.</li>
     <li><b>Свій набір пунктів.</b> Біля назви блоку: олівець перейменовує блок, стрілки переставляють блок вище чи нижче. Біля пункту: олівець змінює текст і підказку або переносить пункт в інший (чи новий) блок, стрілки змінюють порядок усередині блоку, кошик прибирає пункт (двічі клацнути), «Повернути прибрані типові пункти» відновлює їх. Щоб повернути типовий текст пункту, очистіть поле тексту. Поле внизу додає власний пункт у вибраний блок. Набір пунктів спільний для всіх місяців, а відмітки, суми й примітки — окремі для кожного місяця.</li>
   <li><b>Файли до пунктів — кнопка «В архів».</b> У пунктах, де немає кнопки «Відкрити» (банківські виписки у PDF, звіт ПРРО, оплати з Вчасно, «Передати бухгалтеру», власні пункти тощо), є кнопка <b>«В архів»</b>. Вона відкриває вікно «Додати документ в архів» з уже підставленими місяцем чек-листа, видом документа (виписка, звіт ПРРО, акт, рахунок, відомість, податкова звітність…) і категорією, куди востаннє клали файли цього пункту чи цього виду; лишається вибрати файл. Файл потрапляє в «Архів документів» (у колонці «Звідки» — «Закриття місяця») і показується під пунктом зі скріпкою: клік відкриває файл, підказка показує категорію в архіві. Щоб додати кілька файлів, натисніть кнопку ще раз. Відмітку виконання пункту ставите самі.</li>
+  <li><b>Кнопка «Відкрити» у власних пунктах.</b> Власний пункт отримує кнопку «Відкрити», якщо його назва збігається з назвою розділу меню: наприклад, «Звіт по Зареєстрованим ПН» відкриває «Зареєстровані ПН», а «Звіт з акцизу» відкриває «Звіт з акцизу». Розділ можна вибрати або змінити вручну у вікні пункту (олівець → «Розділ для кнопки «Відкрити»»). Там само можна вибрати «без розділу», тоді замість «Відкрити» буде «В архів». Якщо в пункті з розділом увімкнено «Перевіряти в архіві», позначка «⚠ Немає в архіві» зникає, щойно форму друку цього розділу збережено кнопкою «В архів». Для «Зареєстрованих ПН» рахується саме звіт з форми друку, а не Excel-файли, імпортовані з кабінету.</li>
   <li><b>Нагадування «⚠ Немає в архіві».</b> Програма сама перевіряє пункти, які дають документ: банківські виписки, табель, відомість зарплати, графіки змін (за наступний місяць), звіт ПРРО, звіт комісіонера, Книгу обліку доходів, чеки, звіт з акцизу, Книгу ОДВ, облік товарних запасів, дохід 9119 і оплати з Вчасно. Якщо в «Архіві документів» немає файлу такого виду за цей місяць (або файлу, доданого кнопкою «В архів» у самому пункті), біля пункту з’являється яскрава помаранчева позначка <b>«⚠ Немає в архіві»</b>. Клік по ній відкриває розділ (там сформуйте документ і натисніть «В архів» у формі друку) або вікно завантаження файлу. Позначка зникає сама, щойно документ з’явиться в архіві. Перевіряються місяці, починаючи з місяця, вказаного в «Архіві документів» («Перевіряти з місяця», за замовчуванням листопад 2026). Які пункти перевіряти, можна змінити: у вікні пункту (олівець) є галочка <b>«Перевіряти в архіві»</b>. Власні пункти за замовчуванням не перевіряються: позначте галочку під час додавання («перевіряти в архіві» поруч із кнопкою «Додати») або пізніше у вікні пункту, і нагадування зникне, щойно до пункту буде додано файл кнопкою «В архів». Так само перевірку можна вимкнути для типового пункту.</li>
   <li><b>Друк.</b> «Друк / PDF» друкує чек-лист місяця з датами виконання.</li>
   <li><b>Нагадування.</b> Поки в місяці є невиконані пункти, у «Календарі подій» у перший робочий день наступного місяця з’являється подія «Закриття місяця за …». Клацніть її, щоб відкрити чек-лист.</li></ol>`},
