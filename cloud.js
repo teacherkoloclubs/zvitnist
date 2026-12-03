@@ -54,7 +54,9 @@ function applySection(k, body){
     D.files = (Array.isArray(o) ? o : []).map(m => { const old = have.get(m.id); const f = Object.assign({}, m); delete f.file; if(old && old.data) f.data = old.data; return f; });
     return;
   }
-  if(M[k]){ M[k].forEach(x => { if(Object.prototype.hasOwnProperty.call(o, x)) D[x] = o[x]; else delete D[x]; }); return; }
+  /* ключа немає в розділі з хмари — не видаляємо його тут: так буває, коли розділ записала старіша версія програми
+     (відкрита на іншому пристрої чи у давно не оновленій вкладці), яка цього ключа ще не знає (напр. akcInc, akcAdj у «Доходах») */
+  if(M[k]){ M[k].forEach(x => { if(Object.prototype.hasOwnProperty.call(o, x)) D[x] = o[x]; }); return; }
   Object.keys(o).forEach(x => { if(x[0] !== '_') D[x] = o[x]; });
 }
 function blobToDataUrl(b){ return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(b); }); }
