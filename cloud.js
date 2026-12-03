@@ -259,6 +259,32 @@ const CSS = `
  header h1{font-size:19px!important;flex:1 1 auto;min-width:0}
  #saveState{margin-left:auto}
 }
+@media (max-width:640px){
+ header{padding-top:8px!important;padding-bottom:8px!important;gap:6px 8px!important}
+ header h1{font-size:17px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ header .month{order:5;flex:1 1 100%;margin-left:0!important;justify-content:space-between;padding:2px!important}
+ header .month b{min-width:0!important;flex:1}
+ #saveState.ok > span:not(.sdot),#saveState.busy > span:not(.sdot){display:none}
+ #saveState .sdot{width:12px;height:12px}
+ main{padding:12px 10px 32px!important}
+ main .panel{padding:14px 12px!important;border-radius:14px}
+ .seg{display:flex!important;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+ .seg::-webkit-scrollbar{display:none}
+ .seg > *{flex:none;white-space:nowrap}
+ .zc-x{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
+ .zc-x > table{margin:0}
+ dialog{width:calc(100% - 12px)!important;max-width:none!important;max-height:calc(100dvh - 12px);margin:auto}
+ dialog form,dialog > div:not(.ov-head){padding-left:14px!important;padding-right:14px!important}
+ dialog .fields{grid-template-columns:1fr!important}
+ dialog .fields > *{grid-column:auto!important}
+ dialog table.items input,dialog table.items select{min-width:64px}
+ dialog table.items td:first-child input,dialog table.items td:first-child select{min-width:150px}
+ input:not([type=checkbox]):not([type=radio]):not(td input),select:not(td select),textarea{font-size:16px!important}
+ main .panel select,main .panel input,.calIn{max-width:100%}
+ main .row > label{max-width:100%;min-width:0}
+ main .row > label > select{min-width:0;flex:0 1 auto}
+ .btn,button.btn{min-height:38px}
+}
 `;
 function injectCss(){ if($('zcCss')) return; const s = document.createElement('style'); s.id = 'zcCss'; s.textContent = CSS; document.head.appendChild(s); }
 function mobileMenu(){ const hd = document.querySelector('header'), aside = document.querySelector('body > aside'); if(!hd || !aside || $('zcMenuBtn')) return;
@@ -266,6 +292,12 @@ function mobileMenu(){ const hd = document.querySelector('header'), aside = docu
   const sh = document.createElement('div'); sh.id = 'zcShade'; document.body.appendChild(sh);
   const tog = on => document.body.classList.toggle('zc-menu', on); b.onclick = () => tog(!document.body.classList.contains('zc-menu')); sh.onclick = () => tog(false);
   aside.addEventListener('click', ev => { if(ev.target.closest('button[data-tab]')) setTimeout(() => tog(false), 50); }); }
+// телефон: таблиці, що не вміщуються, гортаються вбік у власній рамці
+function fitWide(){ if(!matchMedia('(max-width:640px)').matches) return; const host = el => { for(let x = el.parentElement; x && x !== document.body; x = x.parentElement){ if(x.classList.contains('zc-x') || x.classList.contains('sheet-fit') || x.id === 'print') return null; if(x.tagName === 'MAIN' || x.tagName === 'DIALOG') return x; const o = getComputedStyle(x).overflowX; if(o === 'auto' || o === 'scroll') return null; } return null; };
+  document.querySelectorAll('main table, dialog[open] table').forEach(t => { if(t.closest('td, .sheet, .paper')) return; const par = t.parentElement; if(!par || t.scrollWidth <= par.clientWidth + 2 || !host(t)) return;
+    const w = document.createElement('div'); w.className = 'zc-x'; par.insertBefore(w, t); w.appendChild(t); }); }
+function mobileFit(){ let q = 0; const run = () => { if(q) return; q = requestAnimationFrame(() => { q = 0; try { fitWide(); } catch(e){} }); };
+  new MutationObserver(run).observe(document.body, { childList: true, subtree: true }); addEventListener('resize', run); run(); }
 function overlay(html){ let o = $('zcOv'); if(!o){ o = document.createElement('div'); o.id = 'zcOv'; document.body.appendChild(o); } o.innerHTML = `<div class="zc-box">${html}</div>`; return o; }
 function closeOverlay(){ const o = $('zcOv'); if(o) o.remove(); }
 function authErr(e){ const m = String(e && e.message || e || '');
@@ -522,7 +554,7 @@ C.start = async function(){
   if(typeof W.renderReport === 'function' && typeof W.reportFile === 'function'){ const oR = W.renderReport; W.renderReport = function(){ const r = oR.apply(this, arguments); reportButton(); return r; }; }
   if(typeof W.downloadZip === 'function') W.downloadZip = downloadZipAll;
   if(typeof W.restoreZip === 'function') W.restoreZip = buf => importZip(buf, true);
-  mobileMenu(); C.patched = true; S.dirNote = null; S.embNote = null; patchHelp();
+  mobileMenu(); mobileFit(); C.patched = true; S.dirNote = null; S.embNote = null; patchHelp();
   window.addEventListener('beforeunload', ev => { if(C.ready && !S.paused && ((Number(S.data._ts) || 0) > (Number(S.data._savedTs) || 0))){ push(); ev.preventDefault(); ev.returnValue = ''; } });
   window.addEventListener('online', () => { st.offline = false; schedulePush(300); setTimeout(poll, 1500); });
   window.addEventListener('offline', () => { st.offline = true; mark(); });
