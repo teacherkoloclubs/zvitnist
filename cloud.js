@@ -247,6 +247,20 @@ const CSS = `
 #zcOv .zc-err{color:#c62828;font-size:13px;min-height:18px;margin-top:8px}
 #zcOv .zc-link{background:none;border:0;color:var(--accent,#2f6fed);cursor:pointer;font:inherit;font-size:13px;padding:0}
 #zcOv .zc-big{width:100%;justify-content:center;padding:11px 14px;font-size:15px}
+.zc-uchip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line,#d6dbe4);background:var(--panel,#fff);color:var(--muted,#5b6475);border-radius:999px;padding:4px 9px;font:inherit;font-size:12px;line-height:1;cursor:pointer;flex:none}
+.zc-uchip:hover{border-color:var(--accent,#5b5bd6)}
+.zc-uchip.zc-uc-warn{border-color:#f0a020;color:#9a5b00}.zc-uchip.zc-uc-err{border-color:#e5484d;color:#c62828}
+.zc-ubars{display:inline-flex;flex-direction:column;gap:2px}
+.zc-ubars > i{display:block;width:28px;height:4px;border-radius:2px;background:rgba(127,127,127,.22);overflow:hidden}
+.zc-ubars > i > b{display:block;height:100%;border-radius:2px}
+.zc-u-ok{background:#3ad29f}.zc-u-warn{background:#f0a020}.zc-u-err{background:#e5484d}
+b.zc-u-ok,b.zc-u-warn,b.zc-u-err{background:none}b.zc-u-ok{color:#1f9e6e}b.zc-u-warn{color:#c27400}b.zc-u-err{color:#c62828}
+.zc-ubars > i > b.zc-u-ok{background:#3ad29f}.zc-ubars > i > b.zc-u-warn{background:#f0a020}.zc-ubars > i > b.zc-u-err{background:#e5484d}
+.zc-urow{margin:10px 0}.zc-uhd{display:flex;justify-content:space-between;gap:10px;font-size:13px;flex-wrap:wrap}
+.zc-ubar{height:8px;border-radius:4px;background:rgba(127,127,127,.18);overflow:hidden;margin-top:5px}.zc-ubar > i{display:block;height:100%;border-radius:4px}
+.zc-usub{font-size:12px;color:var(--muted,#5b6475);margin-top:4px}
+#zcOv .zc-steps{margin:4px 0 8px;padding-left:20px;font-size:14px;line-height:1.5}
+#zcOv .hint{font-size:12px;color:var(--muted,#5b6475);line-height:1.45}
 .zc-cloud{font-size:13px}.zc-cloud td,.zc-cloud th{padding:5px 8px}
 @media (max-width:760px){#saveState .zc-at{display:none}}
 #zcMenuBtn{display:none}
@@ -262,6 +276,7 @@ const CSS = `
  #saveState{margin-left:auto}
 }
 @media (max-width:640px){
+ .zc-uchip{padding:4px 7px}.zc-ubars > i{width:20px}.zc-uw{display:none}
  header{padding-top:8px!important;padding-bottom:8px!important;gap:6px 8px!important}
  header h1{font-size:17px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  header .month{order:5;flex:1 1 100%;margin-left:0!important;justify-content:space-between;padding:2px!important}
@@ -393,12 +408,77 @@ async function boot(session){
   closeOverlay(); C.ready = true; lsSave(); safeRender(); mark(); renderBannerC();
   fetchScans().catch(e => console.warn(e));
   if(hasLocalChanges()) schedulePush(500);
+  fetchUsage(true).catch(e => console.warn('usage', e));
   checkInbox().catch(e => console.warn('inbox', e)); autoReport().catch(e => console.warn('report', e)); if(S.tab === 'report') safeRender();
 }
 /* перевірка змін з інших пристроїв */
 async function poll(){ if(!C.ready || st.busy || S.paused || document.visibilityState !== 'visible') return;
   if((Number(S.data._ts) || 0) > (Number(S.data._savedTs) || 0)) return schedulePush(200);
-  try { await pull(); st.offline = false; await checkInbox(); } catch(e){ if(isNet(e)) st.offline = true; } mark(); }
+  try { await pull(); st.offline = false; await checkInbox(); } catch(e){ if(isNet(e)) st.offline = true; } mark(); if(!st.offline) fetchUsage().catch(() => {}); }
+
+/* ---------- ліміти безкоштовного тарифу Supabase (розмір бази й сховища) ---------- */
+const LIM = { db: 500 * 1024 * 1024, storage: 1024 * 1024 * 1024 };
+const USAGE_SQL = `create or replace function public.zv_usage() returns json
+language plpgsql stable security definer set search_path = '' as $$
+declare me uuid := auth.uid(); r json;
+begin
+  if me is null then raise exception 'not authenticated'; end if;
+  if not exists (select 1 from public.zv_data d where d.owner = me) then raise exception 'no access'; end if;
+  select json_build_object(
+    'db',        pg_database_size(current_database()),
+    'storage',   (select coalesce(sum((o.metadata->>'size')::bigint), 0) from storage.objects o),
+    'files',     (select count(*) from storage.objects o),
+    'my_data',   (select coalesce(sum(octet_length(d.body)), 0) from public.zv_data d where d.owner = me),
+    'my_scans',  (select coalesce(sum((o.metadata->>'size')::bigint), 0) from storage.objects o
+                   where o.bucket_id = 'zvitnist' and (storage.foldername(o.name))[1] = me::text and (storage.foldername(o.name))[3] = 'scans'),
+    'my_backup', (select coalesce(sum((o.metadata->>'size')::bigint), 0) from storage.objects o
+                   where o.bucket_id = 'zvitnist' and (storage.foldername(o.name))[1] = me::text and (storage.foldername(o.name))[3] like 'backup%')
+  ) into r;
+  return r;
+end $$;
+revoke all on function public.zv_usage() from public, anon;
+grant execute on function public.zv_usage() to authenticated;`;
+const uz = { at:0, busy:false, err:null };
+const isOwner = () => !!(uid && own && own === uid);
+function fmtB(b){ b = Number(b) || 0; if(b >= 1024 ** 3) return (b / 1024 ** 3).toFixed(2).replace('.', ',') + ' ГБ'; if(b >= 1024 ** 2) return (b / 1024 ** 2).toFixed(1).replace('.', ',') + ' МБ'; return b ? Math.max(1, Math.round(b / 1024)) + ' КБ' : '0'; }
+const pctOf = (v, lim) => Math.min(100, (Number(v) || 0) / lim * 100);
+const pctS = p => (p < 10 ? p.toFixed(1) : String(Math.round(p))).replace('.', ',') + '%';
+const lvl = p => p >= 90 ? 'err' : p >= 75 ? 'warn' : 'ok';
+async function fetchUsage(force){ if(!sb || !C.ready || !isOwner() || uz.busy) return; if(!force && uz.at && Date.now() - uz.at < 30 * 60000) return;
+  uz.busy = true; usageChip();
+  try { const { data, error } = await sb.rpc('zv_usage'); if(error) throw error; meta.usage = { d: typeof data === 'string' ? JSON.parse(data) : data, at: Date.now() }; uz.err = null; saveMeta(); }
+  catch(e){ const m = String((e && (e.message || e)) || '') + ' ' + String((e && e.code) || ''); uz.err = /PGRST202|zv_usage|could not find|does not exist/i.test(m) ? 'nofn' : isNet(e) ? 'net' : m.trim(); }
+  finally { uz.at = Date.now(); uz.busy = false; usageChip(); if($('zcUsageBox')) showUsage(); const p = $('zcUsagePanel'); if(p) p.innerHTML = usageRows(true); } }
+function usageRows(short){ const u = meta && meta.usage; if(!u || !u.d) return uz.err === 'nofn' ? '<p class="hint">Щоб бачити ліміти, один раз виконайте SQL у Supabase (натисніть «Ліміти ?» угорі біля «Збережено в хмарі», там покрокова інструкція).</p>' : '<p class="hint">Ще не перевірено.</p>';
+  const d = u.d, row = (name, v, lim, limS, sub) => { const p = pctOf(v, lim);
+    return `<div class="zc-urow"><div class="zc-uhd"><b>${name}</b><span>${fmtB(v)} з ${limS} · <b class="zc-u-${lvl(p)}">${pctS(p)}</b></span></div><div class="zc-ubar"><i class="zc-u-${lvl(p)}" style="width:${Math.max(p, 0.8).toFixed(1)}%"></i></div>${sub && !short ? `<div class="zc-usub">${sub}</div>` : ''}</div>`; };
+  return row('База даних', d.db, LIM.db, '500 МБ', `з них записи програм «Звітність» і 9119: ${fmtB(d.my_data)}; решта — службові таблиці Supabase`)
+       + row('Сховище файлів', d.storage, LIM.storage, '1 ГБ', `скани: ${fmtB(d.my_scans)}, резервні копії: ${fmtB(d.my_backup)}; файлів усього: ${Number(d.files) || 0}`)
+       + `<p class="hint" style="margin:4px 0 0">Перевірено ${H(dS(u.at))}.</p>`; }
+function usageChip(){ const ss = $('saveState'); if(!ss) return; let b = $('zcUsage');
+  if(!isOwner() || !C.ready){ if(b) b.remove(); return; }
+  if(!b){ b = document.createElement('button'); b.id = 'zcUsage'; b.type = 'button'; b.onclick = () => { showUsage(); fetchUsage(true); }; ss.after(b); }
+  const u = meta && meta.usage;
+  if(!u || !u.d){ b.className = 'zc-uchip'; b.innerHTML = `<span class="zc-ulab">Ліміти${uz.busy ? '…' : ' ?'}</span>`; b.title = uz.err === 'nofn' ? 'Ліміти хмари: потрібно один раз виконати SQL у Supabase. Натисніть для інструкції.' : 'Ліміти хмари: натисніть, щоб перевірити'; return; }
+  const pd = pctOf(u.d.db, LIM.db), ps = pctOf(u.d.storage, LIM.storage), mx = Math.max(pd, ps);
+  b.className = 'zc-uchip zc-uc-' + lvl(mx);
+  b.innerHTML = `<span class="zc-ubars"><i><b class="zc-u-${lvl(pd)}" style="width:${Math.max(pd, 8).toFixed(0)}%"></b></i><i><b class="zc-u-${lvl(ps)}" style="width:${Math.max(ps, 8).toFixed(0)}%"></b></i></span><span class="zc-ulab"><span class="zc-uw">Ліміти </span>${pctS(mx)}</span>`;
+  b.title = `Ліміти хмари (безкоштовний тариф): база ${fmtB(u.d.db)} з 500 МБ (${pctS(pd)}), сховище ${fmtB(u.d.storage)} з 1 ГБ (${pctS(ps)}). Натисніть для подробиць.`; }
+function showUsage(){ const ref = (String(CONF.url || '').match(/^https:\/\/([a-z0-9]+)\.supabase\.co/) || [])[1];
+  const dash = ref ? `https://supabase.com/dashboard/project/${ref}` : 'https://supabase.com/dashboard';
+  const u = meta && meta.usage; let body;
+  if((!u || !u.d) && uz.err === 'nofn') body = `<p>Щоб програма показувала ліміти, один раз додайте в базу функцію, яка повертає лише розміри (без жодних даних):</p>
+    <ol class="zc-steps"><li>Натисніть «Скопіювати SQL».</li><li>Відкрийте <a href="${dash}/sql/new" target="_blank" rel="noopener">Supabase → SQL Editor → New query</a>.</li><li>Вставте текст (Ctrl+V) і натисніть <b>Run</b>. Має з’явитися «Success. No rows returned».</li><li>Поверніться сюди й натисніть «Перевірити зараз».</li></ol>
+    <div class="zc-row" style="margin-top:6px"><button class="btn" id="zcUsCopy">Скопіювати SQL</button><span class="hint" id="zcUsCopied"></span></div>`;
+  else body = usageRows(false) + (uz.err && uz.err !== 'nofn' ? `<p class="zc-err">${uz.err === 'net' ? 'Немає зв’язку, показано останню перевірку.' : 'Не вдалося перевірити: ' + H(uz.err)}</p>` : '')
+    + `<p class="hint">Смужка зелена до 75%, помаранчева від 75%, червона від 90%. Якщо база заповниться, Supabase переводить її лише на читання; якщо заповниться сховище, нові скани й резервні копії не збережуться. Звільнити місце: видалити непотрібні скани або перейти на платний тариф. Вихідний трафік (5 ГБ на місяць) програма не бачить, його видно в <a href="${dash}" target="_blank" rel="noopener">панелі Supabase</a>.</p>`;
+  overlay(`<div id="zcUsageBox"><h2>Ліміти хмари</h2><p style="margin-top:0">Безкоштовний тариф Supabase: база даних 500 МБ, сховище файлів 1 ГБ.</p>${body}
+    <div class="zc-row"><button class="btn primary" id="zcUsRe">${uz.busy ? 'Перевіряю…' : 'Перевірити зараз'}</button><button class="btn" id="zcUsX">Закрити</button></div></div>`);
+  $('zcUsRe').onclick = () => fetchUsage(true); $('zcUsX').onclick = closeOverlay;
+  const o = $('zcOv'); if(o) o.onclick = ev => { if(ev.target === o && $('zcUsageBox')) closeOverlay(); };
+  const cp = $('zcUsCopy'); if(cp) cp.onclick = async () => { let ok = false; try { await navigator.clipboard.writeText(USAGE_SQL); ok = true; } catch(e){
+      const ta = document.createElement('textarea'); ta.value = USAGE_SQL; document.body.appendChild(ta); ta.select(); try { ok = document.execCommand('copy'); } catch(_){} ta.remove(); }
+    $('zcUsCopied').textContent = ok ? 'Скопійовано.' : 'Не вдалося скопіювати: текст є у файлі tools/supabase-usage.sql на GitHub.'; }; }
 
 /* ---------- інтерфейс: стан у шапці, банер, вкладка «Дані», інструкція ---------- */
 function mark(){ const el = $('saveState'); if(!el || !C.patched) return; let cls = 'save-st', html;
@@ -412,6 +492,7 @@ function mark(){ const el = $('saveState'); if(!el || !C.patched) return; let cl
   el.className = cls; el.innerHTML = html; el.title = email ? 'Акаунт: ' + email : '';
   const r = $('zcRetryTop'); if(r) r.onclick = () => { st.err = null; push(); };
   const side = $('sideStatus'), stx = $('sideText'); if(side && stx){ side.className = 'side-foot' + (!st.err && !st.offline && !dirty && C.ready ? ' ok' : ''); stx.textContent = C.ready ? (st.offline ? 'Немає інтернету' : 'Дані в хмарі' + (email ? ': ' + email : '')) : 'Хмара: вхід…'; }
+  usageChip();
   const sv = $('sideVer'); if(sv && typeof APP_BUILD !== 'undefined') sv.textContent = 'Версія програми ' + APP_BUILD + ' · хмара';
 }
 function renderBannerC(){ const el = $('fileBanner'); if(!el) return; const n = st.note; let h = '';
@@ -435,6 +516,7 @@ async function cloudPanel(){
   box.innerHTML = `<div class="panel zc-cloud"><h2>Хмара</h2>
     <p>Акаунт: <b>${H(email)}</b>.${own !== uid ? ' Ви працюєте зі спільними даними, доступ надав власник.' : ''} ${at ? 'Останнє збереження в хмару: <b>' + H(dS(at)) + '</b>.' : ''} ${st.offline ? '<span class="warn">Зараз немає інтернету: зміни збережено на цьому пристрої й буде надіслано, щойно з’явиться зв’язок.</span>' : ''}</p>
     <p class="hint">Кожна зміна сама зберігається в хмару за секунду-дві. На інших пристроях зміни з’являються протягом 20 секунд або одразу, коли ви повертаєтесь до вкладки з програмою.</p>
+    ${isOwner() ? `<h3 style="margin:12px 0 0;font-size:14px">Ліміти безкоштовного тарифу</h3><div id="zcUsagePanel">${usageRows(true)}</div><p class="hint" style="margin-top:2px">Те саме видно угорі біля «Збережено в хмарі»: натисніть на смужки, щоб побачити подробиці й перевірити зараз.</p>` : ''}
     <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" id="zcPassBtn">Змінити пароль</button><button class="btn" id="zcOutBtn">Вийти з акаунта</button>${APPC.other ? `<a class="btn" href="${H(APPC.other.href)}">Відкрити «${H(APPC.other.title)}»</a>` : ''}</div></div>
     <div class="panel zc-cloud"><h2>Резервні копії в хмарі</h2>
     <p class="hint">Щодня під час першого збереження програма сама робить копію даних${APP === 'zv' ? ' (без сканів: вони зберігаються в хмарі окремо)' : ''}. Зберігаються останні ${BK_KEEP} копій. Будь-яку копію можна завантажити собі або відновити.</p>
