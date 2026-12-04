@@ -59,6 +59,11 @@ function applySection(k, body){
   if(M[k]){ M[k].forEach(x => { if(Object.prototype.hasOwnProperty.call(o, x)) D[x] = o[x]; }); return; }
   Object.keys(o).forEach(x => { if(x[0] !== '_') D[x] = o[x]; });
 }
+/* Supabase Storage приймає в ключах лише латиницю, цифри й кілька знаків. Решту символів (кирилицю тощо) кодуємо як !XX (байти UTF-8):
+   «Звітність копія 2026-12-04 17-06.zip» → «!D0!97!D0!B2… 2026-12-04 17-06.zip». Латинські імена (скани id.ext) не змінюються, тож старі файли читаються як раніше.
+   У переліку копій показуємо розкодовану українську назву, і завантажений файл теж має українську назву. */
+function skey(n){ return Array.from(String(n)).map(ch => /[A-Za-z0-9 _.()\-]/.test(ch) ? ch : Array.from(new TextEncoder().encode(ch)).map(b => '!' + b.toString(16).toUpperCase().padStart(2, '0')).join('')).join(''); }
+function sname(k){ try { return String(k).replace(/(?:![0-9A-Fa-f]{2})+/g, m => decodeURIComponent(m.replace(/!/g, '%'))); } catch(e){ return String(k); } }
 function blobToDataUrl(b){ return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(b); }); }
 /* докачати скани, яких немає на цьому пристрої */
 async function fetchScans(){
@@ -66,7 +71,7 @@ async function fetchScans(){
   const need = (S.data.files || []).filter(f => !f.data && f.id); if(!need.length || st.fetching) return; st.fetching = true;
   st.scanTotal = need.length; st.scanDone = 0; mark();
   let i = 0; const worker = async () => { while(i < need.length){ const f = need[i++];
-    try { const { data, error } = await sb.storage.from(BUCKET).download(`${own}/${APP}/scans/${fname(f)}`); if(error) throw error;
+    try { const { data, error } = await sb.storage.from(BUCKET).download(`${own}/${APP}/scans/${skey(fname(f))}`); if(error) throw error;
       const blob = f.mime && data.type !== f.mime ? new Blob([data], { type: f.mime }) : data; f.data = await blobToDataUrl(blob); meta.scans[fname(f)] = 1; }
     catch(e){ console.warn('scan', fname(f), e); }
     st.scanDone++; mark(); } };
@@ -154,7 +159,7 @@ async function baseGet(k){ if(baseMem.has(k)) return baseMem.get(k); try { const
 function hasLocalChanges(){ const s = snapshot(); if(Object.entries(s.secs).some(([k, v]) => hash(v) !== meta.h[k])) return true; return Object.keys(s.scans).some(n => !meta.scans[n]); }
 /* версію, яку перекрила новіша при одночасній зміні того самого запису, кладемо в хмарні копії */
 async function keepConflict(x){ const enc = new TextEncoder(); const z = makeZip([{ name: ZDIR + x.key, bytes: enc.encode(x.body) }]);
-  await sb.storage.from(BUCKET).upload(`${own}/${APP}/backup/${ZIPP} ${stamp(new Date())} (${x.who}).zip`, z, { upsert: true, contentType: 'application/zip' }); }
+  await sb.storage.from(BUCKET).upload(`${own}/${APP}/backup/${skey(`${ZIPP} ${stamp(new Date())} (${x.who}).zip`)}`, z, { upsert: true, contentType: 'application/zip' }); }
 
 /* ---------- запис у хмару ---------- */
 let pushT = null;
@@ -170,7 +175,7 @@ async function push(){
     const newScans = Object.entries(scans).filter(([n]) => !meta.scans[n]);
     if(newScans.length){ st.scanTotal = newScans.length; st.scanDone = 0; mark(); }
     for(const [n, f] of newScans){ const bytes = dataUrlBytes(f.data);
-      const { error } = await sb.storage.from(BUCKET).upload(`${own}/${APP}/scans/${n}`, new Blob([bytes], { type: f.mime || 'application/octet-stream' }), { upsert: true, contentType: f.mime || 'application/octet-stream' });
+      const { error } = await sb.storage.from(BUCKET).upload(`${own}/${APP}/scans/${skey(n)}`, new Blob([bytes], { type: f.mime || 'application/octet-stream' }), { upsert: true, contentType: f.mime || 'application/octet-stream' });
       if(error) throw error; meta.scans[n] = 1; st.scanDone++; saveMeta(); mark(); }
     st.scanTotal = 0;
     const changed = Object.entries(secs).map(([k, v]) => ({ k, v, h: hash(v) })).filter(x => x.h !== meta.h[x.k]);
@@ -207,14 +212,14 @@ async function zipNow(withScans){ if(typeof ensureFiles === 'function') await en
   return makeZip(ents); }
 async function dailyBackup(force){ const today = dayKey(new Date()); if(!force && meta.bkDay === today) return;
   const z = await zipNow(false); const name = `${ZIPP} ${stamp(new Date())}.zip`;
-  const { error } = await sb.storage.from(BUCKET).upload(`${own}/${APP}/backup/${name}`, z, { upsert: true, contentType: 'application/zip' }); if(error) throw error;
+  const { error } = await sb.storage.from(BUCKET).upload(`${own}/${APP}/backup/${skey(name)}`, z, { upsert: true, contentType: 'application/zip' }); if(error) throw error;
   meta.bkDay = today; saveMeta();
-  const list = await listBackups(); list.slice(BK_KEEP).forEach(b => sb.storage.from(BUCKET).remove([`${own}/${APP}/backup/${b.name}`]));
+  const list = await listBackups(); list.slice(BK_KEEP).forEach(b => sb.storage.from(BUCKET).remove([`${own}/${APP}/backup/${b.key}`]));
   return name; }
 async function listBackups(){ const { data, error } = await sb.storage.from(BUCKET).list(`${own}/${APP}/backup`, { limit: 200, sortBy: { column: 'name', order: 'desc' } }); if(error) throw error;
-  return (data || []).filter(x => /\.zip$/i.test(x.name)).sort((a, b) => b.name.localeCompare(a.name)); }
-async function downloadCloudBackup(name){ const { data, error } = await sb.storage.from(BUCKET).download(`${own}/${APP}/backup/${name}`); if(error) throw error; saveBlob(data, name); }
-async function restoreCloudBackup(name){ const { data, error } = await sb.storage.from(BUCKET).download(`${own}/${APP}/backup/${name}`); if(error) throw error; await importZip(await data.arrayBuffer(), true); }
+  return (data || []).filter(x => /\.zip$/i.test(x.name)).map(x => Object.assign({}, x, { key: x.name, name: sname(x.name) })).sort((a, b) => b.name.localeCompare(a.name)); }
+async function downloadCloudBackup(name){ const { data, error } = await sb.storage.from(BUCKET).download(`${own}/${APP}/backup/${skey(name)}`); if(error) throw error; saveBlob(data, name); }
+async function restoreCloudBackup(name){ const { data, error } = await sb.storage.from(BUCKET).download(`${own}/${APP}/backup/${skey(name)}`); if(error) throw error; await importZip(await data.arrayBuffer(), true); }
 function saveBlob(b, name){ const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
 async function downloadZipAll(){ const z = await zipNow(true); saveBlob(z, `${ZIPP} ${stamp(new Date())}.zip`); }
 
@@ -223,7 +228,7 @@ async function readArchive(buf){ const raw = await readZip(buf), files = {}; Obj
   // скани, яких немає в архіві (хмарна копія без сканів), беремо з хмари
   const idxRaw = files['Скани/скани.json']; let D;
   if(idxRaw && sb && own){ let idx = []; try { idx = JSON.parse(new TextDecoder().decode(idxRaw)); } catch(e){}
-    for(const m of idx){ const p = 'Скани/' + m.file; if(!files[p]){ try { const { data } = await sb.storage.from(BUCKET).download(`${own}/${APP}/scans/${m.file}`); if(data) files[p] = new Uint8Array(await data.arrayBuffer()); } catch(e){} } } }
+    for(const m of idx){ const p = 'Скани/' + m.file; if(!files[p]){ try { const { data } = await sb.storage.from(BUCKET).download(`${own}/${APP}/scans/${skey(m.file)}`); if(data) files[p] = new Uint8Array(await data.arrayBuffer()); } catch(e){} } } }
   D = norm(filesToData(p => files[p]));
   return D; }
 function summary(D){ const n = (k) => Array.isArray(D[k]) ? D[k].length : 0;
