@@ -249,26 +249,26 @@ function emptyData(){ return { version:1, seller:Object.assign({}, SELLER_DEF), 
   n9orders:[], n9supplies:[], n9returns:[], n9cret:[], n9wo:[],
   lists:{platforms:[], couriers:[], reasons:[]}, units:{'шт':'2009','упак':'2102','рул':'2116','пар':'1617'} }; }
 const S = { data: emptyData(), tab:'orders', f:{st:'work', year:'', q:''}, f9:{st:'all', year:'', q:''}, month:null };
-/* «Замовлення 9119» (без ПДВ): власні замовлення, повернення від покупців, надходження, повернення постачальнику і залишки.
+/* «Онлайн замовлення» (без ПДВ): власні замовлення, повернення від покупців, надходження, повернення постачальнику і залишки.
    Записи лежать в окремих ключах n9orders / n9cret / n9supplies / n9returns; довідники (товари, покупці, постачальники) спільні.
-   K('orders') дає ключ поточного розділу: 'orders' у «Замовлення ПДВ», 'n9orders' у «Замовлення 9119». */
+   K('orders') дає ключ поточного розділу: 'orders' у «Продажі з ПДВ», 'n9orders' у «Онлайн замовлення». */
 const N9_TABS = ['n9orders','n9cret','n9supplies','n9returns','n9wo','n9stock'];
 const isN9 = () => N9_TABS.includes(S.tab);
 const K = k => isN9() ? 'n9'+k : k;
 const VT = t => isN9() ? '' : t;
-/* реквізити продавця для «Замовлення 9119»: окремі (seller9), порожні поля беруться з основних, рядок про ПДВ свій */
+/* реквізити продавця для «Онлайн замовлення»: окремі (seller9), порожні поля беруться з основних, рядок про ПДВ свій */
 const SELLER9_TAX = 'наприклад: Платник єдиного податку, не є платником ПДВ';
 function seller9(){ const b = S.data.seller, o = S.data.seller9 || {}; const r = Object.assign({}, b, {tax:'', ipn:''});
   Object.keys(o).forEach(k=>{ if(o[k]!=='' && o[k]!=null) r[k] = o[k]; }); return r; }
 const SEL = () => isN9() ? seller9() : S.data.seller;
-/* покупець прив'язаний до ФОП: КВВ (платник ПДВ, «Замовлення ПДВ»), КАІ (не платник ПДВ, «Замовлення 9119») або обох.
+/* покупець прив'язаний до ФОП: КВВ (платник ПДВ, «Продажі з ПДВ»), КАІ (не платник ПДВ, «Онлайн замовлення») або обох.
    c.fop = 'kvv' | 'kai' | 'both'; якщо не задано — за замовленнями (немає замовлень → КВВ) */
 const CU_FOP = {kvv:'КВВ (платник ПДВ)', kai:'КАІ (не платник ПДВ)', both:'КВВ і КАІ'};
 const CU_FOP_S = {kvv:'КВВ', kai:'КАІ', both:'КВВ і КАІ'};
 function cuFop(c){ if(!c) return 'kvv'; if(CU_FOP[c.fop]) return c.fop;
   const a = S.data.orders.some(o=>o.customerId===c.id), b = (S.data.n9orders||[]).some(o=>o.customerId===c.id);
   return a && b ? 'both' : b ? 'kai' : 'kvv'; }
-/* покупці для поточного розділу замовлень: у «Замовлення ПДВ» — КВВ, у «Замовлення 9119» — КАІ (і спільні) */
+/* покупці для поточного розділу замовлень: у «Продажі з ПДВ» — КВВ, у «Онлайн замовлення» — КАІ (і спільні) */
 const cuFits = c => { const f = cuFop(c); return f==='both' || f===(isN9() ? 'kai' : 'kvv'); };
 
 function lsSave(){ try { localStorage.setItem(LS_KEY, JSON.stringify(S.data)); } catch(e){ console.warn('ls', e); } }
@@ -554,7 +554,7 @@ function itemsTable(o, calc){ if(isN9()) return itemsTable9(o, calc);
   return `<table class="t"><thead><tr><th style="width:26px">№</th><th style="width:70px">Артикул</th><th>Товар</th><th style="width:84px">Код УКТ ЗЕД</th><th style="width:52px">Кількість</th><th style="width:36px">Од.</th><th style="width:72px">Ціна без ПДВ</th><th style="width:82px">Сума без ПДВ</th></tr></thead><tbody>${rows}</tbody></table>
   <table class="tot"><tr><td>Разом без ПДВ:</td><td>${money(calc.net)}</td></tr><tr><td>ПДВ:</td><td>${money(calc.vat)}</td></tr><tr><td>Разом з ПДВ:</td><td>${money(calc.total)}</td></tr></table>
   <div class="sum">Всього найменувань ${calc.rows.length}, на суму ${money(calc.total)} грн.<br><b>${esc(sumWords(calc.total))} (ПДВ: ${money(calc.vat)} грн.)</b></div>`; }
-/* «Замовлення 9119»: таблиця без ПДВ */
+/* «Онлайн замовлення»: таблиця без ПДВ */
 function itemsTable9(o, calc){
   const rows = calc.rows.map((r,i)=>`<tr><td class="c">${i+1}</td><td class="c">${esc(r.art||'')}</td><td>${esc(r.name)}</td><td class="c">${esc(r.ukt||(prodBy(r.art)||{}).ukt||'')}</td><td class="n">${qtyS(r.qty)}</td><td class="c">${esc(r.unit||'шт')}</td><td class="n">${priceS(r.price)}</td><td class="n">${money(r.lt)}</td></tr>`).join('');
   return `<table class="t"><thead><tr><th style="width:26px">№</th><th style="width:70px">Артикул</th><th>Товар</th><th style="width:84px">Код УКТ ЗЕД</th><th style="width:52px">Кількість</th><th style="width:36px">Од.</th><th style="width:72px">Ціна</th><th style="width:82px">Сума</th></tr></thead><tbody>${rows}</tbody></table>
@@ -722,8 +722,8 @@ const IC = {
 };
 /* меню: великі розділи згортаються/розгортаються (як у «Звітності»: відкритий один розділ), підрозділи — кожен окремо */
 const NAV = [
-  ['Замовлення ПДВ', [[null, [['orders','Замовлення'],['pn','Податкові накладні'],['supplies','Надходження'],['returns','Повернення постачальнику'],['stock','Залишки']]]]],
-  ['Замовлення 9119', [[null, [['n9orders','Замовлення'],['n9cret','Повернення від покупців'],['n9supplies','Надходження'],['n9returns','Повернення постачальнику'],['n9wo','Списання'],['n9stock','Залишки']]]]],
+  ['Продажі з ПДВ', [[null, [['orders','Замовлення'],['pn','Податкові накладні'],['supplies','Надходження'],['returns','Повернення постачальнику'],['stock','Залишки']]]]],
+  ['Онлайн замовлення', [[null, [['n9orders','Замовлення'],['n9cret','Повернення від покупців'],['n9supplies','Надходження'],['n9returns','Повернення постачальнику'],['n9wo','Списання'],['n9stock','Залишки']]]]],
   ['Довідники', [[null, [['products','Товари'],['customers','Покупці'],['suppliers','Постачальники']]]]],
   ['Налаштування', [[null, [['settings','Реквізити ФОП'],['data','Дані'],['help','Інструкція']]]]],
 ];
@@ -764,7 +764,7 @@ function fillLists(){ const D = S.data; const opt = a => a.map(v=>`<option value
   $('dlRegions').innerHTML = opt(['Вінницька','Волинська','Дніпропетровська','Донецька','Житомирська','Закарпатська','Запорізька','Івано-Франківська','Київська','Кіровоградська','Луганська','Львівська','Миколаївська','Одеська','Полтавська','Рівненська','Сумська','Тернопільська','Харківська','Херсонська','Хмельницька','Черкаська','Чернівецька','Чернігівська']);
   $('dlUnits').innerHTML = opt(Object.keys(D.units)); }
 const view = () => $('view');
-function render(){ renderNav(); fillLists(); $('pageTitle').textContent = (isN9() ? 'Замовлення 9119 · ' : '') + (TITLES[S.tab] || 'Замовлення');
+function render(){ renderNav(); fillLists(); $('pageTitle').textContent = (isN9() ? 'Онлайн замовлення · ' : '') + (TITLES[S.tab] || 'Замовлення');
   const fn = {n9orders:renderOrders, n9cret:renderCret, n9supplies:renderSupplies, n9returns:renderReturns, n9wo:renderWo, n9stock:renderStock, orders:renderOrders, pn:renderPn, report:renderReport, supplies:renderSupplies, returns:renderReturns, stock:renderStock,
     products:renderProducts, customers:renderCustomers, suppliers:renderSuppliers, settings:renderSettings, data:renderData, help:renderHelp}[S.tab] || renderOrders;
   fn(); markSave(); }
@@ -956,7 +956,7 @@ function reportFileDialog(m){ openDlg(`<h3>Файл звіту для «Звіт
 function renderSupplies(){ const D = S.data, n9 = isN9(); const q = (S.supQ||'').toLowerCase();
   const list = D[K('supplies')].slice().sort((a,b)=>b.date.localeCompare(a.date) || String(b.no).localeCompare(String(a.no))).filter(s=>!q || [s.no, supName(s.supplierId), ...(s.items||[]).map(i=>i.name+' '+i.art)].join(' ').toLowerCase().includes(q));
   const retQ = sid => D[K('returns')].reduce((a,r)=>a + (r.items||[]).filter(i=>i.supplyId===sid).reduce((b,i)=>b+(Number(i.qty)||0),0), 0);
-  view().innerHTML = `<div class="panel"><div class="row"><button class="btn primary" id="sNew">+ Надходження</button><span class="hint">Прихідні накладні постачальників${n9?' розділу «Замовлення 9119»':' (ціни з ПДВ)'}.</span><span class="sp"></span><input class="inp" id="sQ" placeholder="Пошук: №, постачальник, товар" value="${esc(S.supQ||'')}" style="width:240px"></div></div>
+  view().innerHTML = `<div class="panel"><div class="row"><button class="btn primary" id="sNew">+ Надходження</button><span class="hint">Прихідні накладні постачальників${n9?' розділу «Онлайн замовлення»':' (ціни з ПДВ)'}.</span><span class="sp"></span><input class="inp" id="sQ" placeholder="Пошук: №, постачальник, товар" value="${esc(S.supQ||'')}" style="width:240px"></div></div>
     <div class="panel" style="padding:0"><div class="scroll">${list.length?`<table class="list"><thead><tr><th>Дата</th><th>№ накладної</th><th>Постачальник</th><th>Товари</th><th class="n">Сума${VT(' з ПДВ')}</th><th>Замовлення</th><th>Повернення</th></tr></thead><tbody>
     ${list.map(s=>{ const sum = (s.items||[]).reduce((a,i)=>a+r2((Number(i.qty)||0)*(Number(i.price)||0)),0); const o = orderBy(s.orderId); const rq = retQ(s.id);
       return `<tr data-id="${s.id}"><td class="nw">${fmtD(s.date)}</td><td class="nw"><b>${esc(s.no)}</b></td><td>${esc(supName(s.supplierId))}</td><td>${esc((s.items||[])[0]?s.items[0].name:'')}${(s.items||[]).length>1?` <span class="hint">+ ще ${s.items.length-1}</span>`:''}</td><td class="n">${money(sum)}</td><td class="nw">${o?'№ '+esc(o.no)+' · '+esc(custName(o.customerId)):'<span class="hint">—</span>'}</td><td>${rq?`<span class="warn">${qtyS(rq)} од.</span>`:''}</td></tr>`; }).join('')}</tbody></table>`:'<div class="empty">Надходжень ще немає.</div>'}</div></div>`;
@@ -1049,8 +1049,8 @@ function renderStock(){ const all = stockRows(), n9 = isN9(); const showAll = !!
   $('stAll').onchange = ev=>{ S.stAll = ev.target.checked; renderStock(); }; }
 
 /* ============ Результати для «Звітності»: продажі й валовий прибуток за місяцями ============ */
-/* «Замовлення ПДВ»: оплачені замовлення за датою оплати, суми без ПДВ, собівартість без ПДВ (як у звіті для Книги).
-   «Замовлення 9119»: оплачені замовлення за датою оплати; повернення від покупців — за датою повернення (мінус продажі й собівартість);
+/* «Продажі з ПДВ»: оплачені замовлення за датою оплати, суми без ПДВ, собівартість без ПДВ (як у звіті для Книги).
+   «Онлайн замовлення»: оплачені замовлення за датою оплати; повернення від покупців — за датою повернення (мінус продажі й собівартість);
    собівартість — ціна закупівлі з надходжень розділу повністю (КАІ не платник ПДВ); списання показуються окремо. */
 function cost9(art, at, orderId){ const SL = S.data.n9supplies || []; let l = null;
   if(orderId) for(const x of SL.filter(x=>x.orderId===orderId)){ l = (x.items||[]).find(i=>i.art===art); if(l) break; }
@@ -1073,7 +1073,7 @@ function resultsFile(){ const M = {};
   return {type:'z9119-results', ver:1, app:APP_NAME, build:APP_BUILD, createdAt:new Date().toISOString(),
     sellers:{pdv:{name:a.name, short:a.short, tin:digits(a.tin)}, onl:{name:b.name, short:b.short, tin:digits(b.tin)}}, months:M}; }
 
-/* ============ Замовлення 9119: повернення від покупців ============ */
+/* ============ Онлайн замовлення: повернення від покупців ============ */
 const cretSum = r => r2((r.items||[]).reduce((a,i)=>a+r2((Number(i.qty)||0)*(Number(i.price)||0)),0));
 const cretOf = o => r2((S.data.n9cret||[]).filter(r=>r.orderId===o.id).reduce((a,r)=>a+cretSum(r),0));
 function cretHtml(r){ const o = (S.data.n9orders||[]).find(x=>x.id===r.orderId), c = custBy(r.customerId) || {};
@@ -1089,7 +1089,7 @@ function cretHtml(r){ const o = (S.data.n9orders||[]).find(x=>x.id===r.orderId),
     <div class="sg"><span>Здав(ла): ____________________</span><span>Прийняв(ла): ____________________ ${esc(SEL().short)}</span></div></div>`; }
 const printCret = r => openDoc({title:`Повернення від покупця № ${r.no}`, filename:`Повернення від покупця ${r.no} ${custName(r.customerId)}`, build:()=>cretHtml(r)});
 function renderCret(){ const D = S.data; const list = (D.n9cret||[]).slice().sort((a,b)=>b.date.localeCompare(a.date) || b.no-a.no);
-  view().innerHTML = `<div class="panel"><div class="row"><button class="btn primary" id="crNew">+ Повернення від покупця</button><span class="hint">Товар, який покупець повернув за замовленням розділу «Замовлення 9119». Повернений товар знову з’являється в залишках.</span></div></div>
+  view().innerHTML = `<div class="panel"><div class="row"><button class="btn primary" id="crNew">+ Повернення від покупця</button><span class="hint">Товар, який покупець повернув за замовленням розділу «Онлайн замовлення». Повернений товар знову з’являється в залишках.</span></div></div>
     <div class="panel" style="padding:0">${list.length?`<table class="list"><thead><tr><th>№</th><th>Дата</th><th>Покупець</th><th>Замовлення</th><th>Товари</th><th class="n">Сума</th><th>Кошти повернуто</th><th></th></tr></thead><tbody>
     ${list.map(r=>{ const o = D.n9orders.find(x=>x.id===r.orderId);
       return `<tr data-id="${r.id}"><td><b>${esc(r.no)}</b></td><td class="nw">${fmtD(r.date)}</td><td>${esc(custName(r.customerId)||'—')}</td><td class="nw">${o?'№ '+esc(o.no)+' від '+fmtD(o.date):'<span class="hint">—</span>'}</td><td>${(r.items||[]).map(i=>esc(i.name)+' — '+qtyS(i.qty)+' '+esc(i.unit||'')).join('<br>')}</td><td class="n">${money(cretSum(r))}</td><td class="nw">${r.refundDate?fmtD(r.refundDate):'<span class="warn">ні</span>'}</td><td class="act"><button class="btn sm" data-p>Друк</button></td></tr>`; }).join('')}</tbody>
@@ -1127,7 +1127,7 @@ function cretDialog(r, fromOrder){ const D = S.data, isNew = !r;
   $('crP').onclick = ()=>{ if(!collect()) return; save(); closeDlg(); S.tab = 'n9cret'; render(); printCret(r); };
   if(!isNew) armDel($('crDel'), ()=>{ D.n9cret = D.n9cret.filter(x=>x!==r); save(); closeDlg(); render(); }); }
 
-/* ============ Замовлення 9119: списання товару ============ */
+/* ============ Онлайн замовлення: списання товару ============ */
 const woSum = w => r2((w.items||[]).reduce((a,i)=>a+r2((Number(i.qty)||0)*(Number(i.price)||0)),0));
 function woHtml(w){ const s = SEL();
   const rows = (w.items||[]).map((i,k)=>`<tr><td class="c">${k+1}</td><td class="c">${esc(i.art||'')}</td><td>${esc(i.name)}</td><td class="c">${esc(i.unit||'шт')}</td><td class="n">${qtyS(i.qty)}</td><td class="n">${priceS(i.price)}</td><td class="n">${money(r2((Number(i.qty)||0)*(Number(i.price)||0)))}</td></tr>`).join('');
@@ -1140,7 +1140,7 @@ function woHtml(w){ const s = SEL();
     <div class="sg"><span>Склав(ла): ____________________</span><span>Затвердив(ла): ____________________ ${esc(s.short)}</span></div></div>`; }
 const printWo = w => openDoc({title:`Акт списання № ${w.no}`, filename:`Акт списання ${w.no} від ${fmtD(w.date)}`, build:()=>woHtml(w)});
 function renderWo(){ const D = S.data; const list = (D.n9wo||[]).slice().sort((a,b)=>b.date.localeCompare(a.date) || b.no-a.no);
-  view().innerHTML = `<div class="panel"><div class="row"><button class="btn primary" id="woNew">+ Списання</button><span class="hint">Акти списання товару розділу «Замовлення 9119» (брак, пошкодження, нестача, власні потреби). Списаний товар зменшує залишки.</span></div></div>
+  view().innerHTML = `<div class="panel"><div class="row"><button class="btn primary" id="woNew">+ Списання</button><span class="hint">Акти списання товару розділу «Онлайн замовлення» (брак, пошкодження, нестача, власні потреби). Списаний товар зменшує залишки.</span></div></div>
     <div class="panel" style="padding:0">${list.length?`<table class="list"><thead><tr><th>№</th><th>Дата</th><th>Причина</th><th>Товари</th><th class="n">Сума</th><th></th></tr></thead><tbody>
     ${list.map(w=>`<tr data-id="${w.id}"><td><b>${esc(w.no)}</b></td><td class="nw">${fmtD(w.date)}</td><td>${esc(w.reason||'')}${w.note?`<div class="hint">${esc(w.note)}</div>`:''}</td><td>${(w.items||[]).map(i=>esc(i.name)+' — '+qtyS(i.qty)+' '+esc(i.unit||'')).join('<br>')}</td><td class="n">${money(woSum(w))}</td><td class="act"><button class="btn sm" data-p>Акт</button></td></tr>`).join('')}</tbody>
     <tfoot><tr><td colspan="4">Разом: ${list.length}</td><td class="n">${money(list.reduce((a,w)=>a+woSum(w),0))}</td><td></td></tr></tfoot></table>`:'<div class="empty">Списань ще не було.</div>'}</div>`;
@@ -1204,7 +1204,7 @@ function renderCustomers(){ const D = S.data; const q = (S.cuQ||'').toLowerCase(
   const list = byFop.slice().sort((a,b)=>a.name.localeCompare(b.name,'uk')).filter(c=>(!F.reg || c.region===F.reg) && (!F.city || c.city===F.city) && (!q || (c.name+' '+c.edrpou+' '+c.city+' '+c.region+' '+c.phone).toLowerCase().includes(q)));
   const opt = (v, t, cur) => `<option value="${esc(v)}" ${v===cur?'selected':''}>${esc(t)}</option>`;
   const stat = id => { const os = [...D.orders, ...D.n9orders].filter(o=>o.customerId===id && !o.cancel); return {n:os.length, s:os.reduce((a,o)=>a+calcItems(o.items, D.n9orders.includes(o)).total,0)}; };
-  view().innerHTML = `<div class="panel"><div class="row"><button class="btn primary" id="cNew">+ Покупець</button><span class="hint">Покупці КВВ (платник ПДВ) — для «Замовлення ПДВ», покупці КАІ (не платник ПДВ) — для «Замовлення 9119». Якщо ІПН платника ПДВ (12 цифр) не вказано, ПН складається на «Неплатника».</span></div>
+  view().innerHTML = `<div class="panel"><div class="row"><button class="btn primary" id="cNew">+ Покупець</button><span class="hint">Покупці КВВ (платник ПДВ) — для «Продажі з ПДВ», покупці КАІ (не платник ПДВ) — для «Онлайн замовлення». Якщо ІПН платника ПДВ (12 цифр) не вказано, ПН складається на «Неплатника».</span></div>
     <div class="row" style="margin-top:10px"><select class="inp" id="cfF">${opt('','Усі ФОП',F.fop)}${opt('kvv',CU_FOP.kvv,F.fop)}${opt('kai',CU_FOP.kai,F.fop)}</select>
       <select class="inp" id="cfR">${opt('','Усі області',F.reg)}${regs.map(r=>opt(r,r,F.reg)).join('')}</select>
       <select class="inp" id="cfC">${opt('','Усі міста',F.city)}${cities.map(r=>opt(r,r,F.city)).join('')}</select>
@@ -1261,11 +1261,11 @@ function renderSettings(){ const s = S.data.seller;
     <div class="sec"><h4>Накладна на повернення</h4><div class="fields">${f('retPhone','Телефон у накладній')}${f('region','Регіон')}</div></div>
     <div class="sec"><h4>Одиниці виміру та їхні коди для ПН</h4><div class="fields"><label class="wa">Рядки «одиниця = код»<textarea id="units">${esc(Object.entries(S.data.units).map(([u,c])=>u+' = '+c).join('\n'))}</textarea></label></div></div>
     <div class="actions"><button class="btn primary" id="setSave">Зберегти реквізити</button></div></div>
-    <div class="panel"><h2>Продавець у розділі «Замовлення 9119» (без ПДВ)</h2><p class="hint">Ці реквізити друкуються в рахунках, видаткових накладних і накладних на повернення розділу «Замовлення 9119». Порожнє поле береться з основних реквізитів вище (у підказці видно, що саме), крім рядка про систему оподаткування: він друкується лише тоді, коли заповнений тут. ІПН платника ПДВ тут не друкується.</p><div class="fields">
+    <div class="panel"><h2>Продавець у розділі «Онлайн замовлення» (без ПДВ)</h2><p class="hint">Ці реквізити друкуються в рахунках, видаткових накладних і накладних на повернення розділу «Онлайн замовлення». Порожнє поле береться з основних реквізитів вище (у підказці видно, що саме), крім рядка про систему оподаткування: він друкується лише тоді, коли заповнений тут. ІПН платника ПДВ тут не друкується.</p><div class="fields">
       ${f9('name','Повна назва ФОП','w2')}${f9('short','Коротко (для підпису)')}${f9('tin','РНОКПП / ЄДРПОУ')}${f9('address','Адреса','wa')}
       ${f9('iban','IBAN','w2')}${f9('bank','Банк')}${f9('mfo','МФО')}${f9('phones','Телефони','w2')}${f9('email','E-mail')}${f9('tax','Рядок про систему оподаткування','wa', SELLER9_TAX)}${f9('shop','Назва магазину','w2')}${f9('retPhone','Телефон у накладній на повернення')}</div>
-    <div class="actions"><button class="btn primary" id="set9Save">Зберегти реквізити «Замовлення 9119»</button></div></div>`;
-  $('set9Save').onclick = ()=>{ const o = {}; view().querySelectorAll('[data-s9]').forEach(i=>{ const v = i.value.trim(); if(v) o[i.dataset.s9] = v; }); S.data.seller9 = o; save(); toast('Реквізити «Замовлення 9119» збережено.'); render(); };
+    <div class="actions"><button class="btn primary" id="set9Save">Зберегти реквізити «Онлайн замовлення»</button></div></div>`;
+  $('set9Save').onclick = ()=>{ const o = {}; view().querySelectorAll('[data-s9]').forEach(i=>{ const v = i.value.trim(); if(v) o[i.dataset.s9] = v; }); S.data.seller9 = o; save(); toast('Реквізити «Онлайн замовлення» збережено.'); render(); };
   $('setSave').onclick = ()=>{ view().querySelectorAll('[data-s]').forEach(i=>{ s[i.dataset.s] = i.value.trim(); });
     const u = {}; $('units').value.split(/\n/).forEach(l=>{ const m = /^\s*(.+?)\s*=\s*(\d+)\s*$/.exec(l); if(m) u[m[1]] = m[2]; }); if(Object.keys(u).length) S.data.units = u;
     save(); toast('Реквізити збережено.'); render(); }; }
@@ -1276,7 +1276,7 @@ async function renderData(){ const D = S.data;
     <p>Програма — це один файл. Дані зберігаються поруч із ним, у папці програми: <b>data-9119</b> (дані за розділами) і <b>backup-9119</b> (архіви копій, останні ${BK_KEEP}). Під час роботи зміни тримаються в браузері; кнопка угорі «Зберегти дані» записує їх у папку і робить архів.</p>
     <div class="dl"><b>Папка програми</b><span>${S.dir?esc(S.dir.name)+(S.dirOK?'':' (потрібно підтвердити доступ)'):'не підключено'}</span>
       <b>Останнє збереження</b><span>${D._savedAt?dtS(D._savedAt):'ще не було'}</span><b>Останні зміни</b><span>${D._ts?dtS(D._ts):'—'}</span>
-      <b>Записів</b><span>замовлень ${D.orders.length}, товарів ${D.products.length}, покупців ${D.customers.length}, надходжень ${D.supplies.length}, повернень ${D.returns.length}; «Замовлення 9119»: замовлень ${D.n9orders.length}, надходжень ${D.n9supplies.length}, повернень постачальнику ${D.n9returns.length}, повернень від покупців ${D.n9cret.length}, списань ${D.n9wo.length}</span></div>
+      <b>Записів</b><span>замовлень ${D.orders.length}, товарів ${D.products.length}, покупців ${D.customers.length}, надходжень ${D.supplies.length}, повернень ${D.returns.length}; «Онлайн замовлення»: замовлень ${D.n9orders.length}, надходжень ${D.n9supplies.length}, повернень постачальнику ${D.n9returns.length}, повернень від покупців ${D.n9cret.length}, списань ${D.n9wo.length}</span></div>
     <div class="row" style="margin-top:14px">${FS_DIR?`<button class="btn primary" id="dSave">Зберегти дані</button><button class="btn" id="dPick">${S.dir?'Обрати іншу папку…':'Підключити папку програми'}</button>`:''}
       <button class="btn" id="dZip">Завантажити копію (.zip)</button><label class="btn">Відновити з архіву…<input type="file" id="dRest" accept=".zip" hidden></label></div></div>
     <div class="panel"><h2>Архіви в папці backup-9119</h2><div id="bkList" class="hint">${S.dir&&S.dirOK?'Завантаження…':'Підключіть папку програми, щоб побачити архіви.'}</div></div>
@@ -1295,8 +1295,8 @@ const HELP_VER = '06.12.2026';
 const HELP = [
  {t:'Для чого ця програма', h:`<p>«Постачання та замовлення» (раніше називалася «Онлайн-замовлення 9119») веде продажі інтернет-магазину 9119 з ПДВ (ФОП Коробка В.В., загальна система, платник ПДВ). Вона замінює Excel-файл замовлень з ПДВ (файл «_Заказы ПДВ.xlsm»). Згодом у програмі з’являться й інші розділи постачання та замовлень.</p>
   <p>У програмі можна: оформити замовлення, виставити рахунок на оплату, зробити видаткову накладну й податкову накладну (XML для Електронного кабінету), внести надходження від постачальника, повернути товар постачальнику з накладною на повернення і сформувати звіт за місяць для Книги обліку доходів і витрат у програмі «Звітність».</p>`},
- {t:'Меню програми', h:`<ol><li>Розділ <b>«Замовлення 9119»</b> — окремий облік замовлень без ПДВ: Замовлення, Повернення від покупців, Надходження, Повернення постачальнику, Списання, Залишки. Докладно в розділі інструкції «Замовлення 9119 (без ПДВ)».</li><li>Меню зліва поділено на великі розділи. Зараз їх три: <b>«Замовлення ПДВ»</b> (усе для замовлень інтернет-магазину 9119 з ПДВ), <b>«Довідники»</b> (Товари, Покупці, Постачальники) і <b>«Налаштування»</b> (Реквізити ФОП, Дані, Інструкція). Пізніше сюди додаватимуться нові розділи.</li>
-  <li>Розділ «Замовлення ПДВ» містить вкладки: <b>Замовлення</b>, <b>Податкові накладні</b>, <b>Надходження</b>, <b>Повернення постачальнику</b> і <b>Залишки</b>. Вкладки «Звіт для Книги» в меню немає: звіт для «Звітності» складається й передається сам (див. розділ «Звіт для Книги обліку доходів і витрат»).</li>
+ {t:'Меню програми', h:`<ol><li>Розділ <b>«Онлайн замовлення»</b> — окремий облік замовлень без ПДВ: Замовлення, Повернення від покупців, Надходження, Повернення постачальнику, Списання, Залишки. Докладно в розділі інструкції «Онлайн замовлення (без ПДВ)».</li><li>Меню зліва поділено на великі розділи. Зараз їх три: <b>«Продажі з ПДВ»</b> (усе для замовлень інтернет-магазину 9119 з ПДВ), <b>«Довідники»</b> (Товари, Покупці, Постачальники) і <b>«Налаштування»</b> (Реквізити ФОП, Дані, Інструкція). Пізніше сюди додаватимуться нові розділи.</li>
+  <li>Розділ «Продажі з ПДВ» містить вкладки: <b>Замовлення</b>, <b>Податкові накладні</b>, <b>Надходження</b>, <b>Повернення постачальнику</b> і <b>Залишки</b>. Вкладки «Звіт для Книги» в меню немає: звіт для «Звітності» складається й передається сам (див. розділ «Звіт для Книги обліку доходів і витрат»).</li>
   <li>Під назвою програми вгорі меню написано «Інтернет-магазин 9119». У «Звітності» цю програму відкриває пункт меню «Постачання та замовлення» в групі <b>9119</b>.</li>
   <li>Натисніть на назву розділу, щоб розгорнути або згорнути його, як у «Звітності». Розгорнутим буває один розділ: коли відкриваєте інший, попередній згортається. Якщо згорнути розділ, у ньому залишається видно лише відкриту зараз вкладку.</li>
   <li>Число на згорнутому розділі показує, скільки замовлень у роботі й скільки ПН треба скласти у схованих вкладках.</li>
@@ -1338,15 +1338,15 @@ const HELP = [
  {t:'Звіт для Книги обліку доходів і витрат', h:`<ol><li>Окремої вкладки «Звіт для Книги» в меню немає. Звіт за всі місяці складається автоматично після кожної зміни замовлень і сам потрапляє у «Звітність»: там його видно в «Доходи КВВ · заг. система» → «Онлайн-замовлення 9119», звідти ж його можна надрукувати. До звіту входять замовлення, оплачені за місяць (за датою оплати), крім скасованих.</li>
   <li>Для кожного замовлення є продаж без ПДВ, ПДВ, сума з ПДВ, собівартість без ПДВ і ПДВ закупівлі. Собівартість береться з надходження під це замовлення, а якщо його немає, то з останньої закупівлі цього товару до дати оплати.</li>
   <li>Якщо ціни закупівлі немає, у «Звітності» таке замовлення виділено жовтим. Внесіть тут потрібне надходження, і звіт оновиться сам.</li></ol>`},
- {t:'Замовлення 9119 (без ПДВ)', h:`<p>Розділ меню «Замовлення 9119» веде продажі без ПДВ <b>окремо</b> від «Замовлення ПДВ»: свої замовлення з власною нумерацією (від № 1), свої надходження, повернення, списання і залишки. Записи одного розділу не потрапляють в інший, у податкові накладні та у звіт для «Звітності». Довідники (Товари, Покупці, Постачальники) спільні для обох розділів.</p>
-  <ol><li><b>Замовлення.</b> Працюють так само, як у «Замовлення ПДВ» (див. розділ «Замовлення»), але ціни вводяться <b>без ПДВ</b> і податкова накладна не складається. У списку замість «№ ПН» стоїть колонка «Повернуто» — сума повернень від покупця за замовленням.</li>
-  <li><b>Рахунок і Видаткова накладна</b> відкриваються кнопками «Р» і «ВН» у рядку замовлення або «Рахунок» і «Видаткова» у вікні замовлення. У документах колонки «Ціна» і «Сума», підсумок «Разом» з позначкою «Без ПДВ», сума прописом закінчується словами «без ПДВ». Номери й дати документів беруться так само, як у «Замовлення ПДВ».</li>
+ {t:'Онлайн замовлення (без ПДВ)', h:`<p>Розділ меню «Онлайн замовлення» веде продажі без ПДВ <b>окремо</b> від «Продажі з ПДВ»: свої замовлення з власною нумерацією (від № 1), свої надходження, повернення, списання і залишки. Записи одного розділу не потрапляють в інший, у податкові накладні та у звіт для «Звітності». Довідники (Товари, Покупці, Постачальники) спільні для обох розділів.</p>
+  <ol><li><b>Замовлення.</b> Працюють так само, як у «Продажі з ПДВ» (див. розділ «Замовлення»), але ціни вводяться <b>без ПДВ</b> і податкова накладна не складається. У списку замість «№ ПН» стоїть колонка «Повернуто» — сума повернень від покупця за замовленням.</li>
+  <li><b>Рахунок і Видаткова накладна</b> відкриваються кнопками «Р» і «ВН» у рядку замовлення або «Рахунок» і «Видаткова» у вікні замовлення. У документах колонки «Ціна» і «Сума», підсумок «Разом» з позначкою «Без ПДВ», сума прописом закінчується словами «без ПДВ». Номери й дати документів беруться так само, як у «Продажі з ПДВ».</li>
   <li><b>Повернення від покупців.</b> «+ Повернення від покупця» (або кнопка з такою назвою у вікні відвантаженого замовлення): виберіть замовлення, додайте товари з нього, за потреби змініть кількість. Поле «Кошти повернуто» — дата, коли гроші повернули покупцю (у списку без дати видно «ні»). «Зберегти і друкувати» робить накладну на повернення від покупця. Повернений товар знову з’являється в залишках.</li>
-  <li><b>Надходження</b> і <b>Повернення постачальнику</b> працюють як у «Замовлення ПДВ» (див. відповідні розділи), лише ціни без позначки ПДВ, а в поверненні вибираються надходження саме цього розділу.</li>
+  <li><b>Надходження</b> і <b>Повернення постачальнику</b> працюють як у «Продажі з ПДВ» (див. відповідні розділи), лише ціни без позначки ПДВ, а в поверненні вибираються надходження саме цього розділу.</li>
   <li><b>Списання.</b> «+ Списання»: номер акта йде по порядку, вкажіть дату, причину (брак, пошкодження, нестача, закінчився термін придатності, для власних потреб або своя) і товари. Ціна підставляється з останнього надходження. Якщо списуєте більше, ніж є в залишку, під таблицею з’являється попередження. «Зберегти і друкувати акт» відкриває Акт списання товару для друку або PDF.</li>
   <li><b>Залишки</b> = надійшло − відвантажено − повернуто постачальнику + повернуто покупцями − списано. Окремі колонки «Від покупців» і «Списано».</li>
-  <li><b>Реквізити продавця</b> для документів цього розділу задаються окремо: «Реквізити ФОП» → «Продавець у розділі «Замовлення 9119» (без ПДВ)». Порожні поля беруться з основних реквізитів, рядок про систему оподаткування друкується лише якщо його заповнено там.</li></ol>`},
- {t:'Довідники', h:`<ul><li><b>Покупці</b> прив’язані до ФОП: <b>КВВ</b> (платник ПДВ) — покупці розділу «Замовлення ПДВ», <b>КАІ</b> (не платник ПДВ) — покупці розділу «Замовлення 9119», або «КВВ і КАІ», якщо покупець купує в обох. ФОП вибирається у вікні покупця. Покупцям, яким ФОП ще не задано, він визначається за їхніми замовленнями (без замовлень — КВВ). У вікні замовлення в списку покупців видно лише покупців ФОП цього розділу і спільних. Новий покупець, доданий із замовлення, одразу прив’язується до ФОП розділу. Якщо вибрати в замовленні покупця іншого ФОП, він стає спільним.</li>
+  <li><b>Реквізити продавця</b> для документів цього розділу задаються окремо: «Реквізити ФОП» → «Продавець у розділі «Онлайн замовлення» (без ПДВ)». Порожні поля беруться з основних реквізитів, рядок про систему оподаткування друкується лише якщо його заповнено там.</li></ol>`},
+ {t:'Довідники', h:`<ul><li><b>Покупці</b> прив’язані до ФОП: <b>КВВ</b> (платник ПДВ) — покупці розділу «Продажі з ПДВ», <b>КАІ</b> (не платник ПДВ) — покупці розділу «Онлайн замовлення», або «КВВ і КАІ», якщо покупець купує в обох. ФОП вибирається у вікні покупця. Покупцям, яким ФОП ще не задано, він визначається за їхніми замовленнями (без замовлень — КВВ). У вікні замовлення в списку покупців видно лише покупців ФОП цього розділу і спільних. Новий покупець, доданий із замовлення, одразу прив’язується до ФОП розділу. Якщо вибрати в замовленні покупця іншого ФОП, він стає спільним.</li>
   <li>Над списком покупців є фільтри: <b>ФОП</b>, <b>Область</b> і <b>Місто</b> (міста показуються лише для вибраної області), а також пошук за назвою, ЄДРПОУ, містом чи телефоном. «Скинути фільтри» повертає весь список, праворуч видно, скільки покупців знайдено.</li><li><b>Товари</b>: артикул, назва для документів, код УКТ ЗЕД, позначка «Імпортний» (для графи 3.2 ПН), одиниця, постачальник. Прапорець ⚑ показує товари без коду УКТ ЗЕД.</li>
   <li><b>Покупці</b>: назва, ЄДРПОУ, ІПН платника ПДВ, контакти й доставка. Видно кількість і суму замовлень. Покупця з замовленнями видалити не можна.</li>
   <li><b>Постачальники</b>: назва, ЄДРПОУ, ознака платника ПДВ.</li></ul>`},
