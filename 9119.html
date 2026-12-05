@@ -184,7 +184,7 @@ table.items tfoot td{font-weight:600;border:0;padding-top:6px}
 <script>
 "use strict";
 /* ============ Постачання та замовлення (раніше «Онлайн-замовлення 9119»): облік замовлень з ПДВ (ФОП КВВ) ============ */
-const APP_BUILD = 10;
+const APP_BUILD = 11;
 const APP_NAME = 'Постачання та замовлення';
 const LS_KEY = 'z9119-data', IDB_NAME = 'z9119';
 const DATA_ROOT = 'data-9119', BK_ROOT = 'backup-9119', BK_KEEP = 30;
@@ -837,7 +837,7 @@ function bindItems(tb, onCalc, priceKind){
   tb.querySelectorAll('tr').forEach(wire);
   return { add(i){ tb.insertAdjacentHTML('beforeend', itemRowHtml(i)); wire(tb.lastElementChild); calc(); }, calc }; }
 /* нові товари з рядків замовлення/надходження потрапляють у довідник */
-function learnProducts(items, supplierId){ items.forEach(i=>{ const art = i.art || artOf(i.name) || i.name; let p = prodBy(art);
+function learnProducts(items, supplierId){ items.forEach(i=>{ let art = i.art || artOf(i.name) || i.name; let p = prodBy(art) || S.data.products.find(x=>artKey(x.art)===artKey(art)); if(p) art = p.art;
   if(!p){ S.data.products.push({id:uid(), art, name:i.name||art, unit:i.unit||'шт', ukt:i.ukt||'', imp:digits(i.ukt).length===10, supplierId:supplierId||'', note:''}); }
   else { if(i.ukt && !p.ukt){ p.ukt = i.ukt; p.imp = digits(i.ukt).length===10; } if(supplierId && !p.supplierId) p.supplierId = supplierId; } i.art = art; }); }
 
@@ -1184,14 +1184,29 @@ function renderProducts(){ const D = S.data; const q = (S.prQ||'').toLowerCase()
   $('pNew').onclick = ()=>productDialog(null);
   $('pQ').oninput = ev=>{ S.prQ = ev.target.value; clearTimeout(S.qT); S.qT = setTimeout(()=>{ renderProducts(); const i = $('pQ'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 300); };
   view().querySelectorAll('tr[data-id]').forEach(tr=>tr.onclick = ()=>productDialog(D.products.find(p=>p.id===tr.dataset.id))); }
+/* дублікати товарів: артикул без різниці у великих/малих літерах і пробілах; назва — без регістру, зайвих пробілів, лапок і артикула в дужках у кінці */
+const artKey = a => String(a||'').toLowerCase().replace(/\s+/g,'');
+const nameKey = n => String(n||'').toLowerCase().replace(/\s*\([^()]*\)\s*$/,'').replace(/[«»"'’`]/g,'').replace(/\s+/g,' ').trim();
+function prodDups(art, name, self){ const ak = artKey(art), nk = nameKey(name);
+  return {art: ak ? S.data.products.find(x=>x!==self && artKey(x.art)===ak) : null, name: nk ? S.data.products.filter(x=>x!==self && nameKey(x.name)===nk && artKey(x.art)!==ak) : []}; }
 function productDialog(p){ const isNew = !p; p = p || {id:uid(), art:'', name:'', ukt:'', unit:'шт', supplierId:'', note:''};
   openDlg(`<h3>${isNew?'Новий товар':'Товар'}</h3><div class="fields"><label>Артикул<input id="pA" value="${esc(p.art)}"></label><label class="w2">Назва (як у документах)<input id="pN" value="${esc(p.name)}"></label>
     <label>Код УКТ ЗЕД<input id="pU" value="${esc(p.ukt)}"></label><label>Одиниця<input id="pE" list="dlUnits" value="${esc(p.unit)}"></label><label class="w2">Постачальник<select id="pS"><option value="">—</option>${supOptions(p.supplierId)}</select></label><label class="chk wa"><input type="checkbox" id="pI" ${isImp(p.art||'#', p.ukt)?'checked':''}> Імпортний товар (у ПН графа 3.2 «ознака імпортованого товару»)</label><label class="wa">Примітка<input id="pNo" value="${esc(p.note||'')}"></label></div>
+    <div id="pDup" style="margin-top:8px"></div>
     <p class="hint">Код одиниці для ПН: ${Object.entries(S.data.units).map(([u,c])=>esc(u)+' — '+esc(c)).join(', ')}. Нову одиницю з кодом можна додати в «Реквізити ФОП».</p>
     <div class="actions"><div class="l">${isNew?'':'<button type="button" class="btn danger" id="pD">Видалити</button>'}</div><button type="button" class="btn" id="pC">Закрити</button><button type="button" class="btn primary" id="pSv">Зберегти</button></div>`);
   $('pC').onclick = closeDlg;
+  let nameOk = '';
+  const dupCheck = ()=>{ const art = $('pA').value.trim() || artOf($('pN').value), d = prodDups(art, $('pN').value, p); const el = $('pDup');
+    const open = x => `<button type="button" class="btn sm" data-dup="${esc(x.id)}">Відкрити наявний</button>`;
+    el.innerHTML = d.art ? `<div class="warn" style="padding:8px 10px;border:1px solid currentColor;border-radius:10px"><b>Такий артикул уже є:</b> ${esc(d.art.art)} — ${esc(d.art.name)} ${open(d.art)}</div>`
+      : d.name.length ? `<div class="warn" style="padding:8px 10px;border:1px dashed currentColor;border-radius:10px"><b>Товар з такою назвою вже є:</b> ${d.name.map(x=>`${esc(x.art)} — ${esc(x.name)} ${open(x)}`).join('<br>')}<div class="hint">Якщо це інший товар (інший артикул), натисніть «Зберегти» ще раз.</div></div>` : '';
+    el.querySelectorAll('[data-dup]').forEach(b=>b.onclick = ()=>{ const x = S.data.products.find(y=>y.id===b.dataset.dup); closeDlg(); productDialog(x); });
+    return d; };
+  ['pA','pN'].forEach(id=>$(id).addEventListener('input', ()=>{ nameOk = ''; dupCheck(); })); if(!isNew) dupCheck();
   $('pSv').onclick = ()=>{ const art = $('pA').value.trim() || artOf($('pN').value); if(!art){ alert('Вкажіть артикул'); return; }
-    if(S.data.products.some(x=>x!==p && x.art===art)){ alert('Товар з таким артикулом уже є'); return; }
+    const d = dupCheck(); if(d.art){ $('pDup').scrollIntoView({block:'nearest'}); return; }
+    const nk = nameKey($('pN').value); if(d.name.length && nameOk!==nk){ nameOk = nk; $('pDup').scrollIntoView({block:'nearest'}); return; }
     const old = p.art; Object.assign(p, {art, name:$('pN').value.trim()||art, ukt:$('pU').value.trim(), unit:$('pE').value.trim()||'шт', supplierId:$('pS').value, imp:$('pI').checked, note:$('pNo').value.trim()});
     if(isNew) S.data.products.push(p);
     else [...S.data.orders, ...S.data.n9orders, ...S.data.n9cret, ...S.data.n9wo].forEach(o=>(o.items||[]).forEach(i=>{ if(i.art===old){ i.art = art; if(!o.pn || !o.pn.at){ i.ukt = p.ukt; i.unit = p.unit; } } }));
@@ -1346,7 +1361,8 @@ const HELP = [
   <li><b>Списання.</b> «+ Списання»: номер акта йде по порядку, вкажіть дату, причину (брак, пошкодження, нестача, закінчився термін придатності, для власних потреб або своя) і товари. Ціна підставляється з останнього надходження. Якщо списуєте більше, ніж є в залишку, під таблицею з’являється попередження. «Зберегти і друкувати акт» відкриває Акт списання товару для друку або PDF.</li>
   <li><b>Залишки</b> = надійшло − відвантажено − повернуто постачальнику + повернуто покупцями − списано. Окремі колонки «Від покупців» і «Списано».</li>
   <li><b>Реквізити продавця</b> для документів цього розділу задаються окремо: «Реквізити ФОП» → «Продавець у розділі «Онлайн замовлення» (без ПДВ)». Порожні поля беруться з основних реквізитів, рядок про систему оподаткування друкується лише якщо його заповнено там.</li></ol>`},
- {t:'Довідники', h:`<ul><li><b>Покупці</b> прив’язані до ФОП: <b>КВВ</b> (платник ПДВ) — покупці розділу «Продажі з ПДВ», <b>КАІ</b> (не платник ПДВ) — покупці розділу «Онлайн замовлення», або «КВВ і КАІ», якщо покупець купує в обох. ФОП вибирається у вікні покупця. Покупцям, яким ФОП ще не задано, він визначається за їхніми замовленнями (без замовлень — КВВ). У вікні замовлення в списку покупців видно лише покупців ФОП цього розділу і спільних. Новий покупець, доданий із замовлення, одразу прив’язується до ФОП розділу. Якщо вибрати в замовленні покупця іншого ФОП, він стає спільним.</li>
+ {t:'Довідники', h:`<ul><li><b>Перевірка дублікатів товару.</b> У вікні товару програма під час введення перевіряє, чи немає вже такого товару. Артикул порівнюється без різниці у великих і малих літерах та пробілах: якщо такий артикул уже є, з’являється червоне попередження з кнопкою «Відкрити наявний», і зберегти дублікат не можна. Назва порівнюється без регістру, зайвих пробілів, лапок і артикула в дужках у кінці: якщо товар з такою назвою вже є під іншим артикулом, з’являється попередження; якщо це справді інший товар, натисніть «Зберегти» ще раз. Товари, які програма сама додає з рядків замовлень і надходжень, теж не дублюються, якщо артикул відрізняється лише регістром чи пробілами.</li>
+  <li><b>Покупці</b> прив’язані до ФОП: <b>КВВ</b> (платник ПДВ) — покупці розділу «Продажі з ПДВ», <b>КАІ</b> (не платник ПДВ) — покупці розділу «Онлайн замовлення», або «КВВ і КАІ», якщо покупець купує в обох. ФОП вибирається у вікні покупця. Покупцям, яким ФОП ще не задано, він визначається за їхніми замовленнями (без замовлень — КВВ). У вікні замовлення в списку покупців видно лише покупців ФОП цього розділу і спільних. Новий покупець, доданий із замовлення, одразу прив’язується до ФОП розділу. Якщо вибрати в замовленні покупця іншого ФОП, він стає спільним.</li>
   <li>Над списком покупців є фільтри: <b>ФОП</b>, <b>Область</b> і <b>Місто</b> (міста показуються лише для вибраної області), а також пошук за назвою, ЄДРПОУ, містом чи телефоном. «Скинути фільтри» повертає весь список, праворуч видно, скільки покупців знайдено.</li><li><b>Товари</b>: артикул, назва для документів, код УКТ ЗЕД, позначка «Імпортний» (для графи 3.2 ПН), одиниця, постачальник. Прапорець ⚑ показує товари без коду УКТ ЗЕД.</li>
   <li><b>Покупці</b>: назва, ЄДРПОУ, ІПН платника ПДВ, контакти й доставка. Видно кількість і суму замовлень. Покупця з замовленнями видалити не можна.</li>
   <li><b>Постачальники</b>: назва, ЄДРПОУ, ознака платника ПДВ.</li></ul>`},
