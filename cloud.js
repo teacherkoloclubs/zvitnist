@@ -178,7 +178,12 @@ async function push(){
       const { error } = await sb.storage.from(BUCKET).upload(`${own}/${APP}/scans/${skey(n)}`, new Blob([bytes], { type: f.mime || 'application/octet-stream' }), { upsert: true, contentType: f.mime || 'application/octet-stream' });
       if(error) throw error; meta.scans[n] = 1; st.scanDone++; saveMeta(); mark(); }
     st.scanTotal = 0;
-    const changed = Object.entries(secs).map(([k, v]) => ({ k, v, h: hash(v) })).filter(x => x.h !== meta.h[x.k]);
+    let changed = Object.entries(secs).map(([k, v]) => ({ k, v, h: hash(v) })).filter(x => x.h !== meta.h[x.k]);
+    // захист переліку сканів і файлів архіву: порожній перелік на цьому пристрої (файли ще не прочитано з браузера або їх загублено)
+    // ніколи не перезаписує непорожній у хмарі — інакше документи зникають з «Архіву» на всіх пристроях
+    const si = changed.find(x => isScanIdx(x.k));
+    if(si && !(S.data.files || []).length){ const base = await baseGet(si.k); let n = 0; try { n = (JSON.parse(base || '[]') || []).length; } catch(e){}
+      if(n){ changed = changed.filter(x => x !== si); applySection(si.k, base); S.filesReady = true; lsSave(); safeRender(); fetchScans().catch(e => console.warn(e)); } }
     if(changed.length){
       // хтось інший змінив ці розділи після нашого останнього отримання — спершу підтягнути
       const rem = await remoteList(changed.map(x => x.k));
@@ -435,11 +440,31 @@ async function boot(session){
   try { await pull(rows); } catch(e){ console.warn(e); }
   if(!hasLocalChanges()) S.data._savedTs = S.data._ts;
   closeOverlay(); C.ready = true; lsSave(); safeRender(); mark(); renderBannerC();
-  fetchScans().catch(e => console.warn(e));
+  recoverFiles().catch(e => console.warn('recover', e)).finally(() => fetchScans().catch(e => console.warn(e)));
   if(hasLocalChanges()) schedulePush(500);
   fetchUsage(true).catch(e => console.warn('usage', e));
   checkInbox().catch(e => console.warn('inbox', e)); autoReport().catch(e => console.warn('report', e)); if(S.tab === 'report') safeRender();
 }
+/* Одноразове відновлення переліку сканів і файлів «Архіву документів» (build 195). До build 194 збереження одразу після відкриття сторінки
+   (до того, як файли прочитано з браузера) записувало порожній перелік, і хмара роздавала його всім пристроям; самі файли в сховищі лишалися.
+   Проходимо хмарні копії від найновішої й додаємо записи, яких зараз немає, якщо їхній файл є в сховищі (кожен один раз, з найновішої копії). Нічого наявного не змінюємо. */
+async function scanNames(){ const out = new Set(); for(let off = 0; off < 20000; off += 1000){ const { data, error } = await sb.storage.from(BUCKET).list(`${own}/${APP}/scans`, { limit: 1000, offset: off }); if(error) throw error; (data || []).forEach(x => out.add(x.name)); if(!data || data.length < 1000) break; } return out; }
+async function recoverFiles(force){
+  if(APP !== 'zv' || (!force && meta.recFiles) || typeof readZip !== 'function') return 0;
+  const cur = new Set((S.data.files || []).map(f => String(f.id))); let list = [];
+  try { list = await listBackups(); } catch(e){ return 0; }
+  let have = null, added = [];
+  for(const b of list){ let idx = null;
+    try { const { data, error } = await sb.storage.from(BUCKET).download(`${own}/${APP}/backup/${b.key}`); if(error) throw error;
+      const raw = await readZip(await data.arrayBuffer()); const k = Object.keys(raw).find(x => /(^|\/)Скани\/скани\.json$/.test(x)); if(!k) continue;
+      idx = JSON.parse(new TextDecoder().decode(raw[k])); } catch(e){ console.warn('recover', b.name, e); continue; }
+    const miss = (Array.isArray(idx) ? idx : []).filter(m => m && m.id != null && !cur.has(String(m.id))); if(!miss.length) continue;
+    have = have || await scanNames();
+    const ok = miss.filter(m => have.has(skey(m.file || (m.id + '.' + (typeof extOf === 'function' ? extOf(m.mime) : 'bin')))));
+    ok.forEach(m => cur.add(String(m.id))); added.push(...ok); if(ok.length) console.info('recover: ' + ok.length + ' файлів з копії «' + b.name + '»'); }
+  if(added.length){ S.data.files = S.data.files || []; added.forEach(m => { const f = Object.assign({}, m); delete f.file; delete f.data; S.data.files.push(f); });
+    S.filesReady = true; save(); schedulePush(300); st.note = { kind:'recovered', n: added.length }; renderBannerC(); safeRender(); }
+  meta.recFiles = Date.now(); saveMeta(); return added.length; }
 /* перевірка змін з інших пристроїв */
 async function poll(){ if(!C.ready || st.busy || S.paused || document.visibilityState !== 'visible') return;
   if((Number(S.data._ts) || 0) > (Number(S.data._savedTs) || 0)) return schedulePush(200);
@@ -530,6 +555,7 @@ function renderBannerC(){ const el = $('fileBanner'); if(!el) return; const n = 
   else if(n && n.kind === 'conflict') h = ban(' warnb', `Той самий запис одночасно змінили на двох пристроях. Залишено пізнішу зміну, а іншу версію збережено в «Дані» → «Резервні копії в хмарі» (позначка «інший пристрій» або «цей пристрій»). Решту змін з обох пристроїв об’єднано.`);
   else if(n && n.kind === 'merged') h = ban('', `Поки ви працювали, на іншому пристрої теж внесли зміни. Їх об’єднано з вашими, нічого не загубилось.`);
   else if(n && n.kind === 'pass') h = ban('', 'Пароль змінено.');
+  else if(n && n.kind === 'recovered') h = ban('', `Повернуто в «Архів документів» ${n.n} файлів (скани, виписки, звіти), які зникли через помилку попередньої версії програми. Файли докачуються з хмари у фоні.`);
   else if(n && n.kind === 'inbox') h = ban('', 'Отримано звіт з «Постачання та замовлення» (9119): ' + n.got.map(g => { const mt = k => typeof monthTitle === 'function' ? monthTitle(k) : k; const ms = g.months.length > 2 ? mt(g.months[0]) + ' — ' + mt(g.months[g.months.length - 1]) : g.months.map(mt).join(', '); return `${H(ms)} (${g.n} замовл., ${H(g.fop)})`; }).join('; ') + '. Його видно в «Доходи КВВ» → «Онлайн-замовлення 9119».');
   else if(n && n.kind === 'inboxNoFop') h = ban(' warnb', `Надійшов звіт з «Постачання та замовлення» (9119), але ФОП з РНОКПП ${H(n.tin)} не знайдено на вкладці «ФОП і точки». Перевірте код ФОП, і звіт підхопиться сам.`);
   el.innerHTML = h; const x = $('zcBnX'); if(x) x.onclick = () => { st.note = null; el.innerHTML = ''; }; }
