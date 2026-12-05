@@ -213,7 +213,7 @@ async function zipNow(withScans){ if(typeof ensureFiles === 'function') await en
 async function dailyBackup(force){ const today = dayKey(new Date()); if(!force && meta.bkDay === today) return;
   const z = await zipNow(false); const name = `${ZIPP} ${stamp(new Date())}.zip`;
   const { error } = await sb.storage.from(BUCKET).upload(`${own}/${APP}/backup/${skey(name)}`, z, { upsert: true, contentType: 'application/zip' }); if(error) throw error;
-  meta.bkDay = today; saveMeta();
+  meta.bkDay = today; meta.bkAt = Date.now(); saveMeta(); zipChip();
   const list = await listBackups(); list.slice(BK_KEEP).forEach(b => sb.storage.from(BUCKET).remove([`${own}/${APP}/backup/${b.key}`]));
   return name; }
 async function listBackups(){ const { data, error } = await sb.storage.from(BUCKET).list(`${own}/${APP}/backup`, { limit: 200, sortBy: { column: 'name', order: 'desc' } }); if(error) throw error;
@@ -221,7 +221,28 @@ async function listBackups(){ const { data, error } = await sb.storage.from(BUCK
 async function downloadCloudBackup(name){ const { data, error } = await sb.storage.from(BUCKET).download(`${own}/${APP}/backup/${skey(name)}`); if(error) throw error; saveBlob(data, name); }
 async function restoreCloudBackup(name){ const { data, error } = await sb.storage.from(BUCKET).download(`${own}/${APP}/backup/${skey(name)}`); if(error) throw error; await importZip(await data.arrayBuffer(), true); }
 function saveBlob(b, name){ const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
-async function downloadZipAll(){ const z = await zipNow(true); saveBlob(z, `${ZIPP} ${stamp(new Date())}.zip`); }
+async function downloadZipAll(){ const z = await zipNow(true); saveBlob(z, `${ZIPP} ${stamp(new Date())}.zip`); meta.zipAt = Date.now(); saveMeta(); zipChip(); const zl = $('zcZipLast'); if(zl) zl.innerHTML = zipLastText(); }
+/* щоденна ZIP-копія собі на пристрій: кнопка в шапці з часом останньої копії */
+const zz = { busy:false, bkChecked:false };
+function relDay(t){ if(!t) return ''; const d = new Date(t), n = new Date(), y = new Date(n.getFullYear(), n.getMonth(), n.getDate() - 1);
+  return d.toDateString() === n.toDateString() ? 'сьогодні о ' + tS(t) : d.toDateString() === y.toDateString() ? 'вчора о ' + tS(t) : dS(t); }
+function zipLastText(){ return `Остання ZIP-копія собі на цей пристрій: <b>${meta && meta.zipAt ? H(relDay(meta.zipAt)) : 'ще не робили'}</b>.${meta && meta.bkAt ? ' Остання автоматична копія в хмарі: <b>' + H(relDay(meta.bkAt)) + '</b>.' : ''}`; }
+async function checkBkAt(){ if(zz.bkChecked || !sb || !C.ready || !own) return; zz.bkChecked = true;
+  try { const l = await listBackups(); const t = l[0] && Date.parse(l[0].created_at || l[0].updated_at || ''); if(t && t > (meta.bkAt || 0)){ meta.bkAt = t; saveMeta(); zipChip(); } } catch(e){ zz.bkChecked = false; } }
+async function zipToday(){ if(zz.busy) return; zz.busy = true; zipChip();
+  try { if((Number(S.data._ts)||0) > (Number(S.data._savedTs)||0) && !st.offline) { try { await push(); } catch(e){} } await downloadZipAll(); }
+  catch(e){ alert('Не вдалося зробити ZIP-копію: ' + (e.message || e)); }
+  finally { zz.busy = false; zipChip(); } }
+function zipChip(){ const ss = $('saveState'); if(!ss || !meta) return; let b = $('zcDayZip');
+  if(!uid || !C.ready){ if(b) b.remove(); return; }
+  if(!b){ b = document.createElement('button'); b.id = 'zcDayZip'; b.type = 'button'; b.onclick = zipToday; ($('zcUsage') || ss).after(b); }
+  else if(b.previousElementSibling !== ($('zcUsage') || ss)) ($('zcUsage') || ss).after(b);
+  const at = meta.zipAt, today = at && new Date(at).toDateString() === new Date().toDateString();
+  b.className = 'zc-uchip zc-zchip ' + (zz.busy ? '' : today ? 'zc-zok' : 'zc-uc-warn');
+  b.innerHTML = `<span class="zc-zic">${zz.busy ? '⏳' : today ? '✓' : '⬇'}</span><span class="zc-ztx"><b>${zz.busy ? 'Готую ZIP-копію…' : today ? 'ZIP-копію зроблено' : 'Зробити щоденну ZIP копію'}</b><br><span class="zc-zat">${at ? 'Остання копія: ' + H(relDay(at)) : 'Копію ще не робили'}</span></span>`;
+  b.title = (today ? 'Сьогоднішню ZIP-копію вже завантажено. Натисніть, щоб завантажити ще одну.' : 'Завантажити на цей пристрій копію всіх даних «' + TITLE + '»' + (APP === 'zv' ? ' зі сканами' : '') + ' (.zip). Робіть її щодня.')
+    + '\nОстання копія на цьому пристрої: ' + (at ? relDay(at) : 'ще не робили') + (meta.bkAt ? '\nОстання автоматична копія в хмарі: ' + relDay(meta.bkAt) : '');
+  checkBkAt(); }
 
 /* ---------- імпорт архіву (перенесення даних і відновлення) ---------- */
 async function readArchive(buf){ const raw = await readZip(buf), files = {}; Object.keys(raw).forEach(k => { files[k.replace(/^data(-9119)?\//, '')] = raw[k]; });
@@ -254,7 +275,9 @@ const CSS = `
 #zcOv .zc-big{width:100%;justify-content:center;padding:11px 14px;font-size:15px}
 .zc-uchip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line,#d6dbe4);background:var(--panel,#fff);color:var(--muted,#5b6475);border-radius:999px;padding:4px 9px;font:inherit;font-size:12px;line-height:1;cursor:pointer;flex:none}
 .zc-uchip:hover{border-color:var(--accent,#5b5bd6)}
-.zc-uchip.zc-uc-warn{border-color:#f0a020;color:#9a5b00}.zc-uchip.zc-uc-err{border-color:#e5484d;color:#c62828}
+.zc-uchip.zc-uc-warn{border-color:#f0a020;color:#9a5b00}
+.zc-zchip{text-align:left;padding:4px 10px;line-height:1.2}.zc-zchip .zc-zic{font-size:14px}.zc-zchip .zc-zat{font-size:11px;opacity:.85}
+.zc-zchip.zc-uc-warn{background:#fff7e8}.zc-zchip.zc-zok{border-color:#3ad29f;color:#1f7a57}.zc-uchip.zc-uc-err{border-color:#e5484d;color:#c62828}
 .zc-ubars{display:inline-flex;flex-direction:column;gap:2px}
 .zc-ubars > i{display:block;width:28px;height:4px;border-radius:2px;background:rgba(127,127,127,.22);overflow:hidden}
 .zc-ubars > i > b{display:block;height:100%;border-radius:2px}
@@ -267,7 +290,7 @@ b.zc-u-ok,b.zc-u-warn,b.zc-u-err{background:none}b.zc-u-ok{color:#1f9e6e}b.zc-u-
 #zcOv .zc-steps{margin:4px 0 8px;padding-left:20px;font-size:14px;line-height:1.5}
 #zcOv .hint{font-size:12px;color:var(--muted,#5b6475);line-height:1.45}
 .zc-cloud{font-size:13px}.zc-cloud td,.zc-cloud th{padding:5px 8px}
-@media (max-width:760px){#saveState .zc-at{display:none}}
+@media (max-width:760px){#saveState .zc-at{display:none}.zc-zchip .zc-zat{display:none}}
 #zcMenuBtn{display:none}
 @media (max-width:900px){
  #zcMenuBtn{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:10px;border:1px solid var(--line,#d6dbe4);background:var(--panel,#fff);color:inherit;font-size:20px;cursor:pointer;flex:none;padding:0}
@@ -282,6 +305,7 @@ b.zc-u-ok,b.zc-u-warn,b.zc-u-err{background:none}b.zc-u-ok{color:#1f9e6e}b.zc-u-
 }
 @media (max-width:640px){
  .zc-uchip{padding:4px 7px}.zc-ubars > i{width:20px}.zc-uw{display:none}
+ .zc-zchip .zc-ztx{display:none}.zc-zchip{padding:4px 9px}
  header{padding-top:8px!important;padding-bottom:8px!important;gap:6px 8px!important}
  header h1{font-size:17px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  header .month{order:5;flex:1 1 100%;margin-left:0!important;justify-content:space-between;padding:2px!important}
@@ -497,7 +521,7 @@ function mark(){ const el = $('saveState'); if(!el || !C.patched) return; let cl
   el.className = cls; el.innerHTML = html; el.title = email ? 'Акаунт: ' + email : '';
   const r = $('zcRetryTop'); if(r) r.onclick = () => { st.err = null; push(); };
   const side = $('sideStatus'), stx = $('sideText'); if(side && stx){ side.className = 'side-foot' + (!st.err && !st.offline && !dirty && C.ready ? ' ok' : ''); stx.textContent = C.ready ? (st.offline ? 'Немає інтернету' : 'Дані в хмарі' + (email ? ': ' + email : '')) : 'Хмара: вхід…'; }
-  usageChip();
+  usageChip(); zipChip();
   const sv = $('sideVer'); if(sv && typeof APP_BUILD !== 'undefined') sv.textContent = 'Версія програми ' + APP_BUILD + ' · хмара';
 }
 function renderBannerC(){ const el = $('fileBanner'); if(!el) return; const n = st.note; let h = '';
@@ -527,7 +551,7 @@ async function cloudPanel(){
     <p class="hint">Щодня під час першого збереження програма сама робить копію даних${APP === 'zv' ? ' (без сканів: вони зберігаються в хмарі окремо)' : ''}. Зберігаються останні ${BK_KEEP} копій. Будь-яку копію можна завантажити собі або відновити.</p>
     <div id="zcBk" class="hint">Завантаження переліку…</div>
     <div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><button class="btn primary" id="zcBkNow">Зробити копію зараз</button><button class="btn" id="zcZipAll">Завантажити копію собі (.zip${APP === 'zv' ? ', зі сканами' : ''})</button>
-    <label class="btn">Відновити з архіву на пристрої…<input type="file" id="zcRest" accept=".zip,application/zip" hidden></label></div><p class="hint" id="zcBkRes"></p></div>`;
+    <label class="btn">Відновити з архіву на пристрої…<input type="file" id="zcRest" accept=".zip,application/zip" hidden></label></div><p class="hint" id="zcZipLast">${zipLastText()}</p><p class="hint" id="zcBkRes"></p></div>`;
   view.prepend(...box.children);
   const on = (id, fn) => { const x = $(id); if(x) x.onclick = () => Promise.resolve(fn(x)).catch(e => alert(e.message || e)); };
   on('zcPassBtn', showNewPassword); on('zcOutBtn', b => { if(!b.dataset.armed){ b.dataset.armed = 1; b.textContent = 'Вийти? Натисніть ще раз'; return; } return signOut(); });
@@ -539,6 +563,7 @@ async function cloudPanel(){
 async function fillBk(){ const el = $('zcBk'); if(!el) return; let list;
   try { list = await listBackups(); } catch(e){ el.textContent = isNet(e) ? 'Немає інтернету.' : 'Не вдалося отримати перелік: ' + (e.message || e); return; }
   if(!$('zcBk')) return;
+  { const t = list[0] && Date.parse(list[0].created_at || list[0].updated_at || ''); if(t && t > (meta.bkAt || 0)){ meta.bkAt = t; saveMeta(); zipChip(); const zl = $('zcZipLast'); if(zl) zl.innerHTML = zipLastText(); } }
   el.innerHTML = list.length ? `<table class="list"><thead><tr><th>Копія</th><th>Розмір</th><th></th></tr></thead><tbody>${list.map((b, i) => `<tr><td>${H(b.name.replace(/\.zip$/, ''))}</td><td>${b.metadata && b.metadata.size ? Math.max(1, Math.round(b.metadata.size / 1024)) + ' КБ' : ''}</td><td style="white-space:nowrap"><button class="btn" data-zdl="${i}">Завантажити</button> <button class="btn" data-zrs="${i}">Відновити</button></td></tr>`).join('')}</tbody></table>` : 'Копій ще немає.';
   el.querySelectorAll('[data-zdl]').forEach(b => b.onclick = () => downloadCloudBackup(list[+b.dataset.zdl].name).catch(e => alert(e.message || e)));
   el.querySelectorAll('[data-zrs]').forEach(b => b.onclick = async () => { if(!b.dataset.armed){ b.dataset.armed = 1; b.textContent = 'Замінити поточні дані? Ще раз'; return; }
