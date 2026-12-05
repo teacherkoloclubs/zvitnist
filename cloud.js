@@ -6,7 +6,15 @@
 const CONF = window.ZV_CLOUD_CONF || {}, APPC = window.ZV_CLOUD_APP || {};
 const APP = APPC.app || 'zv', TITLE = APPC.title || 'Звітність', ZIPP = APPC.zipPrefix || (TITLE + ' копія');
 const BUCKET = CONF.bucket || 'zvitnist', TABLE = CONF.table || 'zv_data', BK_KEEP = 30;
-const APP_NAMES = { zv: 'Звітність', z9119: 'Постачання та замовлення' }, APP_LINKS = { zv: 'index.html', z9119: '9119.html' };
+/* Усі програми сайту. Щоденна ZIP-копія в «Звітності» (main) збирає дані всіх програм з цього переліку в один архів,
+   кожну у своїй папці (zipDir). Нова програма = ще один рядок тут + запис у tools/build.py (APPS). */
+const ZV_APPS = [
+  { app: 'zv',    title: 'Звітність',                short: 'Звітність', href: 'index.html', zipDir: 'data', main: true },
+  { app: 'z9119', title: 'Постачання та замовлення', short: '9119',      href: '9119.html',  zipDir: 'data-9119' },
+];
+const APP_NAMES = {}, APP_LINKS = {}; ZV_APPS.forEach(a => { APP_NAMES[a.app] = a.title; APP_LINKS[a.app] = a.href; });
+const MAIN = !!(ZV_APPS.find(a => a.app === APP) || {}).main; // ліміти й щоденна ZIP-копія показуються лише в головній програмі
+const ALLZIP = ZV_APPS.map(a => a.short).join(' + ') + ' копія';
 const META_KEY = 'zvcloud-' + APP, ZDIR = (APPC.zipDir || 'data') + '/';
 const C = window.ZV_CLOUD = { app: APP, ready: false };
 const $ = id => document.getElementById(id);
@@ -226,7 +234,27 @@ async function listBackups(){ const { data, error } = await sb.storage.from(BUCK
 async function downloadCloudBackup(name){ const { data, error } = await sb.storage.from(BUCKET).download(`${own}/${APP}/backup/${skey(name)}`); if(error) throw error; saveBlob(data, name); }
 async function restoreCloudBackup(name){ const { data, error } = await sb.storage.from(BUCKET).download(`${own}/${APP}/backup/${skey(name)}`); if(error) throw error; await importZip(await data.arrayBuffer(), true); }
 function saveBlob(b, name){ const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
-async function downloadZipAll(){ const z = await zipNow(true); saveBlob(z, `${ZIPP} ${stamp(new Date())}.zip`); meta.zipAt = Date.now(); saveMeta(); zipChip(); const zl = $('zcZipLast'); if(zl) zl.innerHTML = zipLastText(); }
+/* одна ZIP-копія всіх програм: поточна — з пристрою (зі сканами), інші — з хмари, кожна у своїй папці */
+async function appEntries(a, ents, enc){ const { data, error } = await sb.from(TABLE).select('key').eq('owner', own).eq('app', a.app); if(error) throw error;
+  const keys = (data || []).map(r => r.key); let n = 0, sc = 0, idx = null;
+  for(let i = 0; i < keys.length; i += 4){ const { data: rows, error: e2 } = await sb.from(TABLE).select('key,body').eq('owner', own).eq('app', a.app).in('key', keys.slice(i, i + 4)); if(e2) throw e2;
+    (rows || []).forEach(r => { if(r.body == null) return; ents.push({ name: a.zipDir + '/' + r.key, bytes: enc.encode(r.body) }); n++; if(isScanIdx(r.key)) idx = r.body; }); }
+  if(idx){ let list = []; try { list = JSON.parse(idx); } catch(e){}
+    for(const m of (Array.isArray(list) ? list : [])){ if(!m || !m.file) continue; try { const { data: b } = await sb.storage.from(BUCKET).download(`${own}/${a.app}/scans/${skey(m.file)}`); if(b){ ents.push({ name: a.zipDir + '/Скани/' + m.file, bytes: new Uint8Array(await b.arrayBuffer()) }); sc++; } } catch(e){} } }
+  return { files: n, scans: sc }; }
+async function zipAllApps(){ if(typeof ensureFiles === 'function') await ensureFiles(); const enc = new TextEncoder(), ents = [], info = [], fail = [];
+  for(const a of ZV_APPS){
+    if(a.app === APP){ const files = dataToFiles(); let n = 0, sc = 0;
+      for(const [k, v] of Object.entries(files)){ if(SCAN_RE.test(k)){ if(v && v.data){ ents.push({ name: ZDIR + k, bytes: dataUrlBytes(v.data) }); sc++; } continue; } ents.push({ name: ZDIR + k, bytes: enc.encode(v) }); n++; }
+      info.push({ app: a.app, title: a.title, dir: a.zipDir, files: n, scans: sc, from: 'пристрій' }); continue; }
+    try { const r = await appEntries(a, ents, enc); info.push(Object.assign({ app: a.app, title: a.title, dir: a.zipDir, from: 'хмара' }, r)); if(!r.files) fail.push(`«${a.title}»: у хмарі немає даних або доступу`); }
+    catch(e){ info.push({ app: a.app, title: a.title, dir: a.zipDir, error: String(e && e.message || e) }); fail.push(`«${a.title}»: ${isNet(e) ? 'немає інтернету' : (e.message || e)}`); } }
+  ents.push({ name: 'копія.json', bytes: enc.encode(JSON.stringify({ type: 'zv-all-apps', created: new Date().toISOString(), by: email, apps: info,
+    note: 'Одна копія всіх програм. Кожна програма у своїй папці; відновлюйте цей самий файл у кожній програмі: Дані → «Відновити з архіву на пристрої…», програма бере лише свою папку.' }, null, 1)) });
+  return { zip: makeZip(ents), fail }; }
+async function downloadZipAll(){ if(MAIN){ const r = await zipAllApps(); saveBlob(r.zip, `${ALLZIP} ${stamp(new Date())}.zip`); meta.zipAt = Date.now(); saveMeta(); zipChip(); const zl = $('zcZipLast'); if(zl) zl.innerHTML = zipLastText();
+    if(r.fail.length) alert('ZIP-копію збережено, але без частини програм:\n' + r.fail.join('\n')); return; }
+  const z = await zipNow(true); saveBlob(z, `${ZIPP} ${stamp(new Date())}.zip`); meta.zipAt = Date.now(); saveMeta(); zipChip(); const zl = $('zcZipLast'); if(zl) zl.innerHTML = zipLastText(); }
 /* щоденна ZIP-копія собі на пристрій: кнопка в шапці з часом останньої копії */
 const zz = { busy:false, bkChecked:false };
 function relDay(t){ if(!t) return ''; const d = new Date(t), n = new Date(), y = new Date(n.getFullYear(), n.getMonth(), n.getDate() - 1);
@@ -239,18 +267,19 @@ async function zipToday(){ if(zz.busy) return; zz.busy = true; zipChip();
   catch(e){ alert('Не вдалося зробити ZIP-копію: ' + (e.message || e)); }
   finally { zz.busy = false; zipChip(); } }
 function zipChip(){ const ss = $('saveState'); if(!ss || !meta) return; let b = $('zcDayZip');
-  if(!uid || !C.ready){ if(b) b.remove(); return; }
+  if(!MAIN || !uid || !C.ready){ if(b) b.remove(); return; }
   if(!b){ b = document.createElement('button'); b.id = 'zcDayZip'; b.type = 'button'; b.onclick = zipToday; ($('zcUsage') || ss).after(b); }
   else if(b.previousElementSibling !== ($('zcUsage') || ss)) ($('zcUsage') || ss).after(b);
   const at = meta.zipAt, today = at && new Date(at).toDateString() === new Date().toDateString();
   b.className = 'zc-uchip zc-zchip ' + (zz.busy ? '' : today ? 'zc-zok' : 'zc-uc-warn');
   b.innerHTML = `<span class="zc-zic">${zz.busy ? '⏳' : today ? '✓' : '⬇'}</span><span class="zc-ztx"><b>${zz.busy ? 'Готую ZIP-копію…' : today ? 'ZIP-копію зроблено' : 'Зробити щоденну ZIP копію'}</b><br><span class="zc-zat">${at ? 'Остання копія: ' + H(relDay(at)) : 'Копію ще не робили'}</span></span>`;
-  b.title = (today ? 'Сьогоднішню ZIP-копію вже завантажено. Натисніть, щоб завантажити ще одну.' : 'Завантажити на цей пристрій копію всіх даних «' + TITLE + '»' + (APP === 'zv' ? ' зі сканами' : '') + ' (.zip). Робіть її щодня.')
+  b.title = (today ? 'Сьогоднішню ZIP-копію вже завантажено. Натисніть, щоб завантажити ще одну.' : 'Завантажити на цей пристрій одну копію всіх програм (' + ZV_APPS.map(a => '«' + a.title + '»').join(', ') + ') зі сканами (.zip). Робіть її щодня.')
     + '\nОстання копія на цьому пристрої: ' + (at ? relDay(at) : 'ще не робили') + (meta.bkAt ? '\nОстання автоматична копія в хмарі: ' + relDay(meta.bkAt) : '');
   checkBkAt(); }
 
 /* ---------- імпорт архіву (перенесення даних і відновлення) ---------- */
-async function readArchive(buf){ const raw = await readZip(buf), files = {}; Object.keys(raw).forEach(k => { files[k.replace(/^data(-9119)?\//, '')] = raw[k]; });
+async function readArchive(buf){ const raw = await readZip(buf), files = {}; const mine = Object.keys(raw).some(k => k.startsWith(ZDIR)); // у спільній копії всіх програм — лише своя папка
+  Object.keys(raw).forEach(k => { if(mine && !k.startsWith(ZDIR)) return; files[k.replace(/^data(-9119)?\//, '')] = raw[k]; });
   // скани, яких немає в архіві (хмарна копія без сканів), беремо з хмари
   const idxRaw = files['Скани/скани.json']; let D;
   if(idxRaw && sb && own){ let idx = []; try { idx = JSON.parse(new TextDecoder().decode(idxRaw)); } catch(e){}
@@ -498,7 +527,7 @@ function fmtB(b){ b = Number(b) || 0; if(b >= 1024 ** 3) return (b / 1024 ** 3).
 const pctOf = (v, lim) => Math.min(100, (Number(v) || 0) / lim * 100);
 const pctS = p => (p < 10 ? p.toFixed(1) : String(Math.round(p))).replace('.', ',') + '%';
 const lvl = p => p >= 90 ? 'err' : p >= 75 ? 'warn' : 'ok';
-async function fetchUsage(force){ if(!sb || !C.ready || !isOwner() || uz.busy) return; if(!force && uz.at && Date.now() - uz.at < 30 * 60000) return;
+async function fetchUsage(force){ if(!MAIN || !sb || !C.ready || !isOwner() || uz.busy) return; if(!force && uz.at && Date.now() - uz.at < 30 * 60000) return;
   uz.busy = true; usageChip();
   try { const { data, error } = await sb.rpc('zv_usage'); if(error) throw error; meta.usage = { d: typeof data === 'string' ? JSON.parse(data) : data, at: Date.now() }; uz.err = null; saveMeta(); }
   catch(e){ const m = String((e && (e.message || e)) || '') + ' ' + String((e && e.code) || ''); uz.err = /PGRST202|zv_usage|could not find|does not exist/i.test(m) ? 'nofn' : isNet(e) ? 'net' : m.trim(); }
@@ -510,7 +539,7 @@ function usageRows(short){ const u = meta && meta.usage; if(!u || !u.d) return u
        + row('Сховище файлів', d.storage, LIM.storage, '1 ГБ', `скани: ${fmtB(d.my_scans)}, резервні копії: ${fmtB(d.my_backup)}; файлів усього: ${Number(d.files) || 0}`)
        + `<p class="hint" style="margin:4px 0 0">Перевірено ${H(dS(u.at))}.</p>`; }
 function usageChip(){ const ss = $('saveState'); if(!ss) return; let b = $('zcUsage');
-  if(!isOwner() || !C.ready){ if(b) b.remove(); return; }
+  if(!MAIN || !isOwner() || !C.ready){ if(b) b.remove(); return; }
   if(!b){ b = document.createElement('button'); b.id = 'zcUsage'; b.type = 'button'; b.onclick = () => { showUsage(); fetchUsage(true); }; ss.after(b); }
   const u = meta && meta.usage;
   if(!u || !u.d){ b.className = 'zc-uchip'; b.innerHTML = `<span class="zc-ulab">Ліміти${uz.busy ? '…' : ' ?'}</span>`; b.title = uz.err === 'nofn' ? 'Ліміти хмари: потрібно один раз виконати SQL у Supabase. Натисніть для інструкції.' : 'Ліміти хмари: натисніть, щоб перевірити'; return; }
@@ -571,12 +600,12 @@ async function cloudPanel(){
   box.innerHTML = `<div class="panel zc-cloud"><h2>Хмара</h2>
     <p>Акаунт: <b>${H(email)}</b>.${own !== uid ? ' Ви працюєте зі спільними даними, доступ надав власник.' : ''} ${at ? 'Останнє збереження в хмару: <b>' + H(dS(at)) + '</b>.' : ''} ${st.offline ? '<span class="warn">Зараз немає інтернету: зміни збережено на цьому пристрої й буде надіслано, щойно з’явиться зв’язок.</span>' : ''}</p>
     <p class="hint">Кожна зміна сама зберігається в хмару за секунду-дві. На інших пристроях зміни з’являються протягом 20 секунд або одразу, коли ви повертаєтесь до вкладки з програмою.</p>
-    ${isOwner() ? `<h3 style="margin:12px 0 0;font-size:14px">Ліміти безкоштовного тарифу</h3><div id="zcUsagePanel">${usageRows(true)}</div><p class="hint" style="margin-top:2px">Те саме видно угорі біля «Збережено в хмарі»: натисніть на смужки, щоб побачити подробиці й перевірити зараз.</p>` : ''}
+    ${!MAIN ? (isOwner() ? `<p class="hint">Ліміти хмари й щоденна ZIP-копія всіх програм показуються лише в «Звітності» (угорі біля «Збережено в хмарі»).</p>` : '') : isOwner() ? `<h3 style="margin:12px 0 0;font-size:14px">Ліміти безкоштовного тарифу</h3><div id="zcUsagePanel">${usageRows(true)}</div><p class="hint" style="margin-top:2px">Те саме видно угорі біля «Збережено в хмарі»: натисніть на смужки, щоб побачити подробиці й перевірити зараз.</p>` : ''}
     <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" id="zcPassBtn">Змінити пароль</button><button class="btn" id="zcOutBtn">Вийти з акаунта</button>${APPC.other ? `<a class="btn" href="${H(APPC.other.href)}">Відкрити «${H(APPC.other.title)}»</a>` : ''}</div></div>
     <div class="panel zc-cloud"><h2>Резервні копії в хмарі</h2>
     <p class="hint">Щодня під час першого збереження програма сама робить копію даних${APP === 'zv' ? ' (без сканів: вони зберігаються в хмарі окремо)' : ''}. Зберігаються останні ${BK_KEEP} копій. Будь-яку копію можна завантажити собі або відновити.</p>
     <div id="zcBk" class="hint">Завантаження переліку…</div>
-    <div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><button class="btn primary" id="zcBkNow">Зробити копію зараз</button><button class="btn" id="zcZipAll">Завантажити копію собі (.zip${APP === 'zv' ? ', зі сканами' : ''})</button>
+    <div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><button class="btn primary" id="zcBkNow">Зробити копію зараз</button><button class="btn" id="zcZipAll">${MAIN ? 'Завантажити копію всіх програм собі (.zip, зі сканами)' : `Завантажити копію собі (.zip${APP === 'zv' ? ', зі сканами' : ''})`}</button>
     <label class="btn">Відновити з архіву на пристрої…<input type="file" id="zcRest" accept=".zip,application/zip" hidden></label></div><p class="hint" id="zcZipLast">${zipLastText()}</p><p class="hint" id="zcBkRes"></p></div>`;
   view.prepend(...box.children);
   const on = (id, fn) => { const x = $(id); if(x) x.onclick = () => Promise.resolve(fn(x)).catch(e => alert(e.message || e)); };
