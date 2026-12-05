@@ -395,18 +395,22 @@ function showLogin(msg){
     <label for="zcPass">Пароль</label><input type="password" id="zcPass" autocomplete="current-password" required>
     <div class="zc-err" id="zcErr">${H(msg || '')}</div>
     <div class="zc-row"><button class="btn primary zc-big" type="submit" id="zcGo">Увійти</button></div>
-    <div class="zc-row"><button type="button" class="zc-link" id="zcForgot">Забули пароль?</button></div></form>`);
+    ${ownerDevice() ? '<div class="zc-row"><button type="button" class="zc-link" id="zcForgot">Забули пароль?</button></div>' : '<p class="hint" style="font-size:12px;margin:10px 0 0">Забули пароль? Зверніться до власника програми: пароль задає лише він.</p>'}</form>`);
   const f = $('zcForm'); setTimeout(() => { const e = $('zcEmail'); (e.value ? $('zcPass') : e).focus(); }, 50);
   f.onsubmit = async ev => { ev.preventDefault(); const b = $('zcGo'); b.disabled = true; b.textContent = 'Вхід…'; $('zcErr').textContent = '';
     try { const { data, error } = await sb.auth.signInWithPassword({ email: $('zcEmail').value.trim(), password: $('zcPass').value }); if(error) throw error;
       closeOverlay(); await boot(data.session); }
     catch(e){ $('zcErr').textContent = authErr(e); b.disabled = false; b.textContent = 'Увійти'; } };
-  $('zcForgot').onclick = async () => { const em = $('zcEmail').value.trim(); if(!em){ $('zcErr').textContent = 'Спершу впишіть пошту.'; return; }
+  if($('zcForgot')) $('zcForgot').onclick = async () => { const em = $('zcEmail').value.trim(); if(!em){ $('zcErr').textContent = 'Спершу впишіть пошту.'; return; }
     try { const { error } = await sb.auth.resetPasswordForEmail(em, { redirectTo: location.origin + location.pathname }); if(error) throw error;
       $('zcErr').style.color = 'inherit'; $('zcErr').textContent = 'Лист для зміни пароля надіслано на ' + em + '. Відкрийте посилання з листа на цьому пристрої.'; }
     catch(e){ $('zcErr').textContent = authErr(e); } };
 }
+/* змінювати пароль може лише власник даних; «Забули пароль?» видно лише на пристрої, де останнім входив власник */
+const ownerDevice = () => !!(meta && meta.uid && meta.own === meta.uid);
+const isMember = () => !!(uid && own && own !== uid);
 function showNewPassword(){
+  if(isMember()){ overlay(`<h2>Зміна пароля</h2><p>Пароль працівника задає й змінює лише власник програми. Зверніться до нього.</p><div class="zc-row"><button class="btn primary" id="zcPwOk">Зрозуміло</button></div>`); $('zcPwOk').onclick = () => { closeOverlay(); if(location.hash) history.replaceState(null, '', location.pathname); }; return; }
   overlay(`<h2>Новий пароль</h2><p>Придумайте новий пароль (не менше 8 символів).</p><form id="zcPf"><label for="zcP1">Новий пароль</label><input type="password" id="zcP1" autocomplete="new-password" required minlength="8">
     <label for="zcP2">Ще раз</label><input type="password" id="zcP2" autocomplete="new-password" required minlength="8"><div class="zc-err" id="zcErr"></div>
     <div class="zc-row"><button class="btn primary zc-big" type="submit">Зберегти пароль</button></div>${C.ready ? '<div class="zc-row"><button type="button" class="zc-link" id="zcCancel">Скасувати</button></div>' : ''}</form>`);
@@ -750,7 +754,7 @@ C.start = async function(){
   mark(); renderBannerC(); try { render(); } catch(e){}
   sb = window.supabase.createClient(CONF.url, CONF.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: 'zvcloud-auth' } });
   C.sb = sb;
-  sb.auth.onAuthStateChange((ev, session) => { if(ev === 'PASSWORD_RECOVERY') setTimeout(showNewPassword, 0); if(ev === 'SIGNED_OUT' && C.ready){ C.ready = false; uid = null; showLogin(); } });
+  sb.auth.onAuthStateChange((ev, session) => { if(ev === 'PASSWORD_RECOVERY'){ let n = 0; const t = setInterval(() => { if(C.ready || ++n > 40){ clearInterval(t); showNewPassword(); } }, 250); } if(ev === 'SIGNED_OUT' && C.ready){ C.ready = false; uid = null; showLogin(); } });
   const isRecovery = /type=recovery/.test(location.hash);
   let session = null; try { ({ data: { session } } = await sb.auth.getSession()); } catch(e){}
   if(isRecovery){ if(session) await boot(session); showNewPassword(); return; }
