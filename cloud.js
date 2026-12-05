@@ -544,8 +544,8 @@ function memberUi(){ const m = !!(C.ready && uid && own && own !== uid); documen
   let bar = $('zcMemBar'); if(!m){ if(bar) bar.remove(); return; }
   if(S.tab === 'data'){ S.tab = FIRST_TAB(); setTimeout(safeRender, 0); }
   const side = $('sideStatus'); if(!bar && side){ bar = document.createElement('div'); bar.id = 'zcMemBar';
-    bar.innerHTML = `<button type="button" class="zc-link" id="zcMemPass">Змінити пароль</button><button type="button" class="zc-link" id="zcMemOut">Вийти з акаунта</button>`; side.after(bar);
-    $('zcMemPass').onclick = showNewPassword; $('zcMemOut').onclick = ev => { const b = ev.currentTarget; if(!b.dataset.armed){ b.dataset.armed = 1; b.textContent = 'Вийти? Ще раз'; return; } signOut(); }; } }
+    bar.innerHTML = `<button type="button" class="zc-link" id="zcMemOut">Вийти з акаунта</button>`; side.after(bar); // працівник пароль не змінює (лише власник, на вкладці «Дані»)
+    $('zcMemOut').onclick = ev => { const b = ev.currentTarget; if(!b.dataset.armed){ b.dataset.armed = 1; b.textContent = 'Вийти? Ще раз'; return; } signOut(); }; } }
 const FIRST_TAB = () => { const b = document.querySelector('nav [data-tab]:not([data-tab="data"]), aside [data-tab]:not([data-tab="data"])'); return b ? b.dataset.tab : 'help'; };
 function usageChip(){ const ss = $('saveState'); if(!ss) return; let b = $('zcUsage');
   if(!MAIN || !isOwner() || !C.ready){ if(b) b.remove(); return; }
