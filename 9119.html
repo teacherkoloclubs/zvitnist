@@ -216,7 +216,7 @@ th.tf-s[data-sort="▲"]::after,th.tf-s[data-sort="▼"]::after{content:" " attr
 <script>
 "use strict";
 /* ============ Постачання та замовлення (раніше «Онлайн-замовлення 9119»): облік замовлень з ПДВ (ФОП КВВ) ============ */
-const APP_BUILD = 35;
+const APP_BUILD = 36;
 const APP_NAME = 'Постачання та замовлення';
 const LS_KEY = 'z9119-data', IDB_NAME = 'z9119';
 const DATA_ROOT = 'data-9119', BK_ROOT = 'backup-9119', BK_KEEP = 30;
@@ -331,9 +331,13 @@ function uaData(D){ ['platforms','couriers','reasons'].forEach(k=>{ D.lists[k] =
   (D.customers||[]).forEach(c=>{ c.courier = ua(c.courier); });
   (D.products||[]).forEach(fixIt); (D.supplies||[]).forEach(s=>(s.items||[]).forEach(fixIt)); (D.returns||[]).forEach(r=>(r.items||[]).forEach(fixIt));
   ['n9orders','n9cret','n9supplies','n9returns','n9wo','trash'].forEach(k=>{ if(!Array.isArray(D[k])) D[k] = []; });
-  fixArts(D); linkRetBasis(D); return D; }
+  fixArts(D); linkRetBasis(D);
+  (D.n9orders||[]).forEach(o=>{ if(!o.time && o.src==='1c'){ const t = time1c(o.note); if(t) o.time = t; } });
+  return D; }
 /* підстава повернення постачальнику — надходження. Рядкам без неї (імпорт з 1С, старі записи) підставляємо останнє надходження
    цього постачальника з таким товаром до дати повернення (інакше будь-яке його надходження з цим товаром) */
+/* час з назви документа 1С «Реализация … від 04.12.2026 16:07:10» (00:00:00 — часу немає) */
+const time1c = t => { const m = /\d\d\.\d\d\.\d{4}\s+(\d{1,2}):(\d\d)/.exec(String(t||'')); if(!m) return ''; const v = m[1].padStart(2,'0')+':'+m[2]; return v==='00:00' ? '' : v; };
 function linkRetBasis(D){ let n = 0;
   [['returns','supplies'],['n9returns','n9supplies']].forEach(([rk, sk])=>{ const SL = (D[sk]||[]).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date)));
     (D[rk]||[]).forEach(r=>{ (r.items||[]).forEach(i=>{ if(i.supplyId && SL.some(x=>x.id===i.supplyId)) return; const has = x => x.supplierId===r.supplierId && (x.items||[]).some(l=>(l.art||l.name)===(i.art||i.name));
@@ -862,7 +866,7 @@ function parse1c(rows, fname){ const C = r => (r||[]).map(v=>v==null ? '' : Stri
   for(const r of rows){ const c = C(r); if(!c.some(Boolean)){ blank = true; doc = null; continue; }
     if(/^(Итог|Итого|Разом|Всього)$/i.test(c[0])){ blank = false; continue; }
     const m = IMP_DOC.exec(fmtA ? c[0] : c[1]);
-    if(m){ const t = m[1].toLowerCase(); doc = {k: /реализ|реаліз/.test(t) ? 'sale' : /возврат|поверн/.test(t) ? 'ret' : 'sup', no:m[2], date:`${m[5]}-${m[4]}-${m[3]}`, title:(fmtA ? c[0] : c[1]).replace(/\s+\d{1,2}:\d{2}(:\d{2})?$/,''), head, items:[]}; docs.push(doc); blank = false; continue; }
+    if(m){ const t = m[1].toLowerCase(); doc = {k: /реализ|реаліз/.test(t) ? 'sale' : /возврат|поверн/.test(t) ? 'ret' : 'sup', no:m[2], date:`${m[5]}-${m[4]}-${m[3]}`, title:(fmtA ? c[0] : c[1]).replace(/\s+\d{1,2}:\d{2}(:\d{2})?$/,''), time:(()=>{ const x = /\s(\d{1,2}):(\d{2})(?::\d{2})?$/.exec(fmtA ? c[0] : c[1]); const v = x ? x[1].padStart(2,'0')+':'+x[2] : ''; return v==='00:00' ? '' : v; })(), head, items:[]}; docs.push(doc); blank = false; continue; }
     if(blank || !doc){ head = fmtA ? {name:c[0], region:c[1], city:c[2]} : {name:c[1] || c[0]}; blank = false; doc = null; continue; }
     const it = fmtA ? {name:c[0], art:c[1], qty:N(r[3]), sum:N(r[4])} : {art:c[0], name:c[1], qty:N(r[2]), sum:N(r[3])};
     if(it.name || it.art) doc.items.push(it); }
@@ -887,9 +891,10 @@ function imp1cApply(D, files, opt){ const made = new Set(); const R = {cuNew:0, 
   const span = d => { if(!R.from || d<R.from) R.from = d; if(!R.to || d>R.to) R.to = d; };
   const all = files.flatMap(f=>f.docs).sort((a,b)=>a.date.localeCompare(b.date) || (a.k==='ret')-(b.k==='ret'));
   for(const d of all){ const ext = `1c:${d.k}:${d.no}:${d.date}`; span(d.date);
-    if(d.k==='sale'){ if(D.n9orders.some(o=>o.ext===ext || o.ext1c===ext) || (D.dup1c||[]).includes(ext)){ R.oSkip++; continue; }
+    if(d.k==='sale'){ const had = D.n9orders.find(o=>o.ext===ext || o.ext1c===ext); if(had && !had.time && d.time){ had.time = d.time; R.oTime = (R.oTime||0) + 1; }
+      if(had || (D.dup1c||[]).includes(ext)){ R.oSkip++; continue; }
       const c = cust(d.head); const items = d.items.map(i=>line(i, prod(i.art, i.name)));
-      const no1 = {id:uid(), no:0, date:d.date, customerId:c.id, platform:'', region:c.region, city:c.city, courier:'', branch:'', ttn:'', phone:c.phone||'', items,
+      const no1 = {id:uid(), no:0, date:d.date, time:d.time || time1c(d.title), customerId:c.id, platform:'', region:c.region, city:c.city, courier:'', branch:'', ttn:'', phone:c.phone||'', items,
         invDate:d.date, payDate: opt.paid ? d.date : '', shipDate:d.date, cancel:false, reason:'', note:'Імпорт з 1С: '+d.title, src:'1c', ext};
       /* це замовлення вже є з Prom, Rozetka чи введене вручну — дописуємо в нього дані 1С замість дубля */
       const mk = dupFindMarket(D, no1); if(mk){ dupMerge(D, {keep:mk, drop:no1, kind:'m', score:3, days:0}); R.oLink = (R.oLink||0) + 1; R.sumO += calcItems(items, true).total; continue; }
@@ -920,7 +925,7 @@ function imp1cDialog(){ let files = [];
     el.innerHTML = `<div class="note" style="margin:0"><b>Що буде додано</b> (документи за ${fmtD(R.from)} — ${fmtD(R.to)}):<ul style="margin:6px 0 0 18px;padding:0">
       <li>Покупці КАІ: нових ${R.cuNew}, наявних ${R.cuOld.size} (області й міста з файла${R.regs.size?', областей '+R.regs.size:''})</li>
       <li>Постачальники: нових ${R.spNew}, наявних ${R.spOld.size}</li><li>Товари: нових ${R.prNew} (наявні знаходяться за артикулом, дублікати не створюються)</li>
-      <li>Замовлення: ${R.oNew} на ${money(R.sumO)} грн${R.oSkip?`, пропущено вже імпортованих ${R.oSkip}`:''}${R.oLink?`; ще ${R.oLink} уже є з Prom, Rozetka чи введені вручну — дані 1С буде дописано в них, без дублів`:''}</li>
+      <li>Замовлення: ${R.oNew} на ${money(R.sumO)} грн${R.oSkip?`, пропущено вже імпортованих ${R.oSkip}`:''}${R.oTime?`; уже імпортованим ${R.oTime} буде дописано час`:''}${R.oLink?`; ще ${R.oLink} уже є з Prom, Rozetka чи введені вручну — дані 1С буде дописано в них, без дублів`:''}</li>
       <li>Надходження: ${R.sNew} на ${money(R.sumS)} грн${R.sSkip?`, пропущено вже наявних ${R.sSkip}`:''}</li>
       <li>Повернення постачальнику: ${R.rNew} на ${money(R.sumR)} грн${R.rSkip?`, пропущено ${R.rSkip}`:''}</li>
       ${R.renum?`<li>Номер документа з 1С уже зайнятий у ${R.renum} випадк., їм дано наступний вільний номер</li>`:''}</ul>
@@ -935,7 +940,7 @@ function imp1cDialog(){ let files = [];
    рядок фільтрів під заголовками — відбір рядків за текстом у колонці. Стан пам’ятається для вкладки до перезавантаження сторінки. */
 S.tf = {};
 const tfCell = td => { const t = (td ? td.textContent : '').replace(/[\s ]+/g,' ').trim();
-  const d = /^(\d\d)\.(\d\d)\.(\d{4})/.exec(t); if(d) return {n:Number(d[3]+d[2]+d[1]), s:t.toLowerCase()};
+  const d = /^(\d\d)\.(\d\d)\.(\d{4})\s*(?:(\d\d):(\d\d))?/.exec(t); if(d) return {n:Number(d[3]+d[2]+d[1])*10000 + (d[4] ? Number(d[4]+d[5]) : 0), s:t.toLowerCase()};
   const n = t.replace(/[\s ]/g,'').replace('−','-').replace(',','.'); if(/^-?\d+(\.\d+)?$/.test(n)) return {n:Number(n), s:t};
   return {n:null, s:t.toLowerCase()}; };
 function tblEnhance(){ [...view().querySelectorAll('table.list')].forEach((tb, ti)=>{ if(tb.dataset.tf || tb.closest('.mv-sub') || !tb.tHead || !tb.tBodies[0] || !tb.tHead.rows[0]) return;
@@ -1100,7 +1105,7 @@ function dupMerge(D, p){ const k = p.keep, d = p.drop;
   if(p.kind==='m'){ if(!k.shipDate && d.shipDate) k.shipDate = d.shipDate; if(!k.payDate && d.payDate) k.payDate = d.payDate; if(!k.invDate && d.invDate) k.invDate = d.invDate;
     if(dupIt(k)!==dupIt(d) && (d.items||[]).length){ const was = (k.items||[]).filter(i=>i.name||i.art).map(i=>`${i.name} × ${qtyS(i.qty)} по ${priceS(i.price)}`).join('; '); k.items = JSON.parse(JSON.stringify(d.items)); if(was) k.note = [k.note, 'товари до об’єднання з 1С: ' + was].filter(Boolean).join(' · '); }
     if(!k.region && d.region) k.region = d.region; if(!k.city && d.city) k.city = d.city;
-    if(!k.cb && d.cb) k.cb = d.cb;
+    if(!k.cb && d.cb) k.cb = d.cb; if(!k.time && d.time) k.time = d.time;
     k.ext1c = d.ext; k.no1c = String(d.ext||'').split(':')[2] || d.no; k.note = [k.note, `1С: ${String(d.note||'').replace(/^Імпорт з 1С:\s*/,'')}`].filter(Boolean).join(' · '); }
   (D.n9cret||[]).forEach(r=>{ if(r.orderId===d.id) r.orderId = k.id; });
   (D.n9supplies||[]).forEach(s=>{ if(s.orderId===d.id) s.orderId = k.id; });
@@ -1133,7 +1138,7 @@ function dupFindMarket(D, a){ return (D.n9orders||[]).filter(x=>x.src!=='1c' && 
 /* замовлення маркетплейсу o приходить, коли реалізація 1С x уже є: x стає замовленням маркетплейсу (номер Prom/Rozetka, ТТН, телефон, примітка) */
 function dupAttachMarket(x, o){ ['promId','rzId','promAuto','rzAuto'].forEach(k=>{ if(o[k]!=null) x[k] = o[k]; });
   x.platform = x.platform || o.platform; ['ttn','phone','courier','branch','region','city'].forEach(k=>{ if(!x[k] && o[k]) x[k] = o[k]; });
-  if(!x.payDate && o.payDate) x.payDate = o.payDate; x.note = [o.note, x.note].filter(Boolean).join(' · '); }
+  if(!x.payDate && o.payDate) x.payDate = o.payDate; if(o.time) x.time = o.time; x.note = [o.note, x.note].filter(Boolean).join(' · '); }
 
 /* ============ Prom.ua: нові замовлення (лише в хмарній версії, розділ «Онлайн продажі») ============
    Сервер Supabase кожні 10 хвилин питає Prom про замовлення за останні 14 днів і кладе стислу відповідь в окремий рядок хмари;
@@ -1194,7 +1199,7 @@ function z9ApplyProm(items, start){ if(!items) return 0; const D = S.data; D.n9o
   let n = 0, upd = 0; const made = [], added = [];
   Object.values(items).filter(it=>it && it.id).sort((a,b)=>String(a.d||'').localeCompare(String(b.d||'')) || (Number(a.id)||0)-(Number(b.id)||0)).forEach(it=>{
     const pid = String(it.id), ex = D.n9orders.find(o=>o.promId===pid || o.id==='prom-'+pid);
-    if(ex){ upd += promUpdate(ex, it); if(!seen.has(pid)){ D.promSeen.push(pid); seen.add(pid); } return; }
+    if(ex){ upd += promUpdate(ex, it); const tm = String(it.d||'').slice(11,16); if(!ex.time && /^\d\d:\d\d$/.test(tm)){ ex.time = tm; upd++; } if(!seen.has(pid)){ D.promSeen.push(pid); seen.add(pid); } return; }
     if(seen.has(pid)) return;
     const day = String(it.d||'').slice(0,10) || todayS();
     if((start && day < String(start).slice(0,10)) || it.st==='canceled' || it.st==='draft') return;
@@ -1205,7 +1210,7 @@ function z9ApplyProm(items, start){ if(!items) return 0; const D = S.data; D.n9o
     const newP = []; const lines = (it.p||[]).map(x=>{ const p = promProd(D, x, newP), q = Number(x.q)||0;
       return {art:p.art, name:p.name, unit:p.unit||'шт', qty:q, price: Number(x.pr) || (x.t && q ? Math.round(x.t/q*10000)/10000 : 0)}; });
     made.push(...newP);
-    const o = {id:'prom-'+pid, no: nextNoY(D.n9orders, day), date:day, customerId:c.id, platform:'Prom', region, city:ad.city, courier, branch:ad.branch, ttn: it.ttn ? String(it.ttn) : '', phone:phFmt(ph),
+    const o = {id:'prom-'+pid, no: nextNoY(D.n9orders, day), date:day, time:String(it.d||'').slice(11,16), customerId:c.id, platform:'Prom', region, city:ad.city, courier, branch:ad.branch, ttn: it.ttn ? String(it.ttn) : '', phone:phFmt(ph),
       items: lines.length ? lines : [{}], invDate:'', payDate:'', shipDate:'', cancel:false, reason:'', src:'prom', ext:'prom:'+pid, promId:pid, note:''};
     const tot = calcItems(o.items, true).total;
     o.note = [`Prom № ${pid}`, it.pay ? 'оплата: ' + it.pay : '', it.note ? 'коментар покупця: ' + it.note : '',
@@ -1284,7 +1289,7 @@ function z9ApplyRozetka(items, start){ if(!items) return 0; const D = S.data; D.
   let n = 0, upd = 0; const made = [], added = [];
   Object.values(items).filter(it=>it && it.id).sort((a,b)=>String(a.d||'').localeCompare(String(b.d||'')) || (Number(a.id)||0)-(Number(b.id)||0)).forEach(it=>{
     const rid = String(it.id), ex = D.n9orders.find(o=>o.rzId===rid || o.id==='rz-'+rid);
-    if(ex){ upd += rzUpdate(ex, it); if(!seen.has(rid)){ D.rzSeen.push(rid); seen.add(rid); } return; }
+    if(ex){ upd += rzUpdate(ex, it); const tm = String(it.d||'').slice(11,16); if(!ex.time && /^\d\d:\d\d$/.test(tm)){ ex.time = tm; upd++; } if(!seen.has(rid)){ D.rzSeen.push(rid); seen.add(rid); } return; }
     if(seen.has(rid)) return;
     const day = String(it.d||'').slice(0,10) || todayS();
     if((start && day < String(start).slice(0,10)) || String(it.sg)==='3') return;
@@ -1295,7 +1300,7 @@ function z9ApplyRozetka(items, start){ if(!items) return 0; const D = S.data; D.
     const newP = []; const lines = (it.p||[]).map(x=>{ const p = promProd(D, x, newP, 'Rozetka'), q = Number(x.q)||0;
       return {art:p.art, name:p.name, unit:p.unit||'шт', qty:q, price: Number(x.pr) || (x.t && q ? Math.round(x.t/q*10000)/10000 : 0)}; });
     made.push(...newP);
-    const o = {id:'rz-'+rid, no: nextNoY(D.n9orders, day), date:day, customerId:c.id, platform:'Rozetka', region, city, courier, branch, ttn: it.ttn ? String(it.ttn) : '', phone:phFmt(ph),
+    const o = {id:'rz-'+rid, no: nextNoY(D.n9orders, day), date:day, time:String(it.d||'').slice(11,16), customerId:c.id, platform:'Rozetka', region, city, courier, branch, ttn: it.ttn ? String(it.ttn) : '', phone:phFmt(ph),
       items: lines.length ? lines : [{}], invDate:'', payDate:'', shipDate:'', cancel:false, reason:'', src:'rozetka', ext:'rozetka:'+rid, rzId:rid, note:''};
     const tot = calcItems(o.items, true).total;
     o.note = [`Rozetka № ${rid}`, it.pay ? 'оплата: ' + it.pay + (it.paid ? ' (сплачено)' : '') : '', it.note ? 'коментар покупця: ' + it.note : '',
@@ -1620,7 +1625,7 @@ async function cbSettings(){ const box = $('cbSet'); if(!box) return; const own 
 /* ============ Замовлення ============ */
 function renderOrders(){ const D = S.data, f = isN9() ? S.f9 : S.f, n9 = isN9(), OL = D[K('orders')];
   const years = [...new Set(OL.map(o=>String(o.date||'').slice(0,4)).filter(Boolean))].sort().reverse();
-  const all = OL.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'') || b.no-a.no);
+  const all = OL.slice().sort((a,b)=>((b.date||'')+(b.time||'')).localeCompare((a.date||'')+(a.time||'')) || b.no-a.no);
   const cnt = {work:0, inv:0, paid:0, ship:0, done:0, cx:0, all:all.length};
   all.forEach(o=>{ const k = orderState(o).k; if(k==='cx') cnt.cx++; else if(k==='done') cnt.done++; else { cnt.work++; if(k==='inv'||k==='new') cnt.inv++; if(k==='paid') cnt.paid++; if(k==='ship') cnt.ship++; } });
   const q = f.q.trim().toLowerCase();
@@ -1635,7 +1640,7 @@ function renderOrders(){ const D = S.data, f = isN9() ? S.f9 : S.f, n9 = isN9(),
   const rows = list.map(o=>{ const st = orderState(o), c = calcItems(o.items); if(!o.cancel) tot += c.total; const cu = custBy(o.customerId) || {};
     const first = (o.items||[])[0]; const more = (o.items||[]).length > 1 ? ` <span class="hint">+ ще ${(o.items||[]).length-1}</span>` : '';
     const needPn = !n9 && !o.cancel && pnDateOf(o) && !o.pn; const cr = n9 ? cretOf(o) : 0;
-    return `<tr data-id="${o.id}" class="${o.cancel?'cx':''}"><td class="nw"><b>${esc(o.no)}</b></td><td class="nw">${fmtD(o.date)}</td><td>${esc(cu.name||'—')}<div class="hint">${esc([o.platform, o.city].filter(Boolean).join(' · '))}</div></td>
+    return `<tr data-id="${o.id}" class="${o.cancel?'cx':''}"><td class="nw"><b>${esc(o.no)}</b></td><td class="nw" data-sv="${esc((o.date||'')+' '+(o.time||''))}">${fmtD(o.date)}${o.time?`<div class="hint">${esc(o.time)}</div>`:''}</td><td>${esc(cu.name||'—')}<div class="hint">${esc([o.platform, o.city].filter(Boolean).join(' · '))}</div></td>
       <td>${esc(first ? first.name : '')}${more}</td><td class="n">${first && first.price!=='' && first.price!=null ? priceS(first.price) : ''}</td><td class="n">${money(c.total)}</td>
       <td class="nw">${o.payDate?fmtD(o.payDate):'<span class="hint">—</span>'}</td><td class="nw">${o.shipDate?fmtD(o.shipDate):'<span class="hint">—</span>'}${o.ttn?`<div class="hint">${esc(o.ttn)}</div>${npBadge(o)}`:''}</td>
       ${n9?`<td class="n">${cr?`<span class="warn">${money(cr)}</span>`:''}</td>`:`<td class="nw">${o.pn?esc(o.pn.no):needPn?'<span class="w-ic" title="Потрібно скласти податкову накладну">⚑ скласти</span>':''}</td>`}
@@ -1715,13 +1720,13 @@ function learnProducts(items, supplierId){ items.forEach(i=>{ let art = i.art ||
   else { if(i.ukt && !p.ukt){ p.ukt = i.ukt; p.imp = digits(i.ukt).length===10; } if(supplierId && !p.supplierId) p.supplierId = supplierId; } i.art = art; }); }
 
 function orderDialog(o){ const isNew = !o; const D = S.data, n9 = isN9(), OL = D[K('orders')], SL = D[K('supplies')];
-  if(isNew) o = {id:uid(), no: n9 ? nextNoY(OL, todayS()) : nextNo(OL,'no'), date:todayS(), customerId:'', platform:'', region:'', city:'', courier:'Нова Пошта', branch:'', ttn:'', phone:'', items:[{}], invDate:'', payDate:'', shipDate:'', cancel:false, reason:'', note:''};
+  if(isNew) o = {id:uid(), no: n9 ? nextNoY(OL, todayS()) : nextNo(OL,'no'), date:todayS(), time:new Date().toTimeString().slice(0,5), customerId:'', platform:'', region:'', city:'', courier:'Нова Пошта', branch:'', ttn:'', phone:'', items:[{}], invDate:'', payDate:'', shipDate:'', cancel:false, reason:'', note:''};
   const c = custBy(o.customerId);
   const custOpts = D.customers.filter(x=>x.id===o.customerId || cuFits(x)).sort((a,b)=>a.name.localeCompare(b.name,'uk')).map(x=>`<option value="${x.id}" ${x.id===o.customerId?'selected':''}>${esc(x.name)}${x.edrpou?' · '+esc(x.edrpou):''}</option>`).join('');
   const linked = SL.filter(s=>s.orderId===o.id); const crs = n9 ? (D.n9cret||[]).filter(r=>r.orderId===o.id) : [];
   openDlg(`<h3>${isNew?'Нове замовлення':'Замовлення № '+esc(o.no)} <span class="st ${orderState(o).k}" id="oSt">${orderState(o).t}</span></h3>
     <div class="fields">
-      <label>№ замовлення<input id="fNo" value="${esc(o.no)}"></label><label>Дата замовлення<input type="date" id="fDate" value="${esc(o.date)}"></label>
+      <label>№ замовлення<input id="fNo" value="${esc(o.no)}"></label><label>Дата і час замовлення<span style="display:flex;flex-direction:column;gap:4px"><input type="date" id="fDate" value="${esc(o.date)}"><input type="time" id="fTime" value="${esc(o.time||'')}" title="Час замовлення (з Prom і Rozetka — час оформлення покупцем, з 1С — час реалізації)"></span></label>
       <label>Платформа<input id="fPl" list="dlPlatforms" value="${esc(o.platform)}" placeholder="телефон, Rozetka, Prom…"></label>
       <label class="w2">Покупець<select id="fCu"><option value="">— виберіть —</option><option value="+">+ Новий покупець…</option>${custOpts}</select></label></div>
     <div class="fields" id="newCu" hidden style="margin-top:10px;padding:10px;border:1px dashed var(--line);border-radius:10px">
@@ -1759,7 +1764,7 @@ function orderDialog(o){ const isNew = !o; const D = S.data, n9 = isN9(), OL = D
     if(cid==='+'){ const nm = $('ncName').value.trim(); if(!nm){ alert('Вкажіть назву нового покупця'); return null; }
       cid = findOrAddCustomer({name:nm, edrpou:digits($('ncEd').value), ipn:$('ncIpn')?digits($('ncIpn').value):''}, {fop: n9 ? 'kai' : 'kvv'}); }
     const items = readItems(tb); learnProducts(items, '');
-    Object.assign(o, {no:Number($('fNo').value)||$('fNo').value.trim() || (n9 ? nextNoY(OL.filter(x=>x!==o), $('fDate').value) : nextNo(OL.filter(x=>x!==o),'no')), date:$('fDate').value, platform:$('fPl').value.trim(), customerId:cid, region:$('fReg').value.trim(), city:$('fCity').value.trim(),
+    Object.assign(o, {no:Number($('fNo').value)||$('fNo').value.trim() || (n9 ? nextNoY(OL.filter(x=>x!==o), $('fDate').value) : nextNo(OL.filter(x=>x!==o),'no')), date:$('fDate').value, time:$('fTime').value, platform:$('fPl').value.trim(), customerId:cid, region:$('fReg').value.trim(), city:$('fCity').value.trim(),
       courier:$('fCour').value.trim(), branch:$('fBr').value.trim(), phone:phFmt($('fPh').value), ttn:$('fTtn').value.trim(), items, invDate:$('fInv').value, payDate:$('fPay').value,
       shipDate:$('fShip').value, nakDate:$('fNak').value, cancel:$('fCx').checked, reason:$('fRs').value.trim(), note:$('fNote').value.trim()});
     if(o.pn && !o.pn.at && o.pn.hist){ const pd = pnDateOf(o); if(pd && pd!==o.pn.date) o.pn = {no:pnNumberFor(o, pd), date:pd, hist:true}; }
@@ -2491,6 +2496,7 @@ const HELP = [
   <li>У програмі на комп’ютері (файл з папкою data-9119) чеків Checkbox немає: вони працюють лише в хмарній версії.</li></ol>`},
  {t:'Замовлення', h:`<p>Вкладка «Замовлення» показує всі замовлення. Угорі є відбори: «У роботі», «Чекають оплати», «Відвантажити», «Відвантажено без оплати», «Виконані», «Скасовані», «Усі». Також можна вибрати рік і шукати за покупцем, товаром або ТТН.</p>
   <ol><li>Натисніть «+ Нове замовлення». Номер ставиться наступний по порядку.</li>
+  <li><b>Час замовлення</b> стоїть поруч із датою (у списку — під датою), список і сортування за колонкою «Дата» враховують час. Для нового замовлення ставиться поточний час, його можна змінити. У замовленнях з Prom і Rozetka — час, коли покупець оформив замовлення (уже створеним замовленням він допишеться сам під час наступної перевірки маркетплейсу, якщо замовлення ще в переліку останніх 45 днів), у реалізаціях з 1С — час документа 1С (для вже імпортованих раніше реалізацій час з’явиться, якщо імпортувати той самий файл ще раз: нових замовлень не додасться, програма лише допише час).</li>
   <li><b>Покупець</b> — поле з пошуком: почніть вводити перші літери прізвища чи назви (або ЄДРПОУ), і програма покаже відповідних покупців; виберіть потрібного зі списку. Якщо введеному тексту відповідає один покупець, він вибирається сам, коли переходите до наступного поля. <b>Новий покупець</b>: якщо такого імені немає в довіднику, після виходу з поля відкриваються поля «Назва покупця» (уже з введеним текстом) і «ЄДРПОУ / РНОКПП»; те саме роблять кнопка «+ Новий» під полем і пункт «+ Новий покупець…» у списку. Під час збереження замовлення покупець додається в довідник. Якщо в покупця вже є місто й відділення, вони підставляються самі.</li>
   <li>У рядку товару почніть вводити назву або артикул: зі списку підставляються артикул, код УКТ ЗЕД, одиниця й остання ціна продажу. У списку біля кожного товару видно артикул і <b>наявний залишок</b>, а після вибору під назвою в рядку написано «Залишок: N» (червоним, якщо товару немає) і скільки товару чекає відвантаження в інших замовленнях. Залишок рахується в межах розділу («Продажі з ПДВ» або «Онлайн продажі»); те саме видно в рядках надходжень і списань. Ціни вводяться <b>з ПДВ</b>. Новий товар сам потрапляє в довідник «Товари».</li>
   <li>У блоці «Хід замовлення» ставте дати: рахунок виставлено, оплата, відвантаження. Стан замовлення змінюється сам: «Нове» → «Рахунок виставлено» → «Оплачено · відвантажити» або «Відвантажено · чекає оплати» → «Виконано».</li>
