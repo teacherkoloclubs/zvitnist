@@ -24,6 +24,8 @@ if(!app){ console.log('usage: node tools/calc-test.js app.html [data.zip golden.
       eq('2027: період з 01.2027 = 9546 / 19092, грудень 2026 без змін', [mw(0, '2026-12'), mw(0, '2027-01'), mw(1, '2026-12'), mw(1, '2027-01'), paySet(F[0], '2027-01').pm], [8647, 9546, 17294, 19092, 3691]);
       eq('2027: нестандартна мінімалка і свій період 2027 не змінюються', [!!(F[2].payP || {})['2027-01'], Object.keys(F[3].payP)], [false, ['2027-02']]);
       F[0].payP['2027-01'].minWage = 9600; y2027Pay(); eq('2027: повторно не перезаписує', mw(0, '2027-01'), 9600);
+      if(typeof fopEsvFree === 'function'){ F[0].esvFree = '1'; F[0].tax = '2'; F[0].short = 'ФА'; F[1].short = 'ФБ'; const ev = []; taxEvents((d, t) => ev.push(t), '2026-12', '2027-03');
+        eq('пільга з ЄСВ: не нагадується, декларація 0', [taxOn('a', 'esv'), taxOn('b', 'esv'), ev.some(t => /ЄСВ за себе.*\(ФА\)/.test(t)), ev.some(t => /ЄСВ за себе.*\(ФБ\)/.test(t)), incDeclData(F[0], '2026').r21], [false, true, false, true, 0]); }
       S.data = keep; window.save = sv; }
     eq('ЄСВ за себе за квартал 2026 = 22% × 8647 × 3', Math.round(0.22 * taxMW(2026) * 3 * 100) / 100, 5707.02);
     eq('npTaxes 18% / 5%', npTaxes(Object.fromEntries(NP_SUMS.map((k, i) => [k, i ? 0 : 10000])), { pdfo: 18, vz: 5 }), { pdfo: '1800.00', vz: '500.00' });
