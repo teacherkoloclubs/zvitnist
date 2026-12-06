@@ -74,6 +74,8 @@ table.list{width:100%;font-size:13px}
 .list td.act{text-align:right;white-space:nowrap;width:1%}
 .st{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:600;white-space:nowrap;background:var(--line2);color:var(--muted)}
 .st.new{background:#eef0ff;color:#4a4ac4}.st.inv{background:#fff6dc;color:#8a6400}.st.paid{background:#e6f1ff;color:#1f5f99}.st.ship{background:#fdeee6;color:#a24a14}.st.done{background:var(--ok-soft);color:var(--ok)}.st.cx{background:#f1f1f4;color:#8a8da3}
+.np-b{display:inline-block;margin-top:3px;padding:1px 7px;border-radius:9px;font-size:11.5px;line-height:1.5;white-space:nowrap;background:#e6f1ff;color:#1f5f99}.np-b.ok{background:var(--ok-soft);color:var(--ok)}.np-b.wait{background:#fff6dc;color:#8a6400}.np-b.bad{background:#fdeaea;color:#b42318}.np-b.mute{background:#f1f1f4;color:#8a8da3}
+.np-box{margin-top:8px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-size:13px}
 .mk{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:6px;font-size:11px;font-weight:700;background:var(--line2);color:#9a9db3;margin-right:2px}
 .mk.on{background:var(--ok);color:#fff}
 .icon-btn{border:0;background:none;width:30px;height:30px;border-radius:8px;cursor:pointer;color:var(--muted);display:inline-grid;place-items:center;transition:.15s;font:inherit}
@@ -171,7 +173,7 @@ th.tf-s[data-sort="▲"]::after,th.tf-s[data-sort="▼"]::after{content:" " attr
 <script src="config.js"></script><script src="supabase.js"></script><script>window.ZV_CLOUD_APP = {app:'z9119', title:'Постачання та замовлення', zipPrefix:'Онлайн 9119 копія', zipDir:'data-9119', other:{href:'index.html', title:'Звітність'}, bkDir:'backup-9119', prevKey:'z9119-data-prev',
    norm:d => normData(d), isEmpty:D => !((D.orders||[]).length || (D.products||[]).length),
    summary:(D, n) => [['замовлень', n('orders')], ['товарів', n('products')], ['покупців', n('customers')], ['надходжень', n('supplies')]].filter(x => x[1]).map(x => x[0]+' '+x[1]).join(', '),
-   help:[{tRe:/Перший запуск і збереження/, t:'Збереження даних у хмарі', h:"<ol><li><b>Хмарна версія.</b> Програма відкривається за посиланням у браузері на будь-якому пристрої (комп’ютер, телефон, планшет). Дані зберігаються в хмарній базі даних, а не в папці на комп’ютері.</li>\n<li><b>Значок на головному екрані.</b> Програму можна додати на головний екран як окремий застосунок: на iPhone/iPad у Safari «Поділитися» → «На екран „Додому“», на Android і в Chrome/Edge меню браузера → «Встановити застосунок». Значок програми бірюзовий з коробкою, у «Звітності» фіолетовий зі стовпчиками.</li>\n  <li><b>Робота з телефону.</b> На телефоні програма сама перебудовується під вузький екран: меню відкривається кнопкою <b>☰</b> угорі ліворуч і ховається після вибору вкладки; стан збереження показує кольорова крапка праворуч (зелена означає «збережено», помаранчева «зберігаю…»); широкі таблиці й таблиця товарів у замовленні чи надходженні гортаються пальцем вбік у своїй рамці; вікна з формами відкриваються на всю ширину, поля стоять одне під одним; поля введення мають більший шрифт, щоб iPhone не збільшував сторінку під час набору.</li>\n  <li><b>Вхід.</b> На кожному пристрої один раз увійдіть своєю поштою й паролем. Власник змінює пароль на вкладці <b>Дані</b>. Працівник пароль не змінює: його задає власник.</li>\n  <li><b>Збереження автоматичне.</b> Кожна зміна сама зберігається в хмару за секунду-дві, нічого натискати не треба. Угорі видно стан «☁ Збережено в хмарі». Зміни з інших пристроїв з’являються протягом 20 секунд.</li>\n  <li><b>Ліміти хмари</b> спільні для всіх програм і показуються лише у «Звітності» (значок «Ліміти» угорі біля «Збережено в хмарі»). Тут їх немає.</li>\n  <li><b>Без інтернету</b> працювати можна далі: зміни надішлються, щойно з’явиться зв’язок. Не закривайте вкладку, доки не побачите «Збережено в хмарі».</li>\n  <li><b>Дані з архіву .zip.</b> Старий архів «Онлайн 9119 копія ….zip» можна завантажити на вкладці <b>Дані</b> → «Відновити з архіву на пристрої…».</li>\n  <li><b>Резервні копії.</b> Щодня програма сама робить копію в хмарі, зберігаються останні 30. На вкладці <b>Дані</b> кожну копію можна завантажити або відновити, а також завантажити копію собі (.zip). Щоденну ZIP-копію собі на пристрій робіть у «Звітності»: її кнопка «Зробити щоденну ZIP копію» завантажує одну копію всіх програм, і дані цієї програми потрапляють туди в папку data-9119. Тут такої кнопки й нагадування немає. Відновити цю програму можна і з такої спільної копії: вона бере з архіву лише свою папку. У хмарі копії лежать під закодованим латинським іменем (сховище не приймає кирилицю), але в переліку й у завантаженому файлі назва українська.</li>\n  <li><b>Звіт для «Звітності»</b> передається сам: після кожної зміни замовлень звіт за всі місяці оновлюється в хмарі й автоматично з’являється у «Звітності» в «Доходи КВВ» → «Онлайн-замовлення 9119». Тому окремої вкладки «Звіт для Книги» в меню немає.</li>\n  <li><b>Підказки.</b> Наведіть мишку на кнопку, і з’явиться коротка підказка, що вона робить.</li>\n  <li><b>Кілька користувачів.</b> Власник «Звітності» може дати іншій людині доступ лише до цієї програми (у «Звітності»: Дані → «Доступ для інших користувачів»). Ця людина бачить і змінює ті самі дані 9119, а «Звітність» їй недоступна. Вкладку <b>Дані</b> (резервні копії, відновлення) бачить лише власник; працівник не може змінити пароль і має внизу лівого меню лише «Вийти з акаунта». Працювати можна одночасно: зміни одне одного з’являються протягом 20 секунд. Якщо двоє одночасно (протягом цих 20 секунд) створять нові замовлення, вони можуть отримати однаковий номер: тоді один номер виправте вручну.</li></ol>"}]};</script><script src="cloud.js?v=1796553147"></script><script src="tips.js?v=1796552562"></script>
+   help:[{tRe:/Перший запуск і збереження/, t:'Збереження даних у хмарі', h:"<ol><li><b>Хмарна версія.</b> Програма відкривається за посиланням у браузері на будь-якому пристрої (комп’ютер, телефон, планшет). Дані зберігаються в хмарній базі даних, а не в папці на комп’ютері.</li>\n<li><b>Значок на головному екрані.</b> Програму можна додати на головний екран як окремий застосунок: на iPhone/iPad у Safari «Поділитися» → «На екран „Додому“», на Android і в Chrome/Edge меню браузера → «Встановити застосунок». Значок програми бірюзовий з коробкою, у «Звітності» фіолетовий зі стовпчиками.</li>\n  <li><b>Робота з телефону.</b> На телефоні програма сама перебудовується під вузький екран: меню відкривається кнопкою <b>☰</b> угорі ліворуч і ховається після вибору вкладки; стан збереження показує кольорова крапка праворуч (зелена означає «збережено», помаранчева «зберігаю…»); широкі таблиці й таблиця товарів у замовленні чи надходженні гортаються пальцем вбік у своїй рамці; вікна з формами відкриваються на всю ширину, поля стоять одне під одним; поля введення мають більший шрифт, щоб iPhone не збільшував сторінку під час набору.</li>\n  <li><b>Вхід.</b> На кожному пристрої один раз увійдіть своєю поштою й паролем. Власник змінює пароль на вкладці <b>Дані</b>. Працівник пароль не змінює: його задає власник.</li>\n  <li><b>Збереження автоматичне.</b> Кожна зміна сама зберігається в хмару за секунду-дві, нічого натискати не треба. Угорі видно стан «☁ Збережено в хмарі». Зміни з інших пристроїв з’являються протягом 20 секунд.</li>\n  <li><b>Ліміти хмари</b> спільні для всіх програм і показуються лише у «Звітності» (значок «Ліміти» угорі біля «Збережено в хмарі»). Тут їх немає.</li>\n  <li><b>Без інтернету</b> працювати можна далі: зміни надішлються, щойно з’явиться зв’язок. Не закривайте вкладку, доки не побачите «Збережено в хмарі».</li>\n  <li><b>Дані з архіву .zip.</b> Старий архів «Онлайн 9119 копія ….zip» можна завантажити на вкладці <b>Дані</b> → «Відновити з архіву на пристрої…».</li>\n  <li><b>Резервні копії.</b> Щодня програма сама робить копію в хмарі, зберігаються останні 30. На вкладці <b>Дані</b> кожну копію можна завантажити або відновити, а також завантажити копію собі (.zip). Щоденну ZIP-копію собі на пристрій робіть у «Звітності»: її кнопка «Зробити щоденну ZIP копію» завантажує одну копію всіх програм, і дані цієї програми потрапляють туди в папку data-9119. Тут такої кнопки й нагадування немає. Відновити цю програму можна і з такої спільної копії: вона бере з архіву лише свою папку. У хмарі копії лежать під закодованим латинським іменем (сховище не приймає кирилицю), але в переліку й у завантаженому файлі назва українська.</li>\n  <li><b>Звіт для «Звітності»</b> передається сам: після кожної зміни замовлень звіт за всі місяці оновлюється в хмарі й автоматично з’являється у «Звітності» в «Доходи КВВ» → «Онлайн-замовлення 9119». Тому окремої вкладки «Звіт для Книги» в меню немає.</li>\n  <li><b>Підказки.</b> Наведіть мишку на кнопку, і з’явиться коротка підказка, що вона робить.</li>\n  <li><b>Кілька користувачів.</b> Власник «Звітності» може дати іншій людині доступ лише до цієї програми (у «Звітності»: Дані → «Доступ для інших користувачів»). Ця людина бачить і змінює ті самі дані 9119, а «Звітність» їй недоступна. Вкладку <b>Дані</b> (резервні копії, відновлення) бачить лише власник; працівник не може змінити пароль і має внизу лівого меню лише «Вийти з акаунта». Працювати можна одночасно: зміни одне одного з’являються протягом 20 секунд. Якщо двоє одночасно (протягом цих 20 секунд) створять нові замовлення, вони можуть отримати однаковий номер: тоді один номер виправте вручну.</li></ol>"}]};</script><script src="cloud.js?v=1796557241"></script><script src="tips.js?v=1796557241"></script>
 </head>
 <body>
 <aside>
@@ -192,7 +194,7 @@ th.tf-s[data-sort="▲"]::after,th.tf-s[data-sort="▼"]::after{content:" " attr
 <script>
 "use strict";
 /* ============ Постачання та замовлення (раніше «Онлайн-замовлення 9119»): облік замовлень з ПДВ (ФОП КВВ) ============ */
-const APP_BUILD = 26;
+const APP_BUILD = 27;
 const APP_NAME = 'Постачання та замовлення';
 const LS_KEY = 'z9119-data', IDB_NAME = 'z9119';
 const DATA_ROOT = 'data-9119', BK_ROOT = 'backup-9119', BK_KEEP = 30;
@@ -955,6 +957,78 @@ const closeDlg = () => $('dlg').close();
 function armDel(btn, fn, ask){ btn.onclick = ev=>{ ev.preventDefault(); if(btn.dataset.armed){ fn(); return; } btn.dataset.armed = '1'; const t = btn.textContent; btn.textContent = ask || 'Точно видалити?'; btn.classList.add('danger');
   setTimeout(()=>{ if(btn.isConnected){ delete btn.dataset.armed; btn.textContent = t; } }, 3500); }; }
 
+/* ============ Нова пошта: статуси ТТН (лише в хмарній версії) ============
+   Сервер Supabase кожні 15 хвилин питає НП про всі ТТН і кладе відповідь в окремий рядок хмари; cloud.js приносить її сюди (ZV_CLOUD.np.data()).
+   z9ApplyNp() ставить порожні дати: відвантаження — коли НП прийняла посилку, оплати — коли отримано гроші накладеного платежу / «Контролю оплати».
+   Дату, яку поставила програма і яку потім стерли вручну, програма вдруге не ставить (o.npAuto). */
+const npOn = () => typeof ZV_CLOUD!=='undefined' && !!ZV_CLOUD && !!ZV_CLOUD.np && !!ZV_CLOUD.ready;
+const npData = () => (npOn() && ZV_CLOUD.np.data()) || null;
+const npOf = o => { const d = npData(); return o && o.ttn && d && d.items ? d.items[digits(o.ttn)] || null : null; };
+function npDate(v){ const t = String(v||'').trim(); let m = t.match(/^(\d{4})-(\d{2})-(\d{2})/); if(m) return +m[1] > 2000 ? `${m[1]}-${m[2]}-${m[3]}` : '';
+  m = t.match(/^(\d{1,2})[.\-\/](\d{1,2})[.\-\/](\d{4})/); return m && +m[3] > 2000 ? `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}` : ''; }
+const npNum = v => Number(String(v||0).replace(',', '.')) || 0;
+/* дата відвантаження для НП: найраніша з дат створення ТТН, сканування, руху (порожньо, поки посилку лише створено чи видалено) */
+function npShip(it){ if(!it || !it.c || [1,2,3,102].includes(it.c)) return ''; const d = [npDate(it.dc), npDate(it.ds), npDate(it.dm)].filter(Boolean).sort(); return d[0] || ''; }
+/* дата отримання грошей: накладений платіж — статус 11 «гроші видано»; «Контроль оплати» — статус 10/11 або успішна транзакція */
+function npPaid(it){ if(!it) return ''; const cod = npNum(it.cod), ap = npNum(it.ap); if(!cod && !ap) return '';
+  const when = () => npDate(it.gmd) || npDate(it.psd) || npDate(it.rd) || npDate(it.ad) || todayS();
+  if(it.c===11) return when();
+  if(ap && it.c===10) return when();
+  if(ap && it.gm && /видан|виплач|зарахов|перерах|успіш|сплач/i.test(it.gm) && !/не |відмов|скасов/i.test(it.gm)) return when();
+  return ''; }
+function npCls(it){ const c = it.c; if([9,10,11].includes(c)) return 'ok'; if([102,103,105,111].includes(c) || it.ur) return 'bad'; if([7,8].includes(c)) return 'wait'; if([2,3].includes(c) || !c) return 'mute'; return ''; }
+function npMoneyTxt(it){ const cod = npNum(it.cod), ap = npNum(it.ap); if(!cod && !ap) return '';
+  const got = npPaid(it); return `${cod?'Накладений платіж':'Контроль оплати'} ${money(cod||ap)}${got?` · гроші отримано ${fmtD(got)}`:' · гроші ще не надійшли'}`; }
+const NP_SHORT = {1:'Створено', 2:'Видалено', 3:'Не знайдено', 4:'У місті відправника', 41:'У місті відправника', 5:'Прямує в місто', 6:'У місті одержувача', 7:'У відділенні', 8:'У поштоматі', 9:'Отримано', 10:'Отримано, переказ іде', 11:'Отримано, гроші видано', 12:'Комплектується', 101:'Їде до одержувача', 102:'Відмова', 103:'Відмова', 104:'Змінено адресу', 105:'Зберігання припинено', 106:'Отримано, зворотна доставка', 111:'Не вручено', 112:'Перенесено дату'};
+const npShort = it => NP_SHORT[it.c] || it.s || '—';
+function npBadge(o){ const it = npOf(o); if(!it) return ''; const m = npMoneyTxt(it);
+  return `<div class="np-b ${npCls(it)}" title="${esc(['Нова пошта: '+(it.s||'статус невідомий'), m, it.ur?'Причина: '+it.ur:''].filter(Boolean).join('\n'))}">НП: ${esc(npShort(it))}${npNum(it.cod)||npNum(it.ap)?(npPaid(it)?' · ₴ є':' · ₴ чекаємо'):''}</div>`; }
+function npAtText(){ const d = npData(); if(!d || !d.at) return 'НП: ще не перевірялось'; return `НП: перевірено ${fmtD(String(d.at).slice(0,10))} о ${String(d.at).slice(11,16)}${d.err?' · <span class="warn">помилка</span>':''}`; }
+function npDlgHtml(o){ if(!npOn() || !o.ttn) return ''; const it = npOf(o), a = o.npAuto || {};
+  if(!it) return `<div class="np-box hint">Нова пошта: статусу для цієї ТТН ще немає. Він з’явиться після найближчої перевірки (кожні 15 хвилин) або після кнопки «Оновити статуси».</div>`;
+  const where = [it.city, it.wh].filter(Boolean).join(', '), plan = npDate(it.sd), got = npDate(it.rd);
+  return `<div class="np-box"><span class="np-b ${npCls(it)}" style="margin:0 6px 0 0">НП: ${esc(it.s||'—')}</span>${where?`<span class="hint">${esc(where)}</span>`:''}
+    <div class="hint" style="margin-top:4px">${[npShip(it)?'прийнято '+fmtD(npShip(it)):'', plan && !got?'очікувана доставка '+fmtD(plan):'', got?'отримано '+fmtD(got):'', npMoneyTxt(it), it.ur?'причина: '+esc(it.ur):''].filter(Boolean).join(' · ')}</div>
+    ${a.pay||a.ship?`<div class="hint" style="margin-top:4px">З Нової пошти програма поставила ${[a.ship?'дату відвантаження '+fmtD(a.ship):'', a.pay?'дату оплати '+fmtD(a.pay):''].filter(Boolean).join(' і ')}.</div>`:''}</div>`; }
+function z9ApplyNp(items){ if(!items) return 0; let n = 0;
+  [S.data.orders||[], S.data.n9orders||[]].forEach(L=>L.forEach(o=>{ if(o.cancel || !o.ttn) return; const it = items[digits(o.ttn)]; if(!it) return; const a = o.npAuto || {};
+    const sd = npShip(it), pd = npPaid(it);
+    if(sd && !o.shipDate && !a.ship){ o.shipDate = sd; a.ship = sd; n++; }
+    if(pd && !o.payDate && !a.pay){ o.payDate = pd; a.pay = pd; n++; }
+    if(a.ship || a.pay) o.npAuto = a; }));
+  if(n) save();
+  if(['orders','n9orders','settings'].includes(S.tab) && !$('dlg').open) render();
+  return n; }
+window.z9ApplyNp = z9ApplyNp;
+async function npRefreshBtn(b){ const t = b.textContent; b.disabled = true; b.textContent = 'Питаю Нову пошту…';
+  try { const r = await ZV_CLOUD.np.refresh();
+    if(r.nosql) toast('Нову пошту ще не налаштовано: відкрийте «Налаштування» → «Нова пошта».', 6000);
+    else if(!r.key) toast('Немає API-ключа Нової пошти. Власник вставляє його в «Налаштування» → «Нова пошта».', 6000);
+    else if(r.err) toast('Нова пошта відповіла помилкою: ' + esc(r.err), 7000);
+    else toast(`Статуси оновлено${r.sent?` (ТТН: ${r.sent})`:''}.${r.applied?` Програма поставила дат: ${r.applied}.`:''}`); }
+  catch(e){ toast('Не вдалося оновити статуси: ' + esc(e.message || e), 6000); }
+  b.disabled = false; b.textContent = t; render(); }
+async function npSettings(){ const box = $('npSet'); if(!box) return; const own = ZV_CLOUD.isOwner && ZV_CLOUD.isOwner(); let st = null, err = '';
+  try { st = await ZV_CLOUD.np.state(); } catch(e){ err = e.message || String(e); }
+  if(!$('npSet')) return; const d = npData(), nosql = st && st.nosql;
+  const when = v => v ? dtS(v) : '—';
+  box.innerHTML = `<h2>Нова пошта</h2>
+    <p class="hint">Сервер хмари кожні 15 хвилин перевіряє в Новій пошті всі ТТН замовлень (обох розділів, за останні 150 днів), навіть коли програма закрита. Статус видно під ТТН у списку замовлень і в картці замовлення. Коли гроші накладеного платежу чи «Контролю оплати» отримано, програма ставить дату оплати; коли НП прийняла посилку, ставить дату відвантаження (лише якщо поле порожнє).</p>
+    ${nosql?`<p><b class="warn">Ще не налаштовано.</b> ${own?'Натисніть «Скопіювати SQL», відкрийте Supabase → SQL Editor → New query, вставте текст і натисніть Run. Потім оновіть цю сторінку і вставте ключ.':'Налаштування робить власник даних.'}</p>`
+      : err?`<p class="warn">Не вдалося отримати стан: ${esc(err)}</p>`
+      : `<div class="dl"><b>API-ключ</b><span>${st.key?'збережено (у базі, на сайті його не видно)':'<span class="warn">не вказано</span>'}</span>
+        <b>Розклад кожні 15 хв</b><span>${st.cron?'працює':'<span class="warn">не знайдено — запустіть SQL ще раз</span>'}</span>
+        <b>Останній запит</b><span>${when(st.sent_at)}${st.sent_n!=null?` (ТТН: ${st.sent_n})`:''}</span><b>Останні статуси</b><span>${when(st.ok_at)}${d && d.items?`, ТТН зі статусом: ${Object.keys(d.items).length}`:''}</span>
+        ${st.err?`<b>Помилка НП</b><span class="warn">${esc(st.err)}</span>`:''}</div>`}
+    ${own?`<div class="fields" style="margin-top:12px"><label class="w2">API-ключ Нової пошти (сервіс «Бізнес-кабінет»)<input id="npKey" type="password" autocomplete="off" placeholder="${st && st.key?'збережено; щоб замінити, вставте новий':'вставте ключ з кабінету НП'}"></label></div>
+      <div class="actions"><div class="l"><button class="btn" id="npSql" title="Скопіювати SQL для Supabase → SQL Editor: таблиця ключа, запити до Нової пошти й розклад кожні 15 хвилин">Скопіювати SQL</button>${st && st.key?'<button class="btn danger" id="npDel" title="Видалити API-ключ і зупинити перевірку статусів">Видалити ключ</button>':''}</div><button class="btn primary" id="npSave" title="Зберегти API-ключ Нової пошти в базі хмари (на сайті його не видно)"${nosql?' disabled':''}>Зберегти ключ</button></div>`:''}`;
+  if(!own) return;
+  $('npSql').onclick = async ()=>{ try { const ok = await ZV_CLOUD.np.copySql(); toast(ok?'SQL скопійовано. Вставте його в Supabase → SQL Editor → New query і натисніть Run.':'Не вдалося скопіювати.', 6000); } catch(e){ toast('Не вдалося скопіювати: ' + esc(e.message||e)); } };
+  $('npSave').onclick = async ()=>{ const k = $('npKey').value.trim(); if(!k){ $('npKey').focus(); return; }
+    try { const r = await ZV_CLOUD.np.saveKey(k); toast(`Ключ збережено.${r && r.sent?` Надіслано ТТН на перевірку: ${r.sent}. Статуси з’являться за хвилину.`:''}`, 6000); setTimeout(()=>ZV_CLOUD.np.pullSoon(), 4000); }
+    catch(e){ toast('Не вдалося зберегти ключ: ' + esc(e.message||e), 6000); } npSettings(); };
+  if($('npDel')) armDel($('npDel'), async ()=>{ try { await ZV_CLOUD.np.saveKey(''); toast('Ключ видалено: перевірка статусів зупинена.'); } catch(e){ toast(esc(e.message||e)); } npSettings(); }, 'Точно видалити ключ?'); }
+
 /* ============ Замовлення ============ */
 function renderOrders(){ const D = S.data, f = isN9() ? S.f9 : S.f, n9 = isN9(), OL = D[K('orders')];
   const years = [...new Set(OL.map(o=>String(o.date||'').slice(0,4)).filter(Boolean))].sort().reverse();
@@ -975,17 +1049,17 @@ function renderOrders(){ const D = S.data, f = isN9() ? S.f9 : S.f, n9 = isN9(),
     const needPn = !n9 && !o.cancel && pnDateOf(o) && !o.pn; const cr = n9 ? cretOf(o) : 0;
     return `<tr data-id="${o.id}" class="${o.cancel?'cx':''}"><td class="nw"><b>${esc(o.no)}</b></td><td class="nw">${fmtD(o.date)}</td><td>${esc(cu.name||'—')}<div class="hint">${esc([o.platform, o.city].filter(Boolean).join(' · '))}</div></td>
       <td>${esc(first ? first.name : '')}${more}</td><td class="n">${first && first.price!=='' && first.price!=null ? priceS(first.price) : ''}</td><td class="n">${money(c.total)}</td>
-      <td class="nw">${o.payDate?fmtD(o.payDate):'<span class="hint">—</span>'}</td><td class="nw">${o.shipDate?fmtD(o.shipDate):'<span class="hint">—</span>'}${o.ttn?`<div class="hint">${esc(o.ttn)}</div>`:''}</td>
+      <td class="nw">${o.payDate?fmtD(o.payDate):'<span class="hint">—</span>'}</td><td class="nw">${o.shipDate?fmtD(o.shipDate):'<span class="hint">—</span>'}${o.ttn?`<div class="hint">${esc(o.ttn)}</div>${npBadge(o)}`:''}</td>
       ${n9?`<td class="n">${cr?`<span class="warn">${money(cr)}</span>`:''}</td>`:`<td class="nw">${o.pn?esc(o.pn.no):needPn?'<span class="w-ic" title="Потрібно скласти податкову накладну">⚑ скласти</span>':''}</td>`}
       <td><span class="st ${st.k}">${st.t}</span>${o.cancel&&o.reason?`<div class="hint">${esc(o.reason)}</div>`:''}</td>
       <td class="act"><button class="icon-btn" data-doc="inv" title="Рахунок на оплату">Р</button><button class="icon-btn" data-doc="nak" title="Видаткова накладна">ВН</button>${n9?'':'<button class="icon-btn" data-doc="pn" title="Податкова накладна (XML)">ПН</button>'}</td></tr>`; }).join('');
-  view().innerHTML = `<div class="panel"><div class="row"><button class="btn primary" id="oNew">+ Нове замовлення</button>${n9 && !has1c()?'<button class="btn" id="oImp" title="Імпорт реалізацій і постачань з 1С (файли Excel)">Імпорт з 1С</button>':''}
+  view().innerHTML = `<div class="panel"><div class="row"><button class="btn primary" id="oNew">+ Нове замовлення</button>${n9 && !has1c()?'<button class="btn" id="oImp" title="Імпорт реалізацій і постачань з 1С (файли Excel)">Імпорт з 1С</button>':''}${npOn()?`<button class="btn" id="oNp" title="Запитати в Нової пошти статуси всіх ТТН зараз (сервер і так перевіряє їх кожні 15 хвилин)">Оновити статуси</button><span class="hint" id="oNpAt">${npAtText()}</span>`:''}
       <div class="chips">${chip('work','У роботі')}${chip('inv','Чекають оплати')}${chip('paid','Відвантажити')}${chip('ship','Відвантажено без оплати')}${chip('done','Виконані')}${chip('cx','Скасовані')}${chip('all','Усі')}</div><span class="sp"></span>
       <select class="inp" id="oYear"><option value="">Усі роки</option>${years.map(y=>`<option ${f.year===y?'selected':''}>${y}</option>`).join('')}</select>
       <input class="inp" id="oQ" placeholder="Пошук: покупець, товар, ТТН…" value="${esc(f.q)}" style="width:230px"></div></div>
     <div class="panel" style="padding:0"><div class="scroll">${list.length?`<table class="list"><thead><tr><th>№</th><th>Дата</th><th>Покупець</th><th>Товар</th><th class="n">Ціна${VT(' з ПДВ')}</th><th class="n">Сума${VT(' з ПДВ')}</th><th>Оплата</th><th>Відвантаження</th>${n9?'<th class="n">Повернуто</th>':'<th>№ ПН</th>'}<th>Стан</th><th></th></tr></thead><tbody>${rows}</tbody>
       <tfoot><tr><td colspan="5">Разом (без скасованих): ${list.filter(o=>!o.cancel).length} замовл.</td><td class="n">${money(tot)}</td><td colspan="5"></td></tr></tfoot></table>`:'<div class="empty">Замовлень за цим відбором немає.</div>'}</div></div>`;
-  $('oNew').onclick = ()=>orderDialog(null); if($('oImp')) $('oImp').onclick = imp1cDialog;
+  $('oNew').onclick = ()=>orderDialog(null); if($('oNp')) $('oNp').onclick = ()=>npRefreshBtn($('oNp')); if($('oImp')) $('oImp').onclick = imp1cDialog;
   view().querySelectorAll('.chip[data-st]').forEach(c=>c.onclick = ()=>{ f.st = c.dataset.st; renderOrders(); });
   $('oYear').onchange = ev=>{ f.year = ev.target.value; renderOrders(); };
   $('oQ').oninput = ev=>{ f.q = ev.target.value; clearTimeout(S.qT); S.qT = setTimeout(()=>{ renderOrders(); const i = $('oQ'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 300); };
@@ -1061,7 +1135,7 @@ function orderDialog(o){ const isNew = !o; const D = S.data, n9 = isN9(), OL = D
     <div class="sec"><h4>Доставка</h4><div class="fields">
       <label>Область<input id="fReg" list="dlRegions" value="${esc(o.region)}"></label><label>Населений пункт<input id="fCity" value="${esc(o.city)}"></label>
       <label>Перевізник<input id="fCour" list="dlCouriers" value="${esc(o.courier)}"></label><label>№ відділення / адреса<input id="fBr" value="${esc(o.branch)}"></label>
-      <label>Телефон<input id="fPh" value="${esc(o.phone)}"></label><label>№ ТТН (декларації)<input id="fTtn" value="${esc(o.ttn)}"></label></div></div>
+      <label>Телефон<input id="fPh" value="${esc(o.phone)}"></label><label>№ ТТН (декларації)<input id="fTtn" value="${esc(o.ttn)}"></label></div>${npDlgHtml(o)}</div>
     <div class="sec"><h4>Товари <span class="hint">ціни з ПДВ</span></h4>
       <table class="items"><thead><tr><th>Товар</th><th>Артикул</th><th>УКТ ЗЕД</th><th>Од.</th><th>К-сть</th><th>Ціна з ПДВ</th><th style="text-align:right">Сума</th><th></th></tr></thead><tbody id="oItems">${(o.items||[]).map(itemRowHtml).join('')}</tbody>
       <tfoot><tr><td colspan="3"><button type="button" class="btn sm" id="oAdd">+ рядок</button></td><td colspan="5" class="n" id="oTot"></td></tr></tfoot></table></div>
@@ -1730,7 +1804,8 @@ function renderSettings(){ const s = S.data.seller;
     <div class="panel"><h2>Продавець у розділі «Онлайн продажі» (без ПДВ)</h2><p class="hint">Ці реквізити друкуються в рахунках, видаткових накладних і накладних на повернення розділу «Онлайн продажі». Порожнє поле береться з основних реквізитів вище (у підказці видно, що саме), крім рядка про систему оподаткування: він друкується лише тоді, коли заповнений тут. ІПН платника ПДВ тут не друкується.</p><div class="fields">
       ${f9('name','Повна назва ФОП','w2')}${f9('short','Коротко (для підпису)')}${f9('tin','РНОКПП / ЄДРПОУ')}${f9('address','Адреса','wa')}
       ${f9('iban','IBAN','w2')}${f9('bank','Банк')}${f9('mfo','МФО')}${f9('phones','Телефони','w2')}${f9('email','E-mail')}${f9('tax','Рядок про систему оподаткування','wa', SELLER9_TAX)}${f9('shop','Назва магазину','w2')}${f9('retPhone','Телефон у накладній на повернення')}</div>
-    <div class="actions"><button class="btn primary" id="set9Save">Зберегти реквізити «Онлайн продажі»</button></div></div>`;
+    <div class="actions"><button class="btn primary" id="set9Save">Зберегти реквізити «Онлайн продажі»</button></div></div>${npOn()?'<div class="panel" id="npSet"><h2>Нова пошта</h2><p class="hint">Перевіряю…</p></div>':''}`;
+  if($('npSet')) npSettings();
   $('set9Save').onclick = ()=>{ const o = {}; view().querySelectorAll('[data-s9]').forEach(i=>{ const v = i.value.trim(); if(v) o[i.dataset.s9] = v; }); S.data.seller9 = o; save(); toast('Реквізити «Онлайн продажі» збережено.'); render(); };
   $('setSave').onclick = ()=>{ view().querySelectorAll('[data-s]').forEach(i=>{ s[i.dataset.s] = i.value.trim(); });
     const u = {}; $('units').value.split(/\n/).forEach(l=>{ const m = /^\s*(.+?)\s*=\s*(\d+)\s*$/.exec(l); if(m) u[m[1]] = m[2]; }); if(Object.keys(u).length) S.data.units = u;
@@ -1775,6 +1850,13 @@ const HELP = [
   <li>Якщо закрити вкладку з незбереженими змінами, браузер попередить. Через 20 хвилин без збереження з’являється нагадування.</li>
   <li>Відновити дані можна у вкладці «Дані»: «Відновити з архіву…» або кнопкою «Відновити» біля потрібного архіву.</li>
   <li>Програму не варто відкривати у двох вкладках одночасно: попередня вкладка призупиняється.</li></ol>`},
+ {t:'Нова пошта: статуси ТТН', h:`<p>У хмарній версії програма сама стежить за посилками Нової пошти. Сервер хмари (Supabase) <b>кожні 15 хвилин</b> питає Нову пошту про всі ТТН замовлень обох розділів («Онлайн продажі» і «Продажі з ПДВ») за останні 150 днів, навіть коли програма ніде не відкрита. Скасовані замовлення, посилки з кінцевим статусом (отримано без платежу, гроші отримано, відмова, видалено) і виконані замовлення старші за 45 днів більше не перевіряються.</p>
+  <ol><li><b>Де видно статус.</b> У списку замовлень під номером ТТН стоїть кольорова позначка «НП: …»: зелена — отримано, жовта — у відділенні чи поштоматі, червона — відмова або повернення, сіра — ще не знайдено. Позначка «₴ чекаємо» / «₴ є» показує гроші накладеного платежу чи «Контролю оплати». Якщо навести мишку, видно подробиці. У картці замовлення під полем ТТН стоїть блок Нової пошти: місто й відділення, коли прийнято, очікувана дата доставки, коли отримано, сума платежу і чи надійшли гроші.</li>
+  <li><b>Дати ставляться самі.</b> Коли НП прийняла посилку, а дата відвантаження порожня, програма ставить дату прийому посилки. Коли гроші <b>накладеного платежу</b> видано вам (статус «Грошовий переказ видано») або гроші <b>«Контролю оплати»</b> перераховано, а дата оплати порожня, програма ставить дату оплати. Замовлення з обома датами стає «Виконане». У картці видно напис, яку дату поставила Нова пошта. Дати, вписані вручну, програма не змінює. Якщо ви стерли дату, яку поставила програма, вона її вдруге не поставить. Замовлення з передоплатою (без платежу на НП) дату оплати від Нової пошти не отримують.</li>
+  <li><b>Кнопка «Оновити статуси»</b> на вкладці «Замовлення» запитує всі статуси одразу, не чекаючи 15 хвилин (не частіше ніж раз на 20 секунд). Поруч видно, коли статуси перевірялися востаннє. Нові статуси з’являються на всіх пристроях самі.</li>
+  <li><b>Налаштування (один раз, робить власник).</b> Потрібен API-ключ Нової пошти з сервісом «Бізнес-кабінет» (кабінет НП → Налаштування → Безпека; ключі «Prom.ua» і «Мобільний додаток» для цього не потрібні). У «Налаштування» → блок «Нова пошта»: 1) «Скопіювати SQL», відкрити Supabase → SQL Editor → New query, вставити, натиснути Run; 2) оновити сторінку, вставити ключ і натиснути «Зберегти ключ». Там же видно, чи працює розклад, коли був останній запит і чи відповіла Нова пошта помилкою (наприклад, якщо ключ прострочено). «Видалити ключ» зупиняє перевірку.</li>
+  <li><b>Безпека.</b> Ключ зберігається в базі хмари в таблиці, до якої сайт не має доступу: його не видно ні на сторінці, ні працівникам. Працівники з доступом до 9119 бачать статуси й можуть натискати «Оновити статуси», але не бачать і не змінюють ключ.</li>
+  <li>У програмі на комп’ютері (файл з папкою data-9119) статусів Нової пошти немає: вони працюють лише в хмарній версії.</li></ol>`},
  {t:'Замовлення', h:`<p>Вкладка «Замовлення» показує всі замовлення. Угорі є відбори: «У роботі», «Чекають оплати», «Відвантажити», «Відвантажено без оплати», «Виконані», «Скасовані», «Усі». Також можна вибрати рік і шукати за покупцем, товаром або ТТН.</p>
   <ol><li>Натисніть «+ Нове замовлення». Номер ставиться наступний по порядку.</li>
   <li><b>Покупець</b> — поле з пошуком: почніть вводити перші літери прізвища чи назви (або ЄДРПОУ), і програма покаже відповідних покупців; виберіть потрібного зі списку. Якщо введеному тексту відповідає один покупець, він вибирається сам, коли переходите до наступного поля. <b>Новий покупець</b>: якщо такого імені немає в довіднику, після виходу з поля відкриваються поля «Назва покупця» (уже з введеним текстом) і «ЄДРПОУ / РНОКПП»; те саме роблять кнопка «+ Новий» під полем і пункт «+ Новий покупець…» у списку. Під час збереження замовлення покупець додається в довідник. Якщо в покупця вже є місто й відділення, вони підставляються самі.</li>

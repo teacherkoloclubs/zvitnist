@@ -8,6 +8,7 @@ const rows = new Map(); // owner|app|key -> row
 const objs = new Map(); // bucket/path -> {buf, type, at}
 const tokens = new Map();
 let failNext = 0, usageFn = true;
+const NP = { key: false, sent: null, n: 0, fake: [{ c: 11, s: 'Відправлення отримано. Грошовий переказ видано одержувачу', cod: 1200, gmd: '05.12.2026 15:10:00', rd: '04.12.2026 12:00:00' }, { c: 7, s: 'Прибув у відділення', ap: 530, sd: '07-12-2026 13:00:00' }, { c: 9, s: 'Відправлення отримано', rd: '03.12.2026 11:00:00' }, { c: 103, s: 'Відмова одержувача', ur: 'Відмова від отримання' }] };
 const b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url');
 function jwt(uid){ return b64({ alg: 'HS256', typ: 'JWT' }) + '.' + b64({ sub: uid, exp: Math.floor(Date.now()/1000) + 3600, role: 'authenticated' }) + '.sig'; }
 function session(u, email){ const t = jwt(u.id) + Math.random().toString(36).slice(2, 6); tokens.set(t, u.id); const r = 'r' + Math.random().toString(36).slice(2); tokens.set(r, u.id);
@@ -22,6 +23,7 @@ http.createServer(async (req, res) => {
   if(p === '/__state'){ return send(res, 200, { rows: [...rows.values()].map(r => ({ key: r.key, app: r.app, hash: r.hash, ts: r.ts, len: r.body.length })), objs: [...objs.keys()] }); }
   if(p === '/__body'){ const r = rows.get(u.query.k); return send(res, 200, r ? r.body : 'null'); }
   if(p === '/__usage'){ usageFn = u.query.on !== '0'; return send(res, 200, { ok: 1 }); }
+  if(p === '/__seed' && req.method === 'POST'){ const arr = JSON.parse(await body(req)); arr.forEach(r => rows.set(r.owner + '|' + r.app + '|' + r.key, Object.assign({ ts: Date.now(), dev: 'seed' }, r))); return send(res, 200, { ok: arr.length }); }
   if(p === '/__fail'){ failNext = +u.query.n || 1; return send(res, 200, { ok: 1 }); }
   if(p.startsWith('/sb/')){
     const raw = await body(req);
@@ -42,6 +44,18 @@ http.createServer(async (req, res) => {
         if(![...rows.values()].some(r => r.owner === id)) return send(res, 400, { message: 'no access' });
         const mine = [...rows.values()].filter(r => r.owner === id).reduce((a, r) => a + Buffer.byteLength(r.body), 0), sz = pre => [...objs.entries()].filter(([k]) => k.startsWith('zvitnist/' + id + '/') && k.split('/')[3] && k.split('/')[3].startsWith(pre)).reduce((a, [, v]) => a + v.buf.length, 0);
         return send(res, 200, { db: 30 * 1024 * 1024 + mine, storage: [...objs.values()].reduce((a, v) => a + v.buf.length, 0) + 7 * 1024 * 1024, files: objs.size, my_data: mine, my_scans: sz('scans'), my_backup: sz('backup') }); }
+      if(fn.startsWith('zv_np_')){ // Нова пошта (tools/supabase-np.sql): спрощена імітація
+        if(fn === 'zv_np_key'){ if(![...rows.values()].some(r => r.owner === id)) return send(res, 400, { message: 'Ключ може зберегти лише власник даних' }); NP.key = !!(j.p_key || '').trim(); return send(res, 200, { ok: true, sent: 0 }); }
+        const ow = j.p_owner; if(!can(id, ow, 'z9119')) return send(res, 400, { message: 'no access' });
+        if(fn === 'zv_np_state') return send(res, 200, { key: NP.key, cron: true, sent_at: NP.sent, sent_n: NP.n, ok_at: NP.sent, err: null, pending: 0 });
+        if(fn === 'zv_np_pull') return send(res, 200, { got: 0, pending: 0, err: null });
+        if(fn === 'zv_np_refresh'){ if(!NP.key) return send(res, 200, { key: false, got: 0 });
+          const items = {}; let k = 0; const today = new Date().toISOString().slice(0, 10);
+          for(const r of rows.values()){ if(r.owner !== ow || r.app !== 'z9119') continue; let B; try { B = JSON.parse(r.body); } catch(e){ continue; }
+            [...(B.orders || []), ...(B.n9orders || [])].forEach(o => { const t = String(o.ttn || '').replace(/\D/g, ''); if(t.length < 11) return; const v = NP.fake[k++ % NP.fake.length]; items[t] = Object.assign({ ds: today + ' 10:00:00', city: 'Київ', wh: 'Відділення №1' }, v); }); }
+          const body = JSON.stringify({ type: 'z9119-np', ts: Date.now(), at: new Date().toISOString().slice(0, 19), err: null, items });
+          rows.set(ow + '|z9119-np|НП/статуси', { owner: ow, app: 'z9119-np', key: 'НП/статуси', body, hash: 'np' + body.length + Object.keys(items).join('').length + JSON.stringify(items).length, ts: Date.now(), dev: 'Нова пошта' });
+          NP.sent = new Date().toISOString(); NP.n = Object.keys(items).length; return send(res, 200, { key: true, got: 0, sent: NP.n, pending: 1 }); } }
       if(fn === 'zv_members') return send(res, 200, ACCESS.filter(a => a.owner === id).map(a => ({ member: a.member, app: a.app, email: Object.keys(USERS).find(k => USERS[k].id === a.member) }))); }
     if(p === '/sb/rest/v1/zv_data'){ const id = who(req); if(!id) return send(res, 401, { message: 'JWT expired', code: 'PGRST301' });
       if(req.method === 'GET'){ const sel = (u.query.select || '*').split(','); const app = (u.query.app || '').replace(/^eq\./, ''); const keys = u.query.key ? parseIn(u.query.key) : null;
