@@ -196,7 +196,7 @@ th.tf-s[data-sort="▲"]::after,th.tf-s[data-sort="▼"]::after{content:" " attr
 <script src="config.js"></script><script src="supabase.js"></script><script>window.ZV_CLOUD_APP = {app:'z9119', title:'Постачання та замовлення', zipPrefix:'Онлайн 9119 копія', zipDir:'data-9119', other:{href:'index.html', title:'Звітність'}, bkDir:'backup-9119', prevKey:'z9119-data-prev',
    norm:d => normData(d), isEmpty:D => !((D.orders||[]).length || (D.products||[]).length),
    summary:(D, n) => [['замовлень', n('orders')], ['товарів', n('products')], ['покупців', n('customers')], ['надходжень', n('supplies')]].filter(x => x[1]).map(x => x[0]+' '+x[1]).join(', '),
-   help:[{tRe:/Перший запуск і збереження/, t:'Збереження даних у хмарі', h:"<ol><li><b>Хмарна версія.</b> Програма відкривається за посиланням у браузері на будь-якому пристрої (комп’ютер, телефон, планшет). Дані зберігаються в хмарній базі даних, а не в папці на комп’ютері.</li>\n<li><b>Значок на головному екрані.</b> Програму можна додати на головний екран як окремий застосунок: на iPhone/iPad у Safari «Поділитися» → «На екран „Додому“», на Android і в Chrome/Edge меню браузера → «Встановити застосунок». Значок програми бірюзовий з коробкою, у «Звітності» фіолетовий зі стовпчиками.</li>\n  <li><b>Робота з телефону.</b> На телефоні програма сама перебудовується під вузький екран: меню відкривається кнопкою <b>☰</b> угорі ліворуч і ховається після вибору вкладки; стан збереження показує кольорова крапка праворуч (зелена означає «збережено», помаранчева «зберігаю…»); широкі таблиці й таблиця товарів у замовленні чи надходженні гортаються пальцем вбік у своїй рамці; вікна з формами відкриваються на всю ширину, поля стоять одне під одним; поля введення мають більший шрифт, щоб iPhone не збільшував сторінку під час набору.</li>\n  <li><b>Вхід.</b> На кожному пристрої один раз увійдіть своєю поштою й паролем. Власник змінює пароль на вкладці <b>Дані</b>. Працівник пароль не змінює: його задає власник.</li>\n  <li><b>Збереження автоматичне.</b> Кожна зміна сама зберігається в хмару за секунду-дві, нічого натискати не треба. Угорі видно стан «☁ Збережено в хмарі». Зміни з інших пристроїв з’являються протягом 20 секунд.</li>\n  <li><b>Ліміти хмари</b> спільні для всіх програм і показуються лише у «Звітності» (значок «Ліміти» угорі біля «Збережено в хмарі»). Тут їх немає.</li>\n  <li><b>Без інтернету</b> працювати можна далі: зміни надішлються, щойно з’явиться зв’язок. Не закривайте вкладку, доки не побачите «Збережено в хмарі».</li>\n  <li><b>Дані з архіву .zip.</b> Старий архів «Онлайн 9119 копія ….zip» можна завантажити на вкладці <b>Дані</b> → «Відновити з архіву на пристрої…».</li>\n  <li><b>Резервні копії.</b> Щодня програма сама робить копію в хмарі, зберігаються останні 30. На вкладці <b>Дані</b> кожну копію можна завантажити або відновити, а також завантажити копію собі (.zip). Щоденну ZIP-копію собі на пристрій робіть у «Звітності»: її кнопка «Зробити щоденну ZIP копію» завантажує одну копію всіх програм, і дані цієї програми потрапляють туди в папку data-9119. Тут такої кнопки й нагадування немає. Відновити цю програму можна і з такої спільної копії: вона бере з архіву лише свою папку. У хмарі копії лежать під закодованим латинським іменем (сховище не приймає кирилицю), але в переліку й у завантаженому файлі назва українська.</li>\n  <li><b>Звіт для «Звітності»</b> передається сам: після кожної зміни замовлень звіт за всі місяці оновлюється в хмарі й автоматично з’являється у «Звітності» в «Доходи КВВ» → «Онлайн-замовлення 9119». Тому окремої вкладки «Звіт для Книги» в меню немає.</li>\n  <li><b>Підказки.</b> Наведіть мишку на кнопку, і з’явиться коротка підказка, що вона робить.</li>\n  <li><b>Кілька користувачів.</b> Власник «Звітності» може дати іншій людині доступ лише до цієї програми (у «Звітності»: Дані → «Доступ для інших користувачів»). Ця людина бачить і змінює ті самі дані 9119, а «Звітність» їй недоступна. Вкладку <b>Дані</b> (резервні копії, відновлення) бачить лише власник; працівник не може змінити пароль і має внизу лівого меню лише «Вийти з акаунта». Працювати можна одночасно: зміни одне одного з’являються протягом 20 секунд. Якщо двоє одночасно (протягом цих 20 секунд) створять нові замовлення, вони можуть отримати однаковий номер: тоді один номер виправте вручну.</li></ol>"}]};</script><script src="cloud.js?v=1796563441"></script><script src="tips.js?v=1796552562"></script>
+   help:[{tRe:/Перший запуск і збереження/, t:'Збереження даних у хмарі', h:"<ol><li><b>Хмарна версія.</b> Програма відкривається за посиланням у браузері на будь-якому пристрої (комп’ютер, телефон, планшет). Дані зберігаються в хмарній базі даних, а не в папці на комп’ютері.</li>\n<li><b>Значок на головному екрані.</b> Програму можна додати на головний екран як окремий застосунок: на iPhone/iPad у Safari «Поділитися» → «На екран „Додому“», на Android і в Chrome/Edge меню браузера → «Встановити застосунок». Значок програми бірюзовий з коробкою, у «Звітності» фіолетовий зі стовпчиками.</li>\n  <li><b>Робота з телефону.</b> На телефоні програма сама перебудовується під вузький екран: меню відкривається кнопкою <b>☰</b> угорі ліворуч і ховається після вибору вкладки; стан збереження показує кольорова крапка праворуч (зелена означає «збережено», помаранчева «зберігаю…»); широкі таблиці й таблиця товарів у замовленні чи надходженні гортаються пальцем вбік у своїй рамці; вікна з формами відкриваються на всю ширину, поля стоять одне під одним; поля введення мають більший шрифт, щоб iPhone не збільшував сторінку під час набору.</li>\n  <li><b>Вхід.</b> На кожному пристрої один раз увійдіть своєю поштою й паролем. Власник змінює пароль на вкладці <b>Дані</b>. Працівник пароль не змінює: його задає власник.</li>\n  <li><b>Збереження автоматичне.</b> Кожна зміна сама зберігається в хмару за секунду-дві, нічого натискати не треба. Угорі видно стан «☁ Збережено в хмарі». Зміни з інших пристроїв з’являються протягом 20 секунд.</li>\n  <li><b>Ліміти хмари</b> спільні для всіх програм і показуються лише у «Звітності» (значок «Ліміти» угорі біля «Збережено в хмарі»). Тут їх немає.</li>\n  <li><b>Без інтернету</b> працювати можна далі: зміни надішлються, щойно з’явиться зв’язок. Не закривайте вкладку, доки не побачите «Збережено в хмарі».</li>\n  <li><b>Дані з архіву .zip.</b> Старий архів «Онлайн 9119 копія ….zip» можна завантажити на вкладці <b>Дані</b> → «Відновити з архіву на пристрої…».</li>\n  <li><b>Резервні копії.</b> Щодня програма сама робить копію в хмарі, зберігаються останні 30. На вкладці <b>Дані</b> кожну копію можна завантажити або відновити, а також завантажити копію собі (.zip). Щоденну ZIP-копію собі на пристрій робіть у «Звітності»: її кнопка «Зробити щоденну ZIP копію» завантажує одну копію всіх програм, і дані цієї програми потрапляють туди в папку data-9119. Тут такої кнопки й нагадування немає. Відновити цю програму можна і з такої спільної копії: вона бере з архіву лише свою папку. У хмарі копії лежать під закодованим латинським іменем (сховище не приймає кирилицю), але в переліку й у завантаженому файлі назва українська.</li>\n  <li><b>Звіт для «Звітності»</b> передається сам: після кожної зміни замовлень звіт за всі місяці оновлюється в хмарі й автоматично з’являється у «Звітності» в «Доходи КВВ» → «Онлайн-замовлення 9119». Тому окремої вкладки «Звіт для Книги» в меню немає.</li>\n  <li><b>Підказки.</b> Наведіть мишку на кнопку, і з’явиться коротка підказка, що вона робить.</li>\n  <li><b>Кілька користувачів.</b> Власник «Звітності» може дати іншій людині доступ лише до цієї програми (у «Звітності»: Дані → «Доступ для інших користувачів»). Ця людина бачить і змінює ті самі дані 9119, а «Звітність» їй недоступна. Вкладку <b>Дані</b> (резервні копії, відновлення) бачить лише власник; працівник не може змінити пароль і має внизу лівого меню лише «Вийти з акаунта». Працювати можна одночасно: зміни одне одного з’являються протягом 20 секунд. Якщо двоє одночасно (протягом цих 20 секунд) створять нові замовлення, вони можуть отримати однаковий номер: тоді один номер виправте вручну.</li></ol>"}]};</script><script src="cloud.js?v=1796563441"></script><script src="tips.js?v=1796565719"></script>
 </head>
 <body>
 <aside>
@@ -217,7 +217,7 @@ th.tf-s[data-sort="▲"]::after,th.tf-s[data-sort="▼"]::after{content:" " attr
 <script>
 "use strict";
 /* ============ Постачання та замовлення (раніше «Онлайн-замовлення 9119»): облік замовлень з ПДВ (ФОП КВВ) ============ */
-const APP_BUILD = 38;
+const APP_BUILD = 39;
 const APP_NAME = 'Постачання та замовлення';
 const LS_KEY = 'z9119-data', IDB_NAME = 'z9119';
 const DATA_ROOT = 'data-9119', BK_ROOT = 'backup-9119', BK_KEEP = 30;
@@ -289,13 +289,13 @@ const SELLER_DEF = {
   tax:'Є платником податку на прибуток на загальних підставах', dpi:'2526', pnSuffix:'4', retPhone:'(093) 631-52-09', region:'Чернігівський'
 };
 function emptyData(){ return { version:1, seller:Object.assign({}, SELLER_DEF), products:[], customers:[], suppliers:[], orders:[], supplies:[], returns:[],
-  n9orders:[], n9supplies:[], n9returns:[], n9cret:[], n9wo:[], trash:[],
+  n9orders:[], n9supplies:[], n9returns:[], n9cret:[], n9wo:[], n9inv:[], trash:[],
   lists:{platforms:[], couriers:[], reasons:[]}, units:{'шт':'2009','упак':'2102','рул':'2116','пар':'1617'} }; }
 const S = { data: emptyData(), tab:'orders', f:{st:'work', year:'', q:''}, f9:{st:'all', year:'', q:''}, month:null };
 /* «Онлайн продажі» (без ПДВ): власні замовлення, повернення від покупців, надходження, повернення постачальнику і залишки.
    Записи лежать в окремих ключах n9orders / n9cret / n9supplies / n9returns; довідники (товари, покупці, постачальники) спільні.
    K('orders') дає ключ поточного розділу: 'orders' у «Продажі з ПДВ», 'n9orders' у «Онлайн продажі». */
-const N9_TABS = ['n9orders','n9cret','n9supplies','n9returns','n9wo','n9stock','n9move'];
+const N9_TABS = ['n9orders','n9cret','n9supplies','n9returns','n9wo','n9stock','n9move','n9inv'];
 const isN9 = () => N9_TABS.includes(S.tab);
 const K = k => isN9() ? 'n9'+k : k;
 const VT = t => isN9() ? '' : t;
@@ -331,7 +331,7 @@ function uaData(D){ ['platforms','couriers','reasons'].forEach(k=>{ D.lists[k] =
   (D.orders||[]).forEach(o=>{ o.courier = ua(o.courier); o.platform = ua(o.platform); o.reason = ua(o.reason); (o.items||[]).forEach(fixIt); });
   (D.customers||[]).forEach(c=>{ c.courier = ua(c.courier); });
   (D.products||[]).forEach(fixIt); (D.supplies||[]).forEach(s=>(s.items||[]).forEach(fixIt)); (D.returns||[]).forEach(r=>(r.items||[]).forEach(fixIt));
-  ['n9orders','n9cret','n9supplies','n9returns','n9wo','trash'].forEach(k=>{ if(!Array.isArray(D[k])) D[k] = []; });
+  ['n9orders','n9cret','n9supplies','n9returns','n9wo','n9inv','trash'].forEach(k=>{ if(!Array.isArray(D[k])) D[k] = []; });
   fixArts(D); linkRetBasis(D);
   (D.n9orders||[]).forEach(o=>{ if(!o.time && o.src==='1c'){ const t = time1c(o.note); if(t) o.time = t; } });
   return D; }
@@ -346,7 +346,7 @@ function linkRetBasis(D){ let n = 0;
       const ids = [...new Set((r.items||[]).map(i=>i.supplyId).filter(Boolean))]; if(!r.supplyId && ids.length) r.supplyId = ids[0]; }); });
   return n; }
 /* документи всіх розділів, у рядках яких є товари */
-const DOC_KEYS = ['orders','supplies','returns','n9orders','n9cret','n9supplies','n9returns','n9wo'];
+const DOC_KEYS = ['orders','supplies','returns','n9orders','n9cret','n9supplies','n9returns','n9wo','n9inv'];
 /* рядки документів зберігають артикул товару. Якщо артикул рядка вже не знайдено в «Товарах» (артикул змінили раніше,
    коли зміна ще не доходила до надходжень і повернень), рядок прив'язується до товару за попереднім артикулом (p.oldArts)
    або за назвою, якщо товар з такою назвою один */
@@ -477,7 +477,7 @@ const DATA_SECTIONS = [
   ['Покупці', 'покупці.json', ['customers']],
   ['Товари', 'товари.json', ['products','units','lists']],
   ['Постачання', 'надходження-і-повернення.json', ['suppliers','supplies','returns']],
-  ['Замовлення 9119', 'замовлення-9119.json', ['n9orders','n9cret','n9supplies','n9returns','n9wo','seller9','promSeen','rzSeen','dup1c']],
+  ['Замовлення 9119', 'замовлення-9119.json', ['n9orders','n9cret','n9supplies','n9returns','n9wo','n9inv','seller9','promSeen','rzSeen','dup1c']],
   ['Видалення', 'на-видалення.json', ['trash']],
   ['Налаштування', 'налаштування.json', ['seller','seeded','version']],
 ];
@@ -779,6 +779,7 @@ async function makePdf(html, orient, filename){ if(!window.html2pdf) await loadS
 
 /* ============ меню і вкладки ============ */
 const IC = {
+  inv:'<path d="M9 2h6a1 1 0 0 1 1 1v2H8V3a1 1 0 0 1 1-1z"/><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2"/><path d="M8 12l2 2 4-4M8 18h8"/>',
   move:'<path d="M7 4v16M3 8l4-4 4 4"/><path d="M17 20V4M13 16l4 4 4-4"/>',
   chats:'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/>',
   orders:'<path d="M9 2h6a1 1 0 0 1 1 1v2H8V3a1 1 0 0 1 1-1z"/><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2"/><path d="M8 11h8M8 15h6"/>',
@@ -799,7 +800,7 @@ const IC = {
 /* меню: великі розділи згортаються/розгортаються (як у «Звітності»: відкритий один розділ), підрозділи — кожен окремо */
 const NAV = [
   ['Продажі з ПДВ', [[null, [['orders','Замовлення'],['pn','Податкові накладні'],['supplies','Надходження'],['returns','Повернення постачальнику'],['stock','Залишки']]]]],
-  ['Онлайн продажі', [[null, [['n9orders','Замовлення'],['chats','Чати'],['n9cret','Повернення від покупців'],['n9supplies','Надходження'],['n9returns','Повернення постачальнику'],['n9wo','Списання'],['n9stock','Залишки'],['n9move','Рух товару']]]]],
+  ['Онлайн продажі', [[null, [['n9orders','Замовлення'],['chats','Чати'],['n9cret','Повернення від покупців'],['n9supplies','Надходження'],['n9returns','Повернення постачальнику'],['n9wo','Списання'],['n9stock','Залишки'],['n9inv','Інвентаризація'],['n9move','Рух товару']]]]],
   ['Довідники', [[null, [['products','Товари'],['customers','Покупці'],['suppliers','Постачальники']]]]],
   ['Налаштування', [[null, [['settings','Реквізити ФОП'],['data','Дані'],['trash','На видалення'],['help','Інструкція']]]]],
 ];
@@ -989,7 +990,7 @@ document.addEventListener('keydown', ev=>{ const dlg = $('dlg');
   const b = saveBtn(); if(b && !b.disabled){ ev.preventDefault(); b.click(); } });
 
 function render(){ renderNav(); fillLists(); $('pageTitle').textContent = (isN9() ? 'Онлайн продажі · ' : '') + (TITLES[S.tab] || 'Замовлення');
-  const fn = {n9orders:renderOrders, n9cret:renderCret, n9supplies:renderSupplies, n9returns:renderReturns, n9wo:renderWo, n9stock:renderStock, n9move:renderMove, chats:renderChats, orders:renderOrders, pn:renderPn, report:renderReport, supplies:renderSupplies, returns:renderReturns, stock:renderStock,
+  const fn = {n9orders:renderOrders, n9cret:renderCret, n9supplies:renderSupplies, n9returns:renderReturns, n9wo:renderWo, n9stock:renderStock, n9move:renderMove, n9inv:renderInv, chats:renderChats, orders:renderOrders, pn:renderPn, report:renderReport, supplies:renderSupplies, returns:renderReturns, stock:renderStock,
     products:renderProducts, customers:renderCustomers, suppliers:renderSuppliers, settings:renderSettings, data:renderData, trash:renderTrash, help:renderHelp}[S.tab] || renderOrders;
   fn(); markSave(); }
 function openDlg(html, wide){ const d = $('dlg'); d.className = wide ? 'wide' : ''; $('dlgForm').innerHTML = html; d.querySelectorAll('input[data-ph]').forEach(phMark); d.showModal(); if(typeof kbdSave==='function') kbdSave(); setTimeout(listHints, 0); return d; }
@@ -1870,10 +1871,10 @@ function supplyDialog(s, fromOrder, preset){ const D = S.data, isNew = !s, SL = 
   if(isNew){ const last = SL.slice().sort((a,b)=>b.date.localeCompare(a.date))[0];
     s = {id:uid(), date:todayS(), no:'', supplierId: last ? last.supplierId : '', orderId: fromOrder ? fromOrder.id : '', note:'', items: fromOrder ? fromOrder.items.map(i=>({art:i.art, name:i.name, unit:i.unit, qty:i.qty, price:''})) : [{}]};
     if(fromOrder) s.items.forEach(i=>{ const p = SL.slice().sort((a,b)=>b.date.localeCompare(a.date)).find(x=>(x.items||[]).some(y=>y.art===i.art)); if(p) i.price = p.items.find(y=>y.art===i.art).price; });
-    if(preset){ Object.assign(s, {date: preset.date || s.date, note: preset.note || '', items: preset.items, corr: true}); if(preset.supplierId) s.supplierId = preset.supplierId; } }
+    if(preset){ Object.assign(s, {date: preset.date || s.date, note: preset.note || '', items: preset.items}); if(!preset.onSave) s.corr = true; if(preset.supplierId) s.supplierId = preset.supplierId; } }
   const ordOpts = D[K('orders')].filter(o=>!o.cancel).sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(o=>`<option value="${o.id}" ${o.id===s.orderId?'selected':''}>№ ${esc(o.no)} від ${fmtD(o.date)} · ${esc(custName(o.customerId))}</option>`).join('');
   const row = i => itemRowHtml(Object.assign({}, i, {ukt: (prodBy(i && i.art)||{}).ukt || ''}));
-  openDlg(`<h3>${isNew?(s.corr?'Нове надходження для корекції залишків':'Нове надходження'):'Надходження № '+esc(s.no)}${s.corr?' <span class="tag">корекція</span>':''}</h3>${isNew && s.corr?`<p class="hint" style="margin:-4px 0 10px">Кількість = скільки бракує до нуля, ціна — остання ціна закупівлі (з ПДВ). Дата — день, коли залишок уперше став від’ємним, щоб товар потрапив у партії FIFO до відвантажень. Перевірте постачальника, кількість і ціну, тоді натисніть «Зберегти».</p>`:''}
+  openDlg(`<h3>${isNew?(preset && preset.title || (s.corr?'Нове надходження для корекції залишків':'Нове надходження')):'Надходження № '+esc(s.no)}${s.corr?' <span class="tag">корекція</span>':''}${s.inv || (preset && preset.tag)?' <span class="tag">інвентаризація</span>':''}</h3>${isNew && preset && preset.hint?`<p class="hint" style="margin:-4px 0 10px">${esc(preset.hint)}</p>`:''}${isNew && s.corr?`<p class="hint" style="margin:-4px 0 10px">Кількість = скільки бракує до нуля, ціна — остання ціна закупівлі (з ПДВ). Дата — день, коли залишок уперше став від’ємним, щоб товар потрапив у партії FIFO до відвантажень. Перевірте постачальника, кількість і ціну, тоді натисніть «Зберегти».</p>`:''}
     <div class="fields"><label>Дата<input type="date" id="sDate" value="${esc(s.date)}"></label><label>№ накладної<input id="sNo" value="${esc(s.no)}"${isN9()?' placeholder="порожньо — поставиться сам"':''}></label>
       <label class="w2">Постачальник<select id="sSup"><option value="">— виберіть —</option><option value="+">+ Новий постачальник…</option>${supOptions(s.supplierId)}</select></label>
       <label class="w2">Під замовлення<select id="sOrd"><option value="">— без прив’язки —</option>${ordOpts}</select></label><label class="w2">Примітка<input id="sNote" value="${esc(s.note)}"></label>${isN9()?`<label class="chk" title="Товар оплачено безготівково (на рахунок постачальника)"><input type="checkbox" id="sBg" ${s.bg?'checked':''}> Б/г (безготівкова оплата)</label>`:''}</div>
@@ -1899,7 +1900,7 @@ function supplyDialog(s, fromOrder, preset){ const D = S.data, isNew = !s, SL = 
     if(isN9() && !s.no){ s.no = String(nextNoY(SL.filter(x=>x!==s && x.auto), s.date)); s.auto = true; } else if(isN9() && s.auto && !/^\d+$/.test(String(s.no))) delete s.auto;
     if(isN9()){ s.bg = $('sBg').checked; s.net = $('sPv').checked; delete s.pvat; }
     if(isNew && !SL.includes(s)) SL.push(s); return s; };
-  $('sS').onclick = ()=>{ if(!collect()) return; save(); closeDlg(); render(); };
+  $('sS').onclick = ()=>{ if(!collect()) return; if(isNew && preset && preset.onSave) preset.onSave(s); save(); closeDlg(); render(); };
   if(!isNew){ armDel($('sDel'), ()=>delRec(K('supplies'), s), delAsk());
     $('sRet').onclick = ()=>{ if(!collect()) return; save(); closeDlg(); returnDialog(null, s); }; } }
 
@@ -2166,7 +2167,7 @@ const canDel = () => !(window.ZV_CLOUD && ZV_CLOUD.ready && typeof ZV_CLOUD.isOw
 const whoAmI = () => (window.ZV_CLOUD && typeof ZV_CLOUD.email==='function' && ZV_CLOUD.email()) || '';
 const delAsk = () => canDel() ? undefined : 'Позначити на видалення?';
 const TR_KIND = {orders:['pdv','Реалізація','Замовлення'], supplies:['pdv','Постачання','Надходження'], returns:['pdv','Постачання','Повернення постачальнику'],
-  n9orders:['onl','Реалізація','Замовлення'], n9cret:['onl','Реалізація','Повернення від покупця'], n9supplies:['onl','Постачання','Надходження'], n9returns:['onl','Постачання','Повернення постачальнику'], n9wo:['onl','Списання','Акт списання'],
+  n9orders:['onl','Реалізація','Замовлення'], n9cret:['onl','Реалізація','Повернення від покупця'], n9supplies:['onl','Постачання','Надходження'], n9returns:['onl','Постачання','Повернення постачальнику'], n9wo:['onl','Списання','Акт списання'], n9inv:['onl','Інвентаризація','Інвентаризація'],
   products:['dir','Товари','Товар'], customers:['dir','Покупці','Покупець'], suppliers:['dir','Постачальники','Постачальник']};
 const TR_SEC = {pdv:'Продажі з ПДВ', onl:'Онлайн продажі', dir:'Довідники'};
 function trInfo(key, o){ const k = TR_KIND[key] || ['dir','Інше','Запис']; const lsum = x => r2((x.items||[]).reduce((a,i)=>a+r2((Number(i.qty)||0)*(Number(i.price)||0)),0));
@@ -2316,6 +2317,103 @@ function woDialog(w){ const D = S.data, isNew = !w;
   $('woP').onclick = ()=>{ if(!collect()) return; save(); closeDlg(); S.tab = 'n9wo'; render(); printWo(w); };
   if(!isNew) armDel($('woDel'), ()=>delRec('n9wo', w), delAsk()); }
 
+/* ============ Інвентаризація (розділ «Онлайн продажі») ============
+   Документ n9inv: дата, рядки {art,name,unit,book,fact,price}. «Облік» = залишок на кінець дня інвентаризації (за рухом товару).
+   Сама інвентаризація залишків не змінює: при проведенні надлишки йдуть у нове надходження датою інвентаризації,
+   нестачі — в акт списання, лише якщо користувач поставив позначку. */
+function invBook(date, v){ const own = new Set([v && v.supplyId, v && v.woId].filter(Boolean)); const m = new Map(); moveEvents().forEach(e=>{ if(e.date <= date && !own.has(e.id)) m.set(e.art, Math.round(((m.get(e.art)||0) + e.q)*1000)/1000); }); return m; }
+const invDiff = i => (i.fact==null || i.fact==='') ? null : Math.round(((Number(i.fact)||0) - (Number(i.book)||0))*1000)/1000;
+function invStat(v){ let plus = 0, minus = 0, plusS = 0, minusS = 0, open = 0; (v.items||[]).forEach(i=>{ const d = invDiff(i); if(d==null){ open++; return; } if(d>0){ plus++; plusS += r2(d*(Number(i.price)||0)); } else if(d<0){ minus++; minusS += r2(-d*(Number(i.price)||0)); } });
+  return {plus, minus, plusS:r2(plusS), minusS:r2(minusS), open}; }
+function renderInv(){ const D = S.data; const list = (D.n9inv||[]).slice().sort((a,b)=>b.date.localeCompare(a.date) || b.no-a.no);
+  view().innerHTML = `<div class="panel"><div class="row"><button class="btn primary" id="ivNew">+ Інвентаризація</button><span class="hint">Переоблік товару: облікова кількість на дату, фактична кількість і різниця. Після проведення надлишки оформлюються новим надходженням датою інвентаризації, нестачі — актом списання (за вашим вибором).</span></div></div>
+    <div class="panel" style="padding:0">${list.length?`<table class="list"><thead><tr><th>№</th><th>Дата</th><th>Стан</th><th class="n">Товарів</th><th class="n">Надлишки</th><th class="n">Нестачі</th><th>Документи</th><th></th></tr></thead><tbody>
+    ${list.map(v=>{ const st = invStat(v), sp = D.n9supplies.find(x=>x.id===v.supplyId), wo = D.n9wo.find(x=>x.id===v.woId);
+      return `<tr data-id="${v.id}"><td><b>${esc(v.no)}</b></td><td class="nw">${fmtD(v.date)}</td><td>${v.done?'<span class="tag">проведено</span>':'<span class="tag" style="opacity:.7">чернетка</span>'}${v.note?`<div class="hint">${esc(v.note)}</div>`:''}</td><td class="n">${(v.items||[]).length}</td>
+        <td class="n">${st.plus?`${st.plus} · ${money(st.plusS)}`:''}</td><td class="n">${st.minus?`<span class="warn">${st.minus} · ${money(st.minusS)}</span>`:''}</td>
+        <td class="nw">${sp?`Надходження № ${esc(sp.no)}`:(v.done && st.plus?'<span class="warn">надходження не створено</span>':'')}${wo?`${sp?'<br>':''}Списання № ${esc(wo.no)}`:''}</td><td class="act"><button class="btn sm" data-p>Опис</button></td></tr>`; }).join('')}</tbody></table>`:'<div class="empty">Інвентаризацій ще не було.</div>'}</div>`;
+  $('ivNew').onclick = ()=>invDialog(null);
+  view().querySelectorAll('tr[data-id]').forEach(tr=>tr.onclick = ev=>{ const v = D.n9inv.find(x=>x.id===tr.dataset.id); if(ev.target.closest('[data-p]')) return printInv(v); invDialog(v); }); }
+function invHtml(v){ const s = SEL(); const its = v.items||[];
+  const rows = its.map((i,k)=>{ const d = invDiff(i); return `<tr><td class="c">${k+1}</td><td class="c">${esc(i.art||'')}</td><td>${esc(i.name)}</td><td class="c">${esc(i.unit||'шт')}</td><td class="n">${qtyS(i.book||0)}</td><td class="n">${i.fact==null||i.fact===''?'':qtyS(i.fact)}</td><td class="n">${d?(d>0?'+':'')+qtyS(d):''}</td><td class="n">${priceS(i.price||0)}</td></tr>`; }).join('');
+  return `<div class="pg"><div class="rq"><b>Підприємство:</b><div><div class="nm">${esc(s.name)}</div><div>${s.tin?'РНОКПП / ЄДРПОУ '+esc(s.tin)+', ':''}${esc(s.address||'')}</div></div></div>
+    <div class="ttl">Інвентаризаційний опис № ${esc(v.no)} від ${esc(dLong(v.date))}</div><div class="sub">Онлайн продажі${v.note?' · '+esc(v.note):''}</div>
+    <table class="t"><thead><tr><th style="width:26px">№</th><th style="width:76px">Артикул</th><th>Товар</th><th style="width:36px">Од.</th><th style="width:56px">За обліком</th><th style="width:56px">Фактично</th><th style="width:56px">Різниця</th><th style="width:66px">Ціна</th></tr></thead><tbody>${rows}</tbody></table>
+    <div class="sg"><span>Матеріально відповідальна особа: ____________________</span><span>Перевірив(ла): ____________________</span></div></div>`; }
+const printInv = v => openDoc({title:`Інвентаризаційний опис № ${v.no}`, filename:`Інвентаризація ${v.no} від ${fmtD(v.date)}`, build:()=>invHtml(v)});
+function invDialog(v){ const D = S.data, isNew = !v, L = D.n9inv;
+  if(isNew) v = {id:uid(), no:nextNo(L,'no'), date:todayS(), note:'', done:false, items:[]};
+  const ro = !!v.done;
+  openDlg(`<h3>${isNew?'Нова інвентаризація':'Інвентаризація № '+esc(v.no)} ${v.done?'<span class="tag">проведено</span>':'<span class="tag" style="opacity:.7">чернетка</span>'}</h3>
+    <div class="fields"><label>№<input id="ivNo" value="${esc(v.no)}" ${ro?'disabled':''}></label><label>Дата інвентаризації<input type="date" id="ivDate" value="${esc(v.date)}" ${ro?'disabled':''}></label><label class="w2">Примітка<input id="ivNote" value="${esc(v.note)}" ${ro?'disabled':''}></label></div>
+    <style>#ivItems [data-stk]{display:none}#ivItems td.ivb,#ivItems td.ivd{text-align:right;white-space:nowrap;width:70px;vertical-align:middle}${ro?'#ivItems input{pointer-events:none;background:transparent;border-color:transparent}#ivItems input::placeholder{color:transparent}#ivItems [data-rm],#ivItems .np{display:none!important}':''}</style>
+    <div class="sec"><h4>Товари <span class="hint">«За обліком» — залишок на кінець дня інвентаризації; «Фактично» — скільки є насправді; ціна — остання ціна закупівлі</span></h4>
+      ${ro?'':`<div class="row" style="margin-bottom:8px;gap:6px;flex-wrap:wrap"><button type="button" class="btn sm" id="ivFill" title="Додати всі товари з ненульовим обліковим залишком на дату">Заповнити залишками на дату</button><label class="chk hint"><input type="checkbox" id="ivAll"> разом із нульовими</label><button type="button" class="btn sm" id="ivEq" title="У рядках, де фактичну кількість ще не введено, поставити облікову">Порожні «Фактично» = облік</button><span class="sp"></span><input class="inp" id="ivQ" placeholder="Знайти в переліку" style="max-width:220px"></div>`}
+      <div class="scroll" style="max-height:52vh"><table class="items"><thead><tr><th>Товар</th><th>Артикул</th><th>УКТ ЗЕД</th><th>Од.</th><th style="text-align:right">За обліком</th><th>Фактично</th><th>Ціна</th><th style="text-align:right">Сума факт.</th><th style="text-align:right">Різниця</th><th></th></tr></thead>
+      <tbody id="ivItems"></tbody></table></div>
+      <div class="row" style="margin-top:6px">${ro?'':'<button type="button" class="btn sm" id="ivAdd" title="Товар, якого немає в переліку; новий товар можна одразу створити кнопкою «+ Новий товар» під назвою">+ Товар</button>'}<span class="sp"></span><span class="hint" id="ivTot"></span></div></div>
+    <div class="actions"><div class="l">${isNew?'':'<button type="button" class="btn danger" id="ivDel">Видалити</button>'}${v.done?'<button type="button" class="btn" id="ivUndo" title="Повернути в чернетку, щоб виправити. Створені надходження і списання лишаються — їх змініть або видаліть окремо">Повернути в чернетку</button>':''}</div>
+      <button type="button" class="btn" id="ivC">Закрити</button><button type="button" class="btn" id="ivP">Опис</button>${ro?`${v.supplyId && D.n9supplies.some(x=>x.id===v.supplyId)?'<button type="button" class="btn" id="ivSp">Надходження</button>':(invStat(v).plus?'<button type="button" class="btn primary" id="ivMkSp">Створити надходження на надлишки</button>':'')}${v.woId && D.n9wo.some(x=>x.id===v.woId)?'<button type="button" class="btn" id="ivWo">Списання</button>':''}`:'<button type="button" class="btn" id="ivS">Зберегти чернетку</button><button type="button" class="btn primary" id="ivGo">Провести…</button>'}</div>`, true);
+  const tb = $('ivItems'); let book = invBook(v.date, v);
+  const decor = tr => { if(tr.querySelector('.ivb')) return; const q = tr.querySelector('[data-k="qty"]'); q.placeholder = '?'; q.closest('td').insertAdjacentHTML('beforebegin', '<td class="ivb"></td>'); tr.querySelector('[data-k="lt"]').insertAdjacentHTML('afterend', '<td class="ivd"></td>'); };
+  const rowOf = i => { tb.insertAdjacentHTML('beforeend', itemRowHtml({art:i.art, name:i.name, unit:i.unit, ukt:(prodBy(i.art)||{}).ukt||'', qty:(i.fact==null||i.fact==='')?null:i.fact, price:i.price})); const tr = tb.lastElementChild; decor(tr); if(ro) tr.dataset.book = i.book||0; return tr; };
+  const artOfRow = tr => { const g = k => tr.querySelector(`[data-k="${k}"]`).value.trim(); const a = g('art') || artOf(g('name')); const p = a && (prodBy(a) || D.products.find(x=>artKey(x.art)===artKey(a))); return p ? p.art : a; };
+  const bookOf = tr => ro ? Number(tr.dataset.book)||0 : (book.get(artOfRow(tr)) || 0);
+  const read = () => [...tb.querySelectorAll('tr')].map(tr=>{ const g = k => tr.querySelector(`[data-k="${k}"]`).value.trim(); const fr = g('qty');
+    return {name:g('name'), art:g('art'), ukt:g('ukt'), unit:g('unit')||'шт', book:bookOf(tr), fact: fr==='' ? null : numIn(fr), price:numIn(g('price'))}; }).filter(i=>i.name || i.art);
+  const tot = () => { tb.querySelectorAll('tr').forEach(decor); tb.querySelectorAll('tr').forEach(tr=>{ const b = bookOf(tr), fr = tr.querySelector('[data-k="qty"]').value.trim(); tr.querySelector('.ivb').textContent = qtyS(b);
+      const d = fr==='' ? null : Math.round((numIn(fr) - b)*1000)/1000; tr.querySelector('.ivd').innerHTML = d==null ? '<span class="hint">—</span>' : d ? `<b class="${d<0?'warn':''}" style="${d>0?'color:#0a7d4f':''}">${d>0?'+':''}${qtyS(d)}</b>` : '0'; });
+    const st = invStat({items:read()}); $('ivTot').innerHTML = `Рядків ${tb.rows.length} · надлишки ${st.plus} (${money(st.plusS)}) · нестачі ${st.minus} (${money(st.minusS)})${st.open?` · <span class="warn">не пораховано ${st.open}</span>`:''}`; };
+  (v.items||[]).forEach(rowOf);
+  const it = bindItems(tb, tot, 'cost'); tot();
+  const lastCost = art => { const s = D.n9supplies.slice().sort((a,b)=>b.date.localeCompare(a.date)).find(s=>(s.items||[]).some(i=>i.art===art)); return s ? sp9(s, s.items.find(i=>i.art===art)) : ''; };
+  const addRow = i => { it.add({art:i.art, name:i.name, unit:i.unit, ukt:i.ukt, qty:null, price:i.price}); decor(tb.lastElementChild); };
+  if(!ro){
+    $('ivAdd').onclick = ()=>{ addRow({}); tot(); const n = tb.lastElementChild.querySelector('[data-k="name"]'); n.focus(); n.scrollIntoView({block:'nearest'}); };
+    $('ivFill').onclick = ()=>{ const have = new Set([...tb.querySelectorAll('tr')].map(artOfRow)); let n = 0;
+      const arts = $('ivAll').checked ? D.products.map(p=>p.art) : [...book.entries()].filter(([a,q])=>q!==0).map(([a])=>a);
+      arts.filter(a=>a && !have.has(a)).map(a=>({a, p:prodBy(a)})).sort((x,y)=>((x.p||{}).name||x.a).localeCompare((y.p||{}).name||y.a,'uk'))
+        .forEach(({a,p})=>{ addRow({art:a, name:(p&&p.name)||a, unit:(p&&p.unit)||'шт', ukt:(p&&p.ukt)||'', price:lastCost(a)}); n++; });
+      tot(); toast(n ? `Додано товарів: ${n}` : 'Усі товари вже в переліку'); };
+    $('ivEq').onclick = ()=>{ tb.querySelectorAll('tr').forEach(tr=>{ const q = tr.querySelector('[data-k="qty"]'); if(q.value.trim()==='') q.value = qtyS(bookOf(tr)); }); it.calc(); tot(); };
+    $('ivDate').onchange = ()=>{ book = invBook($('ivDate').value || todayS(), v); tot(); };
+    $('ivQ').oninput = ()=>{ const q = $('ivQ').value.trim().toLowerCase(); tb.querySelectorAll('tr').forEach(tr=>{ const t = (tr.querySelector('[data-k="name"]').value+' '+tr.querySelector('[data-k="art"]').value).toLowerCase(); tr.style.display = !q || t.includes(q) ? '' : 'none'; }); };
+    tb.addEventListener('change', tot); tb.addEventListener('input', ev=>{ if(ev.target.dataset.k==='qty') tot(); }); }
+  $('ivC').onclick = closeDlg;
+  const collect = ()=>{ const items = read(); if(!items.length){ alert('Додайте товари'); return null; }
+    const seen = new Map(); const dup = []; items.forEach(i=>{ const a = artKey(i.art||i.name); if(seen.has(a)) dup.push(i.name); seen.set(a, 1); });
+    if(dup.length){ alert('Товар у переліку двічі — об’єднайте рядки:\n' + [...new Set(dup)].join('\n')); return null; }
+    learnProducts(items, ''); items.forEach(i=>{ const p = prodBy(i.art); if(p && i.ukt && !p.ukt) p.ukt = i.ukt; delete i.ukt; });
+    const date = $('ivDate').value || todayS(); const bk = invBook(date, v); items.forEach(i=>{ i.book = bk.get(i.art) || 0; });
+    Object.assign(v, {no:Number($('ivNo').value)||$('ivNo').value.trim(), date, note:$('ivNote').value.trim(), items});
+    if(isNew && !L.includes(v)) L.push(v); return v; };
+  const mkSupply = () => { const plus = v.items.filter(i=>invDiff(i)>0); if(!plus.length) return;
+    const lastOf = art => D.n9supplies.filter(x=>(x.items||[]).some(i=>i.art===art)).sort((a,b)=>String(b.date).localeCompare(String(a.date)))[0];
+    const sups = plus.map(i=>(lastOf(i.art)||{}).supplierId).filter(Boolean); const sid = sups.length && sups.every(x=>x===sups[0]) ? sups[0] : '';
+    supplyDialog(null, null, {items: plus.map(i=>({art:i.art, name:i.name, unit:i.unit, ukt:(prodBy(i.art)||{}).ukt||'', qty:invDiff(i), price:i.price})), date:v.date, supplierId:sid, note:`Інвентаризація № ${v.no} від ${fmtD(v.date)}`,
+      title:'Нове надходження за інвентаризацією', tag:'інвентаризація', hint:'Надлишки, виявлені під час інвентаризації: кількість = фактично − за обліком, ціна — остання ціна закупівлі. Дата — дата інвентаризації. Виберіть постачальника, перевірте ціни й натисніть «Зберегти».',
+      onSave: s => { s.inv = v.id; v.supplyId = s.id; } }); };
+  if(!ro){
+    $('ivS').onclick = ()=>{ if(!collect()) return; save(); closeDlg(); S.tab = 'n9inv'; render(); };
+    $('ivGo').onclick = ()=>{ if(!collect()) return; const st = invStat(v);
+      if(st.open){ alert(`Не введено фактичну кількість у ${st.open} рядках. Введіть її або натисніть «Порожні «Фактично» = облік».`); return; }
+      save(); const minus = v.items.filter(i=>invDiff(i)<0);
+      openDlg(`<h3>Провести інвентаризацію № ${esc(v.no)} від ${fmtD(v.date)}</h3>
+        <p>Надлишки: <b>${st.plus}</b> товарів на ${money(st.plusS)}. ${st.plus?'Після проведення відкриється нове надходження датою інвентаризації — перевірте його й збережіть.':'Нового надходження не потрібно.'}</p>
+        <p>Нестачі: <b>${st.minus}</b> товарів на ${money(st.minusS)}.</p>
+        ${minus.length?`<label class="chk"><input type="checkbox" id="ivWoChk"> Створити акт списання на нестачі (причина «нестача», датою інвентаризації)</label><div class="hint" style="margin-top:4px">${minus.map(i=>esc(i.name)+' — '+qtyS(-invDiff(i))+' '+esc(i.unit||'')).join('; ')}</div>`:''}
+        <div class="actions"><button type="button" class="btn" id="ivBack">Назад</button><button type="button" class="btn primary" id="ivOk">Провести</button></div>`);
+      $('ivBack').onclick = ()=>{ closeDlg(); invDialog(v); };
+      $('ivOk').onclick = ()=>{ if(minus.length && $('ivWoChk').checked){ const w = {id:uid(), no:nextNo(D.n9wo,'no'), date:v.date, reason:'нестача', note:`Інвентаризація № ${v.no} від ${fmtD(v.date)}`, inv:v.id, items:minus.map(i=>({art:i.art, name:i.name, unit:i.unit, qty:-invDiff(i), price:i.price}))}; D.n9wo.push(w); v.woId = w.id; }
+        v.done = true; v.doneAt = new Date().toISOString(); save(); closeDlg(); S.tab = 'n9inv'; render(); mkSupply(); }; }; }
+  else {
+    $('ivUndo').onclick = ()=>{ v.done = false; delete v.doneAt; save(); closeDlg(); invDialog(v); render(); };
+    if($('ivSp')) $('ivSp').onclick = ()=>{ closeDlg(); supplyDialog(D.n9supplies.find(x=>x.id===v.supplyId)); };
+    if($('ivMkSp')) $('ivMkSp').onclick = ()=>{ closeDlg(); mkSupply(); };
+    if($('ivWo')) $('ivWo').onclick = ()=>{ closeDlg(); woDialog(D.n9wo.find(x=>x.id===v.woId)); }; }
+  $('ivP').onclick = ()=>{ if(!ro && !collect()) return; if(!ro) save(); printInv(v); };
+  if(!isNew) armDel($('ivDel'), ()=>delRec('n9inv', v), delAsk()); }
+
 /* ============ Довідники ============ */
 function renderProducts(){ const D = S.data; const q = (S.prQ||'').toLowerCase(); const list = D.products.slice().sort((a,b)=>a.name.localeCompare(b.name,'uk')).filter(p=>!q || (p.name+' '+p.art+' '+p.ukt).toLowerCase().includes(q));
   const noUkt = D.products.filter(p=>!digits(p.ukt)).length;
@@ -2454,7 +2552,7 @@ const HELP_VER = '06.12.2026';
 const HELP = [
  {t:'Для чого ця програма', h:`<p>«Постачання та замовлення» (раніше називалася «Онлайн-замовлення 9119») веде продажі інтернет-магазину 9119 з ПДВ (ФОП Коробка В.В., загальна система, платник ПДВ). Вона замінює Excel-файл замовлень з ПДВ (файл «_Заказы ПДВ.xlsm»). Згодом у програмі з’являться й інші розділи постачання та замовлень.</p>
   <p>У програмі можна: оформити замовлення, виставити рахунок на оплату, зробити видаткову накладну й податкову накладну (XML для Електронного кабінету), внести надходження від постачальника, повернути товар постачальнику з накладною на повернення і сформувати звіт за місяць для Книги обліку доходів і витрат у програмі «Звітність».</p>`},
- {t:'Меню програми', h:`<ol><li>Розділ <b>«Онлайн продажі»</b> — окремий облік замовлень без ПДВ: Замовлення, Чати (повідомлення покупців з Prom і Rozetka, лише в хмарній версії), Повернення від покупців, Надходження, Повернення постачальнику, Списання, Залишки, Рух товару. Покупців, постачальників, товари, замовлення й надходження можна завантажити зі звітів 1С кнопкою «Імпорт з 1С». Докладно в розділі інструкції «Онлайн продажі (без ПДВ)».</li><li>У розділі <b>«Налаштування»</b> є вкладка <b>«На видалення»</b>: записи, які користувачі (не власник) позначили на видалення (див. розділ інструкції «Видалення і «На видалення»»).</li><li>Меню зліва поділено на великі розділи. Зараз їх три: <b>«Продажі з ПДВ»</b> (усе для замовлень інтернет-магазину 9119 з ПДВ), <b>«Довідники»</b> (Товари, Покупці, Постачальники) і <b>«Налаштування»</b> (Реквізити ФОП, Дані, Інструкція). Пізніше сюди додаватимуться нові розділи.</li>
+ {t:'Меню програми', h:`<ol><li>Розділ <b>«Онлайн продажі»</b> — окремий облік замовлень без ПДВ: Замовлення, Чати (повідомлення покупців з Prom і Rozetka, лише в хмарній версії), Повернення від покупців, Надходження, Повернення постачальнику, Списання, Залишки, Інвентаризація, Рух товару. Покупців, постачальників, товари, замовлення й надходження можна завантажити зі звітів 1С кнопкою «Імпорт з 1С». Докладно в розділі інструкції «Онлайн продажі (без ПДВ)».</li><li>У розділі <b>«Налаштування»</b> є вкладка <b>«На видалення»</b>: записи, які користувачі (не власник) позначили на видалення (див. розділ інструкції «Видалення і «На видалення»»).</li><li>Меню зліва поділено на великі розділи. Зараз їх три: <b>«Продажі з ПДВ»</b> (усе для замовлень інтернет-магазину 9119 з ПДВ), <b>«Довідники»</b> (Товари, Покупці, Постачальники) і <b>«Налаштування»</b> (Реквізити ФОП, Дані, Інструкція). Пізніше сюди додаватимуться нові розділи.</li>
   <li>Розділ «Продажі з ПДВ» містить вкладки: <b>Замовлення</b>, <b>Податкові накладні</b>, <b>Надходження</b>, <b>Повернення постачальнику</b> і <b>Залишки</b>. Вкладки «Звіт для Книги» в меню немає: звіт для «Звітності» складається й передається сам (див. розділ «Звіт для Книги обліку доходів і витрат»).</li>
   <li>Під назвою програми вгорі меню написано «Інтернет-магазин 9119». У «Звітності» цю програму відкриває пункт меню «Постачання та замовлення» в групі <b>9119</b>.</li>
   <li>Натисніть на назву розділу, щоб розгорнути або згорнути його, як у «Звітності». Розгорнутим буває один розділ: коли відкриваєте інший, попередній згортається. Якщо згорнути розділ, у ньому залишається видно лише відкриту зараз вкладку.</li>
@@ -2552,6 +2650,7 @@ const HELP = [
   <li><b>Залишки</b> = надійшло − відвантажено − повернуто постачальнику + повернуто покупцями − списано. Окремі колонки «Від покупців» і «Списано».</li>
   <li><b>Партійний облік (FIFO).</b> Кожен рядок надходження — окрема партія зі своєю ціною закупівлі (з ПДВ). Відвантажене замовлення і списання забирають товар спершу з найранішої партії, потім з наступної. Приклад: надходження 1 — 5 шт по 100 грн, надходження 2 — 5 шт по 120 грн; продано 7 шт → 5 шт по 100 грн з надходження 1 і 2 шт по 120 грн з надходження 2, собівартість 740 грн, у залишку 3 шт по 120 грн. Якщо замовлення прив’язане до надходження («+ Надходження під замовлення»), спершу береться ця партія. Повернення постачальнику забирає товар з партії надходження-підстави. Повернення від покупця повертає товар у ті самі партії, з яких його продали, за тією ж ціною. Оплачене, але ще не відвантажене замовлення отримує попередню собівартість з партій, що лишились.
     <ul><li>У вікні замовлення внизу видно, з яких партій списано кожен товар, і собівартість замовлення.</li><li>На вкладці «Залишки» колонка «Вартість за партіями»; натисніть на товар, щоб побачити партії, що лишились (надходження, постачальник, надійшло, лишилось, ціна, вартість).</li><li>«Рух товару»: «Вартість залишку» — за цінами партій, що лишились на кінець періоду.</li><li>Собівартість у «Результатах онлайн» у «Звітності» (продажі, повернення від покупців і списання) теж рахується за партіями, а вартість у «Залишках» «Звітності» — за партіями, ціна там середня ціна партій, що лишились.</li><li>Якщо товару продано більше, ніж надійшло, на нестачу береться остання ціна закупівлі до дати; у вікні замовлення такий рядок позначено «партії немає».</li><li>У розділі «Продажі з ПДВ» собівартість, як і раніше, береться з надходження під замовлення, а без нього — з останньої закупівлі.</li></ul></li>
+  <li><b>Інвентаризація</b> — переоблік товару. Натисніть «+ Інвентаризація», виберіть дату й натисніть «Заповнити залишками на дату»: з’являться всі товари з ненульовим обліковим залишком на кінець цього дня (позначка «разом із нульовими» додасть увесь довідник). Колонка «За обліком» рахується сама за рухом товару; у «Фактично» введіть, скільки товару є насправді (порожнє поле = ще не пораховано). Кнопка «Порожні «Фактично» = облік» заповнює непораховані рядки обліковою кількістю. Товар, якого немає в переліку, додається кнопкою «+ Товар»; якщо його немає й у довіднику, під назвою з’явиться «+ Новий товар» (з перевіркою дубліката), або він сам потрапить у довідник при збереженні. Ціна — остання ціна закупівлі, її можна змінити. «Зберегти чернетку» зберігає без змін у залишках; «Опис» друкує інвентаризаційний опис (зручно для підрахунку). «Провести…» показує надлишки й нестачі: після проведення відкривається нове надходження датою інвентаризації на надлишки (кількість = фактично − за обліком, примітка «Інвентаризація № …») — виберіть постачальника, перевірте й збережіть. Акт списання на нестачі створюється, лише якщо поставити позначку «Створити акт списання на нестачі». Проведену інвентаризацію можна «Повернути в чернетку»; створені надходження і списання при цьому лишаються, їх змінюють окремо. Якщо надходження не було збережено, у проведеній інвентаризації є кнопка «Створити надходження на надлишки».</li>
   <li><b>Рух товару</b> показує по кожному товару рух за вибраний період: залишок на початок, надійшло, повернуто покупцями, відвантажено, повернуто постачальнику, списано і залишок на кінець. Період задається полями «З» і «по» або кнопками «Цей місяць», «Минулий місяць», «З початку року». Відвантаження рахуються за датою відвантаження замовлення (замовлення без дати відвантаження і скасовані в рух не входять). Залишок на початок рахується з усіх документів до першого дня періоду. Колонка «Вартість залишку» — залишок на кінець за цінами партій, що лишились (FIFO; якщо партій немає — × остання ціна закупівлі), внизу підсумок. За замовчуванням видно лише товари з рухом або залишком; прапорець «показати всі товари» показує решту, пошук фільтрує за артикулом чи назвою. Натисніть на товар, щоб розгорнути перелік документів за період (дата, документ і номер, постачальник, покупець або причина списання, ціна, прихід, розхід і залишок після кожного документа); натиск на документ відкриває його для перегляду чи виправлення. «Друк / PDF» друкує звіт на аркуші A4 альбомної орієнтації.</li>
   <li><b>Імпорт з 1С.</b> Кнопка «Імпорт з 1С» на вкладках «Замовлення» і «Надходження» розділу «Онлайн продажі» (її видно, лише поки з 1С ще нічого не імпортовано; після імпорту вона зникає, а наступні файли можна завантажити в «Налаштування» → «Дані» → «Імпорт з 1С…») переносить дані зі звітів 1С у форматі Excel (.xlsx). Можна вибрати кілька файлів одразу, тип файла програма визначає сама.
     <ul><li><b>Файл реалізації</b> (рядок покупця з ПІБ, областю і містом, під ним «Реализация товаров услуг № … від …» і товари з артикулом, кількістю і сумою): кожна реалізація стає замовленням з тим самим номером, що в 1С, датою рахунку і відвантаження = дата реалізації. Прапорець «Реалізації вважати оплаченими в день реалізації» (увімкнено) ставить і дату оплати, тоді замовлення одразу «Виконане»; якщо його зняти, замовлення буде у відборі «Відвантажено без оплати». Покупці додаються в довідник «Покупці» з прив’язкою до <b>ФОП КАІ</b>, областю (без слова «обл.») і містом; наявний покупець (та сама назва і місто) не дублюється, а якщо він був покупцем КВВ, стає спільним «КВВ і КАІ».</li>
