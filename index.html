@@ -580,7 +580,7 @@ details.inc-warn[open]>summary{margin-bottom:4px}
 <script>
 /* власний код сторінки без вбудованих даних: для «Зберегти файл з даними» */
 /* номер збірки програми: якщо в браузері вже працювала новіша, попереджаємо про стару копію файлу */
-const APP_BUILD = 214;
+const APP_BUILD = 215;
 const APP_OLD = (()=>{ try{ const b = +localStorage.getItem('grafik-build') || 0; if(b > APP_BUILD) return true; localStorage.setItem('grafik-build', String(APP_BUILD)); }catch(e){} return false; })();
 const ZV_TAG = '<scr'+'ipt id="zvData" type="application/json">', ZV_END = '</scr'+'ipt>';
 const APP_SRC = (()=>{ const h = '<!DOCTYPE html>\n' + document.documentElement.outerHTML; const a = h.indexOf(ZV_TAG); if(a<0) return h;
@@ -1075,11 +1075,12 @@ function monthEmployees(k, filter){
     .sort((a,b)=>(a.last||'').localeCompare(b.last||'','uk'));
 }
 /* build 214: оформлення працівника. e.unoff=true — неофіційно (без трудового договору): немає в табелі, відомості, податках з/п, Книзі ОДВ, 4ДФ, графіку відпусток, кадрових документах і друкованому графіку змін;
-   є в екранному графіку, «Мотиваційній зарплаті», «Рентабельності ТТ» (вартість без податків). Оплата: e.uPay 'month' (сума за місяць) | 'day' (за відпрацьований день) | 'motiv' (лише мотиваційна), e.uRate — сума */
+   є в екранному графіку, «Мотиваційній зарплаті», «Рентабельності ТТ» (вартість без податків). build 215: оплата лише двох видів — e.uPay 'adv' (аванс у середині місяця e.uAdv + зарплата в кінці; e.uRate — сума за місяць) | 'day' (e.uRate — ставка за день); старі 'month'/'motiv' = 'adv'. Без мінімалки, ЄСВ, ПДФО і ВЗ */
 const offEmps = (k, filter) => monthEmployees(k, e=>!e.unoff && (!filter || filter(e)));
-const UPAY = {month:'фіксована сума за місяць', day:'за відпрацьований день', motiv:'за мотиваційною схемою точки'};
-function unoffPay(e, k){ const [y,m] = k.split('-').map(Number); const n = daysIn(y,m), a = ymd(y,m,1), b = ymd(y,m,n); const rate = Number(e.uRate)||0; const mode = e.uPay || 'month';
-  if(mode==='motiv' || !rate) return {sum:0, mode, days:0};
+const UPAY = {adv:'аванс + зарплата в кінці місяця', day:'ставка за день'};
+const uMode = e => e && e.uPay==='day' ? 'day' : 'adv';
+function unoffPay(e, k){ const [y,m] = k.split('-').map(Number); const n = daysIn(y,m), a = ymd(y,m,1), b = ymd(y,m,n); const rate = Number(e.uRate)||0; const mode = uMode(e);
+  if(!rate) return {sum:0, mode, days:0};
   if(mode==='day'){ let days = 0; try{ days = factRow(e, k).cells.filter(c=>c.v).length; }catch(er){} return {sum:r2(days*rate), mode, days, note:`${days} дн. × ${money(rate)}`}; }
   const s = e.hire && e.hire > a ? e.hire : a, t = e.fire && e.fire < b ? e.fire : b; if(s > t) return {sum:0, mode, days:0};
   const d = dayNum(t) - dayNum(s) + 1; return {sum: d>=n ? rate : r2(rate*d/n), mode, days:d, note: d>=n ? 'за місяць' : `${d} з ${n} дн.`}; }
@@ -4614,7 +4615,7 @@ function empDialog(e){
     ${fld('last','Прізвище',e.last)}${fld('first',"Ім'я",e.first)}${fld('middle','По батькові',e.middle)}
     <label>Оформлення<select name="unoff"><option value="0" ${!e.unoff?'selected':''}>офіційне (трудовий договір)</option><option value="1" ${e.unoff?'selected':''}>неофіційне (без оформлення)</option></select></label>
     ${ofo(fld('tabNo','Табельний №',e.tabNo,'text','placeholder="автоматично"'))}${fld('position','Посада',e.position)}
-    ${uno(`<label>Оплата<select name="uPay">${Object.entries(UPAY).map(([v,t])=>`<option value="${v}" ${(e.uPay||'month')===v?'selected':''}>${t}</option>`).join('')}</select></label>`)}${uno(fld('uRate','Сума, грн (за місяць / за день)',e.uRate,'number','step="0.01" min="0"'))}${uno(fld('uNote','Домовленість, примітка',e.uNote))}
+    ${uno(`<label>Оплата<select name="uPay">${Object.entries(UPAY).map(([v,t])=>`<option value="${v}" ${uMode(e)===v?'selected':''}>${t}</option>`).join('')}</select></label>`)}${uno(fld('uRate','Зарплата за місяць, грн',e.uRate,'number','step="0.01" min="0"'))}${uno(fld('uAdv','Аванс у середині місяця, грн',e.uAdv,'number','step="0.01" min="0" placeholder="половина зарплати"'))}${uno(fld('uNote','Домовленість, примітка',e.uNote))}
     <label><span class="unL">ФОП (хто платить)</span><span class="ofL">ФОП</span><select name="fopId">${opts(S.data.fops,e.fopId,x=>x.name)}</select></label>
     <label>Торгова точка<select name="pointId">${opts(S.data.points,e.pointId,x=>x.name)}</select></label>
     ${ofo(fld('rate','Ставка',e.rate,'number','step="0.25" min="0.25" max="1"'))}
@@ -4634,7 +4635,7 @@ function empDialog(e){
     <label class="of-only">Сумісник<select name="sumisnyk"><option value="0" ${!e.sumisnyk?'selected':''}>ні</option><option value="1" ${e.sumisnyk?'selected':''}>так</option></select></label>
     ${fld('address','Адреса проживання',e.address)}${ofo(fld('contractNo','№ трудового договору',e.contractNo))}${ofo(fld('contractDate','Дата трудового договору',e.contractDate,'date'))}
     </div><p class="hint un-only" id="unHint">Неофіційно оформлений працівник є в графіку змін (на екрані), «Мотиваційній зарплаті» й «Рентабельності ТТ» (вартість — без ЄСВ, ПДФО і ВЗ), але не потрапляє в табель, відомість зарплати, податки з/п, Книгу обліку доходів і витрат, 4ДФ, графік відпусток, накази та інші кадрові документи, друкований графік змін. Табельний № не присвоюється.</p><div class="ef" id="efBox">${isNew?'<p class="hint">Збережіть працівника, щоб завантажити скани паспорта та інших документів.</p>':empFilesHtml(e)}</div><p class="hint">«Перший день циклу» задає, з якого дня починаються 4 робочі дні. Для двох працівників на одній точці поставте дати з різницею 4 дні, щоб вони чергувались. Якщо поле порожнє, цикл рахується від дати прийому.</p>`,
-    fd=>{ fd.unoff = fd.unoff==='1'; fd.uRate = String(fd.uRate||'').trim()==='' ? '' : Number(fd.uRate); if(!fd.unoff && !String(fd.tabNo||'').trim() && fd.fopId) fd.tabNo = nextTabNo(fd.fopId, e.id); Object.assign(e, fd, {rate:Number(fd.rate||1), cycleOn:Number(fd.cycleOn||4), cycleOff:Number(fd.cycleOff||0), shiftHours:Number(fd.shiftHours||12), capToNorm: fd.capToNorm!=='0', psp: fd.psp==='1', ubd: fd.ubd==='1', sumisnyk: fd.sumisnyk==='1'}); if(isNew) S.data.employees.push(e); },
+    fd=>{ fd.unoff = fd.unoff==='1'; fd.uRate = String(fd.uRate||'').trim()==='' ? '' : Number(fd.uRate); fd.uAdv = String(fd.uAdv||'').trim()==='' ? '' : Number(fd.uAdv); if(!fd.unoff && !String(fd.tabNo||'').trim() && fd.fopId) fd.tabNo = nextTabNo(fd.fopId, e.id); Object.assign(e, fd, {rate:Number(fd.rate||1), cycleOn:Number(fd.cycleOn||4), cycleOff:Number(fd.cycleOff||0), shiftHours:Number(fd.shiftHours||12), capToNorm: fd.capToNorm!=='0', psp: fd.psp==='1', ubd: fd.ubd==='1', sumisnyk: fd.sumisnyk==='1'}); if(isNew) S.data.employees.push(e); },
     isNew?null:()=>{ S.data.employees = S.data.employees.filter(x=>x.id!==e.id); });
   if(!isNew) bindEmpFiles(e);
   { // табельний №: підставляємо наступний по ФОП, поки його не змінили вручну
@@ -4642,7 +4643,7 @@ function empDialog(e){
     let auto = '';
     const fill = ()=>{ if(tn.value.trim() && tn.value !== auto) return; auto = nextTabNo(fs.value, e.id); tn.value = auto; };
     const un = F.querySelector('[name=unoff]'), mode = ()=>{ const u = un.value==='1'; if(u && auto && tn.value===auto) tn.value = ''; if(!u && !tn.value.trim()) fill(); F.querySelectorAll('.of-only,.ofL').forEach(x=>x.style.display = u ? 'none' : ''); F.querySelectorAll('.un-only,.unL').forEach(x=>x.style.display = u ? '' : 'none');
-      const up = F.querySelector('[name=uPay]'), ur = F.querySelector('[name=uRate]'); if(up && ur){ ur.closest('label').firstChild.textContent = up.value==='day' ? 'Сума за день, грн' : up.value==='motiv' ? 'Сума, грн (не потрібна: оплата з «Мотиваційної зарплати»)' : 'Сума за місяць, грн'; } };
+      const up = F.querySelector('[name=uPay]'), ur = F.querySelector('[name=uRate]'); if(up && ur){ ur.closest('label').firstChild.textContent = up.value==='day' ? 'Ставка за день, грн' : 'Зарплата за місяць, грн'; const ua = F.querySelector('[name=uAdv]').closest('label'); ua.style.display = u && up.value!=='day' ? '' : 'none'; } };
     if((isNew || !String(e.tabNo||'').trim()) && un.value!=='1') fill();
     un.addEventListener('change', mode); F.querySelector('[name=uPay]').addEventListener('change', mode); mode();
     fs.addEventListener('change', ()=>{ if(un.value!=='1') fill(); });
@@ -7538,10 +7539,19 @@ function mvInputs(R, P, e, o0){ const o = Object.assign({}, o0||{}); const al = 
   o.persImp = cat ? Math.round(cols.reduce((a,c)=>a+(Number(cat.v[c])||0),0)) : (pos && P.scheme==='S' ? Math.round(pos.paid) : null);
   o.shiftsImp = pos ? (pos.days||[]).length : null; o.shifts = prNum(o.shifts) ?? o.shiftsImp ?? 0;
   o.cats = cat ? cols.map(c=>({n:c, v:Math.round(Number(cat.v[c])||0)})) : [];
-  o.pers = prNum(o.pers) ?? o.persImp ?? 0; o.posHit = !!pos; o.catHit = !!cat; o.unoff = !!e.unoff; return o; }
+  o.pers = prNum(o.pers) ?? o.persImp ?? 0; o.posHit = !!pos; o.catHit = !!cat; o.unoff = !!e.unoff; if(o.unoff){ o.uPay = uMode(e); o.uRate = Number(e.uRate)||0; o.uAdv = Number(e.uAdv)||0; } return o; }
 /* розрахунок одного працівника; o — вхідні дані, ctx — дані точки за місяць (exec — виконання плану, capK — коефіцієнт стелі) */
 const mvTier = (P, ex) => ex==null ? 0 : ex >= 1.1 ? Number(P.t3)||0 : ex >= 1 ? Number(P.t2)||0 : ex >= 0.9 ? Number(P.t1)||0 : 0;
-function mvOne(o, ctx){ const P = ctx.P, sl = P.scheme==='S'; const ex = ctx.exec; const kc = ctx.capK ?? 1;
+/* build 215: неофіційний працівник — без мінімалки, ЄСВ, ПДФО і ВЗ. 'adv': зарплата за місяць з картки (якщо не вписана — «на руки» з умов точки), аванс у середині місяця (з поля таблиці, картки або половина), решта в кінці;
+   'day': ставка за день × відпрацьовані дні (зміни), без доплати за дні/години понад норму. Мотиваційні бонуси й нестача — як в усіх */
+function mvOne(o, ctx){ const c = mvOne0(o, ctx); if(!o.unoff) return c; const P = ctx.P, sO = P.scheme==='O', kc = ctx.capK ?? 1;
+  const base = r2(c.b1 + (c.b2||0) + (c.b3||0) + c.rc); const z = {esv:0, pdfo:0, vz:0, hold:0, unoff:true, uPay:o.uPay};
+  if(o.uPay==='day'){ const days = Number(sO ? c.days : c.shifts)||0, dayRate = Number(o.uRate)||0, monthRate = r2(days*dayRate); const bonus = base, total = r2(monthRate + bonus), sum = mvCeil100(total);
+    return Object.assign(c, z, {dayRate, uDays:days, monthRate, adv:0, zp2:0, ot:0, bonus, total, sum, net:monthRate, cost:sum}); }
+  const uMonth = Number(o.uRate) || c.net, adv = prNum(o.adv) ?? (Number(o.uAdv) || Math.round(uMonth/2)), zp2 = r2(uMonth - adv);
+  const ot = c.ratio > 1 ? Math.round((c.ratio-1)*uMonth*c.otK*kc) : 0; const bonus = r2(base + ot); const tk = c.ratio > 0 && c.ratio < 1 ? c.ratio : 1;
+  const total = mvCeil100((zp2 + bonus)*tk), sum = total + adv; return Object.assign(c, z, {uMonth, uOwn:!!Number(o.uRate), adv, zp2, ot, bonus, total, sum, net:uMonth, cost:sum}); }
+function mvOne0(o, ctx){ const P = ctx.P, sl = P.scheme==='S'; const ex = ctx.exec; const kc = ctx.capK ?? 1;
   const base = Math.round(P.minWage*100)/100, addSum = base*P.add/100, rate = Math.round(base + addSum);
   const esv = r2(rate*P.esv/100), pdfo = r2(rate*P.pdfo/100), vz = r2(rate*P.vz/100), hold = r2(pdfo+vz), net = r2(rate - hold);
   if(P.scheme==='O'){ const adv = prNum(o.adv) ?? P.adv, zp2 = Math.round(net - adv); const days = Number(o.days)||0;
@@ -7566,7 +7576,7 @@ function mvOne(o, ctx){ const P = ctx.P, sl = P.scheme==='S'; const ex = ctx.exe
   let total, sum; if(sl){ total = r2(monthRate + bonus); sum = Math.max(0, mvCeil100(total - hold)); } else { const tk = hours!=null && ctx.norm && ratio < 1 ? ratio : 1; total = mvCeil100((zp2 + bonus)*tk); sum = total + adv; }
   return {base, addSum, rate, esv, pdfo, vz, hold, net, adv, zp2, shiftRate, shifts, monthRate, p1, sh, b1, perShift, pRatio, p2, b2, fc, fSum, p3, b3, hours, ratio, otK, ot, recount, rc, raw, kc, bonus, total, sum, cost:r2(sum + hold + esv)}; }
 /* усі продавці з урахуванням стелі: якщо мотиваційні виплати разом більші за cap% виторгу, кожна зменшується пропорційно */
-function mvAll(ins, ctx){ const r0 = mvAll0(ins, ctx); return r0.map((c, i)=>ins[i].o.unoff ? Object.assign(c, {unoff:true, cost:r2(c.sum)}) : c); }
+function mvAll(ins, ctx){ return mvAll0(ins, ctx); }
 function mvAll0(ins, ctx){ const P = ctx.P; let rows = ins.map(x=>mvOne(x.o, ctx)); const raw = rows.reduce((a,c)=>a+c.raw,0); const cap = Math.max(0, ctx.rev||0)*(Number(P.cap)||0)/100;
   if(P.scheme!=='O' && Number(P.cap) > 0 && raw > cap && raw > 0){ const k2 = cap/raw; rows = ins.map(x=>mvOne(x.o, Object.assign({}, ctx, {capK:k2}))); } return rows; }
 function mvMonth(pt, k){ const mk = pt.id+'|'+k; if(MV_MEMO.has(mk)) return MV_MEMO.get(mk);
@@ -7634,20 +7644,33 @@ function mvTableHtml(pt, k, opt={}){ const M = mvMonth(pt, k); const P = M.P, sl
   const catOf = (x, n) => (x.o.cats||[]).find(c=>c.n===n);
   const ex = opt.alt ? 1 : M.exec; const pd = M.plan.v; const fnames = M.focus || [];
   let h = `<table class="${pr?'sbk inc-pr mv-pr':'list pr-t mv-t'}"><thead><tr><th></th>${cols.map(x=>`<th class="n">${esc(x.t)}</th>`).join('')}${cp?'<th class="mv-cc">Умова розрахунку</th>':''}</tr></thead><tbody>`;
+  const anyO = cols.some(x=>!x.c.unoff), anyU = cols.some(x=>x.c.unoff); const colO = fn => cols.map(x=>x.c.unoff ? '—' : fn(x)), colU = fn => cols.map(x=>x.c.unoff ? fn(x) : '—');
+  if(anyO){
   h += hd('Офіційна частина');
-  h += tr('Мінімальна з/п', col(x=>money(x.c.base)), '', 'мінімальна заробітна плата з «Ставки й мінімалка» (Час і зарплата) для ФОП точки');
-  h += tr('Надбавка '+String(P.add).replace('.', ',')+'%', col(x=>money(x.c.addSum)), '', 'надбавка до мінімальної з/п (% з «Ставки й мінімалка»)');
-  h += tr('<b>Ставка з/п всього</b>', col(x=>`<b>${money(x.c.rate)}</b>`), '', 'мінімальна з/п + надбавка, округлено до гривні');
-  if(!opt.seller) h += tr(`Нарахування на з/п (ЄСВ ${P.esv}%)`, col(x=>money(x.c.esv)), '', 'платить роботодавець зверху, на руки не впливає');
-  h += tr(`Відрахування: ПДФО ${P.pdfo}% + ВЗ ${P.vz}%`, col(x=>money(x.c.hold)), '', 'утримується зі ставки');
-  h += tr('<b>Чистими «на руки»</b>', col(x=>`<b>${money(x.c.net)}</b>`), 'mv-hl', 'ставка − ПДФО − ВЗ');
+  h += tr('Мінімальна з/п', colO(x=>money(x.c.base)), '', 'мінімальна заробітна плата з «Ставки й мінімалка» (Час і зарплата) для ФОП точки');
+  h += tr('Надбавка '+String(P.add).replace('.', ',')+'%', colO(x=>money(x.c.addSum)), '', 'надбавка до мінімальної з/п (% з «Ставки й мінімалка»)');
+  h += tr('<b>Ставка з/п всього</b>', colO(x=>`<b>${money(x.c.rate)}</b>`), '', 'мінімальна з/п + надбавка, округлено до гривні');
+  if(!opt.seller) h += tr(`Нарахування на з/п (ЄСВ ${P.esv}%)`, colO(x=>money(x.c.esv)), '', 'платить роботодавець зверху, на руки не впливає');
+  h += tr(`Відрахування: ПДФО ${P.pdfo}% + ВЗ ${P.vz}%`, colO(x=>money(x.c.hold)), '', 'утримується зі ставки');
+  h += tr('<b>Чистими «на руки»</b>', colO(x=>`<b>${money(x.c.net)}</b>`), 'mv-hl', 'ставка − ПДФО − ВЗ');
   if(sl){
-    h += tr('Ставка за зміну', col(x=>x.edit ? inp(x, 'shiftRate', x.r.o0sr, String(P.shift), 70) : money(x.c.shiftRate)), '', `типово ${money(P.shift)} грн; змінюється для працівника або в умовах точки`);
-    h += tr('Змін за місяць', col(x=>x.edit ? inp(x, 'shifts', x.r.o0sh, x.o.shiftsImp!=null?String(x.o.shiftsImp):'0', 60) : String(x.c.shifts)), '', 'днів, у які продавець пробивав чеки (з імпорту «Чеки» Poster); можна змінити');
-    h += tr('<b>Ставка з/п за місяць</b>', col(x=>`<b>${money(x.c.monthRate)}</b>`), '', 'змін за місяць × ставка за зміну');
+    h += tr('Ставка за зміну', colO(x=>x.edit ? inp(x, 'shiftRate', x.r.o0sr, String(P.shift), 70) : money(x.c.shiftRate)), '', `типово ${money(P.shift)} грн; змінюється для працівника або в умовах точки`);
+    h += tr('Змін за місяць', colO(x=>x.edit ? inp(x, 'shifts', x.r.o0sh, x.o.shiftsImp!=null?String(x.o.shiftsImp):'0', 60) : String(x.c.shifts)), '', 'днів, у які продавець пробивав чеки (з імпорту «Чеки» Poster); можна змінити');
+    h += tr('<b>Ставка з/п за місяць</b>', colO(x=>`<b>${money(x.c.monthRate)}</b>`), '', 'змін за місяць × ставка за зміну');
   } else {
-    h += tr('Аванс', col(x=>x.edit ? inp(x, 'adv', x.r.o0adv, String(P.adv), 84) : money(x.c.adv)), '', `типово ${money(P.adv)} грн`);
-    h += tr('<b>З/п (друга частина)</b>', col(x=>`<b>${money(x.c.zp2)}</b>`), '', 'чистими «на руки» − аванс');
+    h += tr('Аванс', colO(x=>x.edit ? inp(x, 'adv', x.r.o0adv, String(P.adv), 84) : money(x.c.adv)), '', `типово ${money(P.adv)} грн`);
+    h += tr('<b>З/п (друга частина)</b>', colO(x=>`<b>${money(x.c.zp2)}</b>`), '', 'чистими «на руки» − аванс');
+  }
+  }
+  if(anyU){ h += hd('Оплата без оформлення');
+    h += tr('Вид оплати', colU(x=>x.c.uPay==='day' ? 'ставка за день' : 'аванс + зарплата'), '', 'з картки працівника (поле «Оплата»); без мінімальної з/п, ЄСВ, ПДФО і ВЗ');
+    if(cols.some(x=>x.c.unoff && x.c.uPay!=='day')){
+      h += tr('Зарплата за місяць', colU(x=>x.c.uPay==='day' ? '—' : money(x.c.uMonth)+(x.c.uOwn?'':'<div class="hint">не вписана в картці: «на руки» з умов</div>')), '', 'сума з картки працівника');
+      h += tr('Аванс (середина місяця)', colU(x=>x.c.uPay==='day' ? '—' : x.edit ? inp(x, 'adv', x.r.o0adv, String(x.c.adv), 84) : money(x.c.adv)), '', 'з картки працівника, якщо там порожньо — половина зарплати; можна змінити на місяць');
+      h += tr('<b>Зарплата (кінець місяця)</b>', colU(x=>x.c.uPay==='day' ? '—' : `<b>${money(x.c.zp2)}</b>`), '', 'зарплата за місяць − аванс'); }
+    if(cols.some(x=>x.c.unoff && x.c.uPay==='day')){
+      h += tr('Ставка за день', colU(x=>x.c.uPay==='day' ? money(x.c.dayRate) : '—'), '', 'з картки працівника');
+      h += tr('<b>Оплата за дні</b>', colU(x=>x.c.uPay==='day' ? `<b>${money(x.c.monthRate)}</b><div class="hint">${String(x.c.uDays).replace('.', ',')} дн.</div>` : '—'), '', `відпрацьовані ${sO?'дні (поле нижче)':'зміни (з чеків Poster)'} × ставка за день`); }
   }
   h += hd('Показники за місяць');
   if(sO){
@@ -7685,13 +7708,13 @@ function mvTableHtml(pt, k, opt={}){ const M = mvMonth(pt, k); const P = M.P, sl
     h += tr('<b>Всього з/п</b>', col(x=>`<b>${money(x.c.total)}</b>`), 'inc-tot', 'ставка з/п за місяць + мотиваційні виплати, без округлення');
     h += tr('Податки', col(x=>money(x.c.hold)), '', `ПДФО ${P.pdfo}% + ВЗ ${P.vz}% зі ставки з/п`);
     h += tr('<b>З/п РАЗОМ</b>', col(x=>`<b>${money(x.c.sum)}</b>`), 'inc-tot mv-hl', 'всього з/п − податки, округлено вгору до 100 грн');
-    h += tr('Виплачено', col(x=>money(x.c.monthRate)), '', 'ставка з/п за місяць (змін × ставка за зміну), уже виплачена');
-    h += tr('<b>До ВИПЛАТИ</b>', col(x=>`<b>${money(Math.max(0, x.c.sum - x.c.monthRate))}</b>`), 'inc-tot mv-hl', 'з/п РАЗОМ − виплачено; якщо менше 0 — 0');
+    h += tr('Виплачено', col(x=>money(x.c.unoff && x.c.uPay!=='day' ? x.c.adv : x.c.monthRate)), '', 'ставка з/п за місяць (змін × ставка за зміну), уже виплачена; для неофіційного з авансом — аванс');
+    h += tr('<b>До ВИПЛАТИ</b>', col(x=>`<b>${money(Math.max(0, x.c.sum - (x.c.unoff && x.c.uPay!=='day' ? x.c.adv : x.c.monthRate)))}</b>`), 'inc-tot mv-hl', 'з/п РАЗОМ − виплачено; якщо менше 0 — 0');
   } else {
     h += tr('<b>Всього з/п</b>', col(x=>`<b>${money(x.c.total)}</b>`), 'inc-tot', `друга частина + мотиваційні виплати; якщо співвідношення відпрацьованого ${sO?'часу (днів)':'часу'} менше 1 — помножено на нього; округлено вгору до 100 грн`);
-    h += tr('<b>З/п РАЗОМ</b>', col(x=>`<b>${money(x.c.sum)}</b>`), 'inc-tot mv-hl', 'всього з/п + аванс');
+    h += tr('<b>З/п РАЗОМ</b>', col(x=>`<b>${money(x.c.sum)}</b>`), 'inc-tot mv-hl', 'всього з/п + аванс (для неофіційного зі ставкою за день — оплата за дні + мотиваційні виплати, округлено вгору до 100 грн)');
   }
-  if(!pr && !opt.alt && !opt.seller) h += tr('Вартість для ФОП <span class="hint">(не друкується)</span>', col(x=>money(x.c.cost)), 'mv-own', 'з/п разом + ПДФО і ВЗ + ЄСВ (для неофіційно оформлених — лише з/п разом, без податків); саме ця сума йде у «Рентабельність ТТ». Продавцям не показується');
+  if(!pr && !opt.alt && !opt.seller) h += tr('Вартість для ФОП <span class="hint">(не друкується)</span>', col(x=>money(x.c.cost)), 'mv-own', 'з/п разом + ПДФО і ВЗ + ЄСВ (для неофіційних — лише з/п разом, без податків); саме ця сума йде у «Рентабельність ТТ». Продавцям не показується');
   return h + '</tbody></table>'; }
 /* поля, вписані вручну (щоб у полі було видно лише ручне значення, а автоматичне — як підказку) */
 function mvOwn(R, rows){ rows.forEach(r=>{ const o = (R.rows||{})[r.e.id] || {}; r.o0sr = o.shiftRate; r.o0sh = o.shifts; r.o0adv = o.adv; r.o0pers = o.pers; r.o0rc = o.recount; r.o0d = o.days;
@@ -8275,7 +8298,8 @@ const HELP = [
   <li><b>Виторг за місяць.</b> Sloyka — сума всіх продавців зі звіту продажів за категоріями (якщо його немає — сума «Оплачено» з імпорту «Чеки»). Pan BEERhoff — без сигарет: зі звіту за категоріями (усі каси точки, без категорій сигарет), а якщо його немає — з «Доходи КВВ → Чеки» ФОП-власника точки, усі групи, крім Б (сигарети). Вписане вручну число замінює автоматичне. <b>Виконання плану</b> = виторг / (план на день × днів місяця) у відсотках; від нього залежить командний бонус.</li>
   <li><b>Офіційна частина.</b> Ставка = мінімальна з/п + надбавка, округлено до гривні; мінімальна з/п і відсоток надбавки беруться зі «Ставок і мінімалки» ФОП («Відомість зарплати» → «Ставки й мінімалка»). ЄСВ платить ФОП зверху. Відрахування ПДФО 18% + ВЗ 5%. «Чистими на руки» = ставка − відрахування (рядок виділено).
    <ol><li><b>Sloyka:</b> «Ставка за зміну» — 500 грн (змінюється в умовах точки або для окремого працівника); «Змін за місяць» — з імпорту «Чеки» (можна виправити); «Ставка з/п за місяць» = змін × ставка за зміну.</li>
-   <li><b>Pan BEERhoff:</b> аванс (типово 7 000 грн) і «З/п (друга частина)» = на руки − аванс.</li></ol></li>
+   <li><b>Pan BEERhoff:</b> аванс (типово 7 000 грн) і «З/п (друга частина)» = на руки − аванс.</li>
+   <li><b>Неофіційно оформлений працівник</b> (поле «Оформлення» в картці): замість офіційної частини — блок <b>«Оплата без оформлення»</b>. Якщо в картці «аванс у середині місяця + зарплата в кінці» — зарплата за місяць з картки (якщо не вписана — «на руки» з умов точки), аванс (з картки або половина, можна змінити в таблиці на місяць) і зарплата в кінці місяця = зарплата − аванс; далі як у всіх: + мотиваційні виплати, з урахуванням співвідношення відпрацьованого часу. Якщо «ставка за день» — оплата за дні = відпрацьовані дні (зміни) × ставка за день, + мотиваційні виплати (без доплати за дні понад норму), округлено вгору до 100 грн. ЄСВ, ПДФО і ВЗ не рахуються, «Вартість для ФОП» = з/п разом.</li></ol></li>
   <li><b>Показники за місяць.</b> Персональний виторг — сума категорій продавця зі звіту за категоріями (у BEERhoff без сигарет; для Sloyka без звіту — «Оплачено» з імпорту «Чеки»). Змін за місяць — дні, у які продавець пробивав чеки (імпорт «Чеки»; у Sloyka цей рядок в офіційній частині). Виторг за зміну = персональний виторг / змін, під ним — відсоток від плану на день. Персональний виторг по категоріях — кожна категорія окремо, без копійок, фокусні позначено ★. Години беруться з табеля, можна вписати «141:31». Результат переобліку — зі знаком «−», якщо нестача. Поля «Відпрацьовано годин» і «Результат переобліку» підсвічено червоним, доки їх не заповнено вручну (у години впишіть фактичні, навіть якщо вони збігаються з табелем; у переоблік — 0, якщо різниці немає); після заповнення підсвітка зникає.</li>
   <li><b>Мотиваційні виплати</b> (однакові для обох точок; у заголовку — відсоток виконання плану):
    <ol><li><b>Командний бонус</b> — від виторгу точки за сходинками виконання плану: нижче 90% — 0; 90–99% — 0,5%; 100–109% — 1%; від 110% — 1,5%. Сума ділиться між продавцями пропорційно кількості змін.</li>
@@ -8311,8 +8335,8 @@ const HELP = [
  {id:'emp', t:'Працівники', h:`
   <ol><li><b>Картка працівника.</b> Клацніть рядок працівника, щоб відкрити картку: оформлення (офіційне чи неофіційне), ПІБ, посада, ФОП, точка, ставка, дати прийому та звільнення, паспортні дані, РНОКПП, контакти.</li>
   <li><b>Табельний номер</b> проставляється автоматично: для нового працівника програма бере найбільший табельний № серед усіх працівників обраного ФОП (зокрема звільнених) і додає 1. Якщо номери записані з нулями попереду (наприклад, 007), новий буде в тому ж вигляді (008). Номер підставляється, щойно обрано ФОП, і змінюється, якщо обрати інший ФОП. Його можна виправити вручну, тоді програма його не чіпає. Якщо в існуючого працівника табельного № немає, він підставиться при відкритті картки.</li>
-  <li><b>Оформлення: офіційне чи неофіційне.</b> Перше поле картки — «Оформлення». <b>Офіційне (трудовий договір)</b> — як завжди: табельний №, ставка, паспорт, РНОКПП, оклад, стаж, відпустка, ПСП, УБД, сумісник, № і дата трудового договору. <b>Неофіційне (без оформлення)</b> — кадрові й податкові поля ховаються, табельний № не присвоюється, натомість з’являються: <b>Оплата</b> (фіксована сума за місяць / за відпрацьований день / за мотиваційною схемою точки), <b>Сума, грн</b> і <b>Домовленість, примітка</b>; дати називаються «Початок роботи» і «Кінець роботи», ФОП — «хто платить». Залишаються посада, точка, цикл змін, стать, дата народження, телефон, адреса і скани. У списку біля такого працівника — позначка «неофіційно».
-   <ul><li><b>Де враховується:</b> графік змін на екрані, «Мотиваційна зарплата» (виплата рахується так само, а у «Вартості для ФОП» — без ЄСВ, ПДФО і ВЗ), «Рентабельність ТТ» (з мотиваційної, а якщо її немає — з картки: сума за місяць пропорційно дням роботи в місяці або сума за день × відпрацьовані дні з чеків Poster чи графіка), Календар подій (перший і останній день, день народження).</li>
+  <li><b>Оформлення: офіційне чи неофіційне.</b> Перше поле картки — «Оформлення». <b>Офіційне (трудовий договір)</b> — як завжди: табельний №, ставка, паспорт, РНОКПП, оклад, стаж, відпустка, ПСП, УБД, сумісник, № і дата трудового договору. <b>Неофіційне (без оформлення)</b> — кадрові й податкові поля ховаються, табельний № не присвоюється, натомість з’являються: <b>Оплата</b> — лише два варіанти: <b>«аванс у середині місяця + зарплата в кінці»</b> (поля «Зарплата за місяць, грн» і «Аванс у середині місяця, грн»; якщо аванс порожній — половина зарплати) або <b>«ставка за день»</b> (поле «Ставка за день, грн»), а також <b>Домовленість, примітка</b>. Розподілу на офіційні частини (мінімальна з/п, надбавка, ЄСВ, ПДФО, ВЗ) для таких працівників немає; дати називаються «Початок роботи» і «Кінець роботи», ФОП — «хто платить». Залишаються посада, точка, цикл змін, стать, дата народження, телефон, адреса і скани. У списку біля такого працівника — позначка «неофіційно».
+   <ul><li><b>Де враховується:</b> графік змін на екрані, «Мотиваційна зарплата» (замість «Офіційної частини» — блок «Оплата без оформлення»: зарплата за місяць, аванс і зарплата в кінці місяця, або ставка за день × відпрацьовані дні; мотиваційні бонуси й нестача рахуються як для всіх; за ставки на день доплати за дні понад норму немає; «Вартість для ФОП» — без податків), «Рентабельність ТТ» (з мотиваційної, а якщо її немає — з картки: зарплата за місяць пропорційно дням роботи в місяці або ставка за день × відпрацьовані дні з чеків Poster чи графіка), Календар подій (перший і останній день, день народження).</li>
    <li><b>Де не враховується:</b> табель, «Відомість зарплати» і розрахунок зарплати, податки з/п у «Плані оплат» і Календарі подій, Книга обліку доходів і витрат КВВ, нагадування про 4ДФ, графік відпусток, вибір працівника в документах (накази, заяви, договори), друкований графік змін, перевірка табелів і графіків у «Закритті місяця».</li>
    <li>Щоб оформити працівника офіційно, змініть «Оформлення» на «офіційне» і заповніть кадрові поля; табельний № підставиться автоматично. Дані з прихованих полів не видаляються.</li></ul></li>
   <li><b>Учасник бойових дій (УБД).</b> У картці є поле «Учасник бойових дій» та серія, № і дата посвідчення; у списку біля такого працівника видно позначку «УБД». Пільги діють автоматично: лікарняні 100% незалежно від стажу, ПСП 150% (якщо в картці увімкнено «Податкова соц. пільга»), додаткова відпустка 14 к. дн., нагадування в Календарі подій. Порядок оформлення — у чек-листі «Працівник — учасник бойових дій (УБД)». Копію посвідчення завантажте як скан виду «Посвідчення УБД».</li>
