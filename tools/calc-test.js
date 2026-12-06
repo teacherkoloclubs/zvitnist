@@ -1,6 +1,6 @@
 /* Автотести основних розрахунків «Звітності» (рекомендація 16 огляду).
    1) Синтетичні перевірки (без даних): мін. зарплата, робочі дні, ПДФО/ВЗ, ставки ПРРО КВВ.
-   2) «Золотий зразок» на замороженій копії даних: Книга доходів і накладні КАІ, ліміт 2 групи, ПДВ КВВ, акциз, Книга ОДВ,
+   2) «Золотий зразок» на замороженій копії даних: Книга доходів, журнал продаж і накладні КАІ, КВВ (Книга ОДВ, звіт комісіонера, ПН, податки з/п), контрольні звірки, ліміт 2 групи, ПДВ КВВ, акциз, Книга ОДВ,
       відомість, рентабельність, обігові — за кожен ФОП/точку/місяць. Будь-яка зміна минулих місяців = помилка.
    Дані й зразок НЕ лежать у публічному репо (там реальні суми): тримати їх у приватній папці.
    node tools/calc-test.js zvitnist.html "<копія>.zip" golden.json [--update] [--from 2025-01] [--to 2026-11]   */
@@ -30,7 +30,7 @@ if(!app){ console.log('usage: node tools/calc-test.js app.html [data.zip golden.
     const buf = fs.readFileSync(zip).toString('base64');
     const out = await p.evaluate(async ([b64, from, to]) => {
       const bin = Uint8Array.from(atob(b64), c => c.charCodeAt(0)); const files = await readZip(bin.buffer);
-      const get = n => files[n] ?? files['data/' + n] ?? null; S.data = Object.assign(emptyData(), filesToData(get));
+      const get = n => files['data/' + n] ?? files[n] ?? null; S.data = Object.assign(emptyData(), filesToData(get));
       const months = []; let [y, m] = from.split('-').map(Number); while(`${y}-${String(m).padStart(2, '0')}` <= to){ months.push(`${y}-${String(m).padStart(2, '0')}`); if(++m > 12){ m = 1; y++; } }
       const clean = v => { if(v == null) return v; if(typeof v === 'number') return Math.round(v * 100) / 100; if(typeof v === 'string') return v.length > 300 || /^\s*</.test(v) ? undefined : v;
         if(typeof v === 'function') return undefined; if(Array.isArray(v)) return v.map(clean); if(typeof v === 'object'){ const o = {}; Object.keys(v).sort().forEach(k => { const c = clean(v[k]); if(c !== undefined) o[k] = c; }); return o; } return v; };
@@ -44,6 +44,15 @@ if(!app){ console.log('usage: node tools/calc-test.js app.html [data.zip golden.
           put(`Книга ОДВ гр.9|${f.id}|${k}`, () => kvvOdvTax(f, k));
           put(`Відомість|${f.id}|${k}`, () => { const d = payrollData(f, k); return d && (d.rows || d.R || d); });
         });
+        (typeof kvvFops === 'function' ? kvvFops() : []).forEach(f => {
+          put(`КВВ місяць|${f.id}|${k}`, () => kvvMonth(f.id, k));
+          put(`Книга ОДВ КВВ|${f.id}|${k}`, () => kvvOdvMonth(f.id, k));
+          put(`Звіт комісіонера|${f.id}|${k}`, () => kvvAgentData(f.id, k));
+          put(`ПН КВВ|${f.id}|${k}`, () => kvvPnData(f.id, k));
+          put(`Податки з/п КВВ|${f.id}|${k}`, () => kvvTaxCheck(f, k));
+        });
+        (typeof incFops === 'function' ? incFops() : []).forEach(f => put(`Журнал продаж КАІ|${f.id}|${k}`, () => { const D = incSalesData(f, k); return {T: D.T, zk: D.tot('zk'), zc: D.tot('zc'), rows: D.rows.map(r => [r.date, r.g21, r.zc, r.zk, r.g3, r.g2, r.g7])}; }));
+        put(`Контрольні звірки|${k}`, () => reconRun(k).map(r => [r.fop ? r.fop.id : '', r.t, r.a, r.b, r.d, r.st]));
         P.forEach(pt => { put(`Рентабельність|${pt.id}|${k}`, () => prMonth(pt, k)); put(`Обігові|${pt.id}|${k}`, () => { const s = obSeries(pt, k); return s && s[s.length - 1]; }); });
       });
       [...new Set(months.map(k => k.slice(0, 4)))].forEach(yy => F.forEach(f => { put(`Ліміт 2 гр.|${f.id}|${yy}`, () => incLimitInfo(f.id, Number(yy))); put(`Книга доходів КАІ|${f.id}|${yy}`, () => incYear(f.id, yy)); }));
