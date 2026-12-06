@@ -63,7 +63,7 @@ if(!app){ console.log('usage: node tools/calc-test.js app.html [data.zip golden.
         put(`Контрольні звірки|${k}`, () => reconRun(k).map(r => [r.fop ? r.fop.id : '', r.t, r.a, r.b, r.d, r.st]));
         P.forEach(pt => { put(`Рентабельність|${pt.id}|${k}`, () => prMonth(pt, k)); put(`Обігові|${pt.id}|${k}`, () => { const s = obSeries(pt, k); return s && s[s.length - 1]; }); });
       });
-      [...new Set(months.map(k => k.slice(0, 4)))].forEach(yy => F.forEach(f => { put(`Ліміт 2 гр.|${f.id}|${yy}`, () => incLimitInfo(f.id, Number(yy))); put(`Книга доходів КАІ|${f.id}|${yy}`, () => incYear(f.id, yy)); }));
+      [...new Set(months.map(k => k.slice(0, 4)))].forEach(yy => F.forEach(f => { put(`Ліміт 2 гр.|${f.id}|${yy}`, () => incLimitInfo(f.id, Number(yy))); put(`Книга доходів КАІ|${f.id}|${yy}`, () => incYear(f.id, yy)); if(typeof incDeclData === 'function' && fopTax(f) === '2') put(`Річна декларація ЄП|${f.id}|${yy}`, () => { const X = incDeclData(f, yy); return {r9: X.r9, r03: X.r03, r04: X.r04, r21: X.r21, r22: X.r22, ep: X.ep, pEp: X.pEp, vz: X.vz, pVz: X.pVz, pEsv: X.pEsv, due: X.due}; }); }));
       return G; }, [buf, FROM, TO]);
     const n = Object.keys(out).length, perr = Object.entries(out).filter(([, v]) => typeof v === 'string' && v.startsWith('ПОМИЛКА'));
     if(UPD || !fs.existsSync(gold)){ fs.writeFileSync(gold, JSON.stringify(out)); console.log(`Зразок записано: ${n} розрахунків → ${gold}`); }
