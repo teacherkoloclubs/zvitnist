@@ -191,7 +191,7 @@ th.tf-s[data-sort="▲"]::after,th.tf-s[data-sort="▼"]::after{content:" " attr
 <script>
 "use strict";
 /* ============ Постачання та замовлення (раніше «Онлайн-замовлення 9119»): облік замовлень з ПДВ (ФОП КВВ) ============ */
-const APP_BUILD = 20;
+const APP_BUILD = 21;
 const APP_NAME = 'Постачання та замовлення';
 const LS_KEY = 'z9119-data', IDB_NAME = 'z9119';
 const DATA_ROOT = 'data-9119', BK_ROOT = 'backup-9119', BK_KEEP = 30;
@@ -372,6 +372,8 @@ function pnNumberFor(o, date){ const used = new Set(S.data.orders.filter(x=>x.id
     d.setDate(d.getDate()-1); }
   return date.slice(2,4)+date.slice(5,7)+date.slice(8,10)+'4'; }
 function nextNo(list, field){ return list.reduce((m,x)=>Math.max(m, Number(x[field])||0), 0) + 1; }
+/* «Онлайн продажі»: наступний номер у межах року дати документа (щороку лічильник починається з 1) */
+const nextNoY = (list, date) => { const y = String(date || todayS()).slice(0,4); return list.filter(x=>String(x.date||'').slice(0,4)===y).reduce((m,x)=>Math.max(m, Number(x.no)||0), 0) + 1; };
 
 /* ---------- собівартість ---------- */
 /* ціна закупівлі з ПДВ: з надходження, прив'язаного до замовлення, інакше остання закупівля цього артикула до дати */
@@ -955,7 +957,7 @@ function renderOrders(){ const D = S.data, f = isN9() ? S.f9 : S.f, n9 = isN9(),
     const first = (o.items||[])[0]; const more = (o.items||[]).length > 1 ? ` <span class="hint">+ ще ${(o.items||[]).length-1}</span>` : '';
     const needPn = !n9 && !o.cancel && pnDateOf(o) && !o.pn; const cr = n9 ? cretOf(o) : 0;
     return `<tr data-id="${o.id}" class="${o.cancel?'cx':''}"><td class="nw"><b>${esc(o.no)}</b></td><td class="nw">${fmtD(o.date)}</td><td>${esc(cu.name||'—')}<div class="hint">${esc([o.platform, o.city].filter(Boolean).join(' · '))}</div></td>
-      <td>${esc(first ? first.name : '')}${more}</td><td class="n">${money(c.total)}</td>
+      <td>${esc(first ? first.name : '')}${more}</td><td class="n">${first && first.price!=='' && first.price!=null ? priceS(first.price) : ''}</td><td class="n">${money(c.total)}</td>
       <td class="nw">${o.payDate?fmtD(o.payDate):'<span class="hint">—</span>'}</td><td class="nw">${o.shipDate?fmtD(o.shipDate):'<span class="hint">—</span>'}${o.ttn?`<div class="hint">${esc(o.ttn)}</div>`:''}</td>
       ${n9?`<td class="n">${cr?`<span class="warn">${money(cr)}</span>`:''}</td>`:`<td class="nw">${o.pn?esc(o.pn.no):needPn?'<span class="w-ic" title="Потрібно скласти податкову накладну">⚑ скласти</span>':''}</td>`}
       <td><span class="st ${st.k}">${st.t}</span>${o.cancel&&o.reason?`<div class="hint">${esc(o.reason)}</div>`:''}</td>
@@ -964,8 +966,8 @@ function renderOrders(){ const D = S.data, f = isN9() ? S.f9 : S.f, n9 = isN9(),
       <div class="chips">${chip('work','У роботі')}${chip('inv','Чекають оплати')}${chip('paid','Відвантажити')}${chip('ship','Відвантажено без оплати')}${chip('done','Виконані')}${chip('cx','Скасовані')}${chip('all','Усі')}</div><span class="sp"></span>
       <select class="inp" id="oYear"><option value="">Усі роки</option>${years.map(y=>`<option ${f.year===y?'selected':''}>${y}</option>`).join('')}</select>
       <input class="inp" id="oQ" placeholder="Пошук: покупець, товар, ТТН…" value="${esc(f.q)}" style="width:230px"></div></div>
-    <div class="panel" style="padding:0"><div class="scroll">${list.length?`<table class="list"><thead><tr><th>№</th><th>Дата</th><th>Покупець</th><th>Товар</th><th class="n">Сума${VT(' з ПДВ')}</th><th>Оплата</th><th>Відвантаження</th>${n9?'<th class="n">Повернуто</th>':'<th>№ ПН</th>'}<th>Стан</th><th></th></tr></thead><tbody>${rows}</tbody>
-      <tfoot><tr><td colspan="4">Разом (без скасованих): ${list.filter(o=>!o.cancel).length} замовл.</td><td class="n">${money(tot)}</td><td colspan="5"></td></tr></tfoot></table>`:'<div class="empty">Замовлень за цим відбором немає.</div>'}</div></div>`;
+    <div class="panel" style="padding:0"><div class="scroll">${list.length?`<table class="list"><thead><tr><th>№</th><th>Дата</th><th>Покупець</th><th>Товар</th><th class="n">Ціна${VT(' з ПДВ')}</th><th class="n">Сума${VT(' з ПДВ')}</th><th>Оплата</th><th>Відвантаження</th>${n9?'<th class="n">Повернуто</th>':'<th>№ ПН</th>'}<th>Стан</th><th></th></tr></thead><tbody>${rows}</tbody>
+      <tfoot><tr><td colspan="5">Разом (без скасованих): ${list.filter(o=>!o.cancel).length} замовл.</td><td class="n">${money(tot)}</td><td colspan="5"></td></tr></tfoot></table>`:'<div class="empty">Замовлень за цим відбором немає.</div>'}</div></div>`;
   $('oNew').onclick = ()=>orderDialog(null); if($('oImp')) $('oImp').onclick = imp1cDialog;
   view().querySelectorAll('.chip[data-st]').forEach(c=>c.onclick = ()=>{ f.st = c.dataset.st; renderOrders(); });
   $('oYear').onchange = ev=>{ f.year = ev.target.value; renderOrders(); };
@@ -1005,7 +1007,7 @@ function learnProducts(items, supplierId){ items.forEach(i=>{ let art = i.art ||
   else { if(i.ukt && !p.ukt){ p.ukt = i.ukt; p.imp = digits(i.ukt).length===10; } if(supplierId && !p.supplierId) p.supplierId = supplierId; } i.art = art; }); }
 
 function orderDialog(o){ const isNew = !o; const D = S.data, n9 = isN9(), OL = D[K('orders')], SL = D[K('supplies')];
-  if(isNew) o = {id:uid(), no:nextNo(OL,'no'), date:todayS(), customerId:'', platform:'', region:'', city:'', courier:'Нова Пошта', branch:'', ttn:'', phone:'', items:[{}], invDate:'', payDate:'', shipDate:'', cancel:false, reason:'', note:''};
+  if(isNew) o = {id:uid(), no: n9 ? nextNoY(OL, todayS()) : nextNo(OL,'no'), date:todayS(), customerId:'', platform:'', region:'', city:'', courier:'Нова Пошта', branch:'', ttn:'', phone:'', items:[{}], invDate:'', payDate:'', shipDate:'', cancel:false, reason:'', note:''};
   const c = custBy(o.customerId);
   const custOpts = D.customers.filter(x=>x.id===o.customerId || cuFits(x)).sort((a,b)=>a.name.localeCompare(b.name,'uk')).map(x=>`<option value="${x.id}" ${x.id===o.customerId?'selected':''}>${esc(x.name)}${x.edrpou?' · '+esc(x.edrpou):''}</option>`).join('');
   const linked = SL.filter(s=>s.orderId===o.id); const crs = n9 ? (D.n9cret||[]).filter(r=>r.orderId===o.id) : [];
@@ -1045,7 +1047,7 @@ function orderDialog(o){ const isNew = !o; const D = S.data, n9 = isN9(), OL = D
     if(cid==='+'){ const nm = $('ncName').value.trim(); if(!nm){ alert('Вкажіть назву нового покупця'); return null; }
       cid = findOrAddCustomer({name:nm, edrpou:digits($('ncEd').value), ipn:$('ncIpn')?digits($('ncIpn').value):''}, {fop: n9 ? 'kai' : 'kvv'}); }
     const items = readItems(tb); learnProducts(items, '');
-    Object.assign(o, {no:Number($('fNo').value)||$('fNo').value.trim(), date:$('fDate').value, platform:$('fPl').value.trim(), customerId:cid, region:$('fReg').value.trim(), city:$('fCity').value.trim(),
+    Object.assign(o, {no:Number($('fNo').value)||$('fNo').value.trim() || (n9 ? nextNoY(OL.filter(x=>x!==o), $('fDate').value) : nextNo(OL.filter(x=>x!==o),'no')), date:$('fDate').value, platform:$('fPl').value.trim(), customerId:cid, region:$('fReg').value.trim(), city:$('fCity').value.trim(),
       courier:$('fCour').value.trim(), branch:$('fBr').value.trim(), phone:$('fPh').value.trim(), ttn:$('fTtn').value.trim(), items, invDate:$('fInv').value, payDate:$('fPay').value,
       shipDate:$('fShip').value, nakDate:$('fNak').value, cancel:$('fCx').checked, reason:$('fRs').value.trim(), note:$('fNote').value.trim()});
     if(o.pn && !o.pn.at && o.pn.hist){ const pd = pnDateOf(o); if(pd && pd!==o.pn.date) o.pn = {no:pnNumberFor(o, pd), date:pd, hist:true}; }
@@ -1120,9 +1122,9 @@ function renderSupplies(){ const D = S.data, n9 = isN9(); const q = (S.supQ||'')
   const list = D[K('supplies')].slice().sort((a,b)=>b.date.localeCompare(a.date) || String(b.no).localeCompare(String(a.no))).filter(s=>!q || [s.no, supName(s.supplierId), ...(s.items||[]).map(i=>i.name+' '+i.art)].join(' ').toLowerCase().includes(q));
   const retQ = sid => D[K('returns')].reduce((a,r)=>a + (r.items||[]).filter(i=>i.supplyId===sid).reduce((b,i)=>b+(Number(i.qty)||0),0), 0);
   view().innerHTML = `<div class="panel"><div class="row"><button class="btn primary" id="sNew">+ Надходження</button>${n9 && !has1c()?'<button class="btn" id="sImp" title="Імпорт реалізацій і постачань з 1С (файли Excel)">Імпорт з 1С</button>':''}<span class="hint">Прихідні накладні постачальників${n9?' розділу «Онлайн продажі»':' (ціни з ПДВ)'}.</span><span class="sp"></span><input class="inp" id="sQ" placeholder="Пошук: №, постачальник, товар" value="${esc(S.supQ||'')}" style="width:240px"></div></div>
-    <div class="panel" style="padding:0"><div class="scroll">${list.length?`<table class="list"><thead><tr><th>Дата</th><th>№ накладної</th><th>Постачальник</th><th>Товари</th><th class="n">Сума з ПДВ</th><th>Замовлення</th><th>Повернення</th></tr></thead><tbody>
+    <div class="panel" style="padding:0"><div class="scroll">${list.length?`<table class="list"><thead><tr><th>Дата</th><th>№ накладної</th><th>Постачальник</th><th>Товари</th><th class="n">Ціна${n9?'':' з ПДВ'}</th><th class="n">Сума з ПДВ</th><th>Замовлення</th><th>Повернення</th></tr></thead><tbody>
     ${list.map(s=>{ const sum = (s.items||[]).reduce((a,i)=>a+r2((Number(i.qty)||0)*(Number(i.price)||0)),0); const o = orderBy(s.orderId); const rq = retQ(s.id);
-      return `<tr data-id="${s.id}"><td class="nw">${fmtD(s.date)}</td><td class="nw"><b>${esc(s.no)}</b></td><td>${esc(supName(s.supplierId))}</td><td>${esc((s.items||[])[0]?s.items[0].name:'')}${(s.items||[]).length>1?` <span class="hint">+ ще ${s.items.length-1}</span>`:''}</td><td class="n">${money(n9 ? supSum9(s) : sum)}</td><td class="nw">${o?'№ '+esc(o.no)+' · '+esc(custName(o.customerId)):'<span class="hint">—</span>'}</td><td>${rq?`<span class="warn">${qtyS(rq)} од.</span>`:''}</td></tr>`; }).join('')}</tbody></table>`:'<div class="empty">Надходжень ще немає.</div>'}</div></div>`;
+      return `<tr data-id="${s.id}"><td class="nw">${fmtD(s.date)}</td><td class="nw"><b>${esc(s.no)}</b></td><td>${esc(supName(s.supplierId))}</td><td>${esc((s.items||[])[0]?s.items[0].name:'')}${(s.items||[]).length>1?` <span class="hint">+ ще ${s.items.length-1}</span>`:''}</td><td class="n">${(s.items||[])[0] ? priceS((s.items[0].price===''||s.items[0].price==null) ? 0 : s.items[0].price)+(n9 && s.net ? ' <span class="hint">без ПДВ</span>' : '') : ''}</td><td class="n">${money(n9 ? supSum9(s) : sum)}</td><td class="nw">${o?'№ '+esc(o.no)+' · '+esc(custName(o.customerId)):'<span class="hint">—</span>'}</td><td>${rq?`<span class="warn">${qtyS(rq)} од.</span>`:''}</td></tr>`; }).join('')}</tbody></table>`:'<div class="empty">Надходжень ще немає.</div>'}</div></div>`;
   $('sNew').onclick = ()=>supplyDialog(null); if($('sImp')) $('sImp').onclick = imp1cDialog;
   $('sQ').oninput = ev=>{ S.supQ = ev.target.value; clearTimeout(S.qT); S.qT = setTimeout(()=>{ renderSupplies(); const i = $('sQ'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 300); };
   view().querySelectorAll('tr[data-id]').forEach(tr=>tr.onclick = ()=>supplyDialog(D[K('supplies')].find(s=>s.id===tr.dataset.id))); }
@@ -1152,7 +1154,7 @@ function supplyDialog(s, fromOrder){ const D = S.data, isNew = !s, SL = D[K('sup
   const ordOpts = D[K('orders')].filter(o=>!o.cancel).sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(o=>`<option value="${o.id}" ${o.id===s.orderId?'selected':''}>№ ${esc(o.no)} від ${fmtD(o.date)} · ${esc(custName(o.customerId))}</option>`).join('');
   const row = i => itemRowHtml(Object.assign({}, i, {ukt: (prodBy(i && i.art)||{}).ukt || ''}));
   openDlg(`<h3>${isNew?'Нове надходження':'Надходження № '+esc(s.no)}</h3>
-    <div class="fields"><label>Дата<input type="date" id="sDate" value="${esc(s.date)}"></label><label>№ накладної<input id="sNo" value="${esc(s.no)}"></label>
+    <div class="fields"><label>Дата<input type="date" id="sDate" value="${esc(s.date)}"></label><label>№ накладної<input id="sNo" value="${esc(s.no)}"${isN9()?' placeholder="порожньо — поставиться сам"':''}></label>
       <label class="w2">Постачальник<select id="sSup"><option value="">— виберіть —</option><option value="+">+ Новий постачальник…</option>${supOptions(s.supplierId)}</select></label>
       <label class="w2">Під замовлення<select id="sOrd"><option value="">— без прив’язки —</option>${ordOpts}</select></label><label class="w2">Примітка<input id="sNote" value="${esc(s.note)}"></label>${isN9()?`<label class="chk" title="Товар оплачено безготівково (на рахунок постачальника)"><input type="checkbox" id="sBg" ${s.bg?'checked':''}> Б/г (безготівкова оплата)</label>`:''}</div>
     <div class="fields" id="newSup" hidden style="margin-top:10px"><label class="w2">Назва постачальника<input id="nsName" placeholder='ТОВ "Назва"'></label><label>ЄДРПОУ<input id="nsCode"></label></div>
@@ -1174,6 +1176,7 @@ function supplyDialog(s, fromOrder){ const D = S.data, isNew = !s, SL = D[K('sup
     const items = readItems(tb); learnProducts(items, sid);
     items.forEach(i=>{ const p = prodBy(i.art); if(p && i.ukt && p.ukt!==i.ukt) p.ukt = i.ukt; delete i.ukt; });
     Object.assign(s, {date:$('sDate').value, no:$('sNo').value.trim(), supplierId:sid, orderId:$('sOrd').value, note:$('sNote').value.trim(), items});
+    if(isN9() && !s.no){ s.no = String(nextNoY(SL.filter(x=>x!==s && x.auto), s.date)); s.auto = true; } else if(isN9() && s.auto && !/^\d+$/.test(String(s.no))) delete s.auto;
     if(isN9()){ s.bg = $('sBg').checked; s.net = $('sPv').checked; delete s.pvat; }
     if(isNew && !SL.includes(s)) SL.push(s); return s; };
   $('sS').onclick = ()=>{ if(!collect()) return; save(); closeDlg(); render(); };
@@ -1333,7 +1336,10 @@ function resultsFile(){ const M = {};
   Object.values(M).forEach(x=>[x.pdv, x.onl].forEach(P=>Object.keys(P).forEach(k=>{ P[k] = r2(P[k]); })));
   const a = S.data.seller, b = seller9();
   return {type:'z9119-results', ver:1, app:APP_NAME, build:APP_BUILD, createdAt:new Date().toISOString(),
-    sellers:{pdv:{name:a.name, short:a.short, tin:digits(a.tin)}, onl:{name:b.name, short:b.short, tin:digits(b.tin)}}, months:M}; }
+    sellers:{pdv:{name:a.name, short:a.short, tin:digits(a.tin)}, onl:{name:b.name, short:b.short, tin:digits(b.tin)}}, months:M, stock:{pdv:stockOut(false), onl:stockOut(true)}}; }
+/* залишки товарів (крім нульових) для сторінки «Залишки» у «Звітності»: окремо «Продажі з ПДВ» і «Онлайн продажі» */
+function stockOut(n9){ const keep = S.tab; S.tab = n9 ? 'n9stock' : 'stock'; let rows; try { rows = stockRows(); } finally { S.tab = keep; }
+  return rows.filter(r=>r.bal!==0).map(r=>({art:r.art, name:(prodBy(r.art)||{}).name || r.name, unit:r.unit||'шт', bal:r.bal, res:Math.round((r.resQ||0)*1000)/1000, price:r6(r.last||0), sum:r2(r.bal*(r.last||0))})); }
 
 /* ============ Онлайн продажі: повернення від покупців ============ */
 const cretSum = r => r2((r.items||[]).reduce((a,i)=>a+r2((Number(i.qty)||0)*(Number(i.price)||0)),0));
@@ -1612,16 +1618,16 @@ const HELP = [
   <li>Виберіть постачальника, потім товар з його накладних і натисніть «+ Додати». Кількість і ціну можна змінити.</li>
   <li>Номер повернення ставиться наступний по порядку. «Зберегти і друкувати» відкриває накладну на повернення з номером і датою рахунку постачальника по кожному товару.</li>
   <li>Повернений товар зменшує залишок.</li></ol>`},
- {t:'Залишки', h:`<p>Залишок = надійшло − відвантажено − повернуто постачальнику. Окремо показано, скільки товару чекає відвантаження в замовленнях без дати відвантаження. Від’ємний залишок виділено червоним: це означає, що надходження не внесено.</p>`},
+ {t:'Залишки', h:`<p>Залишок = надійшло − відвантажено − повернуто постачальнику. Окремо показано, скільки товару чекає відвантаження в замовленнях без дати відвантаження. Від’ємний залишок виділено червоним: це означає, що надходження не внесено. Залишки обох розділів (крім нульових) самі передаються у «Звітність» на сторінку «9119» → «Залишки» після кожної зміни, коли програма працює в хмарі.</p>`},
  {t:'Звіт для Книги обліку доходів і витрат', h:`<ol><li>Окремої вкладки «Звіт для Книги» в меню немає. Звіт за всі місяці складається автоматично після кожної зміни замовлень і сам потрапляє у «Звітність»: там його видно в «Доходи КВВ · заг. система» → «Онлайн-замовлення 9119», звідти ж його можна надрукувати. До звіту входять замовлення, оплачені за місяць (за датою оплати), крім скасованих.</li>
   <li>Для кожного замовлення є продаж без ПДВ, ПДВ, сума з ПДВ, собівартість без ПДВ і ПДВ закупівлі. Собівартість береться з надходження під це замовлення, а якщо його немає, то з останньої закупівлі цього товару до дати оплати.</li>
   <li>Якщо ціни закупівлі немає, у «Звітності» таке замовлення виділено жовтим. Внесіть тут потрібне надходження, і звіт оновиться сам.</li></ol>`},
  {t:'Онлайн продажі (без ПДВ)', h:`<p>Розділ меню «Онлайн продажі» веде продажі без ПДВ <b>окремо</b> від «Продажі з ПДВ»: свої замовлення з власною нумерацією (від № 1), свої надходження, повернення, списання і залишки. Записи одного розділу не потрапляють в інший, у податкові накладні та у звіт для «Звітності». Довідники (Товари, Покупці, Постачальники) спільні для обох розділів.</p>
-  <ol><li><b>Замовлення.</b> Працюють так само, як у «Продажі з ПДВ» (див. розділ «Замовлення»), але ціни вводяться <b>без ПДВ</b> і податкова накладна не складається. У списку замість «№ ПН» стоїть колонка «Повернуто» — сума повернень від покупця за замовленням.</li>
+  <ol><li><b>Замовлення.</b> Працюють так само, як у «Продажі з ПДВ» (див. розділ «Замовлення»), але ціни вводяться <b>без ПДВ</b> і податкова накладна не складається. У списку замість «№ ПН» стоїть колонка «Повернуто» — сума повернень від покупця за замовленням. У списку замовлень є колонка «Ціна» — ціна першого товару замовлення (як і в колонці «Товар», де видно перший товар і «+ ще N»). Номер нового замовлення ставиться сам: наступний за найбільшим номером замовлень цього року (за датою замовлення), з нового року — знову з 1. Якщо стерти номер у картці, під час збереження він теж поставиться сам.</li>
   <li><b>Рахунок і Видаткова накладна</b> відкриваються кнопками «Р» і «ВН» у рядку замовлення або «Рахунок» і «Видаткова» у вікні замовлення. У документах колонки «Ціна» і «Сума», підсумок «Разом» з позначкою «Без ПДВ», сума прописом закінчується словами «без ПДВ». Номери й дати документів беруться так само, як у «Продажі з ПДВ».</li>
   <li><b>Повернення від покупців.</b> «+ Повернення від покупця» (або кнопка з такою назвою у вікні відвантаженого замовлення): виберіть замовлення, додайте товари з нього, за потреби змініть кількість. Поле «Кошти повернуто» — дата, коли гроші повернули покупцю (у списку без дати видно «ні»). «Зберегти і друкувати» робить накладну на повернення від покупця. Повернений товар знову з’являється в залишках.</li>
   <li><b>Надходження</b> і <b>Повернення постачальнику</b> працюють як у «Продажі з ПДВ» (див. відповідні розділи), а в поверненні вибираються надходження саме цього розділу. У картці надходження цього розділу є ще дві позначки:
-    <ul><li><b>Постачальник</b> і <b>Під замовлення</b> — поля з пошуком: почніть вводити частину назви постачальника (або № замовлення, дату чи прізвище покупця), і програма покаже відповідні варіанти; виберіть потрібний зі списку. Якщо введеному тексту відповідає лише один варіант, він вибирається сам, коли ви переходите до наступного поля. Щоб прибрати прив’язку до замовлення, очистіть поле. <b>Новий постачальник</b>: якщо введеної назви немає в довіднику, після виходу з поля відкриваються поля «Назва постачальника» (уже з введеним текстом) і «ЄДРПОУ»; те саме роблять кнопка «+ Новий» під полем і пункт «+ Новий постачальник…» у списку. Під час збереження надходження постачальник додається в довідник «Постачальники».</li><li><b>«Б/г (безготівкова оплата)»</b> ставиться, якщо товар оплачено безготівково, на рахунок постачальника. У «Русі товару» є відбір «Надходили б/г» / «Надходили не б/г», який залишає товари з такими надходженнями. У розгорнутому переліку документів такі надходження позначено «· б/г».</li>
+    <ul><li>У списку надходжень є колонка «Ціна» — ціна першого товару накладної так, як її введено (з позначкою «без ПДВ», якщо ціни в накладній без ПДВ); «Сума з ПДВ» рахується вже з ПДВ.</li><li><b>№ накладної</b>: впишіть номер з накладної постачальника. Якщо поле залишити порожнім, програма сама поставить наступний номер за найбільшим серед таких автоматичних номерів надходжень цього року (за датою надходження); з нового року лічильник починається з 1.</li><li><b>Постачальник</b> і <b>Під замовлення</b> — поля з пошуком: почніть вводити частину назви постачальника (або № замовлення, дату чи прізвище покупця), і програма покаже відповідні варіанти; виберіть потрібний зі списку. Якщо введеному тексту відповідає лише один варіант, він вибирається сам, коли ви переходите до наступного поля. Щоб прибрати прив’язку до замовлення, очистіть поле. <b>Новий постачальник</b>: якщо введеної назви немає в довіднику, після виходу з поля відкриваються поля «Назва постачальника» (уже з введеним текстом) і «ЄДРПОУ»; те саме роблять кнопка «+ Новий» під полем і пункт «+ Новий постачальник…» у списку. Під час збереження надходження постачальник додається в довідник «Постачальники».</li><li><b>«Б/г (безготівкова оплата)»</b> ставиться, якщо товар оплачено безготівково, на рахунок постачальника. У «Русі товару» є відбір «Надходили б/г» / «Надходили не б/г», який залишає товари з такими надходженнями. У розгорнутому переліку документів такі надходження позначено «· б/г».</li>
     <li><b>«без ПДВ»</b> біля заголовка «Ціна». Якщо в накладній постачальника ціни <b>без ПДВ</b>, поставте позначку і введіть ціни так, як у накладній. Програма сама рахує їх з ПДВ (ціна × 1,2): унизу видно «Разом без ПДВ», суму ПДВ і «з ПДВ». Сума в списку надходжень, собівартість у «Результатах», ціна закупівлі в «Залишках» і «Русі товару», а також ціна, яка підставляється в списання, теж беруться з ПДВ. Без позначки ціни вважаються вже з ПДВ і беруться без змін. Позначка діє лише в розділі «Онлайн продажі». У поверненні постачальнику ціна підставляється така, як у накладній.</li></ul></li>
   <li><b>Списання.</b> «+ Списання»: номер акта йде по порядку, вкажіть дату, причину (брак, пошкодження, нестача, закінчився термін придатності, для власних потреб або своя) і товари. Ціна підставляється з останнього надходження. Якщо списуєте більше, ніж є в залишку, під таблицею з’являється попередження. «Зберегти і друкувати акт» відкриває Акт списання товару для друку або PDF.</li>
   <li><b>Залишки</b> = надійшло − відвантажено − повернуто постачальнику + повернуто покупцями − списано. Окремі колонки «Від покупців» і «Списано».</li>
