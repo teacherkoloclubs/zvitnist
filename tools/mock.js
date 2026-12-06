@@ -24,6 +24,7 @@ http.createServer(async (req, res) => {
   if(p === '/__state'){ return send(res, 200, { rows: [...rows.values()].map(r => ({ key: r.key, app: r.app, hash: r.hash, ts: r.ts, len: r.body.length })), objs: [...objs.keys()] }); }
   if(p === '/__body'){ const r = rows.get(u.query.k); return send(res, 200, r ? r.body : 'null'); }
   if(p === '/__cblog') return send(res, 200, CB.log);
+  if(p === '/__chat'){ global.CH = global.CH || { out: [], n: 900, fail: false, read: 0 }; if(u.query.fail != null) CH.fail = u.query.fail === '1'; return send(res, 200, CH); }
   if(p === '/__cbauto'){ const id = '4a1b2c3d-0000-4000-8000-' + String(Date.now()).slice(-12); CB.jobs.set(id, { id, kind: 'sell', ref: u.query.ref, auto: true, st: 'new', at: new Date().toISOString(), payload: { goods: [{ good: { code: 'A1', name: 'Товар', price: 10000 }, quantity: 1000 }], payments: [{ type: 'CASHLESS', value: 10000, label: 'Післяплата Нова пошта' }] } }); return send(res, 200, { id }); }
   if(p === '/__usage'){ usageFn = u.query.on !== '0'; return send(res, 200, { ok: 1 }); }
   if(p === '/__seed' && req.method === 'POST'){ const arr = JSON.parse(await body(req)); arr.forEach(r => rows.set(r.owner + '|' + r.app + '|' + r.key, Object.assign({ ts: Date.now(), dev: 'seed' }, r))); return send(res, 200, { ok: arr.length }); }
@@ -73,6 +74,19 @@ http.createServer(async (req, res) => {
         if(fn === 'zv_rz_state') return send(res, 200, { key: RZ.key, api: !!RZ.api, login: RZ.key && !RZ.api, bad: false, token: RZ.key, start: RZ.start, cron: true, sent_at: RZ.sent || null, ok_at: RZ.sent || null, ok_n: 1, err: null, pending: 0 });
         if(fn === 'zv_rz_pull') return send(res, 200, { got: 0, pending: 0, err: null });
         if(fn === 'zv_rz_refresh'){ if(!RZ.key) return send(res, 200, { key: false, got: 0 }); RZ.sent = new Date().toISOString(); return send(res, 200, { key: true, got: 0, sent: 1, pending: 0 }); } }
+      if(fn.startsWith('zv_chat_')){ // чати (tools/supabase-chat.sql): спрощена імітація; рядки z9119-chat '<Джерело>/чати' тест кладе через /__seed, відповідь дописується в рядок
+        global.CH = global.CH || { out: [], n: 900, fail: false, read: 0 };
+        const ow = j.p_owner; if(!can(id, ow, 'z9119')) return send(res, 400, { message: 'no access' });
+        const key = j.p_src === 'rozetka' ? 'Rozetka/чати' : 'Prom/чати', rk = ow + '|z9119-chat|' + key, row = rows.get(rk), B = row ? JSON.parse(row.body) : { rooms: {}, msgs: {} };
+        const has = j.p_src === 'rozetka' ? !!row : !!(global.PR && PR.key);
+        const put = () => { B.ts = Date.now(); const body = JSON.stringify(B); rows.set(rk, { owner: ow, app: 'z9119-chat', key, body, hash: 'ch' + body.length + '-' + Date.now(), ts: Date.now(), dev: 'Chat' }); };
+        if(fn === 'zv_chat_state') return send(res, 200, { key: has, cron: true, sent_at: new Date().toISOString(), ok_at: new Date().toISOString(), err: null, pending: 0, out: CH.out });
+        if(fn === 'zv_chat_pull') return send(res, 200, { got: 0, pending: 0, err: null });
+        if(fn === 'zv_chat_refresh') return send(res, 200, has ? { key: true, got: 0, sent: 2 } : { key: false });
+        if(fn === 'zv_chat_reply'){ const q = { id: CH.out.length + 1, room: j.p_room, body: j.p_body, st: CH.fail ? 'err' : 'ok', err: CH.fail ? 'Chat is disabled' : null, mid: CH.fail ? null : String(++CH.n) }; CH.out.push(q);
+          if(!CH.fail){ B.msgs[q.mid] = { r: j.p_room, b: j.p_body, d: '2026-12-06T15:30', u: '2026-12-06T13:30:00', me: 1, nm: 'Магазин 9119' }; put(); }
+          return send(res, 200, { ok: true, id: q.id }); }
+        if(fn === 'zv_chat_read'){ let n = 0; Object.values(B.msgs).forEach(m => { if(m.r === j.p_room && !m.me && m.s){ delete m.s; n++; } }); if(n) put(); CH.read++; return send(res, 200, { ok: true, n }); } }
       if(fn.startsWith('zv_cb_')){ // Checkbox (tools/supabase-checkbox.sql): спрощена імітація — кожен крок просуває чек на один стан
         const st = ids => ({ cfg: CB.cfg, shift: { st: CB.shift, at: CB.shiftAt, chk: new Date().toISOString() }, err: CB.err, err_at: null, cron: true,
           jobs: [...CB.jobs.values()].filter(x => ids ? ids.includes(x.id) : true) });

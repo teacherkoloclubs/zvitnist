@@ -478,7 +478,7 @@ async function boot(session){
   recoverFiles().catch(e => console.warn('recover', e)).finally(() => fetchScans().catch(e => console.warn(e)));
   if(hasLocalChanges()) schedulePush(500);
   fetchUsage(true).catch(e => console.warn('usage', e));
-  checkInbox().catch(e => console.warn('inbox', e)); checkDec().catch(e => console.warn('dec', e)); npCheck().catch(e => console.warn('np', e)); promCheck().catch(e => console.warn('prom', e)); rzCheck().catch(e => console.warn('rozetka', e)); cbCheck().catch(e => console.warn('cb', e)); autoReport().catch(e => console.warn('report', e)); if(S.tab === 'report') safeRender();
+  checkInbox().catch(e => console.warn('inbox', e)); checkDec().catch(e => console.warn('dec', e)); npCheck().catch(e => console.warn('np', e)); promCheck().catch(e => console.warn('prom', e)); rzCheck().catch(e => console.warn('rozetka', e)); chatCheck().catch(e => console.warn('chat', e)); cbCheck().catch(e => console.warn('cb', e)); autoReport().catch(e => console.warn('report', e)); if(S.tab === 'report') safeRender();
 }
 /* Одноразове відновлення переліку сканів і файлів «Архіву документів» (build 195). До build 194 збереження одразу після відкриття сторінки
    (до того, як файли прочитано з браузера) записувало порожній перелік, і хмара роздавала його всім пристроям; самі файли в сховищі лишалися.
@@ -503,7 +503,7 @@ async function recoverFiles(force){
 /* перевірка змін з інших пристроїв */
 async function poll(){ if(!C.ready || st.busy || S.paused || document.visibilityState !== 'visible') return;
   if((Number(S.data._ts) || 0) > (Number(S.data._savedTs) || 0)) return schedulePush(200);
-  try { await pull(); st.offline = false; await checkInbox(); await checkDec(); await npCheck(); await promCheck(); await rzCheck(); await cbCheck(); } catch(e){ if(isNet(e)) st.offline = true; } mark(); if(!st.offline) fetchUsage().catch(() => {}); }
+  try { await pull(); st.offline = false; await checkInbox(); await checkDec(); await npCheck(); await promCheck(); await rzCheck(); await chatCheck(); await cbCheck(); } catch(e){ if(isNet(e)) st.offline = true; } mark(); if(!st.offline) fetchUsage().catch(() => {}); }
 
 /* ---------- ліміти безкоштовного тарифу Supabase (розмір бази й сховища) ---------- */
 const LIM = { db: 500 * 1024 * 1024, storage: 1024 * 1024 * 1024 };
@@ -768,6 +768,41 @@ C.rozetka = {
   refresh: async () => { const r = await npRpc('zv_rz_refresh', { p_owner: own }); if(r.nosql || !r.key || r.bad) return r;
     let err = ''; for(let i = 0; i < 10; i++){ await sleep(2500); const p = await npRpc('zv_rz_pull', { p_owner: own }); err = p.err || ''; if(!p.pending) break; }
     const added = await rzCheck(true); return Object.assign(r, { err, added }); },
+};
+
+/* ---------- Чати покупців (9119): Prom і Rozetka ----------
+   Сервер (tools/supabase-chat.sql: pg_cron щохвилини + pg_net) пише повідомлення в рядки z9119-chat '<Джерело>/чати' {rooms:{ident:{rid,n,ph}}, msgs:{id:{r,b,d,u,me,s,…}}, at, err}.
+   Тут: прочитати рядок, коли змінився hash, тримати лише в пам’яті (без localStorage: рядок може бути великим) і сказати програмі z9ApplyChat().
+   Відповідь і «прочитано» — через RPC zv_chat_reply / zv_chat_read: запит до маркетплейсу робить сервер, токен у браузер не потрапляє. */
+const CHAT_APP = 'z9119-chat', CHAT_KEYS = { prom: 'Prom/чати', rozetka: 'Rozetka/чати' };
+const chatMem = {}, chatHash = {}; let chatVer = 0;
+async function chatCheck(force){ if(APP !== 'z9119' || !C.ready) return 0;
+  const keys = Object.values(CHAT_KEYS);
+  const { data, error } = await sb.from(TABLE).select('key,hash').eq('owner', own).eq('app', CHAT_APP).in('key', keys); if(error) throw error;
+  const fresh = (data || []).filter(r => r.hash && (force || r.hash !== chatHash[r.key])); if(!fresh.length) return 0;
+  const { data: rows, error: e2 } = await sb.from(TABLE).select('key,body,hash').eq('owner', own).eq('app', CHAT_APP).in('key', fresh.map(r => r.key)); if(e2) throw e2;
+  let n = 0;
+  (rows || []).forEach(r => { const src = Object.keys(CHAT_KEYS).find(s => CHAT_KEYS[s] === r.key); if(!src) return; let B; try { B = JSON.parse(r.body); } catch(e){ return; }
+    chatMem[src] = { rooms: B.rooms || {}, msgs: B.msgs || {}, at: B.at || '', err: B.err || '', ts: B.ts || 0, v: ++chatVer }; chatHash[r.key] = r.hash; n++; });
+  if(n){ try { if(typeof z9ApplyChat === 'function') z9ApplyChat(); } catch(e){ console.warn('chat', e); } }
+  return n; }
+async function chatPullUntil(src, tries, ms){ let p = {}; for(let i = 0; i < tries; i++){ await sleep(ms); p = await npRpc('zv_chat_pull', { p_owner: own, p_src: src }); if(!p.pending) break; } return p; }
+C.chat = {
+  srcs: () => Object.keys(CHAT_KEYS),
+  data: src => chatMem[src] || null,
+  check: chatCheck,
+  state: async src => npRpc('zv_chat_state', { p_owner: own, p_src: src }),
+  copySql: () => copySqlFile('tools/supabase-chat.sql', /zv_chat_tick/),
+  refresh: async src => { const r = await npRpc('zv_chat_refresh', { p_owner: own, p_src: src }); if(r.nosql || !r.key) return r;
+    if(r.sent){ await sleep(3000); const p = await chatPullUntil(src, 3, 2000); r.err = p.err || ''; }
+    r.got = await chatCheck(); return r; },
+  reply: async (src, room, body) => { const r = await npRpc('zv_chat_reply', { p_owner: own, p_src: src, p_room: room, p_body: body });
+    if(r.nosql) throw new Error('чати ще не підключено (SQL у Supabase)');
+    await chatPullUntil(src, 8, 1500);
+    const st = await npRpc('zv_chat_state', { p_owner: own, p_src: src }); const q = (st.out || []).find(x => Number(x.id) === Number(r.id)) || {};
+    if(q.st === 'ok'){ try { await C.chat.refresh(src); } catch(e){ console.warn('chat', e); } }
+    return { st: q.st || 'sent', err: q.err || '', mid: q.mid || '' }; },
+  read: async (src, room) => { const r = await npRpc('zv_chat_read', { p_owner: own, p_src: src, p_room: room }); await chatCheck(); return r; },
 };
 
 /* ---------- Checkbox (9119): фіскальні чеки ----------
