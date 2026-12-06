@@ -223,7 +223,7 @@ th.tf-s[data-sort="▲"]::after,th.tf-s[data-sort="▼"]::after{content:" " attr
 <script>
 "use strict";
 /* ============ Постачання та замовлення (раніше «Онлайн-замовлення 9119»): облік замовлень з ПДВ (ФОП КВВ) ============ */
-const APP_BUILD = 47;
+const APP_BUILD = 48;
 const APP_NAME = 'Постачання та замовлення';
 const LS_KEY = 'z9119-data', IDB_NAME = 'z9119';
 const DATA_ROOT = 'data-9119', BK_ROOT = 'backup-9119', BK_KEEP = 30;
@@ -826,6 +826,10 @@ const NAV = [
 ];
 const TITLES = Object.assign({report:'Звіт для Книги'}, Object.fromEntries(NAV.flatMap(g=>g[1].flatMap(sg=>sg[1])))); // «Звіт для Книги» прибрано з меню (звіт передається у «Звітність» сам)
 const NAV_KEY = 'z9119-nav';
+/* build 48: «Онлайн продажі» → «Аналітика» бачить лише власник (у хмарі — власник даних; локальну програму відкриває сам власник) */
+const OWN_TABS = ['n9anal'];
+const isOwn9 = () => typeof ZV_CLOUD==='undefined' || typeof ZV_CLOUD.isOwner!=='function' || ZV_CLOUD.isOwner();
+const own9Ready = () => typeof ZV_CLOUD==='undefined' || !!ZV_CLOUD.ready;
 function navState(){ try{ const v = JSON.parse(localStorage.getItem(NAV_KEY)||'{}') || {}; if(!v.sub || typeof v.sub!=='object') v.sub = {}; return v; }catch(e){ return {sub:{}}; } }
 function navSave(st){ try{ localStorage.setItem(NAV_KEY, JSON.stringify(st)); }catch(e){} }
 const svg = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${IC[k]||IC[String(k).replace(/^n9/,'')]||''}</svg>`;
@@ -834,7 +838,7 @@ function renderNav(){ const work = S.data.orders.filter(o=>!o.cancel && orderSta
   const work9 = (S.data.n9orders||[]).filter(o=>!o.cancel && orderState(o).k!=='done').length;
   const pnWait = S.data.orders.filter(o=>!o.cancel && pnDateOf(o) && !o.pn).length;
   const chUn = typeof chatUnread==='function' ? chatUnread() : 0; /* чати видно лише в хмарній версії */
-  const NAVV = NAV.map(([g, subs])=>[g, subs.map(([sg, items])=>[sg, items.filter(x=>x[0]!=='chats' || chatOn())])]);
+  const NAVV = NAV.map(([g, subs])=>[g, subs.map(([sg, items])=>[sg, items.filter(x=>(x[0]!=='chats' || chatOn()) && (!OWN_TABS.includes(x[0]) || isOwn9()))])]);
   const badge = k => k==='chats'&&chUn ? `<i class="nav-badge chat-nb" title="Непрочитаних повідомлень у чатах">${chUn}</i>` : k==='n9orders'&&work9 ? `<i class="nav-badge" title="Замовлень у роботі">${work9}</i>` : k==='orders'&&work ? `<i class="nav-badge" title="Замовлень у роботі">${work}</i>` : k==='pn'&&pnWait ? `<i class="nav-badge" title="Потрібно скласти ПН">${pnWait}</i>` : '';
   /* у згорнутому розділі на заголовку видно суму лічильників схованих вкладок */
   const hidBadge = items => { const ks = items.map(x=>x[0]).filter(k=>k!==S.tab); const n = (ks.includes('orders')?work:0) + (ks.includes('pn')?pnWait:0) + (ks.includes('n9orders')?work9:0) + (ks.includes('chats')?chUn:0);
@@ -1093,8 +1097,8 @@ function renderChLog9(){ const F = S.cl9 = S.cl9 || {q:'', k:'', auto:false}; co
       <tbody>${R.slice(0, 500).map(e=>`<tr${e.auto?' style="opacity:.6"':''}><td class="n">${dt(e.at)}</td><td>${esc(e.who||'')}</td><td>${esc(A9_KEYS[e.k]||e.k)}</td><td>${A[e.a]||esc(e.a)}</td><td class="l">${esc(e.nm||'')}</td><td class="l hint">${esc((e.f||[]).join('; '))}</td></tr>`).join('') || '<tr><td colspan="6" class="hint">Змін ще немає.</td></tr>'}</tbody></table></div>${R.length > 500 ? `<p class="hint">Показано 500 з ${R.length}; уточніть пошук.</p>` : ''}</div>`;
   $('cl9q').oninput = e=>{ F.q = e.target.value; clearTimeout(S.cl9t); S.cl9t = setTimeout(()=>{ render(); const i = $('cl9q'); if(i){ i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 300); };
   $('cl9k').onchange = e=>{ F.k = e.target.value; render(); }; $('cl9a').onchange = e=>{ F.auto = e.target.checked; render(); }; }
-function render(){ try{ if(dedupeOrderNos()) save(); }catch(e){ console.warn(e); } renderNav(); fillLists(); $('pageTitle').textContent = (isN9() ? 'Онлайн продажі · ' : '') + (TITLES[S.tab] || 'Замовлення');
-  const fn = {chlog:renderChLog9, n9anal:renderN9Anal, n9orders:renderOrders, n9cret:renderCret, n9supplies:renderSupplies, n9returns:renderReturns, n9wo:renderWo, n9stock:renderStock, n9move:renderMove, n9inv:renderInv, chats:renderChats, orders:renderOrders, pn:renderPn, report:renderReport, supplies:renderSupplies, returns:renderReturns, stock:renderStock,
+function render(){ try{ if(dedupeOrderNos()) save(); }catch(e){ console.warn(e); } if(OWN_TABS.includes(S.tab) && !isOwn9() && own9Ready()) S.tab = 'n9orders'; renderNav(); fillLists(); $('pageTitle').textContent = (isN9() ? 'Онлайн продажі · ' : '') + (TITLES[S.tab] || 'Замовлення');
+  const fn = {chlog:renderChLog9, n9anal:()=>isOwn9() ? renderN9Anal() : (view().innerHTML = '<div class="panel"><p class="hint">Завантаження…</p></div>'), n9orders:renderOrders, n9cret:renderCret, n9supplies:renderSupplies, n9returns:renderReturns, n9wo:renderWo, n9stock:renderStock, n9move:renderMove, n9inv:renderInv, chats:renderChats, orders:renderOrders, pn:renderPn, report:renderReport, supplies:renderSupplies, returns:renderReturns, stock:renderStock,
     products:renderProducts, customers:renderCustomers, suppliers:renderSuppliers, settings:renderSettings, data:renderData, trash:renderTrash, help:renderHelp}[S.tab] || renderOrders;
   fn(); markSave(); }
 function openDlg(html, wide){ const d = $('dlg'); d.className = wide ? 'wide' : ''; $('dlgForm').innerHTML = html; d.querySelectorAll('input[data-ph]').forEach(phMark); d.showModal(); if(typeof kbdSave==='function') kbdSave(); setTimeout(listHints, 0); return d; }
@@ -2719,7 +2723,7 @@ const HELP = [
   <li><b>Налаштування (один раз, робить власник).</b> Потрібні ключ ліцензії каси (кабінет my.checkbox.ua → «Каси») і касир з підключеним КЕП: його логін і пароль або PIN-код. У «Налаштування» → блок «Checkbox»: 1) «Скопіювати SQL», відкрити Supabase → SQL Editor → New query, вставити, натиснути Run; 2) оновити сторінку, внести ключ каси й дані касира, за потреби змінити підписи форм оплати в чеку і час автозакриття зміни, натиснути «Зберегти». Для першої перевірки можна внести тестову касу й тестового касира з кабінету Checkbox: такі чеки позначаються «тест» і в податкову не йдуть. Потім замініть ключ і касира на робочі. «Видалити дані каси» стирає ключ і дані касира з бази.</li>
   <li><b>Безпека.</b> Ключ каси, пароль і PIN касира зберігаються в базі хмари в таблиці, до якої сайт не має доступу: їх не видно ні на сторінці, ні іншим користувачам. Змінити їх може лише власник. Працівники з доступом до програми можуть створювати чеки й закривати зміну, але панелі «Checkbox» у «Налаштуваннях» не бачать.</li>
   <li>У програмі на комп’ютері (файл з папкою data-9119) чеків Checkbox немає: вони працюють лише в хмарній версії.</li></ol>`},
- {t:'Аналітика онлайн-продажів', h:`<ol><li>«Онлайн продажі» → <b>«Аналітика»</b>: за вибраний період (цей місяць, минулий, 3 місяці, з початку року) по кожній платформі (Prom, Rozetka, вручну) — кількість замовлень, виручка, середній чек, частка відмов (скасовані), оплачених і повернень, середня кількість днів від замовлення до відвантаження.</li>
+ {t:'Аналітика онлайн-продажів', h:`<ol><li><b>Хто бачить.</b> Розділ «Аналітика» бачить лише власник. Іншим користувачам, яким власник дав доступ до 9119, пункту «Аналітика» в меню не видно, і відкрити його не можна.</li><li>«Онлайн продажі» → <b>«Аналітика»</b>: за вибраний період (цей місяць, минулий, 3 місяці, з початку року) по кожній платформі (Prom, Rozetka, вручну) — кількість замовлень, виручка, середній чек, частка відмов (скасовані), оплачених і повернень, середня кількість днів від замовлення до відвантаження.</li>
   <li>Блок <b>«На сьогодні»</b>: замовлення, не відправлені понад добу (без оплати й відвантаження), і відправлені без оплати понад 14 днів, з посиланням на кожне замовлення.</li></ol>`},
  {t:'Замовлення', h:`<p>Вкладка «Замовлення» показує всі замовлення. Угорі є відбори: «У роботі», «Чекають оплати», «Відвантажити», «Відвантажено без оплати», «Виконані», «Скасовані», «Усі». Також можна вибрати рік і шукати за покупцем, товаром або ТТН.</p>
   <ol><li>Натисніть «+ Нове замовлення». Номер ставиться наступний по порядку. Якщо двоє на різних пристроях майже одночасно створили замовлення з однаковим номером, після обміну з хмарою (до 20 секунд) номер лишається за раніше створеним, а пізніше отримує наступний вільний номер; так само на всіх пристроях. Номери замовлень, старших за 3 дні, не змінюються.</li>
