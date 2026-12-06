@@ -194,7 +194,7 @@ th.tf-s[data-sort="▲"]::after,th.tf-s[data-sort="▼"]::after{content:" " attr
 <script>
 "use strict";
 /* ============ Постачання та замовлення (раніше «Онлайн-замовлення 9119»): облік замовлень з ПДВ (ФОП КВВ) ============ */
-const APP_BUILD = 28;
+const APP_BUILD = 29;
 const APP_NAME = 'Постачання та замовлення';
 const LS_KEY = 'z9119-data', IDB_NAME = 'z9119';
 const DATA_ROOT = 'data-9119', BK_ROOT = 'backup-9119', BK_KEEP = 30;
@@ -1064,9 +1064,9 @@ function cbBadge(x){ const cb = x && x.cb; if(!cb) return '';
   return '<div class="np-b wait" title="Чек надіслано в Checkbox, чекаємо відповіді">Чек: надсилається</div>'; }
 function cbInfoHtml(x, what){ const cb = x && x.cb; if(!cbOn()) return '';
   if(!cb) return `<div class="hint" style="margin-top:4px">Фіскальний чек ${what} ще не створено.</div>`;
-  if(cb.st==='done') return `<div class="hint" style="margin-top:4px">Фіскальний чек ${what}: <b>№ ${esc(cb.fc||'—')}</b>${cb.serial!=null?` (чек ${esc(cb.serial)} у зміні)`:''} від ${esc(cbDT(cb))} на ${money((cb.sum||0)/100)}, ${esc(CB_PAY[cb.pay]||'').replace(/ \(.*$/, '')}${cb.test?' · <b>тестова каса</b>':''} · <a href="${esc(cbLink(cb))}" target="_blank" rel="noopener">відкрити чек</a>${cb.url?` · <a href="${esc(cb.url)}" target="_blank" rel="noopener">у податковій</a>`:''}</div>`;
+  if(cb.st==='done') return `<div class="hint" style="margin-top:4px">Фіскальний чек ${what}: <b>№ ${esc(cb.fc||'—')}</b>${cb.serial!=null?` (чек ${esc(cb.serial)} у зміні)`:''} від ${esc(cbDT(cb))} на ${money((cb.sum||0)/100)}, ${esc(CB_PAY[cb.pay]||'').replace(/ \(.*$/, '')}${cb.test?' · <b>тестова каса</b>':''}${cb.auto?' · створено автоматично після оплати через Нову пошту':''} · <a href="${esc(cbLink(cb))}" target="_blank" rel="noopener">відкрити чек</a>${cb.url?` · <a href="${esc(cb.url)}" target="_blank" rel="noopener">у податковій</a>`:''}</div>`;
   if(cb.st==='err') return `<div class="hint warn" style="margin-top:4px">Фіскальний чек ${what} не створено: ${esc(cb.err||'')}</div>`;
-  return `<div class="hint" style="margin-top:4px">Фіскальний чек ${what} надіслано в Checkbox ${cb.at?dtS(cb.at):''}, чекаємо відповіді.</div>`; }
+  return `<div class="hint" style="margin-top:4px">Фіскальний чек ${what} надіслано в Checkbox ${cb.at?dtS(cb.at):''}${cb.auto?' (автоматично після оплати через Нову пошту)':''}, чекаємо відповіді.</div>`; }
 /* id чеків, що ще чекають відповіді (cloud.js доводить їх до кінця при запуску й опитуванні) */
 window.z9CbPending = () => [...(S.data.n9orders||[]), ...(S.data.n9cret||[])].filter(x=>x.cb && x.cb.st==='send' && x.cb.rid).map(x=>x.cb.rid);
 function z9ApplyCb(jobs, asked){ if(!Array.isArray(jobs)) return 0; const J = new Map(jobs.map(j=>[j.id, j])), A = new Set(asked||[]); let n = 0;
@@ -1075,6 +1075,10 @@ function z9ApplyCb(jobs, asked){ if(!Array.isArray(jobs)) return 0; const J = ne
     if(!j){ if(cb.st==='send' && A.has(cb.rid) && Date.now() - Date.parse(cb.at||0) > 120000){ cb.st = 'err'; cb.err = 'Чек не дійшов до сервера хмари (немає зв’язку). Створіть його ще раз.'; n++; } return; }
     if(j.st==='done' && cb.st!=='done'){ const r = j.res || {}; Object.assign(cb, {st:'done', fc:r.fc||'', serial:r.serial, fd:r.fd||'', url:r.url||'', test:!!r.test}); if(r.sum!=null) cb.sum = r.sum; delete cb.err; n++; }
     else if(j.st==='error' && cb.st!=='err' && cb.st!=='done'){ cb.st = 'err'; cb.err = j.err || 'помилка'; n++; } });
+  /* чеки, які сервер створив сам після оплати через Нову пошту: прив’язати до замовлення за ref */
+  jobs.filter(j=>j.auto && j.kind==='sell' && j.ref).forEach(j=>{ const o = (S.data.n9orders||[]).find(x=>x.id===j.ref); if(!o || (o.cb && (o.cb.st==='done' || o.cb.rid===j.id || (o.cb.st==='send' && j.st==='error')))) return;
+    const r = j.res || {}; o.cb = {rid:j.id, st: j.st==='done' ? 'done' : j.st==='error' ? 'err' : 'send', kind:'sell', pay:'cod', auto:true, at:j.at || new Date().toISOString()};
+    if(j.st==='done') Object.assign(o.cb, {fc:r.fc||'', serial:r.serial, fd:r.fd||'', url:r.url||'', test:!!r.test, sum:r.sum}); if(j.st==='error') o.cb.err = j.err || 'помилка'; n++; });
   if(n){ save(); if(['n9orders','n9cret'].includes(S.tab) && !$('dlg').open) render(); }
   return n; }
 window.z9ApplyCb = z9ApplyCb;
@@ -1115,7 +1119,9 @@ function cbDialog(x, kind, noRun){ const ret = kind==='return', o = ret ? orderB
     const rid = cb && cb.st==='send' ? cb.rid : cbUuid();
     x.cb = {rid, st:'send', kind: ret?'return':'sell', pay, sum: payload.payments[0].value, at: new Date().toISOString(), by: whoAmI()}; if(ret) x.cb.rel = sale.rid;
     save(); resBox();
-    try { const r = await ZV_CLOUD.cb.send(rid, ret?'return':'sell', x.id, payload); if(r && r.nocfg) throw new Error('nocfg'); await ZV_CLOUD.cb.run([rid]); }
+    try { const r = await ZV_CLOUD.cb.send(rid, ret?'return':'sell', x.id, payload); if(r && r.nocfg) throw new Error('nocfg');
+      if(r && r.dup){ x.cb.rid = r.dup; x.cb.auto = true; x.cb.pay = 'cod'; save(); toast('Для цього замовлення чек уже створюється (автоматично після оплати через Нову пошту). Другий чек не створено.', 7000); }
+      await ZV_CLOUD.cb.run([x.cb.rid]); }
     catch(e){ if(x.cb && x.cb.rid===rid && x.cb.st==='send' && /nocfg|no access|bad receipt|bad kind/.test(String(e && e.message))){ x.cb.st = 'err'; x.cb.err = cbErrText(e); save(); } toast('Checkbox: ' + esc(cbErrText(e)), 7000); }
     if(x.cb && x.cb.st==='done') toast(`Фіскальний чек створено: № ${esc(x.cb.fc||'')}${x.cb.test?' (тестова каса)':''}.`, 6000);
     else if(x.cb && x.cb.st==='send') toast('Checkbox ще не відповів. Програма перевірить чек сама, а сервер доведе його до кінця навіть після закриття програми.', 8000);
@@ -1139,6 +1145,7 @@ async function cbSettings(){ const box = $('cbSet'); if(!box) return; const own 
       : `<div class="dl"><b>Ключ ліцензії каси</b><span>${c&&c.lic?'збережено (у базі, на сайті його не видно)':'<span class="warn">не вказано</span>'}</span>
         <b>Касир</b><span>${c&&c.pin?'вхід за PIN-кодом':c&&c.login?`логін ${esc(c.login)}${c.pass?', пароль збережено':' — <span class="warn">немає пароля</span>'}`:'<span class="warn">не вказано</span>'}</span>
         <b>Зміна</b><span>${CB_SHIFT[sh.st]||'ще не перевірялась'}${sh.st==='OPENED'&&sh.at?` з ${dtS(sh.at)}`:''}</span>
+        <b>Автоматичні чеки</b><span>${c&&c.auto_np?'увімкнено: чек «Післяплата» створюється сам, коли Нова пошта підтвердила оплату':c&&c.auto_np===undefined?'<span class="warn">запустіть SQL ще раз («Скопіювати SQL» → Run), щоб увімкнути</span>':'вимкнено'}</span>
         <b>Автозакриття</b><span>${c&&c.auto_close?`щодня о ${esc(c.close_at)} (за Києвом), якщо зміна відкрита`:'вимкнено'}${st.cron?'':' · <span class="warn">розклад не знайдено — запустіть SQL ще раз</span>'}</span>
         <b>Чеків за 45 днів</b><span>${okN}${jobs.length>okN?`, з помилкою або в роботі: ${jobs.length-okN}`:''}</span>
         ${st.err?`<b>Остання помилка</b><span class="warn">${esc(st.err)}${st.err_at?' ('+dtS(st.err_at)+')':''}</span>`:''}</div>`}
@@ -1150,12 +1157,14 @@ async function cbSettings(){ const box = $('cbSet'); if(!box) return; const own 
         <label class="w2">Ключ інтеграції (X-Access-Key), якщо Checkbox його видав<input id="cbAkey" type="password" autocomplete="off" placeholder="${c&&c.akey?'збережено':'необов’язково'}"></label></div>
       <h4 style="margin-top:12px">Підписи форм оплати в чеку</h4><div class="fields">
         <label>Безготівкова<input id="cbLabCard" value="${esc((c&&c.lab_card)||'Безготівкова оплата')}"></label><label>Післяплата<input id="cbLabCod" value="${esc((c&&c.lab_cod)||'Післяплата Нова пошта')}"></label><label>Готівка<input id="cbLabCash" value="${esc((c&&c.lab_cash)||'Готівка')}"></label></div>
+      <h4 style="margin-top:12px">Автоматичні чеки</h4><div class="fields"><label class="chk wa"><input type="checkbox" id="cbAutoNp" ${c&&c.auto_np?'checked':''} ${c&&c.auto_np===undefined?'disabled':''}> Створювати чек «Післяплата Нова пошта» автоматично, коли Нова пошта підтвердила оплату (накладений платіж або «Контроль оплати»)</label></div>
+      <p class="hint">Лише для замовлень «Онлайн продажі» без чеку і лише для оплат, які надійдуть після ввімкнення. Працює й тоді, коли програма закрита.</p>
       <h4 style="margin-top:12px">Зміна</h4><div class="fields"><label class="chk"><input type="checkbox" id="cbAuto" ${!c||c.auto_close?'checked':''}> Закривати зміну автоматично</label><label>о (за Києвом)<input type="time" id="cbAt" value="${esc((c&&c.close_at)||'22:00')}"></label></div></div>` : ''}
     ${own?`<div class="actions"><div class="l"><button class="btn" id="cbSql" title="Скопіювати SQL для Supabase → SQL Editor: таблиці Checkbox, запити до каси й розклад">Скопіювати SQL</button>${c&&(c.lic||c.login||c.pin)?'<button class="btn danger" id="cbDel" title="Стерти ключ каси й дані касира з бази">Видалити дані каси</button>':''}</div>${nosql?'':'<button class="btn primary" id="cbSave" title="Зберегти налаштування Checkbox у базі хмари (секрети на сайті не видно)">Зберегти</button>'}</div>`:''}`;
   if($('cbCloseNow')) $('cbCloseNow').onclick = ()=>cbCloseShift($('cbCloseNow'));
   if(!own) return;
   $('cbSql').onclick = async ()=>{ try { const ok = await ZV_CLOUD.cb.copySql(); toast(ok?'SQL скопійовано. Вставте його в Supabase → SQL Editor → New query і натисніть Run.':'Не вдалося скопіювати.', 6000); } catch(e){ toast('Не вдалося скопіювати: ' + esc(e.message||e)); } };
-  if($('cbSave')) $('cbSave').onclick = async ()=>{ const p = {lab_card:$('cbLabCard').value, lab_cod:$('cbLabCod').value, lab_cash:$('cbLabCash').value, close_at:$('cbAt').value, auto_close:$('cbAuto').checked};
+  if($('cbSave')) $('cbSave').onclick = async ()=>{ const p = {lab_card:$('cbLabCard').value, lab_cod:$('cbLabCod').value, lab_cash:$('cbLabCash').value, close_at:$('cbAt').value, auto_close:$('cbAuto').checked}; if(!$('cbAutoNp').disabled) p.auto_np = $('cbAutoNp').checked;
     const v = id => $(id).value.trim(); if(v('cbLic')) p.lic = v('cbLic'); if(v('cbLogin') !== ((c&&c.login)||'')) p.login = v('cbLogin'); if($('cbPass').value) p.pass = $('cbPass').value; if(v('cbPin')) p.pin = v('cbPin'); if(v('cbAkey')) p.akey = v('cbAkey');
     try { await ZV_CLOUD.cb.saveCfg(p); toast('Налаштування Checkbox збережено.'); } catch(e){ toast('Не вдалося зберегти: ' + esc(e.message||e), 6000); } cbSettings(); };
   if($('cbDel')) armDel($('cbDel'), async ()=>{ try { await ZV_CLOUD.cb.saveCfg({clear:true}); toast('Дані каси видалено.'); } catch(e){ toast(esc(e.message||e)); } cbSettings(); }, 'Точно видалити?'); }
@@ -1995,6 +2004,7 @@ const HELP = [
  {t:'Checkbox: фіскальні чеки', h:`<p>У хмарній версії розділ «Онлайн продажі» створює фіскальні чеки через програмний РРО <b>Checkbox</b> на касі ФОП, який продає онлайн. Чек іде в податкову відразу (якщо каса робоча, а не тестова).</p>
   <ol><li><b>Чек продажу.</b> Відкрийте замовлення і натисніть «Фіскальний чек». У вікні видно товари й суму чеку. Виберіть форму оплати: «Безготівкова» (картка, оплата на рахунок), «Післяплата Нова пошта» (накладений платіж або «Контроль оплати») чи «Готівка». Програма сама пропонує післяплату, якщо в посилці Нової пошти є накладений платіж. За бажанням поставте «Надіслати чек на e-mail» (адреса береться з картки покупця; нова адреса запишеться в картку) або «SMS покупцю» (це платна послуга Checkbox). Натисніть «Створити фіскальний чек» і ще раз для підтвердження.</li>
   <li><b>Що буде далі.</b> За кілька секунд у картці замовлення з’явиться рядок «Фіскальний чек продажу: № … від …» з посиланнями «відкрити чек» (чек Checkbox) і «у податковій». У списку замовлень у стовпці «Стан» стоїть позначка «Чек ✓» (зелена), «Чек: надсилається» (жовта) або «Чек: помилка» (червона, причина видна при наведенні й у картці). Якщо чек не створено через помилку, виправте її і натисніть «Створити чек ще раз». Якщо Checkbox не встиг відповісти, нічого не робіть: програма сама перевірить чек, а сервер хмари доведе його до кінця, навіть коли програму закрито. Двічі той самий чек не створиться.</li>
+  <li><b>Автоматичний чек після оплати через Нову пошту.</b> Якщо в «Налаштування» → «Checkbox» увімкнено «Створювати чек „Післяплата Нова пошта“ автоматично», сервер хмари сам створює чек, щойно Нова пошта підтвердила, що гроші накладеного платежу чи «Контролю оплати» отримано (ті самі статуси, за якими програма ставить дату оплати; перевірка кожні 15 хвилин). Працює навіть тоді, коли програма ніде не відкрита. Чек створюється лише для замовлень «Онлайн продажі» з ТТН, які не скасовано і для яких чеку ще немає, і лише для оплат, що надійшли після ввімкнення (за старими оплатами чеки не створюються). Двох чеків на одне замовлення не буде: якщо чек уже створено вручну, автоматичного не буде, а кнопка «Фіскальний чек» не створить другого, якщо автоматичний уже в роботі. У картці такого замовлення біля чеку написано «створено автоматично після оплати через Нову пошту». Позначка «Чек ✓» у списку з’являється протягом кількох хвилин.</li>
   <li><b>Чек повернення.</b> Коли покупець повертає товар, оформіть «Повернення від покупця» (підстава: замовлення з фіскальним чеком), збережіть його і натисніть у картці повернення «Чек повернення». Чек повернення посилається на чек продажу. Форма оплати має бути та сама, що в чеку продажу. Видалити чи змінити створений чек не можна: продаж скасовується лише чеком повернення.</li>
   <li><b>Зміна.</b> Окремо відкривати зміну не треба: вона відкривається сама перед першим чеком дня. Закривається сама щодня у вказаний час (типово о 22:00 за Києвом), якщо цього дня були чеки. Закрити раніше можна кнопкою «Закрити зміну» на вкладці «Замовлення» розділу «Онлайн продажі» або в «Налаштування» → «Checkbox». Поруч видно, чи відкрита зміна.</li>
   <li><b>Налаштування (один раз, робить власник).</b> Потрібні ключ ліцензії каси (кабінет my.checkbox.ua → «Каси») і касир з підключеним КЕП: його логін і пароль або PIN-код. У «Налаштування» → блок «Checkbox»: 1) «Скопіювати SQL», відкрити Supabase → SQL Editor → New query, вставити, натиснути Run; 2) оновити сторінку, внести ключ каси й дані касира, за потреби змінити підписи форм оплати в чеку і час автозакриття зміни, натиснути «Зберегти». Для першої перевірки можна внести тестову касу й тестового касира з кабінету Checkbox: такі чеки позначаються «тест» і в податкову не йдуть. Потім замініть ключ і касира на робочі. «Видалити дані каси» стирає ключ і дані касира з бази.</li>
