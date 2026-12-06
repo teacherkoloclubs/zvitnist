@@ -5,6 +5,8 @@
 -- Кожен крок — один запит до api.checkbox.ua через pg_net: вхід касира → перевірка зміни → відкриття зміни → чек → статус чеку.
 -- Якщо програму закрили посеред роботи, чергу доводить до кінця розклад pg_cron (кожні 20 секунд).
 -- Увечері (час «Закривати зміну о», за Києвом) розклад сам закриває зміну, якщо цього дня були чеки.
+-- Якщо ввімкнено «Автоматичний чек після оплати через Нову пошту», розклад сам створює чек «Післяплата Нова пошта»
+-- для замовлень «Онлайн продажі», за якими НП підтвердила отримання грошей і чеку ще немає (лише для оплат після ввімкнення).
 -- Ключ ліцензії каси, логін/пароль або PIN касира лежать у таблиці zv_cb без жодних прав для сайту:
 -- прочитати їх через сайт не можна, записати може лише власник даних (функція zv_cb_cfg).
 -- Повторне надсилання того самого чеку безпечне: id чеку задає програма, Checkbox удруге такий чек не створює.
@@ -41,8 +43,90 @@ create table if not exists public.zv_cb_job (
   created_at timestamptz not null default now(), updated_at timestamptz not null default now(), polled_at timestamptz
 );
 create index if not exists zv_cb_job_owner on public.zv_cb_job(owner, st, created_at);
+alter table public.zv_cb_job add column if not exists auto boolean not null default false;
+alter table public.zv_cb add column if not exists auto_np boolean not null default false;
+alter table public.zv_cb add column if not exists np_hash text;
+alter table public.zv_cb add column if not exists np_scan timestamptz;
+
+-- автоматичні чеки після оплати через Нову пошту: які ТТН уже оброблено (skip = була оплачена ще до ввімкнення або чек уже є)
+create table if not exists public.zv_cb_np (
+  owner uuid not null references auth.users(id) on delete cascade,
+  ttn text not null, st text not null, job uuid, at timestamptz not null default now(),
+  primary key (owner, ttn)
+);
+alter table public.zv_cb_np enable row level security;
+revoke all on public.zv_cb_np from anon, authenticated;
 alter table public.zv_cb_job enable row level security;
 revoke all on public.zv_cb_job from anon, authenticated;
+
+-- рядки чеку з товарів замовлення (як у програмі: ціна в копійках, кількість у тисячних;
+-- рядок з цілою кількістю, сума якого не ділиться націло, розбивається на два, щоб сума чеку точно збіглася)
+create or replace function public.zv_cb_goods_(p_items jsonb) returns jsonb
+language plpgsql immutable set search_path = '' as $$
+declare i jsonb; q bigint; sm bigint; n bigint; b bigint; rm bigint; code text; nm text; out jsonb := '[]'::jsonb; qn numeric; pr numeric;
+begin
+  for i in select * from jsonb_array_elements(coalesce(p_items, '[]'::jsonb)) loop
+    begin qn := nullif(regexp_replace(replace(coalesce(i ->> 'qty', ''), ',', '.'), '[^0-9.\-]', '', 'g'), '')::numeric; exception when others then qn := null; end;
+    begin pr := nullif(regexp_replace(replace(coalesce(i ->> 'price', ''), ',', '.'), '[^0-9.\-]', '', 'g'), '')::numeric; exception when others then pr := null; end;
+    nm := coalesce(nullif(i ->> 'name', ''), i ->> 'art'); code := coalesce(nullif(i ->> 'art', ''), nm);
+    if nm is null or coalesce(qn, 0) <= 0 then continue; end if;
+    q := round(qn * 1000); sm := round(round(qn * coalesce(pr, 0), 2) * 100);
+    if q % 1000 = 0 then
+      n := q / 1000; b := floor(sm::numeric / n); rm := sm - b * n;
+      if n - rm > 0 then out := out || jsonb_build_object('good', jsonb_build_object('code', left(code, 64), 'name', left(nm, 250), 'price', b), 'quantity', (n - rm) * 1000); end if;
+      if rm > 0 then out := out || jsonb_build_object('good', jsonb_build_object('code', left(code, 64), 'name', left(nm, 250), 'price', b + 1), 'quantity', rm * 1000); end if;
+    else
+      out := out || jsonb_build_object('good', jsonb_build_object('code', left(code, 64), 'name', left(nm, 250), 'price', round(sm * 1000.0 / q)), 'quantity', q);
+    end if;
+  end loop;
+  return out;
+end $$;
+
+-- чи підтвердила Нова пошта отримання грошей (як npPaid у програмі)
+create or replace function public.zv_cb_np_paid_(it jsonb) returns boolean
+language sql immutable set search_path = '' as $$
+  select it is not null and (coalesce((it ->> 'cod')::numeric, 0) > 0 or coalesce((it ->> 'ap')::numeric, 0) > 0) and (
+    coalesce((it ->> 'c')::int, 0) = 11
+    or (coalesce((it ->> 'ap')::numeric, 0) > 0 and coalesce((it ->> 'c')::int, 0) = 10)
+    or (coalesce((it ->> 'ap')::numeric, 0) > 0 and coalesce(it ->> 'gm', '') ~* '(видан|виплач|зарахов|перерах|успіш|сплач)' and coalesce(it ->> 'gm', '') !~* '(не |відмов|скасов)'))
+$$;
+
+-- знайти оплачені через НП замовлення «Онлайн продажі» без чеку і поставити чеки в чергу.
+-- p_base = true: лише позначити вже оплачені (під час увімкнення), чеків не створювати
+create or replace function public.zv_cb_auto_(p_owner uuid, p_base boolean) returns int
+language plpgsql security definer set search_path = '' as $$
+declare v public.zv_cb; nh text; nb jsonb; o jsonb; t text; it jsonb; g jsonb; tot bigint; jid uuid; h text; n int := 0;
+begin
+  select * into v from public.zv_cb z where z.owner = p_owner;
+  if not found or (not p_base and (not v.auto_np or coalesce(v.lic, '') = '')) then return 0; end if;
+  select d.hash, d.body::jsonb -> 'items' into nh, nb from public.zv_data d where d.owner = p_owner and d.app = 'z9119-np' and d.key = 'НП/статуси';
+  if nb is null then return 0; end if;
+  if not p_base and v.np_hash is not distinct from nh and v.np_scan > now() - interval '15 minutes' then return 0; end if;
+  for o in select x from public.zv_data d, lateral jsonb_array_elements(coalesce(d.body::jsonb -> 'n9orders', '[]'::jsonb)) x
+           where d.owner = p_owner and d.app = 'z9119' and d.key = 'Замовлення 9119/замовлення-9119.json' loop
+    t := regexp_replace(coalesce(o ->> 'ttn', ''), '\D', '', 'g');
+    if length(t) < 11 or coalesce(o ->> 'cancel', 'false') = 'true' then continue; end if;
+    it := nb -> t;
+    if not public.zv_cb_np_paid_(it) then continue; end if;
+    if exists (select 1 from public.zv_cb_np c where c.owner = p_owner and c.ttn = t) then continue; end if;
+    if p_base or coalesce(o -> 'cb' ->> 'st', '') in ('done', 'send')
+       or exists (select 1 from public.zv_cb_job j where j.owner = p_owner and j.kind = 'sell' and j.ref = o ->> 'id' and j.st <> 'error') then
+      insert into public.zv_cb_np(owner, ttn, st) values (p_owner, t, 'skip') on conflict do nothing; continue;
+    end if;
+    g := public.zv_cb_goods_(o -> 'items');
+    if jsonb_array_length(g) = 0 then continue; end if;
+    select sum(round((e -> 'good' ->> 'price')::numeric * (e ->> 'quantity')::numeric / 1000)) into tot from jsonb_array_elements(g) e;
+    h := md5('np:' || p_owner::text || ':' || (o ->> 'id'));  -- постійний id (формат UUID v4): удруге той самий чек не створиться
+    jid := (substr(h, 1, 12) || '4' || substr(h, 14, 3) || substr('89ab', (('x' || substr(h, 17, 1))::bit(4)::int % 4) + 1, 1) || substr(h, 18, 15))::uuid;
+    insert into public.zv_cb_job(id, owner, kind, ref, payload, auto)
+      values (jid, p_owner, 'sell', o ->> 'id', jsonb_build_object('goods', g, 'payments', jsonb_build_array(jsonb_build_object('type', 'CASHLESS', 'value', tot, 'label', v.lab_cod))), true)
+      on conflict (id) do nothing;
+    insert into public.zv_cb_np(owner, ttn, st, job) values (p_owner, t, 'queued', jid) on conflict do nothing;
+    n := n + 1;
+  end loop;
+  update public.zv_cb z set np_hash = nh, np_scan = now() where z.owner = p_owner;
+  return n;
+end $$;
 
 -- текст помилки з відповіді Checkbox
 create or replace function public.zv_cb_err_(j jsonb, code int, emsg text) returns text
@@ -242,12 +326,12 @@ language sql stable security definer set search_path = '' as $$
   select json_build_object(
     'cfg', (select json_build_object('lic', coalesce(z.lic, '') <> '', 'login', coalesce(z.login, ''), 'pass', coalesce(z.pass, '') <> '', 'pin', coalesce(z.pin, '') <> '',
               'akey', coalesce(z.akey, '') <> '', 'api', z.api, 'lab_card', z.lab_card, 'lab_cod', z.lab_cod, 'lab_cash', z.lab_cash,
-              'close_at', z.close_at, 'auto_close', z.auto_close) from public.zv_cb z where z.owner = p_owner),
+              'close_at', z.close_at, 'auto_close', z.auto_close, 'auto_np', z.auto_np) from public.zv_cb z where z.owner = p_owner),
     'shift', (select json_build_object('st', z.shift_st, 'at', z.shift_at, 'chk', z.shift_chk) from public.zv_cb z where z.owner = p_owner),
     'err', (select z.err from public.zv_cb z where z.owner = p_owner),
     'err_at', (select z.err_at from public.zv_cb z where z.owner = p_owner),
     'cron', exists (select 1 from cron.job c where c.jobname = 'zv-cb-tick'),
-    'jobs', coalesce((select json_agg(json_build_object('id', x.id, 'kind', x.kind, 'ref', x.ref, 'st', x.st, 'res', x.res, 'err', x.err, 'at', x.updated_at) order by x.created_at)
+    'jobs', coalesce((select json_agg(json_build_object('id', x.id, 'kind', x.kind, 'ref', x.ref, 'st', x.st, 'res', x.res, 'err', x.err, 'at', x.updated_at, 'auto', x.auto) order by x.created_at)
               from public.zv_cb_job x where x.owner = p_owner and (case when p_ids is null then x.updated_at > now() - interval '45 days' else x.id = any(p_ids) end)), '[]'::json))
 $$;
 
@@ -264,6 +348,10 @@ begin
     update public.zv_cb_job x set st = 'error', err = 'Налаштування Checkbox видалено', updated_at = now() where x.owner = me and x.st in ('new', 'sent');
     return public.zv_cb_state_(me, array[]::uuid[]);
   end if;
+  -- автоматичні чеки вмикаються лише для оплат, що надійдуть після ввімкнення
+  if coalesce((c ->> 'auto_np')::boolean, false) and not (select z.auto_np from public.zv_cb z where z.owner = me) then
+    perform public.zv_cb_auto_(me, true);
+  end if;
   update public.zv_cb z set
     lic   = case when c ->> 'lic' = '-' then null when nullif(trim(coalesce(c ->> 'lic', '')), '') is not null then trim(c ->> 'lic') else z.lic end,
     login = case when c ->> 'login' = '-' then null when c ? 'login' then nullif(trim(c ->> 'login'), '') else z.login end,
@@ -276,6 +364,7 @@ begin
     lab_cash = coalesce(nullif(trim(c ->> 'lab_cash'), ''), z.lab_cash),
     close_at = case when c ->> 'close_at' ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' then c ->> 'close_at' else z.close_at end,
     auto_close = coalesce((c ->> 'auto_close')::boolean, z.auto_close),
+    auto_np = coalesce((c ->> 'auto_np')::boolean, z.auto_np),
     token = case when c ?| array['lic', 'login', 'pass', 'pin', 'akey', 'api'] then null else z.token end,
     shift_st = case when c ?| array['lic', 'login', 'pass', 'pin', 'api'] then null else z.shift_st end,
     err = null
@@ -294,12 +383,17 @@ end $$;
 -- для програми: поставити чек у чергу (повторний виклик з тим самим id нічого не дублює)
 create or replace function public.zv_cb_queue(p_owner uuid, p_id uuid, p_kind text, p_ref text, p_payload jsonb) returns json
 language plpgsql security definer set search_path = '' as $$
+declare dup uuid;
 begin
   if not public.zv_can(p_owner::text, 'z9119') then raise exception 'no access'; end if;
   if p_kind not in ('sell', 'return') then raise exception 'bad kind'; end if;
   if jsonb_typeof(p_payload -> 'goods') <> 'array' or jsonb_typeof(p_payload -> 'payments') <> 'array' then raise exception 'bad receipt'; end if;
   if not exists (select 1 from public.zv_cb z where z.owner = p_owner and coalesce(z.lic, '') <> '') then
     return json_build_object('nocfg', true);
+  end if;
+  if p_kind = 'sell' and p_ref is not null then
+    select j.id into dup from public.zv_cb_job j where j.owner = p_owner and j.kind = 'sell' and j.ref = p_ref and j.id <> p_id and j.st <> 'error' limit 1;
+    if found then return json_build_object('dup', dup); end if;
   end if;
   insert into public.zv_cb_job(id, owner, kind, ref, payload) values (p_id, p_owner, p_kind, p_ref, p_payload) on conflict (id) do nothing;
   perform public.zv_cb_step_(p_owner);
@@ -341,6 +435,7 @@ begin
           insert into public.zv_cb_job(id, owner, kind, ref) values (gen_random_uuid(), z.owner, 'close', 'auto');
         end if;
       end if;
+      if z.auto_np then perform public.zv_cb_auto_(z.owner, false); end if;
       if z.req is not null or exists (select 1 from public.zv_cb_job x where x.owner = z.owner and x.st in ('new', 'sent')) then
         perform public.zv_cb_step_(z.owner);
       end if;
@@ -350,6 +445,9 @@ begin
 end $$;
 
 revoke all on function public.zv_cb_err_(jsonb, int, text) from public, anon, authenticated;
+revoke all on function public.zv_cb_goods_(jsonb) from public, anon, authenticated;
+revoke all on function public.zv_cb_np_paid_(jsonb) from public, anon, authenticated;
+revoke all on function public.zv_cb_auto_(uuid, boolean) from public, anon, authenticated;
 revoke all on function public.zv_cb_hdr_(public.zv_cb, boolean) from public, anon, authenticated;
 revoke all on function public.zv_cb_fail_(uuid, text) from public, anon, authenticated;
 revoke all on function public.zv_cb_step_(uuid) from public, anon, authenticated;
