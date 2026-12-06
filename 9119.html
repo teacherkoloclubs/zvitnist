@@ -159,11 +159,16 @@ table.items tfoot td{font-weight:600;border:0;padding-top:6px}
 .dp .ttl{font-size:16px;font-weight:700;text-align:center;margin:6px 0 2px}.dp .sub{text-align:center;font-size:12px;margin-bottom:8px}
 .dp table.rep th,.dp table.rep td{font-size:10.5px;padding:2px 4px}
 .dp .pg{page-break-after:always}.dp .pg:last-child{page-break-after:auto}
+.tf-row th{padding:3px 4px 6px;font-weight:400}
+.tf-in{width:100%;min-width:52px;box-sizing:border-box;font:inherit;font-size:12px;padding:3px 6px;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--text)}
+th.tf-s{cursor:pointer;user-select:none}th.tf-s:hover{color:var(--text)}
+th.tf-s[data-sort="▲"]::after,th.tf-s[data-sort="▼"]::after{content:" " attr(data-sort);font-size:10px}
+.tf-info{padding:8px 14px;font-size:12.5px;color:var(--muted);display:flex;gap:10px;align-items:center}
 </style>
 <script src="config.js"></script><script src="supabase.js"></script><script>window.ZV_CLOUD_APP = {app:'z9119', title:'Постачання та замовлення', zipPrefix:'Онлайн 9119 копія', zipDir:'data-9119', other:{href:'index.html', title:'Звітність'}, bkDir:'backup-9119', prevKey:'z9119-data-prev',
    norm:d => normData(d), isEmpty:D => !((D.orders||[]).length || (D.products||[]).length),
    summary:(D, n) => [['замовлень', n('orders')], ['товарів', n('products')], ['покупців', n('customers')], ['надходжень', n('supplies')]].filter(x => x[1]).map(x => x[0]+' '+x[1]).join(', '),
-   help:[{tRe:/Перший запуск і збереження/, t:'Збереження даних у хмарі', h:"<ol><li><b>Хмарна версія.</b> Програма відкривається за посиланням у браузері на будь-якому пристрої (комп’ютер, телефон, планшет). Дані зберігаються в хмарній базі даних, а не в папці на комп’ютері.</li>\n<li><b>Значок на головному екрані.</b> Програму можна додати на головний екран як окремий застосунок: на iPhone/iPad у Safari «Поділитися» → «На екран „Додому“», на Android і в Chrome/Edge меню браузера → «Встановити застосунок». Значок програми бірюзовий з коробкою, у «Звітності» фіолетовий зі стовпчиками.</li>\n  <li><b>Робота з телефону.</b> На телефоні програма сама перебудовується під вузький екран: меню відкривається кнопкою <b>☰</b> угорі ліворуч і ховається після вибору вкладки; стан збереження показує кольорова крапка праворуч (зелена означає «збережено», помаранчева «зберігаю…»); широкі таблиці й таблиця товарів у замовленні чи надходженні гортаються пальцем вбік у своїй рамці; вікна з формами відкриваються на всю ширину, поля стоять одне під одним; поля введення мають більший шрифт, щоб iPhone не збільшував сторінку під час набору.</li>\n  <li><b>Вхід.</b> На кожному пристрої один раз увійдіть своєю поштою й паролем. Власник змінює пароль на вкладці <b>Дані</b>. Працівник пароль не змінює: його задає власник.</li>\n  <li><b>Збереження автоматичне.</b> Кожна зміна сама зберігається в хмару за секунду-дві, нічого натискати не треба. Угорі видно стан «☁ Збережено в хмарі». Зміни з інших пристроїв з’являються протягом 20 секунд.</li>\n  <li><b>Ліміти хмари</b> спільні для всіх програм і показуються лише у «Звітності» (значок «Ліміти» угорі біля «Збережено в хмарі»). Тут їх немає.</li>\n  <li><b>Без інтернету</b> працювати можна далі: зміни надішлються, щойно з’явиться зв’язок. Не закривайте вкладку, доки не побачите «Збережено в хмарі».</li>\n  <li><b>Дані з архіву .zip.</b> Старий архів «Онлайн 9119 копія ….zip» можна завантажити на вкладці <b>Дані</b> → «Відновити з архіву на пристрої…».</li>\n  <li><b>Резервні копії.</b> Щодня програма сама робить копію в хмарі, зберігаються останні 30. На вкладці <b>Дані</b> кожну копію можна завантажити або відновити, а також завантажити копію собі (.zip). Щоденну ZIP-копію собі на пристрій робіть у «Звітності»: її кнопка «Зробити щоденну ZIP копію» завантажує одну копію всіх програм, і дані цієї програми потрапляють туди в папку data-9119. Тут такої кнопки й нагадування немає. Відновити цю програму можна і з такої спільної копії: вона бере з архіву лише свою папку. У хмарі копії лежать під закодованим латинським іменем (сховище не приймає кирилицю), але в переліку й у завантаженому файлі назва українська.</li>\n  <li><b>Звіт для «Звітності»</b> передається сам: після кожної зміни замовлень звіт за всі місяці оновлюється в хмарі й автоматично з’являється у «Звітності» в «Доходи КВВ» → «Онлайн-замовлення 9119». Тому окремої вкладки «Звіт для Книги» в меню немає.</li>\n  <li><b>Підказки.</b> Наведіть мишку на кнопку, і з’явиться коротка підказка, що вона робить.</li>\n  <li><b>Кілька користувачів.</b> Власник «Звітності» може дати іншій людині доступ лише до цієї програми (у «Звітності»: Дані → «Доступ для інших користувачів»). Ця людина бачить і змінює ті самі дані 9119, а «Звітність» їй недоступна. Вкладку <b>Дані</b> (резервні копії, відновлення) бачить лише власник; працівник не може змінити пароль і має внизу лівого меню лише «Вийти з акаунта». Працювати можна одночасно: зміни одне одного з’являються протягом 20 секунд. Якщо двоє одночасно (протягом цих 20 секунд) створять нові замовлення, вони можуть отримати однаковий номер: тоді один номер виправте вручну.</li></ol>"}]};</script><script src="cloud.js?v=1796544391"></script><script src="tips.js?v=1796544556"></script>
+   help:[{tRe:/Перший запуск і збереження/, t:'Збереження даних у хмарі', h:"<ol><li><b>Хмарна версія.</b> Програма відкривається за посиланням у браузері на будь-якому пристрої (комп’ютер, телефон, планшет). Дані зберігаються в хмарній базі даних, а не в папці на комп’ютері.</li>\n<li><b>Значок на головному екрані.</b> Програму можна додати на головний екран як окремий застосунок: на iPhone/iPad у Safari «Поділитися» → «На екран „Додому“», на Android і в Chrome/Edge меню браузера → «Встановити застосунок». Значок програми бірюзовий з коробкою, у «Звітності» фіолетовий зі стовпчиками.</li>\n  <li><b>Робота з телефону.</b> На телефоні програма сама перебудовується під вузький екран: меню відкривається кнопкою <b>☰</b> угорі ліворуч і ховається після вибору вкладки; стан збереження показує кольорова крапка праворуч (зелена означає «збережено», помаранчева «зберігаю…»); широкі таблиці й таблиця товарів у замовленні чи надходженні гортаються пальцем вбік у своїй рамці; вікна з формами відкриваються на всю ширину, поля стоять одне під одним; поля введення мають більший шрифт, щоб iPhone не збільшував сторінку під час набору.</li>\n  <li><b>Вхід.</b> На кожному пристрої один раз увійдіть своєю поштою й паролем. Власник змінює пароль на вкладці <b>Дані</b>. Працівник пароль не змінює: його задає власник.</li>\n  <li><b>Збереження автоматичне.</b> Кожна зміна сама зберігається в хмару за секунду-дві, нічого натискати не треба. Угорі видно стан «☁ Збережено в хмарі». Зміни з інших пристроїв з’являються протягом 20 секунд.</li>\n  <li><b>Ліміти хмари</b> спільні для всіх програм і показуються лише у «Звітності» (значок «Ліміти» угорі біля «Збережено в хмарі»). Тут їх немає.</li>\n  <li><b>Без інтернету</b> працювати можна далі: зміни надішлються, щойно з’явиться зв’язок. Не закривайте вкладку, доки не побачите «Збережено в хмарі».</li>\n  <li><b>Дані з архіву .zip.</b> Старий архів «Онлайн 9119 копія ….zip» можна завантажити на вкладці <b>Дані</b> → «Відновити з архіву на пристрої…».</li>\n  <li><b>Резервні копії.</b> Щодня програма сама робить копію в хмарі, зберігаються останні 30. На вкладці <b>Дані</b> кожну копію можна завантажити або відновити, а також завантажити копію собі (.zip). Щоденну ZIP-копію собі на пристрій робіть у «Звітності»: її кнопка «Зробити щоденну ZIP копію» завантажує одну копію всіх програм, і дані цієї програми потрапляють туди в папку data-9119. Тут такої кнопки й нагадування немає. Відновити цю програму можна і з такої спільної копії: вона бере з архіву лише свою папку. У хмарі копії лежать під закодованим латинським іменем (сховище не приймає кирилицю), але в переліку й у завантаженому файлі назва українська.</li>\n  <li><b>Звіт для «Звітності»</b> передається сам: після кожної зміни замовлень звіт за всі місяці оновлюється в хмарі й автоматично з’являється у «Звітності» в «Доходи КВВ» → «Онлайн-замовлення 9119». Тому окремої вкладки «Звіт для Книги» в меню немає.</li>\n  <li><b>Підказки.</b> Наведіть мишку на кнопку, і з’явиться коротка підказка, що вона робить.</li>\n  <li><b>Кілька користувачів.</b> Власник «Звітності» може дати іншій людині доступ лише до цієї програми (у «Звітності»: Дані → «Доступ для інших користувачів»). Ця людина бачить і змінює ті самі дані 9119, а «Звітність» їй недоступна. Вкладку <b>Дані</b> (резервні копії, відновлення) бачить лише власник; працівник не може змінити пароль і має внизу лівого меню лише «Вийти з акаунта». Працювати можна одночасно: зміни одне одного з’являються протягом 20 секунд. Якщо двоє одночасно (протягом цих 20 секунд) створять нові замовлення, вони можуть отримати однаковий номер: тоді один номер виправте вручну.</li></ol>"}]};</script><script src="cloud.js?v=1796546089"></script><script src="tips.js?v=1796546089"></script>
 </head>
 <body>
 <aside>
@@ -184,7 +189,7 @@ table.items tfoot td{font-weight:600;border:0;padding-top:6px}
 <script>
 "use strict";
 /* ============ Постачання та замовлення (раніше «Онлайн-замовлення 9119»): облік замовлень з ПДВ (ФОП КВВ) ============ */
-const APP_BUILD = 12;
+const APP_BUILD = 13;
 const APP_NAME = 'Постачання та замовлення';
 const LS_KEY = 'z9119-data', IDB_NAME = 'z9119';
 const DATA_ROOT = 'data-9119', BK_ROOT = 'backup-9119', BK_KEEP = 30;
@@ -249,26 +254,26 @@ function emptyData(){ return { version:1, seller:Object.assign({}, SELLER_DEF), 
   n9orders:[], n9supplies:[], n9returns:[], n9cret:[], n9wo:[],
   lists:{platforms:[], couriers:[], reasons:[]}, units:{'шт':'2009','упак':'2102','рул':'2116','пар':'1617'} }; }
 const S = { data: emptyData(), tab:'orders', f:{st:'work', year:'', q:''}, f9:{st:'all', year:'', q:''}, month:null };
-/* «Онлайн замовлення» (без ПДВ): власні замовлення, повернення від покупців, надходження, повернення постачальнику і залишки.
+/* «Онлайн продажі» (без ПДВ): власні замовлення, повернення від покупців, надходження, повернення постачальнику і залишки.
    Записи лежать в окремих ключах n9orders / n9cret / n9supplies / n9returns; довідники (товари, покупці, постачальники) спільні.
-   K('orders') дає ключ поточного розділу: 'orders' у «Продажі з ПДВ», 'n9orders' у «Онлайн замовлення». */
+   K('orders') дає ключ поточного розділу: 'orders' у «Продажі з ПДВ», 'n9orders' у «Онлайн продажі». */
 const N9_TABS = ['n9orders','n9cret','n9supplies','n9returns','n9wo','n9stock','n9move'];
 const isN9 = () => N9_TABS.includes(S.tab);
 const K = k => isN9() ? 'n9'+k : k;
 const VT = t => isN9() ? '' : t;
-/* реквізити продавця для «Онлайн замовлення»: окремі (seller9), порожні поля беруться з основних, рядок про ПДВ свій */
+/* реквізити продавця для «Онлайн продажі»: окремі (seller9), порожні поля беруться з основних, рядок про ПДВ свій */
 const SELLER9_TAX = 'наприклад: Платник єдиного податку, не є платником ПДВ';
 function seller9(){ const b = S.data.seller, o = S.data.seller9 || {}; const r = Object.assign({}, b, {tax:'', ipn:''});
   Object.keys(o).forEach(k=>{ if(o[k]!=='' && o[k]!=null) r[k] = o[k]; }); return r; }
 const SEL = () => isN9() ? seller9() : S.data.seller;
-/* покупець прив'язаний до ФОП: КВВ (платник ПДВ, «Продажі з ПДВ»), КАІ (не платник ПДВ, «Онлайн замовлення») або обох.
+/* покупець прив'язаний до ФОП: КВВ (платник ПДВ, «Продажі з ПДВ»), КАІ (не платник ПДВ, «Онлайн продажі») або обох.
    c.fop = 'kvv' | 'kai' | 'both'; якщо не задано — за замовленнями (немає замовлень → КВВ) */
 const CU_FOP = {kvv:'КВВ (платник ПДВ)', kai:'КАІ (не платник ПДВ)', both:'КВВ і КАІ'};
 const CU_FOP_S = {kvv:'КВВ', kai:'КАІ', both:'КВВ і КАІ'};
 function cuFop(c){ if(!c) return 'kvv'; if(CU_FOP[c.fop]) return c.fop;
   const a = S.data.orders.some(o=>o.customerId===c.id), b = (S.data.n9orders||[]).some(o=>o.customerId===c.id);
   return a && b ? 'both' : b ? 'kai' : 'kvv'; }
-/* покупці для поточного розділу замовлень: у «Продажі з ПДВ» — КВВ, у «Онлайн замовлення» — КАІ (і спільні) */
+/* покупці для поточного розділу замовлень: у «Продажі з ПДВ» — КВВ, у «Онлайн продажі» — КАІ (і спільні) */
 const cuFits = c => { const f = cuFop(c); return f==='both' || f===(isN9() ? 'kai' : 'kvv'); };
 
 function lsSave(){ try { localStorage.setItem(LS_KEY, JSON.stringify(S.data)); } catch(e){ console.warn('ls', e); } }
@@ -554,7 +559,7 @@ function itemsTable(o, calc){ if(isN9()) return itemsTable9(o, calc);
   return `<table class="t"><thead><tr><th style="width:26px">№</th><th style="width:70px">Артикул</th><th>Товар</th><th style="width:84px">Код УКТ ЗЕД</th><th style="width:52px">Кількість</th><th style="width:36px">Од.</th><th style="width:72px">Ціна без ПДВ</th><th style="width:82px">Сума без ПДВ</th></tr></thead><tbody>${rows}</tbody></table>
   <table class="tot"><tr><td>Разом без ПДВ:</td><td>${money(calc.net)}</td></tr><tr><td>ПДВ:</td><td>${money(calc.vat)}</td></tr><tr><td>Разом з ПДВ:</td><td>${money(calc.total)}</td></tr></table>
   <div class="sum">Всього найменувань ${calc.rows.length}, на суму ${money(calc.total)} грн.<br><b>${esc(sumWords(calc.total))} (ПДВ: ${money(calc.vat)} грн.)</b></div>`; }
-/* «Онлайн замовлення»: таблиця без ПДВ */
+/* «Онлайн продажі»: таблиця без ПДВ */
 function itemsTable9(o, calc){
   const rows = calc.rows.map((r,i)=>`<tr><td class="c">${i+1}</td><td class="c">${esc(r.art||'')}</td><td>${esc(r.name)}</td><td class="c">${esc(r.ukt||(prodBy(r.art)||{}).ukt||'')}</td><td class="n">${qtyS(r.qty)}</td><td class="c">${esc(r.unit||'шт')}</td><td class="n">${priceS(r.price)}</td><td class="n">${money(r.lt)}</td></tr>`).join('');
   return `<table class="t"><thead><tr><th style="width:26px">№</th><th style="width:70px">Артикул</th><th>Товар</th><th style="width:84px">Код УКТ ЗЕД</th><th style="width:52px">Кількість</th><th style="width:36px">Од.</th><th style="width:72px">Ціна</th><th style="width:82px">Сума</th></tr></thead><tbody>${rows}</tbody></table>
@@ -724,7 +729,7 @@ const IC = {
 /* меню: великі розділи згортаються/розгортаються (як у «Звітності»: відкритий один розділ), підрозділи — кожен окремо */
 const NAV = [
   ['Продажі з ПДВ', [[null, [['orders','Замовлення'],['pn','Податкові накладні'],['supplies','Надходження'],['returns','Повернення постачальнику'],['stock','Залишки']]]]],
-  ['Онлайн замовлення', [[null, [['n9orders','Замовлення'],['n9cret','Повернення від покупців'],['n9supplies','Надходження'],['n9returns','Повернення постачальнику'],['n9wo','Списання'],['n9stock','Залишки'],['n9move','Рух товару']]]]],
+  ['Онлайн продажі', [[null, [['n9orders','Замовлення'],['n9cret','Повернення від покупців'],['n9supplies','Надходження'],['n9returns','Повернення постачальнику'],['n9wo','Списання'],['n9stock','Залишки'],['n9move','Рух товару']]]]],
   ['Довідники', [[null, [['products','Товари'],['customers','Покупці'],['suppliers','Постачальники']]]]],
   ['Налаштування', [[null, [['settings','Реквізити ФОП'],['data','Дані'],['help','Інструкція']]]]],
 ];
@@ -765,7 +770,131 @@ function fillLists(){ const D = S.data; const opt = a => a.map(v=>`<option value
   $('dlRegions').innerHTML = opt(['Вінницька','Волинська','Дніпропетровська','Донецька','Житомирська','Закарпатська','Запорізька','Івано-Франківська','Київська','Кіровоградська','Луганська','Львівська','Миколаївська','Одеська','Полтавська','Рівненська','Сумська','Тернопільська','Харківська','Херсонська','Хмельницька','Черкаська','Чернівецька','Чернігівська']);
   $('dlUnits').innerHTML = opt(Object.keys(D.units)); }
 const view = () => $('view');
-function render(){ renderNav(); fillLists(); $('pageTitle').textContent = (isN9() ? 'Онлайн замовлення · ' : '') + (TITLES[S.tab] || 'Замовлення');
+/* ============ Імпорт з 1С (файли Excel «реалізація» і «постачання») у розділ «Онлайн продажі» ============
+   Реалізація: рядок покупця (ПІБ, область, місто) → «Реализация товаров услуг № від дата» → рядки товарів (назва, артикул, к-сть, сума).
+   Постачання: рядок постачальника → «Поступление товаров услуг …» або «Возврат товаров поставщику …» → рядки товарів (код, назва, к-сть, сума).
+   Повторний імпорт того самого документа пропускається (ключ ext). */
+async function readXlsxRows(buf){ const f = await readZip(buf); const txt = p => { const b = f[p]; return b==null ? '' : (typeof b==='string' ? b : new TextDecoder().decode(b)); };
+  const dp = new DOMParser(), ss = [];
+  const sx = txt('xl/sharedStrings.xml'); if(sx){ const x = dp.parseFromString(sx, 'application/xml'); [...x.getElementsByTagName('si')].forEach(si=>ss.push([...si.getElementsByTagName('t')].filter(t=>t.parentNode.nodeName!=='rPh').map(t=>t.textContent).join(''))); }
+  let sheet = 'xl/worksheets/sheet1.xml'; if(!f[sheet]) sheet = Object.keys(f).filter(k=>/^xl\/worksheets\/[^/]+\.xml$/.test(k)).sort()[0];
+  if(!sheet) throw new Error('У файлі немає аркуша Excel');
+  const doc = dp.parseFromString(txt(sheet), 'application/xml'), rows = [];
+  [...doc.getElementsByTagName('row')].forEach((r, k)=>{ const ri = Number(r.getAttribute('r')||k+1)-1, arr = [];
+    [...r.getElementsByTagName('c')].forEach((c, j)=>{ const ref = (c.getAttribute('r')||'').replace(/\d+/g,''); const col = ref ? ref.split('').reduce((a,ch)=>a*26+ch.charCodeAt(0)-64, 0)-1 : j;
+      const t = c.getAttribute('t'), v = c.getElementsByTagName('v')[0]; let val = null;
+      if(t==='s') val = v ? ss[Number(v.textContent)] : null; else if(t==='inlineStr') val = [...c.getElementsByTagName('t')].map(x=>x.textContent).join('');
+      else if(t==='str' || t==='e') val = v ? v.textContent : null; else if(t==='b') val = v ? v.textContent==='1' : null; else val = v && v.textContent!=='' ? Number(v.textContent) : null;
+      arr[col] = val==='' ? null : val; });
+    rows[ri] = arr; });
+  return Array.from(rows, r=>r||[]); }
+const IMP_DOC = /^(Реализация товаров(?: и)? услуг|Реалізація товарів(?: (?:та|і))? послуг|Поступление товаров(?: и)? услуг|Надходження товарів(?: (?:та|і))? послуг|Возврат товаров поставщику|Повернення товарів постачальнику)\s*(?:№\s*)?(\S+)\s+від\s+(\d{2})\.(\d{2})\.(\d{4})/i;
+function parse1c(rows, fname){ const C = r => (r||[]).map(v=>v==null ? '' : String(v).trim()); const N = v => Number(String(v==null?'':v).replace(/\s/g,'').replace(',','.'))||0;
+  const fmtA = rows.some(r=>IMP_DOC.test(C(r)[0])); const docs = []; let head = null, doc = null, blank = true;
+  for(const r of rows){ const c = C(r); if(!c.some(Boolean)){ blank = true; doc = null; continue; }
+    if(/^(Итог|Итого|Разом|Всього)$/i.test(c[0])){ blank = false; continue; }
+    const m = IMP_DOC.exec(fmtA ? c[0] : c[1]);
+    if(m){ const t = m[1].toLowerCase(); doc = {k: /реализ|реаліз/.test(t) ? 'sale' : /возврат|поверн/.test(t) ? 'ret' : 'sup', no:m[2], date:`${m[5]}-${m[4]}-${m[3]}`, title:(fmtA ? c[0] : c[1]).replace(/\s+\d{1,2}:\d{2}(:\d{2})?$/,''), head, items:[]}; docs.push(doc); blank = false; continue; }
+    if(blank || !doc){ head = fmtA ? {name:c[0], region:c[1], city:c[2]} : {name:c[1] || c[0]}; blank = false; doc = null; continue; }
+    const it = fmtA ? {name:c[0], art:c[1], qty:N(r[3]), sum:N(r[4])} : {art:c[0], name:c[1], qty:N(r[2]), sum:N(r[3])};
+    if(it.name || it.art) doc.items.push(it); }
+  return {fname, docs: docs.filter(d=>d.head && d.head.name && d.items.length)}; }
+function imp1cApply(D, files, opt){ const made = new Set(); const R = {cuNew:0, cuOld:new Set(), prNew:0, spNew:0, spOld:new Set(), oNew:0, oSkip:0, sNew:0, sSkip:0, rNew:0, rSkip:0, sumO:0, sumS:0, sumR:0, renum:0, regs:new Set(), from:'', to:''};
+  const normN = s => String(s||'').toLowerCase().replace(/[«»"'’`]/g,'').replace(/\s+/g,' ').trim();
+  const reg = s => String(s||'').replace(/\s*(обл\.?|область)\s*$/i,'').trim();
+  const by = (list, f) => list.find(f);
+  const prod = (art, name, supId) => { art = String(art||'').trim(); name = String(name||'').trim(); let p = art ? by(D.products, x=>artKey(x.art)===artKey(art)) : null;
+    if(!p && !art){ p = by(D.products, x=>nameKey(x.name)===nameKey(name)); art = artOf(name) || name; if(!p) p = by(D.products, x=>artKey(x.art)===artKey(art)); }
+    if(!p){ p = {id:uid(), art, name: name||art, unit:'шт', ukt:'', imp:false, supplierId: supId||'', note:'Імпорт з 1С'}; D.products.push(p); R.prNew++; }
+    else if(supId && !p.supplierId) p.supplierId = supId;
+    return p; };
+  const sup = name => { const p = parseSup(name); let s = by(D.suppliers, x=>(p.code && x.code===p.code) || normN(x.name)===normN(p.name));
+    if(!s){ s = {id:uid(), name:p.name, code:p.code, vat:true, phone:'', addr:'', region:'', city:''}; D.suppliers.push(s); R.spNew++; made.add(s.id); } return s; };
+  const cust = h => { let c = by(D.customers, x=>normN(x.name)===normN(h.name) && (!h.city || !x.city || normN(x.city)===normN(h.city)));
+    if(!c){ c = {id:uid(), name:h.name, edrpou:'', ipn:'', phone:'', region:reg(h.region), city:h.city||'', courier:'', branch:'', email:'', addr:'', fop:'kai'}; D.customers.push(c); R.cuNew++; made.add(c.id); }
+    else { if(!made.has(c.id)) R.cuOld.add(c.id); if(!c.region && h.region) c.region = reg(h.region); if(!c.city && h.city) c.city = h.city; const f = cuFop(c); c.fop = f==='kvv' ? 'both' : f; }
+    if(c.region) R.regs.add(c.region); return c; };
+  const line = (i, p) => { const q = Math.abs(i.qty), s = Math.abs(i.sum); return {art:p.art, name:p.name, unit:p.unit||'шт', qty:q, price: q ? Math.round(s/q*10000)/10000 : s}; };
+  const freeNo = (list, no) => { let n = Number(String(no).replace(/\D/g,''))||0; if(!n || list.some(x=>Number(x.no)===n)){ n = nextNo(list, 'no'); R.renum++; } return n; };
+  const span = d => { if(!R.from || d<R.from) R.from = d; if(!R.to || d>R.to) R.to = d; };
+  const all = files.flatMap(f=>f.docs).sort((a,b)=>a.date.localeCompare(b.date) || (a.k==='ret')-(b.k==='ret'));
+  for(const d of all){ const ext = `1c:${d.k}:${d.no}:${d.date}`; span(d.date);
+    if(d.k==='sale'){ if(D.n9orders.some(o=>o.ext===ext)){ R.oSkip++; continue; }
+      const c = cust(d.head); const items = d.items.map(i=>line(i, prod(i.art, i.name)));
+      D.n9orders.push({id:uid(), no:freeNo(D.n9orders, d.no), date:d.date, customerId:c.id, platform:'', region:c.region, city:c.city, courier:'', branch:'', ttn:'', phone:c.phone||'', items,
+        invDate:d.date, payDate: opt.paid ? d.date : '', shipDate:d.date, cancel:false, reason:'', note:'Імпорт з 1С: '+d.title, src:'1c', ext});
+      R.oNew++; R.sumO += calcItems(items, true).total; }
+    else if(d.k==='sup'){ const s = sup(d.head.name); const no = String(d.no).replace(/^0+(?=\d)/,'');
+      if(D.n9supplies.some(x=>x.ext===ext || (x.supplierId===s.id && String(x.no)===no && x.date===d.date))){ R.sSkip++; continue; }
+      const items = d.items.map(i=>line(i, prod(i.art, i.name, s.id)));
+      D.n9supplies.push({id:uid(), date:d.date, no, supplierId:s.id, orderId:'', note:'Імпорт з 1С: '+d.title, items, src:'1c', ext}); R.sNew++; if(!made.has(s.id)) R.spOld.add(s.id); R.sumS += calcItems(items, true).total; }
+    else { const s = sup(d.head.name); if(D.n9returns.some(x=>x.ext===ext)){ R.rSkip++; continue; }
+      const items = d.items.map(i=>{ const p = prod(i.art, i.name, s.id), l = line(i, p);
+        const src = D.n9supplies.filter(x=>x.supplierId===s.id && x.date<=d.date && (x.items||[]).some(y=>y.art===p.art)).sort((a,b)=>b.date.localeCompare(a.date))[0];
+        return Object.assign(l, {supplyId: src ? src.id : '', ref: src ? '' : 'Повернення з 1С'}); });
+      D.n9returns.push({id:uid(), no:freeNo(D.n9returns, d.no), date:d.date, supplierId:s.id, places:1, note:'Імпорт з 1С: '+d.title, items, src:'1c', ext}); R.rNew++; if(!made.has(s.id)) R.spOld.add(s.id); R.sumR += calcItems(items, true).total; } }
+  return R; }
+function imp1cDialog(){ let files = [];
+  openDlg(`<h3>Імпорт з 1С (файли Excel)</h3><p class="hint">Виберіть один або кілька звітів 1С у форматі .xlsx. <b>Реалізація</b>: рядок покупця (ПІБ, область, місто), під ним «Реализация товаров услуг № … від …» і товари (назва, артикул, кількість, сума). <b>Постачання</b>: рядок постачальника, під ним «Поступление товаров услуг …» або «Возврат товаров поставщику …» і товари (код, назва, кількість, сума). Тип файла програма визначає сама.</p>
+    <div class="fields"><label class="wa">Файли Excel<input type="file" id="i1F" accept=".xlsx" multiple></label><label class="chk wa"><input type="checkbox" id="i1P" checked> Реалізації вважати оплаченими в день реалізації (інакше вони будуть у «Відвантажено без оплати»)</label></div>
+    <div id="i1R" style="margin-top:8px"></div>
+    <div class="actions"><button type="button" class="btn" id="i1X">Закрити</button><button type="button" class="btn primary" id="i1G" disabled>Імпортувати</button></div>`, true);
+  $('i1X').onclick = closeDlg;
+  const show = ()=>{ const el = $('i1R'); const n = files.reduce((a,f)=>a+f.docs.length, 0); $('i1G').disabled = !n;
+    if(!files.length){ el.innerHTML = ''; return; }
+    if(!n){ el.innerHTML = '<div class="warn">У файлах не знайдено документів 1С (рядків «Реализация…», «Поступление…» або «Возврат…»).</div>'; return; }
+    const R = imp1cApply(JSON.parse(JSON.stringify(S.data)), files, {paid: $('i1P').checked});
+    el.innerHTML = `<div class="note" style="margin:0"><b>Що буде додано</b> (документи за ${fmtD(R.from)} — ${fmtD(R.to)}):<ul style="margin:6px 0 0 18px;padding:0">
+      <li>Покупці КАІ: нових ${R.cuNew}, наявних ${R.cuOld.size} (області й міста з файла${R.regs.size?', областей '+R.regs.size:''})</li>
+      <li>Постачальники: нових ${R.spNew}, наявних ${R.spOld.size}</li><li>Товари: нових ${R.prNew} (наявні знаходяться за артикулом, дублікати не створюються)</li>
+      <li>Замовлення: ${R.oNew} на ${money(R.sumO)} грн${R.oSkip?`, пропущено вже імпортованих ${R.oSkip}`:''}</li>
+      <li>Надходження: ${R.sNew} на ${money(R.sumS)} грн${R.sSkip?`, пропущено вже наявних ${R.sSkip}`:''}</li>
+      <li>Повернення постачальнику: ${R.rNew} на ${money(R.sumR)} грн${R.rSkip?`, пропущено ${R.rSkip}`:''}</li>
+      ${R.renum?`<li>Номер документа з 1С уже зайнятий у ${R.renum} випадк., їм дано наступний вільний номер</li>`:''}</ul>
+      <div class="hint" style="margin-top:6px">Файли: ${files.map(f=>`${esc(f.fname)} (${f.docs.length} док.)`).join(', ')}</div></div>`; };
+  $('i1F').onchange = async ev=>{ files = []; for(const f of ev.target.files){ try { files.push(parse1c(await readXlsxRows(await f.arrayBuffer()), f.name)); } catch(e){ alert(`${f.name}: ${e.message}`); } } show(); };
+  $('i1P').onchange = show;
+  $('i1G').onclick = ()=>{ const R = imp1cApply(S.data, files, {paid: $('i1P').checked}); save(); closeDlg(); render();
+    toast(`Імпорт з 1С: замовлень ${R.oNew}, надходжень ${R.sNew}, повернень ${R.rNew}, нових покупців ${R.cuNew}, постачальників ${R.spNew}, товарів ${R.prNew}.`, 6000); }; }
+
+/* ============ сортування й фільтри в таблицях ============
+   Кожна таблиця списку (table.list у вікні програми) отримує: натиск на заголовок колонки — сортування (▲/▼/вимкнено),
+   рядок фільтрів під заголовками — відбір рядків за текстом у колонці. Стан пам’ятається для вкладки до перезавантаження сторінки. */
+S.tf = {};
+const tfCell = td => { const t = (td ? td.textContent : '').replace(/[\s ]+/g,' ').trim();
+  const d = /^(\d\d)\.(\d\d)\.(\d{4})/.exec(t); if(d) return {n:Number(d[3]+d[2]+d[1]), s:t.toLowerCase()};
+  const n = t.replace(/[\s ]/g,'').replace('−','-').replace(',','.'); if(/^-?\d+(\.\d+)?$/.test(n)) return {n:Number(n), s:t};
+  return {n:null, s:t.toLowerCase()}; };
+function tblEnhance(){ [...view().querySelectorAll('table.list')].forEach((tb, ti)=>{ if(tb.dataset.tf || tb.closest('.mv-sub') || !tb.tHead || !tb.tBodies[0] || !tb.tHead.rows[0]) return;
+  tb.dataset.tf = '1'; const key = S.tab+':'+ti; const st = S.tf[key] = S.tf[key] || {c:-1, d:1, f:{}};
+  const body = tb.tBodies[0], ths = [...tb.tHead.rows[0].cells];
+  const groups = []; [...body.rows].forEach(r=>{ if(r.classList.contains('mv-sub') && groups.length) groups[groups.length-1].push(r); else groups.push([r]); });
+  const lone = g => g[0].cells.length===1 && g[0].cells[0].colSpan>1;
+  const fr = document.createElement('tr'); fr.className = 'tf-row';
+  ths.forEach((th, c)=>{ const h = document.createElement('th'); const lab = th.textContent.trim();
+    if(lab){ const inp = document.createElement('input'); inp.type = 'search'; inp.className = 'tf-in'; inp.placeholder = 'фільтр'; inp.value = st.f[c]||''; inp.title = 'Показати лише рядки, де в колонці «'+lab+'» є цей текст';
+      inp.oninput = ()=>{ st.f[c] = inp.value; apply(); }; inp.onclick = ev=>ev.stopPropagation(); h.appendChild(inp);
+      th.classList.add('tf-s'); th.title = 'Сортувати за колонкою «'+lab+'»';
+      th.onclick = ()=>{ if(st.c!==c){ st.c = c; st.d = 1; } else if(st.d===1) st.d = -1; else st.c = -1; apply(); }; }
+    fr.appendChild(h); });
+  tb.tHead.appendChild(fr);
+  const info = document.createElement('div'); info.className = 'tf-info'; tb.parentElement.insertBefore(info, tb);
+  function apply(){ ths.forEach((th, c)=>th.dataset.sort = st.c===c ? (st.d===1 ? '▲' : '▼') : '');
+    const fs = Object.entries(st.f).filter(([, v])=>v && v.trim()).map(([c, v])=>[Number(c), v.trim().toLowerCase()]);
+    let order = groups.slice();
+    if(st.c>=0) order = order.map((g, k)=>({g, k, v: lone(g) ? null : tfCell(g[0].cells[st.c])})).sort((a, b)=>{ if(!a.v || !b.v) return (!a.v)-(!b.v) || a.k-b.k; const x = a.v, y = b.v;
+      const r = x.n!=null && y.n!=null ? x.n-y.n : x.n!=null ? -1 : y.n!=null ? 1 : x.s.localeCompare(y.s, 'uk'); return r*st.d || a.k-b.k; }).map(o=>o.g);
+    let shown = 0, total = 0;
+    order.forEach(g=>{ const one = lone(g), ok = one || fs.every(([c, v])=>g[0].cells[c] && g[0].cells[c].textContent.toLowerCase().includes(v));
+      if(!one){ total++; if(ok) shown++; } g.forEach(x=>{ x.style.display = ok ? '' : 'none'; body.appendChild(x); }); });
+    info.innerHTML = fs.length ? `Показано ${shown} з ${total} за фільтрами в заголовку таблиці <button type="button" class="btn sm">Скинути фільтри таблиці</button>` : '';
+    info.style.display = fs.length ? '' : 'none';
+    const b = info.querySelector('button'); if(b) b.onclick = ()=>{ st.f = {}; fr.querySelectorAll('input').forEach(i=>i.value = ''); apply(); };
+    if(tb.tFoot) tb.tFoot.style.opacity = fs.length ? '.55' : ''; }
+  apply(); }); }
+new MutationObserver(()=>tblEnhance()).observe(view(), {childList:true});
+
+function render(){ renderNav(); fillLists(); $('pageTitle').textContent = (isN9() ? 'Онлайн продажі · ' : '') + (TITLES[S.tab] || 'Замовлення');
   const fn = {n9orders:renderOrders, n9cret:renderCret, n9supplies:renderSupplies, n9returns:renderReturns, n9wo:renderWo, n9stock:renderStock, n9move:renderMove, orders:renderOrders, pn:renderPn, report:renderReport, supplies:renderSupplies, returns:renderReturns, stock:renderStock,
     products:renderProducts, customers:renderCustomers, suppliers:renderSuppliers, settings:renderSettings, data:renderData, help:renderHelp}[S.tab] || renderOrders;
   fn(); markSave(); }
@@ -799,13 +928,13 @@ function renderOrders(){ const D = S.data, f = isN9() ? S.f9 : S.f, n9 = isN9(),
       ${n9?`<td class="n">${cr?`<span class="warn">${money(cr)}</span>`:''}</td>`:`<td class="nw">${o.pn?esc(o.pn.no):needPn?'<span class="w-ic" title="Потрібно скласти податкову накладну">⚑ скласти</span>':''}</td>`}
       <td><span class="st ${st.k}">${st.t}</span>${o.cancel&&o.reason?`<div class="hint">${esc(o.reason)}</div>`:''}</td>
       <td class="act"><button class="icon-btn" data-doc="inv" title="Рахунок на оплату">Р</button><button class="icon-btn" data-doc="nak" title="Видаткова накладна">ВН</button>${n9?'':'<button class="icon-btn" data-doc="pn" title="Податкова накладна (XML)">ПН</button>'}</td></tr>`; }).join('');
-  view().innerHTML = `<div class="panel"><div class="row"><button class="btn primary" id="oNew">+ Нове замовлення</button>
+  view().innerHTML = `<div class="panel"><div class="row"><button class="btn primary" id="oNew">+ Нове замовлення</button>${n9?'<button class="btn" id="oImp" title="Імпорт реалізацій і постачань з 1С (файли Excel)">Імпорт з 1С</button>':''}
       <div class="chips">${chip('work','У роботі')}${chip('inv','Чекають оплати')}${chip('paid','Відвантажити')}${chip('ship','Відвантажено без оплати')}${chip('done','Виконані')}${chip('cx','Скасовані')}${chip('all','Усі')}</div><span class="sp"></span>
       <select class="inp" id="oYear"><option value="">Усі роки</option>${years.map(y=>`<option ${f.year===y?'selected':''}>${y}</option>`).join('')}</select>
       <input class="inp" id="oQ" placeholder="Пошук: покупець, товар, ТТН…" value="${esc(f.q)}" style="width:230px"></div></div>
     <div class="panel" style="padding:0"><div class="scroll">${list.length?`<table class="list"><thead><tr><th>№</th><th>Дата</th><th>Покупець</th><th>Товар</th><th class="n">Сума${VT(' з ПДВ')}</th><th>Оплата</th><th>Відвантаження</th>${n9?'<th class="n">Повернуто</th>':'<th>№ ПН</th>'}<th>Стан</th><th></th></tr></thead><tbody>${rows}</tbody>
       <tfoot><tr><td colspan="4">Разом (без скасованих): ${list.filter(o=>!o.cancel).length} замовл.</td><td class="n">${money(tot)}</td><td colspan="5"></td></tr></tfoot></table>`:'<div class="empty">Замовлень за цим відбором немає.</div>'}</div></div>`;
-  $('oNew').onclick = ()=>orderDialog(null);
+  $('oNew').onclick = ()=>orderDialog(null); if($('oImp')) $('oImp').onclick = imp1cDialog;
   view().querySelectorAll('.chip[data-st]').forEach(c=>c.onclick = ()=>{ f.st = c.dataset.st; renderOrders(); });
   $('oYear').onchange = ev=>{ f.year = ev.target.value; renderOrders(); };
   $('oQ').oninput = ev=>{ f.q = ev.target.value; clearTimeout(S.qT); S.qT = setTimeout(()=>{ renderOrders(); const i = $('oQ'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 300); };
@@ -957,11 +1086,11 @@ function reportFileDialog(m){ openDlg(`<h3>Файл звіту для «Звіт
 function renderSupplies(){ const D = S.data, n9 = isN9(); const q = (S.supQ||'').toLowerCase();
   const list = D[K('supplies')].slice().sort((a,b)=>b.date.localeCompare(a.date) || String(b.no).localeCompare(String(a.no))).filter(s=>!q || [s.no, supName(s.supplierId), ...(s.items||[]).map(i=>i.name+' '+i.art)].join(' ').toLowerCase().includes(q));
   const retQ = sid => D[K('returns')].reduce((a,r)=>a + (r.items||[]).filter(i=>i.supplyId===sid).reduce((b,i)=>b+(Number(i.qty)||0),0), 0);
-  view().innerHTML = `<div class="panel"><div class="row"><button class="btn primary" id="sNew">+ Надходження</button><span class="hint">Прихідні накладні постачальників${n9?' розділу «Онлайн замовлення»':' (ціни з ПДВ)'}.</span><span class="sp"></span><input class="inp" id="sQ" placeholder="Пошук: №, постачальник, товар" value="${esc(S.supQ||'')}" style="width:240px"></div></div>
+  view().innerHTML = `<div class="panel"><div class="row"><button class="btn primary" id="sNew">+ Надходження</button>${n9?'<button class="btn" id="sImp" title="Імпорт реалізацій і постачань з 1С (файли Excel)">Імпорт з 1С</button>':''}<span class="hint">Прихідні накладні постачальників${n9?' розділу «Онлайн продажі»':' (ціни з ПДВ)'}.</span><span class="sp"></span><input class="inp" id="sQ" placeholder="Пошук: №, постачальник, товар" value="${esc(S.supQ||'')}" style="width:240px"></div></div>
     <div class="panel" style="padding:0"><div class="scroll">${list.length?`<table class="list"><thead><tr><th>Дата</th><th>№ накладної</th><th>Постачальник</th><th>Товари</th><th class="n">Сума${VT(' з ПДВ')}</th><th>Замовлення</th><th>Повернення</th></tr></thead><tbody>
     ${list.map(s=>{ const sum = (s.items||[]).reduce((a,i)=>a+r2((Number(i.qty)||0)*(Number(i.price)||0)),0); const o = orderBy(s.orderId); const rq = retQ(s.id);
       return `<tr data-id="${s.id}"><td class="nw">${fmtD(s.date)}</td><td class="nw"><b>${esc(s.no)}</b></td><td>${esc(supName(s.supplierId))}</td><td>${esc((s.items||[])[0]?s.items[0].name:'')}${(s.items||[]).length>1?` <span class="hint">+ ще ${s.items.length-1}</span>`:''}</td><td class="n">${money(sum)}</td><td class="nw">${o?'№ '+esc(o.no)+' · '+esc(custName(o.customerId)):'<span class="hint">—</span>'}</td><td>${rq?`<span class="warn">${qtyS(rq)} од.</span>`:''}</td></tr>`; }).join('')}</tbody></table>`:'<div class="empty">Надходжень ще немає.</div>'}</div></div>`;
-  $('sNew').onclick = ()=>supplyDialog(null);
+  $('sNew').onclick = ()=>supplyDialog(null); if($('sImp')) $('sImp').onclick = imp1cDialog;
   $('sQ').oninput = ev=>{ S.supQ = ev.target.value; clearTimeout(S.qT); S.qT = setTimeout(()=>{ renderSupplies(); const i = $('sQ'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 300); };
   view().querySelectorAll('tr[data-id]').forEach(tr=>tr.onclick = ()=>supplyDialog(D[K('supplies')].find(s=>s.id===tr.dataset.id))); }
 function supOptions(sel){ return S.data.suppliers.slice().sort((a,b)=>a.name.localeCompare(b.name,'uk')).map(s=>`<option value="${s.id}" ${s.id===sel?'selected':''}>${esc(s.name)}${s.code?' · '+esc(s.code):''}</option>`).join(''); }
@@ -1049,7 +1178,7 @@ function renderStock(){ const all = stockRows(), n9 = isN9(); const showAll = !!
     ${list.map(r=>`<tr><td class="nw">${esc(r.art)}</td><td>${esc(r.name)}</td><td class="n">${qtyS(r.inQ)}</td><td class="n">${qtyS(r.outQ)}</td><td class="n">${qtyS(r.retQ)}</td>${n9?`<td class="n">${r.crQ?qtyS(r.crQ):''}</td><td class="n">${r.woQ?qtyS(r.woQ):''}</td>`:''}<td class="n"><b class="${r.bal<0?'warn':''}">${qtyS(r.bal)}</b> ${esc(r.unit||'')}</td><td class="n">${r.resQ?qtyS(r.resQ):''}</td><td class="n">${r.last?priceS(r.last):''}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Залишків немає: усе, що надійшло, відвантажено.</div>'}</div></div>`;
   $('stAll').onchange = ev=>{ S.stAll = ev.target.checked; renderStock(); }; }
 
-/* ============ Рух товару (розділ «Онлайн замовлення») ============ */
+/* ============ Рух товару (розділ «Онлайн продажі») ============ */
 /* Події руху: надходження (+), повернення від покупців (+), відвантаження за датою відвантаження (−), повернення постачальнику (−), списання (−). */
 function moveEvents(){ const D = S.data, ev = [];
   const add = (doc, kind, sign, items, extra) => (items||[]).forEach(i=>{ const q = Number(i.qty)||0; if(!q || !(i.art||i.name)) return;
@@ -1116,14 +1245,14 @@ function renderMove(){ const P = mvPeriod(), list = moveRows(), t = todayS();
     sub.querySelectorAll('tr[data-doc]').forEach(tr=>tr.onclick = ev=>{ ev.stopPropagation(); mvOpenDoc(r.docs[Number(tr.dataset.doc)]); }); }); }
 function printMove(list){ const P = mvPeriod(), s = SEL(), per = `${P.from?'з '+fmtD(P.from):''} ${P.to?'по '+fmtD(P.to):''}`.trim();
   const tot = list.reduce((a,r)=>a+r.sum, 0);
-  openDoc({title:'Рух товару', orient:'landscape', filename:`Рух товару ${per}`, build:()=>`<div class="pg"><div class="ttl">Рух товару ${esc(per)}</div><div class="sub">${esc(s.name||'')} · розділ «Онлайн замовлення»</div>
+  openDoc({title:'Рух товару', orient:'landscape', filename:`Рух товару ${per}`, build:()=>`<div class="pg"><div class="ttl">Рух товару ${esc(per)}</div><div class="sub">${esc(s.name||'')} · розділ «Онлайн продажі»</div>
     <table class="t"><thead><tr><th>№</th><th>Артикул</th><th>Товар</th><th>Од.</th><th>На початок</th><th>Надійшло</th><th>Від покупців</th><th>Відвантажено</th><th>Повернуто пост.</th><th>Списано</th><th>На кінець</th><th>Ост. ціна</th><th>Вартість</th></tr></thead><tbody>
     ${list.map((r,i)=>`<tr><td class="n">${i+1}</td><td>${esc(r.art)}</td><td>${esc(r.name)}</td><td>${esc(r.unit)}</td><td class="n">${qtyS(r.open)}</td><td class="n">${mvQ(r.in)}</td><td class="n">${mvQ(r.cr)}</td><td class="n">${mvQ(r.out)}</td><td class="n">${mvQ(r.ret)}</td><td class="n">${mvQ(r.wo)}</td><td class="n"><b>${qtyS(r.close)}</b></td><td class="n">${r.last?priceS(r.last):''}</td><td class="n">${r.sum?money(r.sum):''}</td></tr>`).join('')}</tbody>
     <tfoot><tr><td colspan="12" class="n"><b>Вартість залишку на кінець:</b></td><td class="n"><b>${money(tot)}</b></td></tr></tfoot></table></div>`}); }
 
 /* ============ Результати для «Звітності»: продажі й валовий прибуток за місяцями ============ */
 /* «Продажі з ПДВ»: оплачені замовлення за датою оплати, суми без ПДВ, собівартість без ПДВ (як у звіті для Книги).
-   «Онлайн замовлення»: оплачені замовлення за датою оплати; повернення від покупців — за датою повернення (мінус продажі й собівартість);
+   «Онлайн продажі»: оплачені замовлення за датою оплати; повернення від покупців — за датою повернення (мінус продажі й собівартість);
    собівартість — ціна закупівлі з надходжень розділу повністю (КАІ не платник ПДВ); списання показуються окремо. */
 function cost9(art, at, orderId){ const SL = S.data.n9supplies || []; let l = null;
   if(orderId) for(const x of SL.filter(x=>x.orderId===orderId)){ l = (x.items||[]).find(i=>i.art===art); if(l) break; }
@@ -1146,7 +1275,7 @@ function resultsFile(){ const M = {};
   return {type:'z9119-results', ver:1, app:APP_NAME, build:APP_BUILD, createdAt:new Date().toISOString(),
     sellers:{pdv:{name:a.name, short:a.short, tin:digits(a.tin)}, onl:{name:b.name, short:b.short, tin:digits(b.tin)}}, months:M}; }
 
-/* ============ Онлайн замовлення: повернення від покупців ============ */
+/* ============ Онлайн продажі: повернення від покупців ============ */
 const cretSum = r => r2((r.items||[]).reduce((a,i)=>a+r2((Number(i.qty)||0)*(Number(i.price)||0)),0));
 const cretOf = o => r2((S.data.n9cret||[]).filter(r=>r.orderId===o.id).reduce((a,r)=>a+cretSum(r),0));
 function cretHtml(r){ const o = (S.data.n9orders||[]).find(x=>x.id===r.orderId), c = custBy(r.customerId) || {};
@@ -1162,7 +1291,7 @@ function cretHtml(r){ const o = (S.data.n9orders||[]).find(x=>x.id===r.orderId),
     <div class="sg"><span>Здав(ла): ____________________</span><span>Прийняв(ла): ____________________ ${esc(SEL().short)}</span></div></div>`; }
 const printCret = r => openDoc({title:`Повернення від покупця № ${r.no}`, filename:`Повернення від покупця ${r.no} ${custName(r.customerId)}`, build:()=>cretHtml(r)});
 function renderCret(){ const D = S.data; const list = (D.n9cret||[]).slice().sort((a,b)=>b.date.localeCompare(a.date) || b.no-a.no);
-  view().innerHTML = `<div class="panel"><div class="row"><button class="btn primary" id="crNew">+ Повернення від покупця</button><span class="hint">Товар, який покупець повернув за замовленням розділу «Онлайн замовлення». Повернений товар знову з’являється в залишках.</span></div></div>
+  view().innerHTML = `<div class="panel"><div class="row"><button class="btn primary" id="crNew">+ Повернення від покупця</button><span class="hint">Товар, який покупець повернув за замовленням розділу «Онлайн продажі». Повернений товар знову з’являється в залишках.</span></div></div>
     <div class="panel" style="padding:0">${list.length?`<table class="list"><thead><tr><th>№</th><th>Дата</th><th>Покупець</th><th>Замовлення</th><th>Товари</th><th class="n">Сума</th><th>Кошти повернуто</th><th></th></tr></thead><tbody>
     ${list.map(r=>{ const o = D.n9orders.find(x=>x.id===r.orderId);
       return `<tr data-id="${r.id}"><td><b>${esc(r.no)}</b></td><td class="nw">${fmtD(r.date)}</td><td>${esc(custName(r.customerId)||'—')}</td><td class="nw">${o?'№ '+esc(o.no)+' від '+fmtD(o.date):'<span class="hint">—</span>'}</td><td>${(r.items||[]).map(i=>esc(i.name)+' — '+qtyS(i.qty)+' '+esc(i.unit||'')).join('<br>')}</td><td class="n">${money(cretSum(r))}</td><td class="nw">${r.refundDate?fmtD(r.refundDate):'<span class="warn">ні</span>'}</td><td class="act"><button class="btn sm" data-p>Друк</button></td></tr>`; }).join('')}</tbody>
@@ -1200,7 +1329,7 @@ function cretDialog(r, fromOrder){ const D = S.data, isNew = !r;
   $('crP').onclick = ()=>{ if(!collect()) return; save(); closeDlg(); S.tab = 'n9cret'; render(); printCret(r); };
   if(!isNew) armDel($('crDel'), ()=>{ D.n9cret = D.n9cret.filter(x=>x!==r); save(); closeDlg(); render(); }); }
 
-/* ============ Онлайн замовлення: списання товару ============ */
+/* ============ Онлайн продажі: списання товару ============ */
 const woSum = w => r2((w.items||[]).reduce((a,i)=>a+r2((Number(i.qty)||0)*(Number(i.price)||0)),0));
 function woHtml(w){ const s = SEL();
   const rows = (w.items||[]).map((i,k)=>`<tr><td class="c">${k+1}</td><td class="c">${esc(i.art||'')}</td><td>${esc(i.name)}</td><td class="c">${esc(i.unit||'шт')}</td><td class="n">${qtyS(i.qty)}</td><td class="n">${priceS(i.price)}</td><td class="n">${money(r2((Number(i.qty)||0)*(Number(i.price)||0)))}</td></tr>`).join('');
@@ -1213,7 +1342,7 @@ function woHtml(w){ const s = SEL();
     <div class="sg"><span>Склав(ла): ____________________</span><span>Затвердив(ла): ____________________ ${esc(s.short)}</span></div></div>`; }
 const printWo = w => openDoc({title:`Акт списання № ${w.no}`, filename:`Акт списання ${w.no} від ${fmtD(w.date)}`, build:()=>woHtml(w)});
 function renderWo(){ const D = S.data; const list = (D.n9wo||[]).slice().sort((a,b)=>b.date.localeCompare(a.date) || b.no-a.no);
-  view().innerHTML = `<div class="panel"><div class="row"><button class="btn primary" id="woNew">+ Списання</button><span class="hint">Акти списання товару розділу «Онлайн замовлення» (брак, пошкодження, нестача, власні потреби). Списаний товар зменшує залишки.</span></div></div>
+  view().innerHTML = `<div class="panel"><div class="row"><button class="btn primary" id="woNew">+ Списання</button><span class="hint">Акти списання товару розділу «Онлайн продажі» (брак, пошкодження, нестача, власні потреби). Списаний товар зменшує залишки.</span></div></div>
     <div class="panel" style="padding:0">${list.length?`<table class="list"><thead><tr><th>№</th><th>Дата</th><th>Причина</th><th>Товари</th><th class="n">Сума</th><th></th></tr></thead><tbody>
     ${list.map(w=>`<tr data-id="${w.id}"><td><b>${esc(w.no)}</b></td><td class="nw">${fmtD(w.date)}</td><td>${esc(w.reason||'')}${w.note?`<div class="hint">${esc(w.note)}</div>`:''}</td><td>${(w.items||[]).map(i=>esc(i.name)+' — '+qtyS(i.qty)+' '+esc(i.unit||'')).join('<br>')}</td><td class="n">${money(woSum(w))}</td><td class="act"><button class="btn sm" data-p>Акт</button></td></tr>`).join('')}</tbody>
     <tfoot><tr><td colspan="4">Разом: ${list.length}</td><td class="n">${money(list.reduce((a,w)=>a+woSum(w),0))}</td><td></td></tr></tfoot></table>`:'<div class="empty">Списань ще не було.</div>'}</div>`;
@@ -1292,7 +1421,7 @@ function renderCustomers(){ const D = S.data; const q = (S.cuQ||'').toLowerCase(
   const list = byFop.slice().sort((a,b)=>a.name.localeCompare(b.name,'uk')).filter(c=>(!F.reg || c.region===F.reg) && (!F.city || c.city===F.city) && (!q || (c.name+' '+c.edrpou+' '+c.city+' '+c.region+' '+c.phone).toLowerCase().includes(q)));
   const opt = (v, t, cur) => `<option value="${esc(v)}" ${v===cur?'selected':''}>${esc(t)}</option>`;
   const stat = id => { const os = [...D.orders, ...D.n9orders].filter(o=>o.customerId===id && !o.cancel); return {n:os.length, s:os.reduce((a,o)=>a+calcItems(o.items, D.n9orders.includes(o)).total,0)}; };
-  view().innerHTML = `<div class="panel"><div class="row"><button class="btn primary" id="cNew">+ Покупець</button><span class="hint">Покупці КВВ (платник ПДВ) — для «Продажі з ПДВ», покупці КАІ (не платник ПДВ) — для «Онлайн замовлення». Якщо ІПН платника ПДВ (12 цифр) не вказано, ПН складається на «Неплатника».</span></div>
+  view().innerHTML = `<div class="panel"><div class="row"><button class="btn primary" id="cNew">+ Покупець</button><span class="hint">Покупці КВВ (платник ПДВ) — для «Продажі з ПДВ», покупці КАІ (не платник ПДВ) — для «Онлайн продажі». Якщо ІПН платника ПДВ (12 цифр) не вказано, ПН складається на «Неплатника».</span></div>
     <div class="row" style="margin-top:10px"><select class="inp" id="cfF">${opt('','Усі ФОП',F.fop)}${opt('kvv',CU_FOP.kvv,F.fop)}${opt('kai',CU_FOP.kai,F.fop)}</select>
       <select class="inp" id="cfR">${opt('','Усі області',F.reg)}${regs.map(r=>opt(r,r,F.reg)).join('')}</select>
       <select class="inp" id="cfC">${opt('','Усі міста',F.city)}${cities.map(r=>opt(r,r,F.city)).join('')}</select>
@@ -1322,16 +1451,16 @@ function customerDialog(c){ const isNew = !c; c = c || {id:uid(), name:'', edrpo
   if($('cD')) armDel($('cD'), ()=>{ S.data.customers = S.data.customers.filter(x=>x!==c); save(); closeDlg(); render(); }); }
 function renderSuppliers(){ const D = S.data; const list = D.suppliers.slice().sort((a,b)=>a.name.localeCompare(b.name,'uk'));
   view().innerHTML = `<div class="panel"><div class="row"><button class="btn primary" id="spNew">+ Постачальник</button><span class="hint">Якщо постачальник не платник ПДВ, собівартість у звіті рахується без виділення ПДВ.</span></div></div>
-    <div class="panel" style="padding:0"><table class="list"><thead><tr><th>Назва</th><th>ЄДРПОУ</th><th>Платник ПДВ</th><th>Телефон</th><th class="n">Надходжень</th></tr></thead><tbody>
-    ${list.map(s=>`<tr data-id="${s.id}"><td>${esc(s.name)}</td><td>${esc(s.code)}</td><td>${s.vat===false?'ні':'так'}</td><td>${esc(s.phone||'')}</td><td class="n">${[...D.supplies, ...D.n9supplies].filter(x=>x.supplierId===s.id).length}</td></tr>`).join('')}</tbody></table></div>`;
+    <div class="panel" style="padding:0"><table class="list"><thead><tr><th>Назва</th><th>ЄДРПОУ</th><th>Платник ПДВ</th><th>Область</th><th>Місто</th><th>Телефон</th><th class="n">Надходжень</th></tr></thead><tbody>
+    ${list.map(s=>`<tr data-id="${s.id}"><td>${esc(s.name)}</td><td>${esc(s.code)}</td><td>${s.vat===false?'ні':'так'}</td><td>${esc(s.region||'')}</td><td>${esc(s.city||'')}</td><td>${esc(s.phone||'')}</td><td class="n">${[...D.supplies, ...D.n9supplies].filter(x=>x.supplierId===s.id).length}</td></tr>`).join('')}</tbody></table></div>`;
   $('spNew').onclick = ()=>supplierDialog(null);
   view().querySelectorAll('tr[data-id]').forEach(tr=>tr.onclick = ()=>supplierDialog(supBy(tr.dataset.id))); }
 function supplierDialog(s){ const isNew = !s; s = s || {id:uid(), name:'', code:'', vat:true, phone:'', addr:''}; const used = [...S.data.supplies, ...S.data.returns, ...S.data.n9supplies, ...S.data.n9returns].some(x=>x.supplierId===s.id);
-  openDlg(`<h3>${isNew?'Новий постачальник':'Постачальник'}</h3><div class="fields"><label class="w2">Назва<input id="sN" value="${esc(s.name)}"></label><label>ЄДРПОУ<input id="sE" value="${esc(s.code)}"></label><label>Телефон<input id="sP" value="${esc(s.phone||'')}"></label>
+  openDlg(`<h3>${isNew?'Новий постачальник':'Постачальник'}</h3><div class="fields"><label class="w2">Назва<input id="sN" value="${esc(s.name)}"></label><label>ЄДРПОУ<input id="sE" value="${esc(s.code)}"></label><label>Телефон<input id="sP" value="${esc(s.phone||'')}"></label><label>Область<input id="sR" list="dlRegions" value="${esc(s.region||'')}"></label><label>Населений пункт<input id="sC" value="${esc(s.city||'')}"></label>
     <label class="wa">Адреса<input id="sA" value="${esc(s.addr||'')}"></label><label class="chk"><input type="checkbox" id="sV" ${s.vat!==false?'checked':''}> Платник ПДВ</label></div>
     <div class="actions"><div class="l">${isNew||used?'':'<button type="button" class="btn danger" id="sD">Видалити</button>'}</div><button type="button" class="btn" id="sX">Закрити</button><button type="button" class="btn primary" id="sSv">Зберегти</button></div>`);
   $('sX').onclick = closeDlg;
-  $('sSv').onclick = ()=>{ if(!$('sN').value.trim()){ alert('Вкажіть назву'); return; } Object.assign(s, {name:$('sN').value.trim(), code:digits($('sE').value), phone:$('sP').value.trim(), addr:$('sA').value.trim(), vat:$('sV').checked});
+  $('sSv').onclick = ()=>{ if(!$('sN').value.trim()){ alert('Вкажіть назву'); return; } Object.assign(s, {name:$('sN').value.trim(), code:digits($('sE').value), phone:$('sP').value.trim(), addr:$('sA').value.trim(), region:$('sR').value.trim(), city:$('sC').value.trim(), vat:$('sV').checked});
     if(isNew) S.data.suppliers.push(s); save(); closeDlg(); render(); };
   if($('sD')) armDel($('sD'), ()=>{ S.data.suppliers = S.data.suppliers.filter(x=>x!==s); save(); closeDlg(); render(); }); }
 
@@ -1349,11 +1478,11 @@ function renderSettings(){ const s = S.data.seller;
     <div class="sec"><h4>Накладна на повернення</h4><div class="fields">${f('retPhone','Телефон у накладній')}${f('region','Регіон')}</div></div>
     <div class="sec"><h4>Одиниці виміру та їхні коди для ПН</h4><div class="fields"><label class="wa">Рядки «одиниця = код»<textarea id="units">${esc(Object.entries(S.data.units).map(([u,c])=>u+' = '+c).join('\n'))}</textarea></label></div></div>
     <div class="actions"><button class="btn primary" id="setSave">Зберегти реквізити</button></div></div>
-    <div class="panel"><h2>Продавець у розділі «Онлайн замовлення» (без ПДВ)</h2><p class="hint">Ці реквізити друкуються в рахунках, видаткових накладних і накладних на повернення розділу «Онлайн замовлення». Порожнє поле береться з основних реквізитів вище (у підказці видно, що саме), крім рядка про систему оподаткування: він друкується лише тоді, коли заповнений тут. ІПН платника ПДВ тут не друкується.</p><div class="fields">
+    <div class="panel"><h2>Продавець у розділі «Онлайн продажі» (без ПДВ)</h2><p class="hint">Ці реквізити друкуються в рахунках, видаткових накладних і накладних на повернення розділу «Онлайн продажі». Порожнє поле береться з основних реквізитів вище (у підказці видно, що саме), крім рядка про систему оподаткування: він друкується лише тоді, коли заповнений тут. ІПН платника ПДВ тут не друкується.</p><div class="fields">
       ${f9('name','Повна назва ФОП','w2')}${f9('short','Коротко (для підпису)')}${f9('tin','РНОКПП / ЄДРПОУ')}${f9('address','Адреса','wa')}
       ${f9('iban','IBAN','w2')}${f9('bank','Банк')}${f9('mfo','МФО')}${f9('phones','Телефони','w2')}${f9('email','E-mail')}${f9('tax','Рядок про систему оподаткування','wa', SELLER9_TAX)}${f9('shop','Назва магазину','w2')}${f9('retPhone','Телефон у накладній на повернення')}</div>
-    <div class="actions"><button class="btn primary" id="set9Save">Зберегти реквізити «Онлайн замовлення»</button></div></div>`;
-  $('set9Save').onclick = ()=>{ const o = {}; view().querySelectorAll('[data-s9]').forEach(i=>{ const v = i.value.trim(); if(v) o[i.dataset.s9] = v; }); S.data.seller9 = o; save(); toast('Реквізити «Онлайн замовлення» збережено.'); render(); };
+    <div class="actions"><button class="btn primary" id="set9Save">Зберегти реквізити «Онлайн продажі»</button></div></div>`;
+  $('set9Save').onclick = ()=>{ const o = {}; view().querySelectorAll('[data-s9]').forEach(i=>{ const v = i.value.trim(); if(v) o[i.dataset.s9] = v; }); S.data.seller9 = o; save(); toast('Реквізити «Онлайн продажі» збережено.'); render(); };
   $('setSave').onclick = ()=>{ view().querySelectorAll('[data-s]').forEach(i=>{ s[i.dataset.s] = i.value.trim(); });
     const u = {}; $('units').value.split(/\n/).forEach(l=>{ const m = /^\s*(.+?)\s*=\s*(\d+)\s*$/.exec(l); if(m) u[m[1]] = m[2]; }); if(Object.keys(u).length) S.data.units = u;
     save(); toast('Реквізити збережено.'); render(); }; }
@@ -1364,7 +1493,7 @@ async function renderData(){ const D = S.data;
     <p>Програма — це один файл. Дані зберігаються поруч із ним, у папці програми: <b>data-9119</b> (дані за розділами) і <b>backup-9119</b> (архіви копій, останні ${BK_KEEP}). Під час роботи зміни тримаються в браузері; кнопка угорі «Зберегти дані» записує їх у папку і робить архів.</p>
     <div class="dl"><b>Папка програми</b><span>${S.dir?esc(S.dir.name)+(S.dirOK?'':' (потрібно підтвердити доступ)'):'не підключено'}</span>
       <b>Останнє збереження</b><span>${D._savedAt?dtS(D._savedAt):'ще не було'}</span><b>Останні зміни</b><span>${D._ts?dtS(D._ts):'—'}</span>
-      <b>Записів</b><span>замовлень ${D.orders.length}, товарів ${D.products.length}, покупців ${D.customers.length}, надходжень ${D.supplies.length}, повернень ${D.returns.length}; «Онлайн замовлення»: замовлень ${D.n9orders.length}, надходжень ${D.n9supplies.length}, повернень постачальнику ${D.n9returns.length}, повернень від покупців ${D.n9cret.length}, списань ${D.n9wo.length}</span></div>
+      <b>Записів</b><span>замовлень ${D.orders.length}, товарів ${D.products.length}, покупців ${D.customers.length}, надходжень ${D.supplies.length}, повернень ${D.returns.length}; «Онлайн продажі»: замовлень ${D.n9orders.length}, надходжень ${D.n9supplies.length}, повернень постачальнику ${D.n9returns.length}, повернень від покупців ${D.n9cret.length}, списань ${D.n9wo.length}</span></div>
     <div class="row" style="margin-top:14px">${FS_DIR?`<button class="btn primary" id="dSave">Зберегти дані</button><button class="btn" id="dPick">${S.dir?'Обрати іншу папку…':'Підключити папку програми'}</button>`:''}
       <button class="btn" id="dZip">Завантажити копію (.zip)</button><label class="btn">Відновити з архіву…<input type="file" id="dRest" accept=".zip" hidden></label></div></div>
     <div class="panel"><h2>Архіви в папці backup-9119</h2><div id="bkList" class="hint">${S.dir&&S.dirOK?'Завантаження…':'Підключіть папку програми, щоб побачити архіви.'}</div></div>
@@ -1383,7 +1512,7 @@ const HELP_VER = '06.12.2026';
 const HELP = [
  {t:'Для чого ця програма', h:`<p>«Постачання та замовлення» (раніше називалася «Онлайн-замовлення 9119») веде продажі інтернет-магазину 9119 з ПДВ (ФОП Коробка В.В., загальна система, платник ПДВ). Вона замінює Excel-файл замовлень з ПДВ (файл «_Заказы ПДВ.xlsm»). Згодом у програмі з’являться й інші розділи постачання та замовлень.</p>
   <p>У програмі можна: оформити замовлення, виставити рахунок на оплату, зробити видаткову накладну й податкову накладну (XML для Електронного кабінету), внести надходження від постачальника, повернути товар постачальнику з накладною на повернення і сформувати звіт за місяць для Книги обліку доходів і витрат у програмі «Звітність».</p>`},
- {t:'Меню програми', h:`<ol><li>Розділ <b>«Онлайн замовлення»</b> — окремий облік замовлень без ПДВ: Замовлення, Повернення від покупців, Надходження, Повернення постачальнику, Списання, Залишки, Рух товару. Докладно в розділі інструкції «Онлайн замовлення (без ПДВ)».</li><li>Меню зліва поділено на великі розділи. Зараз їх три: <b>«Продажі з ПДВ»</b> (усе для замовлень інтернет-магазину 9119 з ПДВ), <b>«Довідники»</b> (Товари, Покупці, Постачальники) і <b>«Налаштування»</b> (Реквізити ФОП, Дані, Інструкція). Пізніше сюди додаватимуться нові розділи.</li>
+ {t:'Меню програми', h:`<ol><li>Розділ <b>«Онлайн продажі»</b> — окремий облік замовлень без ПДВ: Замовлення, Повернення від покупців, Надходження, Повернення постачальнику, Списання, Залишки, Рух товару. Покупців, постачальників, товари, замовлення й надходження можна завантажити зі звітів 1С кнопкою «Імпорт з 1С». Докладно в розділі інструкції «Онлайн продажі (без ПДВ)».</li><li>Меню зліва поділено на великі розділи. Зараз їх три: <b>«Продажі з ПДВ»</b> (усе для замовлень інтернет-магазину 9119 з ПДВ), <b>«Довідники»</b> (Товари, Покупці, Постачальники) і <b>«Налаштування»</b> (Реквізити ФОП, Дані, Інструкція). Пізніше сюди додаватимуться нові розділи.</li>
   <li>Розділ «Продажі з ПДВ» містить вкладки: <b>Замовлення</b>, <b>Податкові накладні</b>, <b>Надходження</b>, <b>Повернення постачальнику</b> і <b>Залишки</b>. Вкладки «Звіт для Книги» в меню немає: звіт для «Звітності» складається й передається сам (див. розділ «Звіт для Книги обліку доходів і витрат»).</li>
   <li>Під назвою програми вгорі меню написано «Інтернет-магазин 9119». У «Звітності» цю програму відкриває пункт меню «Постачання та замовлення» в групі <b>9119</b>.</li>
   <li>Натисніть на назву розділу, щоб розгорнути або згорнути його, як у «Звітності». Розгорнутим буває один розділ: коли відкриваєте інший, попередній згортається. Якщо згорнути розділ, у ньому залишається видно лише відкриту зараз вкладку.</li>
@@ -1426,7 +1555,7 @@ const HELP = [
  {t:'Звіт для Книги обліку доходів і витрат', h:`<ol><li>Окремої вкладки «Звіт для Книги» в меню немає. Звіт за всі місяці складається автоматично після кожної зміни замовлень і сам потрапляє у «Звітність»: там його видно в «Доходи КВВ · заг. система» → «Онлайн-замовлення 9119», звідти ж його можна надрукувати. До звіту входять замовлення, оплачені за місяць (за датою оплати), крім скасованих.</li>
   <li>Для кожного замовлення є продаж без ПДВ, ПДВ, сума з ПДВ, собівартість без ПДВ і ПДВ закупівлі. Собівартість береться з надходження під це замовлення, а якщо його немає, то з останньої закупівлі цього товару до дати оплати.</li>
   <li>Якщо ціни закупівлі немає, у «Звітності» таке замовлення виділено жовтим. Внесіть тут потрібне надходження, і звіт оновиться сам.</li></ol>`},
- {t:'Онлайн замовлення (без ПДВ)', h:`<p>Розділ меню «Онлайн замовлення» веде продажі без ПДВ <b>окремо</b> від «Продажі з ПДВ»: свої замовлення з власною нумерацією (від № 1), свої надходження, повернення, списання і залишки. Записи одного розділу не потрапляють в інший, у податкові накладні та у звіт для «Звітності». Довідники (Товари, Покупці, Постачальники) спільні для обох розділів.</p>
+ {t:'Онлайн продажі (без ПДВ)', h:`<p>Розділ меню «Онлайн продажі» веде продажі без ПДВ <b>окремо</b> від «Продажі з ПДВ»: свої замовлення з власною нумерацією (від № 1), свої надходження, повернення, списання і залишки. Записи одного розділу не потрапляють в інший, у податкові накладні та у звіт для «Звітності». Довідники (Товари, Покупці, Постачальники) спільні для обох розділів.</p>
   <ol><li><b>Замовлення.</b> Працюють так само, як у «Продажі з ПДВ» (див. розділ «Замовлення»), але ціни вводяться <b>без ПДВ</b> і податкова накладна не складається. У списку замість «№ ПН» стоїть колонка «Повернуто» — сума повернень від покупця за замовленням.</li>
   <li><b>Рахунок і Видаткова накладна</b> відкриваються кнопками «Р» і «ВН» у рядку замовлення або «Рахунок» і «Видаткова» у вікні замовлення. У документах колонки «Ціна» і «Сума», підсумок «Разом» з позначкою «Без ПДВ», сума прописом закінчується словами «без ПДВ». Номери й дати документів беруться так само, як у «Продажі з ПДВ».</li>
   <li><b>Повернення від покупців.</b> «+ Повернення від покупця» (або кнопка з такою назвою у вікні відвантаженого замовлення): виберіть замовлення, додайте товари з нього, за потреби змініть кількість. Поле «Кошти повернуто» — дата, коли гроші повернули покупцю (у списку без дати видно «ні»). «Зберегти і друкувати» робить накладну на повернення від покупця. Повернений товар знову з’являється в залишках.</li>
@@ -1434,10 +1563,18 @@ const HELP = [
   <li><b>Списання.</b> «+ Списання»: номер акта йде по порядку, вкажіть дату, причину (брак, пошкодження, нестача, закінчився термін придатності, для власних потреб або своя) і товари. Ціна підставляється з останнього надходження. Якщо списуєте більше, ніж є в залишку, під таблицею з’являється попередження. «Зберегти і друкувати акт» відкриває Акт списання товару для друку або PDF.</li>
   <li><b>Залишки</b> = надійшло − відвантажено − повернуто постачальнику + повернуто покупцями − списано. Окремі колонки «Від покупців» і «Списано».</li>
   <li><b>Рух товару</b> показує по кожному товару рух за вибраний період: залишок на початок, надійшло, повернуто покупцями, відвантажено, повернуто постачальнику, списано і залишок на кінець. Період задається полями «З» і «по» або кнопками «Цей місяць», «Минулий місяць», «З початку року». Відвантаження рахуються за датою відвантаження замовлення (замовлення без дати відвантаження і скасовані в рух не входять). Залишок на початок рахується з усіх документів до першого дня періоду. Колонка «Вартість залишку» = залишок на кінець × остання ціна закупівлі до кінця періоду, внизу підсумок. За замовчуванням видно лише товари з рухом або залишком; прапорець «показати всі товари» показує решту, пошук фільтрує за артикулом чи назвою. Натисніть на товар, щоб розгорнути перелік документів за період (дата, документ і номер, постачальник, покупець або причина списання, ціна, прихід, розхід і залишок після кожного документа); натиск на документ відкриває його для перегляду чи виправлення. «Друк / PDF» друкує звіт на аркуші A4 альбомної орієнтації.</li>
-  <li><b>Реквізити продавця</b> для документів цього розділу задаються окремо: «Реквізити ФОП» → «Продавець у розділі «Онлайн замовлення» (без ПДВ)». Порожні поля беруться з основних реквізитів, рядок про систему оподаткування друкується лише якщо його заповнено там.</li></ol>`},
+  <li><b>Імпорт з 1С.</b> Кнопка «Імпорт з 1С» на вкладках «Замовлення» і «Надходження» розділу «Онлайн продажі» переносить дані зі звітів 1С у форматі Excel (.xlsx). Можна вибрати кілька файлів одразу, тип файла програма визначає сама.
+    <ul><li><b>Файл реалізації</b> (рядок покупця з ПІБ, областю і містом, під ним «Реализация товаров услуг № … від …» і товари з артикулом, кількістю і сумою): кожна реалізація стає замовленням з тим самим номером, що в 1С, датою рахунку і відвантаження = дата реалізації. Прапорець «Реалізації вважати оплаченими в день реалізації» (увімкнено) ставить і дату оплати, тоді замовлення одразу «Виконане»; якщо його зняти, замовлення буде у відборі «Відвантажено без оплати». Покупці додаються в довідник «Покупці» з прив’язкою до <b>ФОП КАІ</b>, областю (без слова «обл.») і містом; наявний покупець (та сама назва і місто) не дублюється, а якщо він був покупцем КВВ, стає спільним «КВВ і КАІ».</li>
+    <li><b>Файл постачання</b> (рядок постачальника, під ним «Поступление товаров услуг …» або «Возврат товаров поставщику …» і товари з кодом, кількістю і сумою): поступлення стають надходженнями, повернення — документами «Повернення постачальнику» (з прив’язкою до останнього надходження цього товару від того самого постачальника). Нові постачальники додаються в довідник.</li>
+    <li><b>Товари</b> шукаються в довіднику за артикулом (кодом) за тими самими правилами, що й перевірка дублікатів: без різниці у великих/малих літерах і пробілах. Нового товару програма додає з назвою з файла, одиницею «шт», без коду УКТ ЗЕД. Рядок без коду шукається за назвою. Ціна = сума ÷ кількість.</li>
+    <li>Перед імпортом у вікні видно, скільки буде додано покупців, постачальників, товарів, замовлень, надходжень і повернень і на які суми. Вже імпортовані документи (той самий вид, номер і дата) повторно не додаються, тому файл можна імпортувати ще раз разом із новими документами. Якщо номер з 1С уже зайнятий іншим документом, береться наступний вільний.</li></ul></li>
+  <li><b>Реквізити продавця</b> для документів цього розділу задаються окремо: «Реквізити ФОП» → «Продавець у розділі «Онлайн продажі» (без ПДВ)». Порожні поля беруться з основних реквізитів, рядок про систему оподаткування друкується лише якщо його заповнено там.</li></ol>`},
+ {t:'Сортування і фільтри в таблицях', h:`<ul><li>У кожній таблиці-списку (замовлення, надходження, повернення, списання, залишки, рух товару, товари, покупці, постачальники) можна <b>сортувати</b>: натисніть на заголовок колонки — за зростанням (▲), ще раз — за спаданням (▼), утретє — сортування вимикається. Дати сортуються за датою, суми й кількості — як числа.</li>
+  <li>Під заголовками є рядок <b>фільтрів</b>: введіть текст у поле над колонкою, і в таблиці залишаться лише рядки, де в цій колонці є цей текст (без різниці у великих і малих літерах). Можна заповнити кілька полів одразу. Над таблицею з’являється напис «Показано N з M» і кнопка «Скинути фільтри таблиці». Підсумок унизу таблиці рахує всі рядки відбору вкладки (без фільтрів у заголовку), тому під час фільтрування він блідий.</li>
+  <li>Сортування і фільтри пам’ятаються для кожної вкладки, поки сторінку не перезавантажено. Вони працюють разом із пошуком і відборами над таблицею.</li></ul>`},
  {t:'Довідники', h:`<ul><li><b>Перевірка дублікатів товару.</b> У вікні товару програма під час введення перевіряє, чи немає вже такого товару. Артикул порівнюється без різниці у великих і малих літерах та пробілах: якщо такий артикул уже є, з’являється червоне попередження з кнопкою «Відкрити наявний», і зберегти дублікат не можна. Назва порівнюється без регістру, зайвих пробілів, лапок і артикула в дужках у кінці: якщо товар з такою назвою вже є під іншим артикулом, з’являється попередження; якщо це справді інший товар, натисніть «Зберегти» ще раз. Товари, які програма сама додає з рядків замовлень і надходжень, теж не дублюються, якщо артикул відрізняється лише регістром чи пробілами.</li>
-  <li><b>Покупці</b> прив’язані до ФОП: <b>КВВ</b> (платник ПДВ) — покупці розділу «Продажі з ПДВ», <b>КАІ</b> (не платник ПДВ) — покупці розділу «Онлайн замовлення», або «КВВ і КАІ», якщо покупець купує в обох. ФОП вибирається у вікні покупця. Покупцям, яким ФОП ще не задано, він визначається за їхніми замовленнями (без замовлень — КВВ). У вікні замовлення в списку покупців видно лише покупців ФОП цього розділу і спільних. Новий покупець, доданий із замовлення, одразу прив’язується до ФОП розділу. Якщо вибрати в замовленні покупця іншого ФОП, він стає спільним.</li>
-  <li>Над списком покупців є фільтри: <b>ФОП</b>, <b>Область</b> і <b>Місто</b> (міста показуються лише для вибраної області), а також пошук за назвою, ЄДРПОУ, містом чи телефоном. «Скинути фільтри» повертає весь список, праворуч видно, скільки покупців знайдено.</li><li><b>Товари</b>: артикул, назва для документів, код УКТ ЗЕД, позначка «Імпортний» (для графи 3.2 ПН), одиниця, постачальник. Прапорець ⚑ показує товари без коду УКТ ЗЕД.</li>
+  <li><b>Покупці</b> прив’язані до ФОП: <b>КВВ</b> (платник ПДВ) — покупці розділу «Продажі з ПДВ», <b>КАІ</b> (не платник ПДВ) — покупці розділу «Онлайн продажі», або «КВВ і КАІ», якщо покупець купує в обох. ФОП вибирається у вікні покупця. Покупцям, яким ФОП ще не задано, він визначається за їхніми замовленнями (без замовлень — КВВ). У вікні замовлення в списку покупців видно лише покупців ФОП цього розділу і спільних. Новий покупець, доданий із замовлення, одразу прив’язується до ФОП розділу. Якщо вибрати в замовленні покупця іншого ФОП, він стає спільним.</li>
+  <li>Над списком покупців є фільтри: <b>ФОП</b>, <b>Область</b> і <b>Місто</b> (міста показуються лише для вибраної області), а також пошук за назвою, ЄДРПОУ, містом чи телефоном. «Скинути фільтри» повертає весь список, праворуч видно, скільки покупців знайдено.</li><li><b>Постачальники</b>: назва, ЄДРПОУ, платник ПДВ, область, населений пункт, телефон, адреса. Область і місто можна відібрати фільтрами в заголовку таблиці.</li><li><b>Товари</b>: артикул, назва для документів, код УКТ ЗЕД, позначка «Імпортний» (для графи 3.2 ПН), одиниця, постачальник. Прапорець ⚑ показує товари без коду УКТ ЗЕД.</li>
   <li><b>Покупці</b>: назва, ЄДРПОУ, ІПН платника ПДВ, контакти й доставка. Видно кількість і суму замовлень. Покупця з замовленнями видалити не можна.</li>
   <li><b>Постачальники</b>: назва, ЄДРПОУ, ознака платника ПДВ.</li></ul>`},
  {t:'Реквізити ФОП', h:`<p>Тут записано реквізити продавця для рахунку, накладних і ПН: назва, РНОКПП, ІПН платника ПДВ, адреса, рахунок, телефони, назва магазину для різних платформ, код ДПІ, цифра магазину в номері ПН, дані для накладної на повернення, а також одиниці виміру з кодами для ПН (шт = 2009, упак = 2102, рул = 2116, пар = 1617). Після змін натисніть «Зберегти реквізити».</p>`},
