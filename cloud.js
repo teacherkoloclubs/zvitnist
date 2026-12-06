@@ -478,7 +478,7 @@ async function boot(session){
   recoverFiles().catch(e => console.warn('recover', e)).finally(() => fetchScans().catch(e => console.warn(e)));
   if(hasLocalChanges()) schedulePush(500);
   fetchUsage(true).catch(e => console.warn('usage', e));
-  checkInbox().catch(e => console.warn('inbox', e)); checkDec().catch(e => console.warn('dec', e)); npCheck().catch(e => console.warn('np', e)); promCheck().catch(e => console.warn('prom', e)); cbCheck().catch(e => console.warn('cb', e)); autoReport().catch(e => console.warn('report', e)); if(S.tab === 'report') safeRender();
+  checkInbox().catch(e => console.warn('inbox', e)); checkDec().catch(e => console.warn('dec', e)); npCheck().catch(e => console.warn('np', e)); promCheck().catch(e => console.warn('prom', e)); rzCheck().catch(e => console.warn('rozetka', e)); cbCheck().catch(e => console.warn('cb', e)); autoReport().catch(e => console.warn('report', e)); if(S.tab === 'report') safeRender();
 }
 /* Одноразове відновлення переліку сканів і файлів «Архіву документів» (build 195). До build 194 збереження одразу після відкриття сторінки
    (до того, як файли прочитано з браузера) записувало порожній перелік, і хмара роздавала його всім пристроям; самі файли в сховищі лишалися.
@@ -503,7 +503,7 @@ async function recoverFiles(force){
 /* перевірка змін з інших пристроїв */
 async function poll(){ if(!C.ready || st.busy || S.paused || document.visibilityState !== 'visible') return;
   if((Number(S.data._ts) || 0) > (Number(S.data._savedTs) || 0)) return schedulePush(200);
-  try { await pull(); st.offline = false; await checkInbox(); await checkDec(); await npCheck(); await promCheck(); await cbCheck(); } catch(e){ if(isNet(e)) st.offline = true; } mark(); if(!st.offline) fetchUsage().catch(() => {}); }
+  try { await pull(); st.offline = false; await checkInbox(); await checkDec(); await npCheck(); await promCheck(); await rzCheck(); await cbCheck(); } catch(e){ if(isNet(e)) st.offline = true; } mark(); if(!st.offline) fetchUsage().catch(() => {}); }
 
 /* ---------- ліміти безкоштовного тарифу Supabase (розмір бази й сховища) ---------- */
 const LIM = { db: 500 * 1024 * 1024, storage: 1024 * 1024 * 1024 };
@@ -743,6 +743,31 @@ C.prom = {
   refresh: async () => { const r = await npRpc('zv_prom_refresh', { p_owner: own }); if(r.nosql || !r.key) return r;
     let err = ''; for(let i = 0; i < 8; i++){ await sleep(2500); const p = await npRpc('zv_prom_pull', { p_owner: own }); err = p.err || ''; if(!p.pending) break; }
     const added = await promCheck(true); return Object.assign(r, { err, added }); },
+};
+
+/* ---------- Rozetka (9119): нові замовлення в «Онлайн продажі» ----------
+   Сервер (tools/supabase-rozetka.sql: pg_cron кожні 10 хв + pg_net) входить у Rozetka Seller API логіном і паролем продавця
+   і пише стислі замовлення в рядок z9119-rozetka 'Rozetka/замовлення' {items:{id:{…}}, at, err, start}.
+   Тут: прочитати рядок, коли змінився hash, зберегти в meta.rz і віддати програмі z9ApplyRozetka() (id 'rz-<id>', без дублів).
+   API-токен, логін і пароль у браузер не повертаються: їх записує лише RPC zv_rz_key (власник), читає тільки сервер. */
+const RZ_APP = 'z9119-rozetka', RZ_KEY = 'Rozetka/замовлення';
+async function rzCheck(force){ if(APP !== 'z9119' || !C.ready) return 0;
+  const { data, error } = await sb.from(TABLE).select('key,hash').eq('owner', own).eq('app', RZ_APP).in('key', [RZ_KEY]); if(error) throw error;
+  const h = ((data || [])[0] || {}).hash; if(!h || (h === meta.rzHash && !force)) return 0;
+  const { data: rows, error: e2 } = await sb.from(TABLE).select('key,body,hash').eq('owner', own).eq('app', RZ_APP).in('key', [RZ_KEY]); if(e2) throw e2;
+  const r = (rows || [])[0]; if(!r) return 0; let B; try { B = JSON.parse(r.body); } catch(e){ return 0; }
+  meta.rz = { items: B.items || {}, at: B.at || '', err: B.err || '', start: B.start || '' }; meta.rzHash = r.hash; saveMeta();
+  let n = 0; try { n = typeof z9ApplyRozetka === 'function' ? z9ApplyRozetka(meta.rz.items, meta.rz.start) : 0; } catch(e){ console.warn('rozetka', e); }
+  if(n) schedulePush(300); return n; }
+C.rozetka = {
+  data: () => meta.rz || null,
+  state: async () => npRpc('zv_rz_state', { p_owner: own }),
+  saveKey: async (login, pass, start, api) => { if(!isOwner()) throw new Error('Доступ Rozetka може змінити лише власник даних'); const r = await npRpc('zv_rz_key', { p_login: login, p_pass: pass, p_start: start || null, p_api: api === undefined ? null : api }); if(r.nosql) throw new Error('спочатку виконайте SQL у Supabase'); return r; },
+  copySql: () => copySqlFile('tools/supabase-rozetka.sql', /zv_rz_tick/),
+  pullSoon: async () => { try { for(let i = 0; i < 8; i++){ await sleep(3000); const p = await npRpc('zv_rz_pull', { p_owner: own }); if(!p.pending) break; } await rzCheck(true); } catch(e){ console.warn('rozetka', e); } },
+  refresh: async () => { const r = await npRpc('zv_rz_refresh', { p_owner: own }); if(r.nosql || !r.key || r.bad) return r;
+    let err = ''; for(let i = 0; i < 10; i++){ await sleep(2500); const p = await npRpc('zv_rz_pull', { p_owner: own }); err = p.err || ''; if(!p.pending) break; }
+    const added = await rzCheck(true); return Object.assign(r, { err, added }); },
 };
 
 /* ---------- Checkbox (9119): фіскальні чеки ----------
