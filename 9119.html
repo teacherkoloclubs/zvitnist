@@ -165,6 +165,7 @@ th.tf-s{cursor:pointer;user-select:none}th.tf-s:hover{color:var(--text)}
 th.tf-s[data-sort="▲"]::after,th.tf-s[data-sort="▼"]::after{content:" " attr(data-sort);font-size:10px}
 .tf-info{padding:8px 14px;font-size:12.5px;color:var(--muted);display:flex;gap:10px;align-items:center}
 .kbd{display:inline-block;margin-left:8px;padding:1px 6px;border-radius:6px;font-size:11px;font-weight:600;line-height:1.5;background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.35);opacity:.9}
+.kbd.lt{margin-left:6px;padding:0 5px;font-weight:600;background:transparent;border:1px solid var(--line,#d6d9e0);color:var(--muted,#6b7280);opacity:1;cursor:help}
 @media (max-width:640px){.kbd{display:none}}
 </style>
 <script src="config.js"></script><script src="supabase.js"></script><script>window.ZV_CLOUD_APP = {app:'z9119', title:'Постачання та замовлення', zipPrefix:'Онлайн 9119 копія', zipDir:'data-9119', other:{href:'index.html', title:'Звітність'}, bkDir:'backup-9119', prevKey:'z9119-data-prev',
@@ -191,7 +192,7 @@ th.tf-s[data-sort="▲"]::after,th.tf-s[data-sort="▼"]::after{content:" " attr
 <script>
 "use strict";
 /* ============ Постачання та замовлення (раніше «Онлайн-замовлення 9119»): облік замовлень з ПДВ (ФОП КВВ) ============ */
-const APP_BUILD = 24;
+const APP_BUILD = 25;
 const APP_NAME = 'Постачання та замовлення';
 const LS_KEY = 'z9119-data', IDB_NAME = 'z9119';
 const DATA_ROOT = 'data-9119', BK_ROOT = 'backup-9119', BK_KEEP = 30;
@@ -288,6 +289,8 @@ function load(){
 const RU_UA = {'возврат товара':'повернення товару','утилизация':'утилізація','отмена клиента':'скасовано клієнтом','оплата не поступала':'оплата не надійшла','Офис':'Офіс','офис':'офіс','Деливери':'Делівері','Нова Пошта (+)':'Нова Пошта (+)','паков':'упак'};
 const ua = v => (typeof v==='string' && RU_UA[v.trim()]) ? RU_UA[v.trim()] : v;
 function uaData(D){ ['platforms','couriers','reasons'].forEach(k=>{ D.lists[k] = [...new Set((D.lists[k]||[]).map(ua))]; });
+  /* користувач 06.12.2026: «офіс» і «IZI.UA» більше не пропонувати в полі «Платформа» */
+  if(!Array.isArray(D.lists.platOff)){ D.lists.platOff = ['офіс','IZI.UA']; D.lists.platforms = D.lists.platforms.filter(x=>!['офіс','izi.ua'].includes(String(x).toLowerCase())); }
   if(D.units && D.units['паков'] && !D.units['упак']){ D.units['упак'] = D.units['паков']; delete D.units['паков']; }
   const fixIt = i => { if(i && i.unit) i.unit = ua(i.unit); };
   (D.orders||[]).forEach(o=>{ o.courier = ua(o.courier); o.platform = ua(o.platform); o.reason = ua(o.reason); (o.items||[]).forEach(fixIt); });
@@ -790,7 +793,8 @@ $('tabs').addEventListener('keydown', ev=>{ const h = ev.target.closest('.nav-g,
 function fillLists(){ const D = S.data; const opt = a => a.map(v=>`<option value="${esc(v)}">`).join('');
   $('dlProducts').innerHTML = D.products.map(p=>`<option value="${esc(p.name)}">`).join('');
   const allO = [...D.orders, ...(D.n9orders||[])];
-  $('dlPlatforms').innerHTML = opt([...new Set([...D.lists.platforms, ...allO.map(o=>o.platform).filter(Boolean)])]);
+  const off = new Set((D.lists.platOff||[]).map(x=>String(x).toLowerCase())); // платформи, прибрані з підказок (старі замовлення їх зберігають)
+  $('dlPlatforms').innerHTML = opt([...new Set([...D.lists.platforms, ...allO.map(o=>o.platform).filter(Boolean)])].filter(x=>!off.has(String(x).toLowerCase())));
   $('dlCouriers').innerHTML = opt([...new Set([...D.lists.couriers, ...allO.map(o=>o.courier).filter(Boolean)])]);
   $('dlReasons').innerHTML = opt([...new Set([...D.lists.reasons, ...allO.map(o=>o.reason).filter(Boolean)])]);
   $('dlRegions').innerHTML = opt(['Вінницька','Волинська','Дніпропетровська','Донецька','Житомирська','Закарпатська','Запорізька','Івано-Франківська','Київська','Кіровоградська','Луганська','Львівська','Миколаївська','Одеська','Полтавська','Рівненська','Сумська','Тернопільська','Харківська','Херсонська','Хмельницька','Черкаська','Чернівецька','Чернігівська']);
@@ -941,7 +945,11 @@ function render(){ renderNav(); fillLists(); $('pageTitle').textContent = (isN9(
   const fn = {n9orders:renderOrders, n9cret:renderCret, n9supplies:renderSupplies, n9returns:renderReturns, n9wo:renderWo, n9stock:renderStock, n9move:renderMove, orders:renderOrders, pn:renderPn, report:renderReport, supplies:renderSupplies, returns:renderReturns, stock:renderStock,
     products:renderProducts, customers:renderCustomers, suppliers:renderSuppliers, settings:renderSettings, data:renderData, trash:renderTrash, help:renderHelp}[S.tab] || renderOrders;
   fn(); markSave(); }
-function openDlg(html, wide){ const d = $('dlg'); d.className = wide ? 'wide' : ''; $('dlgForm').innerHTML = html; d.showModal(); if(typeof kbdSave==='function') kbdSave(); return d; }
+function openDlg(html, wide){ const d = $('dlg'); d.className = wide ? 'wide' : ''; $('dlgForm').innerHTML = html; d.showModal(); if(typeof kbdSave==='function') kbdSave(); setTimeout(listHints, 0); return d; }
+/* поля з підбором зі списку: підказка, що список відкривається Alt+↓ (у полях форми — значок біля назви поля) */
+function listHints(){ $('dlgForm').querySelectorAll('input[list]').forEach(inp=>{ if(inp.dataset.lh) return; inp.dataset.lh = '1';
+  inp.title = (inp.title ? inp.title + '. ' : '') + 'Почніть вводити або натисніть Alt+↓, щоб відкрити список';
+  const lab = inp.closest('.fields label'); if(lab && !lab.querySelector('.kbd.lt')){ const k = document.createElement('span'); k.className = 'kbd lt'; k.textContent = 'Alt+↓'; k.title = 'Alt+↓ (стрілка вниз) відкриває список варіантів'; const first = [...lab.childNodes].find(n=>n.nodeType===3 && n.textContent.trim()); if(first){ const w = document.createElement('span'); w.style.cssText = 'display:flex;align-items:center;gap:0'; first.replaceWith(w); w.append(first, k); } } }); }
 const closeDlg = () => $('dlg').close();
 /* видалення з підтвердженням другим натиском */
 function armDel(btn, fn, ask){ btn.onclick = ev=>{ ev.preventDefault(); if(btn.dataset.armed){ fn(); return; } btn.dataset.armed = '1'; const t = btn.textContent; btn.textContent = ask || 'Точно видалити?'; btn.classList.add('danger');
@@ -1821,7 +1829,7 @@ const HELP = [
   <li>Запит на видалення сам потрапляє у «Звітність» → група «9119» → «На видалення». Власник там підтверджує видалення (запис видаляється остаточно) або відхиляє його (запис повертається на місце в програмі 9119).</li>
   <li>Усі позначені записи видно тут у «Налаштування» → «На видалення»: напрямок, розділ, запис, дата, контрагент, сума, хто і коли позначив. «Скасувати позначку» повертає запис на місце; власник тут також може «Видалити остаточно».</li>
   <li>Без хмари (файл на комп’ютері) користувач вважається власником.</li></ol>`},
- {t:'Гарячі клавіші', h:`<ul><li><b>Alt+1</b> відкриває нову картку на поточній вкладці: нове замовлення, надходження, повернення постачальнику, повернення від покупця, списання, товар, покупця чи постачальника (те саме, що головна кнопка «+ …» угорі вкладки; на ній є позначка «Alt+1»).</li><li><b>Enter</b> у відкритій картці зберігає її (те саме, що кнопка «Зберегти» з позначкою «Enter»). Enter не зберігає, якщо курсор у полі з підбором зі списку (назва товару, постачальник, замовлення): там Enter вибирає варіант. Перейдіть в інше поле (кількість, ціна, № накладної) і натисніть Enter. Також Enter не спрацьовує на кнопках, прапорцях і в багаторядкових полях.</li><li>На телефоні позначки клавіш не показуються.</li></ul>`},
+ {t:'Гарячі клавіші', h:`<ul><li><b>Alt+↓</b> (Alt і стрілка вниз) у полі з підбором зі списку (Платформа, Покупець, Область, Перевізник, Причина скасування, Товар тощо) відкриває список варіантів. Біля назви такого поля стоїть значок «Alt+↓», а підказка з’являється й під час наведення на поле. З поля «Платформа» прибрано варіанти «офіс» і «IZI.UA»: у старих замовленнях вони лишаються як були.</li><li><b>Alt+1</b> відкриває нову картку на поточній вкладці: нове замовлення, надходження, повернення постачальнику, повернення від покупця, списання, товар, покупця чи постачальника (те саме, що головна кнопка «+ …» угорі вкладки; на ній є позначка «Alt+1»).</li><li><b>Enter</b> у відкритій картці зберігає її (те саме, що кнопка «Зберегти» з позначкою «Enter»). Enter не зберігає, якщо курсор у полі з підбором зі списку (назва товару, постачальник, замовлення): там Enter вибирає варіант. Перейдіть в інше поле (кількість, ціна, № накладної) і натисніть Enter. Також Enter не спрацьовує на кнопках, прапорцях і в багаторядкових полях.</li><li>На телефоні позначки клавіш не показуються.</li></ul>`},
  {t:'Сортування і фільтри в таблицях', h:`<ul><li>У кожній таблиці-списку (замовлення, надходження, повернення, списання, залишки, рух товару, товари, покупці, постачальники) можна <b>сортувати</b>: натисніть на заголовок колонки — за зростанням (▲), ще раз — за спаданням (▼), утретє — сортування вимикається. Дати сортуються за датою, суми й кількості — як числа.</li>
   <li>Під заголовками є рядок <b>фільтрів</b>: введіть текст у поле над колонкою, і в таблиці залишаться лише рядки, де в цій колонці є цей текст (без різниці у великих і малих літерах). Можна заповнити кілька полів одразу. Над таблицею з’являється напис «Показано N з M» і кнопка «Скинути фільтри таблиці». Підсумок унизу таблиці рахує всі рядки відбору вкладки (без фільтрів у заголовку), тому під час фільтрування він блідий.</li>
   <li>Сортування і фільтри пам’ятаються для кожної вкладки, поки сторінку не перезавантажено. Вони працюють разом із пошуком і відборами над таблицею.</li></ul>`},
