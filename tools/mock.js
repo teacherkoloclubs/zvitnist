@@ -8,6 +8,7 @@ const rows = new Map(); // owner|app|key -> row
 const objs = new Map(); // bucket/path -> {buf, type, at}
 const tokens = new Map();
 let failNext = 0, usageFn = true;
+const CB = { cfg: null, shift: 'CLOSED', shiftAt: null, err: null, jobs: new Map(), log: [], n: 0 };
 const NP = { key: false, sent: null, n: 0, fake: [{ c: 11, s: 'Відправлення отримано. Грошовий переказ видано одержувачу', cod: 1200, gmd: '05.12.2026 15:10:00', rd: '04.12.2026 12:00:00' }, { c: 7, s: 'Прибув у відділення', ap: 530, sd: '07-12-2026 13:00:00' }, { c: 9, s: 'Відправлення отримано', rd: '03.12.2026 11:00:00' }, { c: 103, s: 'Відмова одержувача', ur: 'Відмова від отримання' }] };
 const b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url');
 function jwt(uid){ return b64({ alg: 'HS256', typ: 'JWT' }) + '.' + b64({ sub: uid, exp: Math.floor(Date.now()/1000) + 3600, role: 'authenticated' }) + '.sig'; }
@@ -22,6 +23,7 @@ http.createServer(async (req, res) => {
   if(req.method === 'OPTIONS') return send(res, 204, null);
   if(p === '/__state'){ return send(res, 200, { rows: [...rows.values()].map(r => ({ key: r.key, app: r.app, hash: r.hash, ts: r.ts, len: r.body.length })), objs: [...objs.keys()] }); }
   if(p === '/__body'){ const r = rows.get(u.query.k); return send(res, 200, r ? r.body : 'null'); }
+  if(p === '/__cblog') return send(res, 200, CB.log);
   if(p === '/__usage'){ usageFn = u.query.on !== '0'; return send(res, 200, { ok: 1 }); }
   if(p === '/__seed' && req.method === 'POST'){ const arr = JSON.parse(await body(req)); arr.forEach(r => rows.set(r.owner + '|' + r.app + '|' + r.key, Object.assign({ ts: Date.now(), dev: 'seed' }, r))); return send(res, 200, { ok: arr.length }); }
   if(p === '/__fail'){ failNext = +u.query.n || 1; return send(res, 200, { ok: 1 }); }
@@ -56,6 +58,26 @@ http.createServer(async (req, res) => {
           const body = JSON.stringify({ type: 'z9119-np', ts: Date.now(), at: new Date().toISOString().slice(0, 19), err: null, items });
           rows.set(ow + '|z9119-np|НП/статуси', { owner: ow, app: 'z9119-np', key: 'НП/статуси', body, hash: 'np' + body.length + Object.keys(items).join('').length + JSON.stringify(items).length, ts: Date.now(), dev: 'Нова пошта' });
           NP.sent = new Date().toISOString(); NP.n = Object.keys(items).length; return send(res, 200, { key: true, got: 0, sent: NP.n, pending: 1 }); } }
+      if(fn.startsWith('zv_cb_')){ // Checkbox (tools/supabase-checkbox.sql): спрощена імітація — кожен крок просуває чек на один стан
+        const st = ids => ({ cfg: CB.cfg, shift: { st: CB.shift, at: CB.shiftAt, chk: new Date().toISOString() }, err: CB.err, err_at: null, cron: true,
+          jobs: [...CB.jobs.values()].filter(x => ids ? ids.includes(x.id) : true) });
+        if(fn === 'zv_cb_cfg'){ if(![...rows.values()].some(r => r.owner === id)) return send(res, 400, { message: 'Налаштування Checkbox змінює лише власник даних' });
+          const c = j.p_cfg || {}; if(c.clear){ CB.cfg = null; return send(res, 200, st([])); }
+          CB.cfg = Object.assign(CB.cfg || { lic: false, login: '', pass: false, pin: false, akey: false, api: 'https://api.checkbox.ua', lab_card: 'Безготівкова оплата', lab_cod: 'Післяплата Нова пошта', lab_cash: 'Готівка', close_at: '22:00', auto_close: true },
+            c.lic ? { lic: true } : {}, c.login != null ? { login: c.login } : {}, c.pass ? { pass: true } : {}, c.pin ? { pin: true } : {},
+            ...['lab_card', 'lab_cod', 'lab_cash', 'close_at'].filter(k => c[k]).map(k => ({ [k]: c[k] })), c.auto_close != null ? { auto_close: !!c.auto_close } : {});
+          return send(res, 200, st([])); }
+        const ow = j.p_owner; if(!can(id, ow, 'z9119')) return send(res, 400, { message: 'no access' });
+        const step = () => { const jb = [...CB.jobs.values()].find(x => x.st === 'new' || x.st === 'sent'); if(!jb) return;
+          if(jb.kind === 'close'){ CB.shift = 'CLOSED'; jb.st = 'done'; jb.res = { closed: new Date().toISOString() }; return; }
+          if(CB.shift !== 'OPENED'){ CB.shift = 'OPENED'; CB.shiftAt = new Date().toISOString(); return; }
+          if(jb.st === 'new'){ const P = jb.payload, tot = P.goods.reduce((a, g) => a + Math.round(g.good.price * g.quantity / 1000), 0);
+            if(P.payments[0].value !== tot){ jb.st = 'error'; jb.err = 'Сума оплати не дорівнює сумі чеку'; return; } jb.st = 'sent'; CB.log.push(P); return; }
+          jb.st = 'done'; jb.res = { fc: 'TEST-' + (++CB.n), serial: CB.n, fd: new Date().toISOString().slice(0, 19), url: 'https://cabinet.tax.gov.ua/cashregs/check?id=TEST', sum: jb.payload.payments[0].value, test: true }; };
+        if(fn === 'zv_cb_state') return send(res, 200, st(null));
+        if(fn === 'zv_cb_queue'){ if(!CB.cfg || !CB.cfg.lic) return send(res, 200, { nocfg: true }); if(!CB.jobs.has(j.p_id)) CB.jobs.set(j.p_id, { id: j.p_id, kind: j.p_kind, ref: j.p_ref, payload: j.p_payload, st: 'new' }); step(); return send(res, 200, st([j.p_id])); }
+        if(fn === 'zv_cb_step'){ step(); return send(res, 200, st(j.p_ids || [])); }
+        if(fn === 'zv_cb_close'){ let jb = [...CB.jobs.values()].find(x => x.kind === 'close' && (x.st === 'new' || x.st === 'sent')); if(!jb){ jb = { id: 'close-' + Date.now(), kind: 'close', st: 'new' }; CB.jobs.set(jb.id, jb); } step(); return send(res, 200, st([jb.id])); } }
       if(fn === 'zv_members') return send(res, 200, ACCESS.filter(a => a.owner === id).map(a => ({ member: a.member, app: a.app, email: Object.keys(USERS).find(k => USERS[k].id === a.member) }))); }
     if(p === '/sb/rest/v1/zv_data'){ const id = who(req); if(!id) return send(res, 401, { message: 'JWT expired', code: 'PGRST301' });
       if(req.method === 'GET'){ const sel = (u.query.select || '*').split(','); const app = (u.query.app || '').replace(/^eq\./, ''); const keys = u.query.key ? parseIn(u.query.key) : null;

@@ -478,7 +478,7 @@ async function boot(session){
   recoverFiles().catch(e => console.warn('recover', e)).finally(() => fetchScans().catch(e => console.warn(e)));
   if(hasLocalChanges()) schedulePush(500);
   fetchUsage(true).catch(e => console.warn('usage', e));
-  checkInbox().catch(e => console.warn('inbox', e)); checkDec().catch(e => console.warn('dec', e)); npCheck().catch(e => console.warn('np', e)); autoReport().catch(e => console.warn('report', e)); if(S.tab === 'report') safeRender();
+  checkInbox().catch(e => console.warn('inbox', e)); checkDec().catch(e => console.warn('dec', e)); npCheck().catch(e => console.warn('np', e)); cbCheck().catch(e => console.warn('cb', e)); autoReport().catch(e => console.warn('report', e)); if(S.tab === 'report') safeRender();
 }
 /* Одноразове відновлення переліку сканів і файлів «Архіву документів» (build 195). До build 194 збереження одразу після відкриття сторінки
    (до того, як файли прочитано з браузера) записувало порожній перелік, і хмара роздавала його всім пристроям; самі файли в сховищі лишалися.
@@ -503,7 +503,7 @@ async function recoverFiles(force){
 /* перевірка змін з інших пристроїв */
 async function poll(){ if(!C.ready || st.busy || S.paused || document.visibilityState !== 'visible') return;
   if((Number(S.data._ts) || 0) > (Number(S.data._savedTs) || 0)) return schedulePush(200);
-  try { await pull(); st.offline = false; await checkInbox(); await checkDec(); await npCheck(); } catch(e){ if(isNet(e)) st.offline = true; } mark(); if(!st.offline) fetchUsage().catch(() => {}); }
+  try { await pull(); st.offline = false; await checkInbox(); await checkDec(); await npCheck(); await cbCheck(); } catch(e){ if(isNet(e)) st.offline = true; } mark(); if(!st.offline) fetchUsage().catch(() => {}); }
 
 /* ---------- ліміти безкоштовного тарифу Supabase (розмір бази й сховища) ---------- */
 const LIM = { db: 500 * 1024 * 1024, storage: 1024 * 1024 * 1024 };
@@ -708,16 +708,47 @@ async function npCheck(){ if(APP !== 'z9119' || !C.ready) return 0;
   let n = 0; try { n = typeof z9ApplyNp === 'function' ? z9ApplyNp(meta.np.items) : 0; } catch(e){ console.warn('np', e); }
   if(n) schedulePush(300); return n; }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function copySqlFile(path, mark){ const t = await (await fetch(path, { cache: 'no-store' })).text(); if(!mark.test(t)) throw new Error('не вдалося завантажити SQL');
+  try { await navigator.clipboard.writeText(t); return true; } catch(e){ const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch(_){} ta.remove(); return ok; } }
 C.np = {
   data: () => meta.np || null,
   state: async () => npRpc('zv_np_state', { p_owner: own }),
   saveKey: async k => { if(!isOwner()) throw new Error('Ключ може змінити лише власник даних'); const r = await npRpc('zv_np_key', { p_key: k }); if(r.nosql) throw new Error('спочатку виконайте SQL у Supabase'); return r; },
-  copySql: async () => { const t = await (await fetch('tools/supabase-np.sql', { cache: 'no-store' })).text(); if(!/zv_np_tick/.test(t)) throw new Error('не вдалося завантажити SQL');
-    try { await navigator.clipboard.writeText(t); return true; } catch(e){ const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch(_){} ta.remove(); return ok; } },
+  copySql: () => copySqlFile('tools/supabase-np.sql', /zv_np_tick/),
   pullSoon: async () => { try { for(let i = 0; i < 6; i++){ await sleep(3000); const p = await npRpc('zv_np_pull', { p_owner: own }); if(!p.pending) break; } await npCheck(); } catch(e){ console.warn('np', e); } },
   refresh: async () => { const r = await npRpc('zv_np_refresh', { p_owner: own }); if(r.nosql || !r.key) return r;
     let err = ''; for(let i = 0; i < 8; i++){ await sleep(2500); const p = await npRpc('zv_np_pull', { p_owner: own }); err = p.err || ''; if(!p.pending) break; }
     const applied = await npCheck(); return Object.assign(r, { err, applied }); },
+};
+
+/* ---------- Checkbox (9119): фіскальні чеки ----------
+   Сервер (tools/supabase-checkbox.sql): черга zv_cb_job, кожен виклик zv_cb_step робить один запит до api.checkbox.ua через pg_net;
+   pg_cron кожні 20 с доводить чергу до кінця без програми і ввечері закриває зміну. Ключ каси й дані касира в браузер не потрапляють.
+   Тут: поставити чек у чергу, «підганяти» його кожні 1,5 с і віддати результат програмі z9ApplyCb(); стан (без секретів) — у meta.cb. */
+const cbFinal = j => j && (j.st === 'done' || j.st === 'error');
+function cbKeep(r){ if(!r || r.nosql) return; meta.cb = { cfg: r.cfg || null, shift: r.shift || {}, err: r.err || '', err_at: r.err_at || null, cron: !!r.cron, at: Date.now() }; saveMeta(); }
+function cbApply(r, ids){ let n = 0; try { n = r && typeof z9ApplyCb === 'function' ? z9ApplyCb(r.jobs || [], ids || []) : 0; } catch(e){ console.warn('cb', e); } if(n) schedulePush(300); return n; }
+async function cbCheck(){ if(APP !== 'z9119' || !C.ready) return 0;
+  const ids = typeof z9CbPending === 'function' ? z9CbPending() : [];
+  if(!ids.length && meta.cb && meta.cb.at && Date.now() - meta.cb.at < (meta.cb.nosql ? 3600e3 : 300e3)) return 0;
+  const r = ids.length ? await npRpc('zv_cb_step', { p_owner: own, p_ids: ids }) : await npRpc('zv_cb_state', { p_owner: own });
+  if(r.nosql){ meta.cb = { nosql: true, at: Date.now() }; saveMeta(); return 0; }
+  cbKeep(r); return cbApply(r, ids); }
+C.cb = {
+  data: () => (meta.cb && !meta.cb.nosql ? meta.cb : null),
+  state: async () => { const r = await npRpc('zv_cb_state', { p_owner: own }); if(r.nosql){ meta.cb = { nosql: true, at: Date.now() }; saveMeta(); return r; } cbKeep(r); cbApply(r); return r; },
+  saveCfg: async p => { if(!isOwner()) throw new Error('Налаштування Checkbox змінює лише власник даних'); const r = await npRpc('zv_cb_cfg', { p_cfg: p }); if(r.nosql) throw new Error('спочатку виконайте SQL у Supabase'); cbKeep(r); return r; },
+  copySql: () => copySqlFile('tools/supabase-checkbox.sql', /zv_cb_tick/),
+  send: async (id, kind, ref, payload) => { const r = await npRpc('zv_cb_queue', { p_owner: own, p_id: id, p_kind: kind, p_ref: ref, p_payload: payload });
+    if(r.nosql) throw new Error('nocfg'); if(r.nocfg) return r; cbKeep(r); cbApply(r); return r; },
+  /* підганяти чергу, доки вказані чеки не завершаться (не довше ms) */
+  run: async (ids, ms) => { const end = Date.now() + (ms || 75000); let r = null;
+    while(Date.now() < end){ await sleep(1500); try { r = await npRpc('zv_cb_step', { p_owner: own, p_ids: ids }); } catch(e){ if(isNet(e)) continue; throw e; }
+      if(r.nosql) return r; cbKeep(r); cbApply(r, ids); if(ids.every(id => cbFinal((r.jobs || []).find(j => j.id === id)))) break; }
+    return r; },
+  close: async () => { let r = await npRpc('zv_cb_close', { p_owner: own }); if(r.nosql) throw new Error('nocfg'); cbKeep(r);
+    const id = ((r.jobs || [])[0] || {}).id; if(!id) return r; if(!cbFinal(r.jobs[0])) r = await C.cb.run([id], 45000) || r;
+    const j = (r.jobs || []).find(x => x.id === id) || {}; return Object.assign({}, r, { closed: j.st === 'done', err: j.st === 'error' ? j.err : '' }); },
 };
 /* 9119: звіт для «Звітності» оновлюється сам після кожного збереження (усі місяці з оплаченими замовленнями) */
 async function autoReport(){
