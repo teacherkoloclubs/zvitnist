@@ -478,7 +478,7 @@ async function boot(session){
   recoverFiles().catch(e => console.warn('recover', e)).finally(() => fetchScans().catch(e => console.warn(e)));
   if(hasLocalChanges()) schedulePush(500);
   fetchUsage(true).catch(e => console.warn('usage', e));
-  checkInbox().catch(e => console.warn('inbox', e)); checkDec().catch(e => console.warn('dec', e)); npCheck().catch(e => console.warn('np', e)); cbCheck().catch(e => console.warn('cb', e)); autoReport().catch(e => console.warn('report', e)); if(S.tab === 'report') safeRender();
+  checkInbox().catch(e => console.warn('inbox', e)); checkDec().catch(e => console.warn('dec', e)); npCheck().catch(e => console.warn('np', e)); promCheck().catch(e => console.warn('prom', e)); cbCheck().catch(e => console.warn('cb', e)); autoReport().catch(e => console.warn('report', e)); if(S.tab === 'report') safeRender();
 }
 /* Одноразове відновлення переліку сканів і файлів «Архіву документів» (build 195). До build 194 збереження одразу після відкриття сторінки
    (до того, як файли прочитано з браузера) записувало порожній перелік, і хмара роздавала його всім пристроям; самі файли в сховищі лишалися.
@@ -503,7 +503,7 @@ async function recoverFiles(force){
 /* перевірка змін з інших пристроїв */
 async function poll(){ if(!C.ready || st.busy || S.paused || document.visibilityState !== 'visible') return;
   if((Number(S.data._ts) || 0) > (Number(S.data._savedTs) || 0)) return schedulePush(200);
-  try { await pull(); st.offline = false; await checkInbox(); await checkDec(); await npCheck(); await cbCheck(); } catch(e){ if(isNet(e)) st.offline = true; } mark(); if(!st.offline) fetchUsage().catch(() => {}); }
+  try { await pull(); st.offline = false; await checkInbox(); await checkDec(); await npCheck(); await promCheck(); await cbCheck(); } catch(e){ if(isNet(e)) st.offline = true; } mark(); if(!st.offline) fetchUsage().catch(() => {}); }
 
 /* ---------- ліміти безкоштовного тарифу Supabase (розмір бази й сховища) ---------- */
 const LIM = { db: 500 * 1024 * 1024, storage: 1024 * 1024 * 1024 };
@@ -719,6 +719,30 @@ C.np = {
   refresh: async () => { const r = await npRpc('zv_np_refresh', { p_owner: own }); if(r.nosql || !r.key) return r;
     let err = ''; for(let i = 0; i < 8; i++){ await sleep(2500); const p = await npRpc('zv_np_pull', { p_owner: own }); err = p.err || ''; if(!p.pending) break; }
     const applied = await npCheck(); return Object.assign(r, { err, applied }); },
+};
+
+/* ---------- Prom.ua (9119): нові замовлення в «Онлайн продажі» ----------
+   Сервер (tools/supabase-prom.sql: pg_cron кожні 10 хв + pg_net) пише стислі замовлення Prom у рядок z9119-prom 'Prom/замовлення' {items:{id:{…}}, at, err, start}.
+   Тут: прочитати рядок, коли змінився hash, зберегти в meta.prom і віддати програмі z9ApplyProm(), яка створює замовлення (id 'prom-<id>', тож два пристрої не створять дубль).
+   Токен Prom у браузер не потрапляє: його записує лише RPC zv_prom_key (власник), читає тільки сервер. */
+const PROM_APP = 'z9119-prom', PROM_KEY = 'Prom/замовлення';
+async function promCheck(force){ if(APP !== 'z9119' || !C.ready) return 0;
+  const { data, error } = await sb.from(TABLE).select('key,hash').eq('owner', own).eq('app', PROM_APP).in('key', [PROM_KEY]); if(error) throw error;
+  const h = ((data || [])[0] || {}).hash; if(!h || (h === meta.promHash && !force)) return 0;
+  const { data: rows, error: e2 } = await sb.from(TABLE).select('key,body,hash').eq('owner', own).eq('app', PROM_APP).in('key', [PROM_KEY]); if(e2) throw e2;
+  const r = (rows || [])[0]; if(!r) return 0; let B; try { B = JSON.parse(r.body); } catch(e){ return 0; }
+  meta.prom = { items: B.items || {}, at: B.at || '', err: B.err || '', start: B.start || '' }; meta.promHash = r.hash; saveMeta();
+  let n = 0; try { n = typeof z9ApplyProm === 'function' ? z9ApplyProm(meta.prom.items, meta.prom.start) : 0; } catch(e){ console.warn('prom', e); }
+  if(n) schedulePush(300); return n; }
+C.prom = {
+  data: () => meta.prom || null,
+  state: async () => npRpc('zv_prom_state', { p_owner: own }),
+  saveKey: async (k, start) => { if(!isOwner()) throw new Error('Токен може змінити лише власник даних'); const r = await npRpc('zv_prom_key', { p_token: k, p_start: start || null }); if(r.nosql) throw new Error('спочатку виконайте SQL у Supabase'); return r; },
+  copySql: () => copySqlFile('tools/supabase-prom.sql', /zv_prom_tick/),
+  pullSoon: async () => { try { for(let i = 0; i < 6; i++){ await sleep(3000); const p = await npRpc('zv_prom_pull', { p_owner: own }); if(!p.pending) break; } await promCheck(true); } catch(e){ console.warn('prom', e); } },
+  refresh: async () => { const r = await npRpc('zv_prom_refresh', { p_owner: own }); if(r.nosql || !r.key) return r;
+    let err = ''; for(let i = 0; i < 8; i++){ await sleep(2500); const p = await npRpc('zv_prom_pull', { p_owner: own }); err = p.err || ''; if(!p.pending) break; }
+    const added = await promCheck(true); return Object.assign(r, { err, added }); },
 };
 
 /* ---------- Checkbox (9119): фіскальні чеки ----------
