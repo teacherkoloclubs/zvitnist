@@ -478,7 +478,7 @@ async function boot(session){
   recoverFiles().catch(e => console.warn('recover', e)).finally(() => fetchScans().catch(e => console.warn(e)));
   if(hasLocalChanges()) schedulePush(500);
   fetchUsage(true).catch(e => console.warn('usage', e));
-  checkInbox().catch(e => console.warn('inbox', e)); autoReport().catch(e => console.warn('report', e)); if(S.tab === 'report') safeRender();
+  checkInbox().catch(e => console.warn('inbox', e)); checkDec().catch(e => console.warn('dec', e)); autoReport().catch(e => console.warn('report', e)); if(S.tab === 'report') safeRender();
 }
 /* Одноразове відновлення переліку сканів і файлів «Архіву документів» (build 195). До build 194 збереження одразу після відкриття сторінки
    (до того, як файли прочитано з браузера) записувало порожній перелік, і хмара роздавала його всім пристроям; самі файли в сховищі лишалися.
@@ -503,7 +503,7 @@ async function recoverFiles(force){
 /* перевірка змін з інших пристроїв */
 async function poll(){ if(!C.ready || st.busy || S.paused || document.visibilityState !== 'visible') return;
   if((Number(S.data._ts) || 0) > (Number(S.data._savedTs) || 0)) return schedulePush(200);
-  try { await pull(); st.offline = false; await checkInbox(); } catch(e){ if(isNet(e)) st.offline = true; } mark(); if(!st.offline) fetchUsage().catch(() => {}); }
+  try { await pull(); st.offline = false; await checkInbox(); await checkDec(); } catch(e){ if(isNet(e)) st.offline = true; } mark(); if(!st.offline) fetchUsage().catch(() => {}); }
 
 /* ---------- ліміти безкоштовного тарифу Supabase (розмір бази й сховища) ---------- */
 const LIM = { db: 500 * 1024 * 1024, storage: 1024 * 1024 * 1024 };
@@ -529,6 +529,7 @@ revoke all on function public.zv_usage() from public, anon;
 grant execute on function public.zv_usage() to authenticated;`;
 const uz = { at:0, busy:false, err:null };
 const isOwner = () => !!(uid && own && own === uid);
+C.isOwner = isOwner; C.email = () => email;
 function fmtB(b){ b = Number(b) || 0; if(b >= 1024 ** 3) return (b / 1024 ** 3).toFixed(2).replace('.', ',') + ' ГБ'; if(b >= 1024 ** 2) return (b / 1024 ** 2).toFixed(1).replace('.', ',') + ' МБ'; return b ? Math.max(1, Math.round(b / 1024)) + ' КБ' : '0'; }
 const pctOf = (v, lim) => Math.min(100, (Number(v) || 0) / lim * 100);
 const pctS = p => (p < 10 ? p.toFixed(1) : String(Math.round(p))).replace('.', ',') + '%';
@@ -676,6 +677,20 @@ async function checkInbox(){
   else if(resGot){ save(); safeRender(); }
   else if(st.note && st.note.kind === 'inboxNoFop') renderBannerC();
   return got.length; }
+/* «На видалення»: власник у «Звітності» приймає рішення щодо записів 9119, позначених на видалення іншими користувачами.
+   Рішення лежать в одному рядку z9119-out 'Рішення/видалення' {type:'z9119-decisions', items:{id: {act:'del'|'restore', at}}};
+   програма 9119 (будь-який її користувач) застосовує їх через z9ApplyDec() і сама прибирає запит зі свого переліку. */
+const DEC_KEY = 'Рішення/видалення';
+C.sendDecisions = async items => { if(!sb || !C.ready || !isOwner()) throw new Error('Рішення може приймати лише власник');
+  const body = JSON.stringify({ type:'z9119-decisions', ts: Date.now(), items });
+  const { error } = await sb.from(TABLE).upsert([{ owner: own, app: OUT_APP, key: DEC_KEY, body, hash: hash(body), ts: Date.now(), dev: email }], { onConflict: 'owner,app,key' });
+  if(error) throw error; return true; };
+C.checkDec = () => checkDec();
+async function checkDec(){ if(APP !== 'z9119' || !C.ready || typeof z9ApplyDec !== 'function') return 0;
+  const { data, error } = await sb.from(TABLE).select('key,body,hash').eq('owner', own).eq('app', OUT_APP).in('key', [DEC_KEY]); if(error) throw error;
+  const r = (data || []).find(x => x.key === DEC_KEY); if(!r || meta.decHash === r.hash) return 0;
+  let n = 0; try { const B = JSON.parse(r.body); n = z9ApplyDec(B.items || {}); } catch(e){ console.warn('dec', e); }
+  meta.decHash = r.hash; saveMeta(); if(n) schedulePush(300); return n; }
 /* 9119: звіт для «Звітності» оновлюється сам після кожного збереження (усі місяці з оплаченими замовленнями) */
 async function autoReport(){
   if(APP === 'z9119' && C.ready && typeof resultsFile === 'function') autoResults().catch(e => console.warn('results', e));
