@@ -547,7 +547,7 @@ details.inc-warn[open]>summary{margin-bottom:4px}
 <style id="pageStyle">@page{size:A4 landscape;margin:10mm}</style>
 <script src="config.js"></script><script src="supabase.js"></script><script>window.ZV_CLOUD_APP = {app:'zv', title:'Звітність', zipPrefix:'Звітність копія', bkDir:'backup', other:{href:'9119.html', title:'Постачання та замовлення'}, prevKey:'grafik-data-prev',
    help:[{id:'data', t:'Збереження даних у хмарі', h:"\n  <ol><li><b>Хмарна версія.</b> Ви працюєте з «Звітністю» за посиланням у браузері. Дані зберігаються в хмарній базі даних (Supabase), а не в папці на комп’ютері. Відкрити програму можна на будь-якому пристрої: комп’ютері, ноутбуці, телефоні чи планшеті, у будь-якому сучасному браузері (Chrome, Edge, Safari, Firefox).</li>\n  <li><b>Значок на головному екрані.</b> Щоб відкривати програму як окремий застосунок, додайте її на головний екран: на iPhone/iPad у Safari кнопка «Поділитися» → «На екран „Додому“», на Android і в Chrome/Edge на комп’ютері меню браузера → «Встановити застосунок» або «Додати на головний екран». «Звітність» має фіолетовий значок зі звітом і стовпчиками, «Постачання та замовлення» (9119) має бірюзовий значок з коробкою, тож їх легко розрізнити.</li>\n  <li><b>Робота з телефону.</b> На телефоні програма сама перебудовується під вузький екран. Меню відкривається кнопкою <b>☰</b> угорі ліворуч і ховається після вибору вкладки (або дотиком поза меню). Перемикач місяця стоїть окремим рядком під назвою вкладки. Стан збереження показує лише кольорова крапка праворуч: зелена означає «збережено в хмарі», помаранчева «зберігаю…»; текст з’являється лише тоді, коли немає інтернету або сталася помилка. Широкі таблиці (табель, графік, накладні, план оплат тощо) гортаються пальцем вбік у своїй рамці, сторінка при цьому не роз’їжджається. Перемикачі над таблицями (ФОП, види розрахунків) теж гортаються вбік, якщо не вміщуються. Вікна з формами (накладна, працівник, замовлення) відкриваються на всю ширину, поля стоять одне під одним, таблиця товарів гортається вбік. Поля введення мають більший шрифт, щоб iPhone не збільшував сторінку під час набору. Друк і PDF на телефоні працюють так само, але зручніше друкувати з комп’ютера.</li>\n  <li><b>Вхід.</b> На кожному пристрої один раз увійдіть своєю поштою й паролем. Далі програма пам’ятає вхід. Пароль можна змінити на вкладці <b>Дані</b> → «Змінити пароль». Якщо пароль забули, у вікні входу натисніть «Забули пароль?»: на пошту прийде лист із посиланням для нового пароля. Ця кнопка є лише на пристрої, де востаннє входив власник; працівники її не бачать і змінити пароль не можуть (навіть посиланням з листа програма не дасть). На новому пристрої власник може задати собі новий пароль у Supabase: Authentication → Users → свій рядок → «Send password recovery». Щоб змінити пароль працівника, власник видаляє його там же і створює знову з новим паролем, а потім у «Звітності» (Дані → «Доступ для інших користувачів») знову дає йому доступ. Ваші дані бачите тільки ви: без пароля їх ніхто не відкриє.</li>\n  <li><b>Збереження автоматичне.</b> Кожна зміна сама зберігається в хмару за секунду-дві, нічого натискати не треба. Угорі праворуч видно стан: «☁ Збережено в хмарі» з часом або «Зберігаю в хмару…» (на телефоні замість тексту кольорова крапка).</li>\n  <li><b>Ліміти хмари.</b> Безкоштовний тариф Supabase дає 500 МБ на базу даних і 1 ГБ на сховище файлів (скани й резервні копії). Праворуч від «Збережено в хмарі» стоїть значок з двома смужками й відсотком: верхня смужка показує базу, нижня сховище, число означає найбільше заповнення. Колір зелений до 75%, помаранчевий від 75%, червоний від 90%. Натисніть на значок, щоб побачити подробиці: скільки займає база (з них записи програм), сховище (окремо скани й резервні копії), коли перевірено, і кнопку «Перевірити зараз». Програма сама перевіряє ліміти під час входу й далі раз на пів години. Те саме видно на вкладці <b>Дані</b> → «Хмара». Якщо база заповниться, Supabase переводить її лише на читання; якщо сховище, нові скани й копії не збережуться, тому біля межі видаліть непотрібні скани або перейдіть на платний тариф. Вихідний трафік (5 ГБ на місяць) програма не бачить, його видно лише в панелі Supabase. Значок бачить тільки власник даних і лише у «Звітності» (у 9119 його немає: ліміти спільні для всіх програм). <b>Перше налаштування:</b> якщо на значку «Ліміти ?», натисніть на нього, далі «Скопіювати SQL», відкрийте Supabase → SQL Editor → New query, вставте текст, натисніть Run і поверніться до програми, натисніть «Перевірити зараз». Цей SQL додає функцію, яка повертає лише розміри, без жодних даних, і працює тільки для власника, що увійшов.</li>\n  <li><b>Кілька пристроїв.</b> Зміни, зроблені на одному пристрої, з’являються на інших протягом 20 секунд або одразу, коли ви повертаєтесь до вкладки з програмою. Якщо той самий розділ змінили одночасно на двох пристроях, залишаються новіші зміни, а інша версія зберігається в резервних копіях з позначкою «інший пристрій», угорі з’являється повідомлення.</li>\n  <li><b>Без інтернету.</b> Якщо зв’язок зник, угорі з’явиться «Немає інтернету». Працювати можна далі: зміни зберігаються на цьому пристрої й самі надсилаються в хмару, щойно з’явиться інтернет. Не закривайте вкладку, доки стан не зміниться на «Збережено в хмарі».</li>\n  <li><b>Резервні копії.</b> Щодня під час першого збереження програма сама робить копію в хмарі, і ця копія охоплює <b>усі програми</b>: «Звітність + 9119 копія дата час.zip», у ній папки data («Звітність») і data-9119 («Постачання та замовлення»), без сканів (скани зберігаються в хмарі окремо). Кнопка «Зробити копію зараз» робить таку саму копію всіх програм. Нові програми потраплятимуть у ці копії автоматично. Старі копії, зроблені до цього, називаються «Звітність копія …» і містять лише «Звітність». Зберігаються останні 30 копій. На вкладці <b>Дані</b> → «Резервні копії в хмарі» кожну копію можна завантажити собі або відновити (кнопку «Відновити» натиснути двічі). Там же: «Зробити копію зараз», «Завантажити копію собі (.zip, зі сканами)» і «Відновити з архіву на пристрої…». Перед відновленням поточний стан теж зберігається в копію. Окрім хмарних копій, щодня завантажуйте копію собі на пристрій: угорі праворуч, біля «Збережено в хмарі» і «Ліміти», стоїть кнопка <b>«Зробити щоденну ZIP копію»</b>. Вона завантажує <b>одну копію всіх програм</b>: «Звітність + 9119 копія дата час.zip». Усередині кожна програма лежить у своїй папці: data — «Звітність» (дані й скани з цього пристрою, перед цим незбережені зміни надсилаються в хмару), data-9119 — «Постачання та замовлення» (останні дані з хмари), а файл копія.json перелічує, що потрапило в архів. Якщо згодом з’являться нові програми, вони теж потраплятимуть у цю копію автоматично. Якщо дані якоїсь програми отримати не вдалося (наприклад, зник інтернет), копія все одно завантажиться, а програма повідомить, чого в ній бракує. Відновлювати можна той самий файл у кожній програмі (Дані → «Відновити з архіву на пристрої…»): кожна програма бере з нього лише свою папку. Кнопка показує під собою, коли зроблено останню копію, наприклад «Остання копія: сьогодні о 12:56». Поки сьогоднішньої копії немає, кнопка помаранчева; після завантаження стає зеленою з написом «ZIP-копію зроблено» (натиснути можна ще раз). Час останньої копії запам’ятовується окремо на кожному пристрої й браузері. Якщо навести мишку на кнопку, видно також час останньої автоматичної копії в хмарі. Те саме записано на вкладці <b>Дані</b> → «Резервні копії в хмарі», а кнопка «Завантажити копію всіх програм собі» там робить те саме й теж оновлює цей час. Кнопка щоденної копії і значок «Ліміти» є лише у «Звітності», у програмі «Постачання та замовлення» (9119) їх немає. На телефоні від кнопки лишається лише значок: ⬇ (помаранчевий, копії сьогодні ще немає) або ✓ (зелений). Сховище Supabase не приймає кирилицю в іменах файлів, тому в хмарі копія лежить під закодованим латинським іменем, а в переліку копій і в завантаженому файлі ви бачите звичайну українську назву.</li>\n  <li><b>Дані з архіву .zip.</b> Старий архів «Звітність копія ….zip» (наприклад, з колишньої папки програми на комп’ютері) можна завантажити на вкладці <b>Дані</b> → «Відновити з архіву на пристрої…». Поточні дані перед цим зберігаються в резервну копію.</li>\n  <li><b>Скани.</b> Фото й PDF документів зберігаються в хмарі окремими файлами. На новому пристрої вони докачуються у фоні після входу (угорі видно «скани N з M»). Перелік сканів і файлів «Архіву документів» захищено: пристрій, на якому файли ще не прочитано, не може стерти цей перелік у хмарі для інших пристроїв, а сам бере його з хмари.</li>\n  <li><b>Звіт з «Постачання та замовлення» (9119)</b> приходить сам: щоразу, коли в 9119 змінюються замовлення, звіт за всі місяці оновлюється в хмарі, і «Звітність» підтягує його автоматично (за кілька секунд, коли програма відкрита). Його видно в «Доходи КВВ · заг. система» → «Онлайн-замовлення 9119», ФОП визначається за РНОКПП, угорі з’являється «Отримано звіт…». Кнопка <b>«Отримати з 9119»</b> там же перевіряє оновлення негайно й показує, коли звіт востаннє оновлювався.</li>\n  <li><b>Доступ для інших користувачів.</b> Іншій людині можна дати доступ лише до «Постачання та замовлення» (9119), без доступу до «Звітності»: 1) у Supabase відкрийте Authentication → Users → «Add user» → «Create new user», впишіть її пошту й пароль, залиште «Auto Confirm User»; 2) у «Звітності» на вкладці <b>Дані</b> → «Доступ для інших користувачів» впишіть цю пошту і натисніть «Дати доступ до 9119». Людина входить за посиланням …/zvitnist/9119.html і працює з тими самими даними 9119, що й ви. Якщо вона спробує відкрити «Звітність», побачить «Немає доступу». Вкладку <b>Дані</b> (резервні копії, відновлення, доступи) бачить лише власник: у працівника її немає в меню, а внизу лівого меню в нього є лише «Вийти з акаунта». Змінити пароль працівник не може (ні в меню, ні через «Забули пароль?»): пароль задає й змінює власник у Supabase (Authentication → Users). Там же доступ можна забрати (кнопку натиснути двічі).</li>\n  <li><b>Одна вкладка.</b> На одному пристрої працюйте з програмою в одній вкладці. Якщо відкрити «Звітність» у новій вкладці, попередня призупиняється з повідомленням «Програму відкрито в іншій вкладці».</li>\n  <li><b>Оновлення програми</b> відбуваються самі: просто оновіть сторінку. Номер версії видно внизу лівого меню з позначкою «хмара».</li>\n  <li><b>Підказки.</b> Якщо навести мишку на будь-яку кнопку, через секунду з’явиться коротка підказка, що вона робить (на телефоні підказок немає).</li>\n  <li><b>Вихід.</b> На чужому пристрої після роботи натисніть «Дані» → «Вийти з акаунта».</li>\n  <li>Дані містять персональні дані працівників (паспорти, РНОКПП, скани). Не повідомляйте свій пароль стороннім і не входьте з чужих пристроїв без потреби.</li></ol>"},
-         {id:'start', fix:h => h.replace(/<li>Перший запуск:\s*<ol>/, "<li>Перший запуск: відкрийте програму за посиланням і увійдіть своєю поштою й паролем (див. розділ «Збереження даних у хмарі»). Далі:\n   <ol>").replace(/<li>покладіть файл програми[^]*?<\/li>/, '')}]};</script><script src="cloud.js?v=1796567363"></script><script src="tips.js?v=1796567363"></script>
+         {id:'start', fix:h => h.replace(/<li>Перший запуск:\s*<ol>/, "<li>Перший запуск: відкрийте програму за посиланням і увійдіть своєю поштою й паролем (див. розділ «Збереження даних у хмарі»). Далі:\n   <ol>").replace(/<li>покладіть файл програми[^]*?<\/li>/, '')}]};</script><script src="cloud.js?v=1796567351"></script><script src="tips.js?v=1796567351"></script>
 </head>
 <body>
 <aside>
@@ -580,7 +580,7 @@ details.inc-warn[open]>summary{margin-bottom:4px}
 <script>
 /* власний код сторінки без вбудованих даних: для «Зберегти файл з даними» */
 /* номер збірки програми: якщо в браузері вже працювала новіша, попереджаємо про стару копію файлу */
-const APP_BUILD = 213;
+const APP_BUILD = 214;
 const APP_OLD = (()=>{ try{ const b = +localStorage.getItem('grafik-build') || 0; if(b > APP_BUILD) return true; localStorage.setItem('grafik-build', String(APP_BUILD)); }catch(e){} return false; })();
 const ZV_TAG = '<scr'+'ipt id="zvData" type="application/json">', ZV_END = '</scr'+'ipt>';
 const APP_SRC = (()=>{ const h = '<!DOCTYPE html>\n' + document.documentElement.outerHTML; const a = h.indexOf(ZV_TAG); if(a<0) return h;
@@ -1074,6 +1074,15 @@ function monthEmployees(k, filter){
   return S.data.employees.filter(e => activeInMonth(e,k) && (!filter || filter(e)))
     .sort((a,b)=>(a.last||'').localeCompare(b.last||'','uk'));
 }
+/* build 214: оформлення працівника. e.unoff=true — неофіційно (без трудового договору): немає в табелі, відомості, податках з/п, Книзі ОДВ, 4ДФ, графіку відпусток, кадрових документах і друкованому графіку змін;
+   є в екранному графіку, «Мотиваційній зарплаті», «Рентабельності ТТ» (вартість без податків). Оплата: e.uPay 'month' (сума за місяць) | 'day' (за відпрацьований день) | 'motiv' (лише мотиваційна), e.uRate — сума */
+const offEmps = (k, filter) => monthEmployees(k, e=>!e.unoff && (!filter || filter(e)));
+const UPAY = {month:'фіксована сума за місяць', day:'за відпрацьований день', motiv:'за мотиваційною схемою точки'};
+function unoffPay(e, k){ const [y,m] = k.split('-').map(Number); const n = daysIn(y,m), a = ymd(y,m,1), b = ymd(y,m,n); const rate = Number(e.uRate)||0; const mode = e.uPay || 'month';
+  if(mode==='motiv' || !rate) return {sum:0, mode, days:0};
+  if(mode==='day'){ let days = 0; try{ days = factRow(e, k).cells.filter(c=>c.v).length; }catch(er){} return {sum:r2(days*rate), mode, days, note:`${days} дн. × ${money(rate)}`}; }
+  const s = e.hire && e.hire > a ? e.hire : a, t = e.fire && e.fire < b ? e.fire : b; if(s > t) return {sum:0, mode, days:0};
+  const d = dayNum(t) - dayNum(s) + 1; return {sum: d>=n ? rate : r2(rate*d/n), mode, days:d, note: d>=n ? 'за місяць' : `${d} з ${n} дн.`}; }
 /* з 01.12.2026 підсумкові робочі дні для табеля й «Відомості зарплати» — фактичні зміни з імпорту «Чеки Poster» («Аналітика → Мотиваційна зарплата»), для всіх ФОП */
 const POS_FROM = '2026-12';
 const posHasAny = pt => { const M = (S.data.motiv||{}).m||{}; return Object.keys(M).some(key=>key.startsWith(pt.id+'|') && M[key] && M[key].pos); };
@@ -3287,7 +3296,7 @@ function kvvPnView(fop, x, set){ const g = r => r.rate==='903' ? '903' : '20';
 const KVV_ODV_COLS = {'3':'гр. 3 — повернення покупцям', '6':'гр. 6 — придбання ТМЦ', '7':'гр. 7 — оплата праці', '8':'гр. 8 — податки, збори, ЄСВ', '9':'гр. 9 — інші витрати', '10':'гр. 10 — амортизація'};
 const kvvOdvRec = fopId => { const A = S.data.kvvOdv = S.data.kvvOdv || {}; return A[fopId] = A[fopId] || []; };
 /* зарплата з розділу «Зарплата» (відомість працівників цього ФОП): касовий метод — аванс датою авансу, решта датою виплати; гр. 7 — сума на руки, гр. 8 — ЄСВ, ПДФО, ВЗ */
-function kvvOdvPay(fop, k){ const emps = monthEmployees(k, e=>e.fopId===fop.id); if(!emps.length) return [];
+function kvvOdvPay(fop, k){ const emps = offEmps(k, e=>e.fopId===fop.id); if(!emps.length) return [];
   const rec = ((S.data.payroll||{})[k+'|'+fop.id]) || {rows:{}}; const R = emps.map(e=>payrollRow(e, k, rec)); const t = f => r2(R.reduce((a,x)=>a+(Number(x[f])||0),0));
   const adv = rec.adv || advanceDate(k), pay = rec.pay || payDate(k), no = rec.no || String(Number(k.slice(5))); const mt = monthTitle(k); const out = [];
   const add = (d, col, v, doc, note) => { v = r2(v); if(v) out.push({id:'pay|'+k+'|'+d+'|'+col+'|'+note, d, col, s:v, doc, note, auto:1}); };
@@ -3381,7 +3390,7 @@ function kvvOdvBank(fopId, k){ const L = (kvvBankAll()[fopId] || []).filter(o=>S
   Object.values(grp).forEach(g=>out.push({id:'bank|'+g.d+'|'+g.c, d:g.d, col:'9', s:r2(g.ops.reduce((a,o)=>a+o.s,0)), doc:doc(g.ops), note:KVV_BANK_CAT[g.c] + (g.ops.length > 1 ? ` (${g.ops.length} пл.)` : ''), auto:3, cat:g.c, ops:g.ops}));
   return out; }
 /* звірка податків із зарплати: розраховано у відомості за місяць ↔ сплачено за виписками (період з призначення «за ММ.РРРР», інакше місяць оплати) */
-function kvvTaxCheck(fop, k){ const emps = monthEmployees(k, e=>e.fopId===fop.id); const rec = ((S.data.payroll||{})[k+'|'+fop.id]) || {rows:{}}; const R = emps.map(e=>payrollRow(e, k, rec));
+function kvvTaxCheck(fop, k){ const emps = offEmps(k, e=>e.fopId===fop.id); const rec = ((S.data.payroll||{})[k+'|'+fop.id]) || {rows:{}}; const R = emps.map(e=>payrollRow(e, k, rec));
   const all = (kvvBankAll()[fop.id] || []).filter(o=>kvvBankCat(o)==='tax'); if(!all.length && !R.length) return null;
   const covered = all.some(o=>{ const m = String(o.d).slice(0,7); return m===k || m===kvvNextM(k); }); if(!covered) return null;
   const out = ['pdfo','vz','esv'].map(tk=>{ const ops = all.filter(o=>kvvTaxKind(o.t)===tk && kvvTaxPer(o)===k); const calc = r2(R.reduce((a,x)=>a+(Number(x[tk])||0),0)); const paid = r2(ops.reduce((a,o)=>a+o.s,0));
@@ -3522,7 +3531,7 @@ function kvvOdvRowDialog(fop, r){ if(!r) return;
     bind = ()=>{ const a = document.getElementById('korChk'); if(a) a.onclick = ()=>{ document.getElementById('dlg').close(); kvvDayDialog(fop.id, r.d); };
       const nk = document.getElementById('korNoK'); if(nk) nk.onclick = ev=>{ ev.preventDefault(); kvvNoKDialog(fop, k, r.d); };
       const b = document.getElementById('korOn'); if(b) b.onclick = ()=>{ document.getElementById('dlg').close(); S.month = k; S.tab = 'kvvonline'; render(); }; }; }
-  else if(r.auto===1){ const emps = monthEmployees(k, e=>e.fopId===fop.id); const rec = ((S.data.payroll||{})[k+'|'+fop.id]) || {rows:{}}; const R = emps.map(e=>payrollRow(e, k, rec)); const adv = /аванс/.test(r.note);
+  else if(r.auto===1){ const emps = offEmps(k, e=>e.fopId===fop.id); const rec = ((S.data.payroll||{})[k+'|'+fop.id]) || {rows:{}}; const R = emps.map(e=>payrollRow(e, k, rec)); const adv = /аванс/.test(r.note);
     html = `<h3 class="kvv-wide">Оплата праці · ${fmtD(r.d)} · ${esc(r.note)}</h3><p class="hint">${esc(r.doc)} · у гр. 7 іде сума на руки${adv ? ' (аванс)' : ' (решта зарплати після авансу)'} за касовим методом. Податки з зарплати потрапляють у гр. 8, коли їх сплачено в «Плані оплат».</p>
       <table class="list inv-tbl kvv-day"><thead><tr><th>Працівник</th><th style="text-align:right">Нараховано</th><th style="text-align:right">ПДФО</th><th style="text-align:right">ВЗ</th><th style="text-align:right">ЄСВ</th><th style="text-align:right">Аванс</th><th style="text-align:right">Зарплата на руки</th></tr></thead><tbody>
       ${R.map(x=>`<tr><td>${esc(shortName(x.e))}</td><td class="n">${money(x.K)}</td><td class="n">${money(x.pdfo)}</td><td class="n">${money(x.vz)}</td><td class="n">${money(x.esv)}</td><td class="n">${adv ? `<b>${money(x.advance)}</b>` : money(x.advance)}</td><td class="n">${adv ? money(x.net) : `<b>${money(x.net)}</b>`}</td></tr>`).join('')}
@@ -4491,10 +4500,10 @@ function editCell(td){
 
 function renderTimesheet(){
   const k = S.month;
-  let html = `<div class="panel"><div class="row"><span class="hint">${k >= POS_FROM ? 'Табель формується автоматично: робочі дні — з чеків Poster, відпустки й лікарняні — з розділу «Відпустки й лікарняні».' : 'Табель формується з графіка автоматично.'} «--» вихідний, «В» відпустка, «Л» лікарняний.</span><span style="flex:1"></span><button class="btn primary" id="printTs">Друк табелів</button></div>${posHintHtml(k, monthEmployees(k))}</div>`;
+  let html = `<div class="panel"><div class="row"><span class="hint">${k >= POS_FROM ? 'Табель формується автоматично: робочі дні — з чеків Poster, відпустки й лікарняні — з розділу «Відпустки й лікарняні».' : 'Табель формується з графіка автоматично.'} «--» вихідний, «В» відпустка, «Л» лікарняний.</span><span style="flex:1"></span><button class="btn primary" id="printTs">Друк табелів</button></div>${posHintHtml(k, offEmps(k))}</div>`;
   const fops = S.data.fops.length ? S.data.fops : [{id:null, name:'Без ФОП'}];
   for(const f of fops){
-    const emps = monthEmployees(k, e => f.id ? e.fopId===f.id : !e.fopId);
+    const emps = offEmps(k, e => f.id ? e.fopId===f.id : !e.fopId);
     html += `<div class="panel"><h2>${esc(f.name)}${f.code?`<span class="tag">ЄДРПОУ ${esc(f.code)}</span>`:''}</h2>${timesheetTable(k, emps, false)}</div>`;
   }
   view.innerHTML = html;
@@ -4515,7 +4524,7 @@ function timesheetTable(k, emps, forPrint){
 /* ============ друк ============ */
 function doPrint(html, orient){ const portrait = orient==='portrait'; document.getElementById('pageStyle').textContent = portrait ? '@page{size:A4 portrait;margin:15mm 12mm 15mm 20mm}' : '@page{size:A4 landscape;margin:10mm}'; const p = document.getElementById('print'); p.innerHTML = html; window.print(); }
 function printSchedules(k){
-  const fl = S.data.fops.filter(f=>S.data.points.some(p=>p.ownerFopId===f.id && monthEmployees(k, e=>e.pointId===p.id).length));
+  const fl = S.data.fops.filter(f=>S.data.points.some(p=>p.ownerFopId===f.id && offEmps(k, e=>e.pointId===p.id).length));
   const job = fid => schedJob(k, fid);
   openPrintForm(Object.assign({orient:'landscape', report:true, arcKind:'Графік змін', fopSplit: fl.length>1 ? {list:fl.map(f=>({id:f.id, t:f.short||f.name})), make:job} : null}, job(fl.length===1 ? fl[0].id : '')));
 }
@@ -4523,7 +4532,7 @@ function schedJob(k, fid){
   const [y,m] = k.split('-').map(Number); const n = daysIn(y,m);
   let html = '';
   for(const p of S.data.points.filter(p=>!fid || p.ownerFopId===fid)){
-    const emps = monthEmployees(k, e=>e.pointId===p.id); if(!emps.length) continue;
+    const emps = offEmps(k, e=>e.pointId===p.id); if(!emps.length) continue;
     const hrs = Number(p.hours||12); const daySum = new Array(n).fill(0);
     let rows = '';
     for(const e of emps){
@@ -4546,14 +4555,14 @@ function schedJob(k, fid){
   return {title:`Графіки змін на ${MONTHS[m-1]} ${y} р.${fn?' · '+fn:''}`, fop:f1||undefined, filename:fileName(['Графіки змін', fn, MONTHS[m-1], y].filter(Boolean)), build:()=>html};
 }
 function printTimesheets(k){
-  const fl = S.data.fops.filter(f=>monthEmployees(k, e=>e.fopId===f.id).length);
+  const fl = S.data.fops.filter(f=>offEmps(k, e=>e.fopId===f.id).length);
   const job = fid => tsJob(k, fid);
   openPrintForm(Object.assign({orient:'landscape', report:true, arcKind:'Табель', fopSplit: fl.length>1 ? {list:fl.map(f=>({id:f.id, t:f.short||f.name})), make:job} : null}, job(fl.length===1 ? fl[0].id : '')));
 }
 function tsJob(k, fid){
   const [y,m] = k.split('-').map(Number); let html='';
   for(const f of S.data.fops.filter(x=>!fid || x.id===fid)){
-    const emps = monthEmployees(k, e=>e.fopId===f.id); if(!emps.length) continue;
+    const emps = offEmps(k, e=>e.fopId===f.id); if(!emps.length) continue;
     html += `<div class="doc rep" style="${repVars(f)}">${brandHead(`ТАБЕЛЬ ОБЛІКУ ВИКОРИСТАННЯ РОБОЧОГО ЧАСУ за ${MONTHS[m-1]} ${y} р.`, `${esc(f.name)} · Ідентифікаційний код ЄДРПОУ ${esc(f.code||'')}`, f)}
       ${timesheetTable(k, emps, true)}
       <div class="sign"><span>${esc(f.name)}</span><span>_______________ (підпис)</span></div>${brandFoot('Умовні позначення: -- вихідний, В відпустка, Л лікарняний, Н неявка', f)}</div>`;
@@ -4573,7 +4582,7 @@ function renderEmployees(){
     <label class="hint"><input type="checkbox" id="showFired" ${showAll?'checked':''}> показати звільнених</label></div></div>
     <div class="panel scroll"><table class="list"><thead><tr><th>Таб. №</th><th>ПІБ</th><th>Посада</th><th>ФОП</th><th>Точка</th><th>Ставка</th><th>Режим</th><th>Прийнятий</th><th>Звільнений</th></tr></thead><tbody>
     ${list.map(e=>`<tr class="${e.fire && e.fire < ymd(...S.month.split('-').map(Number),1)?'fired':''}" data-id="${e.id}" style="cursor:pointer">
-      <td>${esc(e.tabNo||'')}</td><td><span class="avatar">${esc((e.last||'?')[0]+(e.first||'')[0]||'')}</span>${esc(fullName(e))}${e.ubd?' <span class="badge" title="Учасник бойових дій: пільги діють автоматично">УБД</span>':''}</td><td>${esc(e.position||'')}</td><td>${esc(fo(e.fopId))}</td><td>${esc(pt(e.pointId))}</td><td>${e.rate||1}</td>
+      <td>${esc(e.tabNo||'')}</td><td><span class="avatar">${esc((e.last||'?')[0]+(e.first||'')[0]||'')}</span>${esc(fullName(e))}${e.ubd?' <span class="badge" title="Учасник бойових дій: пільги діють автоматично">УБД</span>':''}${e.unoff?` <span class="badge" style="background:#fff3e0;color:#b45309" title="Неофіційне оформлення: ${esc(UPAY[e.uPay||'month'])}${Number(e.uRate)?', '+money(Number(e.uRate)):''}. Немає в табелі, відомості, податках і кадрових документах">неофіційно</span>`:''}</td><td>${esc(e.position||'')}</td><td>${esc(fo(e.fopId))}</td><td>${esc(pt(e.pointId))}</td><td>${e.unoff?'—':e.rate||1}</td>
       <td><span class="badge">${e.cycleOn||4}/${e.cycleOff||4} × ${e.shiftHours||12} год</span></td><td>${fmtD(e.hire)}</td><td>${fmtD(e.fire)}</td></tr>`).join('') || '<tr><td colspan="9" class="empty">Список порожній</td></tr>'}
     </tbody></table></div>`;
   document.getElementById('addEmp').onclick = ()=>empDialog(null);
@@ -4598,39 +4607,45 @@ function nextTabNo(fopId, exceptId){
     const n = parseInt(m[1], 10); if(n > max){ max = n; } if(m[1].length > width && m[1][0]==='0') width = m[1].length; });
   return String(max + 1).padStart(width, '0');
 }
+const ofo = h => h.replace('<label>', '<label class="of-only">'), uno = h => h.replace('<label>', '<label class="un-only">');
 function empDialog(e){
   const isNew = !e; e = e || {id:uid(), rate:1, cycleOn:4, cycleOff:4, shiftHours:12, position:'Продавець продовольчих товарів', fopId: S.data.fops.length===1 ? S.data.fops[0].id : ''};
   openDialog(`<h3>${isNew?'Новий працівник':esc(fullName(e))}</h3><div class="fields">
     ${fld('last','Прізвище',e.last)}${fld('first',"Ім'я",e.first)}${fld('middle','По батькові',e.middle)}
-    ${fld('tabNo','Табельний №',e.tabNo,'text','placeholder="автоматично"')}${fld('position','Посада',e.position)}
-    <label>ФОП<select name="fopId">${opts(S.data.fops,e.fopId,x=>x.name)}</select></label>
+    <label>Оформлення<select name="unoff"><option value="0" ${!e.unoff?'selected':''}>офіційне (трудовий договір)</option><option value="1" ${e.unoff?'selected':''}>неофіційне (без оформлення)</option></select></label>
+    ${ofo(fld('tabNo','Табельний №',e.tabNo,'text','placeholder="автоматично"'))}${fld('position','Посада',e.position)}
+    ${uno(`<label>Оплата<select name="uPay">${Object.entries(UPAY).map(([v,t])=>`<option value="${v}" ${(e.uPay||'month')===v?'selected':''}>${t}</option>`).join('')}</select></label>`)}${uno(fld('uRate','Сума, грн (за місяць / за день)',e.uRate,'number','step="0.01" min="0"'))}${uno(fld('uNote','Домовленість, примітка',e.uNote))}
+    <label><span class="unL">ФОП (хто платить)</span><span class="ofL">ФОП</span><select name="fopId">${opts(S.data.fops,e.fopId,x=>x.name)}</select></label>
     <label>Торгова точка<select name="pointId">${opts(S.data.points,e.pointId,x=>x.name)}</select></label>
-    ${fld('rate','Ставка',e.rate,'number','step="0.25" min="0.25" max="1"')}
-    ${fld('hire','Дата прийому',e.hire,'date')}${fld('fire','Дата звільнення',e.fire,'date')}
+    ${ofo(fld('rate','Ставка',e.rate,'number','step="0.25" min="0.25" max="1"'))}
+    <label><span class="ofL">Дата прийому</span><span class="unL">Початок роботи</span><input name="hire" type="date" value="${esc(e.hire??'')}"></label><label><span class="ofL">Дата звільнення</span><span class="unL">Кінець роботи</span><input name="fire" type="date" value="${esc(e.fire??'')}"></label>
     ${fld('cycleStart','Перший день циклу змін',e.cycleStart,'date')}
     ${fld('cycleOn','Робочих днів поспіль',e.cycleOn,'number','min="1" max="7"')}
     ${fld('cycleOff','Вихідних днів поспіль',e.cycleOff,'number','min="0" max="7"')}
     ${fld('shiftHours','Годин у зміні',e.shiftHours,'number','step="0.5" min="1" max="24"')}
     <label>Обмежувати нормою<select name="capToNorm"><option value="1" ${e.capToNorm!==false?'selected':''}>так</option><option value="0" ${e.capToNorm===false?'selected':''}>ні</option></select></label>
     <label>Стать<select name="gender"><option value="f" ${e.gender!=='m'?'selected':''}>жіноча</option><option value="m" ${e.gender==='m'?'selected':''}>чоловіча</option></select></label>
-    ${fld('birth','Дата народження',e.birth,'date')}${fld('ipn','РНОКПП',e.ipn)}${fld('phone','Телефон',e.phone)}
-    ${fld('passport','Паспорт для заяв (№, код, дата)',e.passport)}${fld('passNo','Паспорт: серія/№',e.passNo)}${fld('passIssuer','Паспорт: орган видачі',e.passIssuer)}${fld('passDate','Паспорт: дата видачі',e.passDate,'date')}
-    ${fld('salary','Оклад, грн (порожньо = мінімалка + %)',e.salary,'number','step="0.01"')}${fld('stazh','Страховий стаж до прийому, років',e.stazh,'number','step="1" min="0"')}${fld('vacDays','Щорічна відпустка, днів',e.vacDays||24,'number')}
-    <label>Податкова соц. пільга<select name="psp"><option value="0" ${!e.psp?'selected':''}>ні</option><option value="1" ${e.psp?'selected':''}>так (є заява)</option></select></label>
-    <label>Учасник бойових дій (УБД)<select name="ubd"><option value="0" ${!e.ubd?'selected':''}>ні</option><option value="1" ${e.ubd?'selected':''}>так</option></select></label>
-    ${fld('ubdNo','Посвідчення УБД: серія, №',e.ubdNo)}${fld('ubdDate','Посвідчення УБД: дата видачі',e.ubdDate,'date')}
-    <label>Сумісник<select name="sumisnyk"><option value="0" ${!e.sumisnyk?'selected':''}>ні</option><option value="1" ${e.sumisnyk?'selected':''}>так</option></select></label>
-    ${fld('address','Адреса проживання',e.address)}${fld('contractNo','№ трудового договору',e.contractNo)}${fld('contractDate','Дата трудового договору',e.contractDate,'date')}
-    </div><div class="ef" id="efBox">${isNew?'<p class="hint">Збережіть працівника, щоб завантажити скани паспорта та інших документів.</p>':empFilesHtml(e)}</div><p class="hint">«Перший день циклу» задає, з якого дня починаються 4 робочі дні. Для двох працівників на одній точці поставте дати з різницею 4 дні, щоб вони чергувались. Якщо поле порожнє, цикл рахується від дати прийому.</p>`,
-    fd=>{ if(!String(fd.tabNo||'').trim() && fd.fopId) fd.tabNo = nextTabNo(fd.fopId, e.id); Object.assign(e, fd, {rate:Number(fd.rate||1), cycleOn:Number(fd.cycleOn||4), cycleOff:Number(fd.cycleOff||0), shiftHours:Number(fd.shiftHours||12), capToNorm: fd.capToNorm!=='0', psp: fd.psp==='1', ubd: fd.ubd==='1', sumisnyk: fd.sumisnyk==='1'}); if(isNew) S.data.employees.push(e); },
+    ${fld('birth','Дата народження',e.birth,'date')}${ofo(fld('ipn','РНОКПП',e.ipn))}${fld('phone','Телефон',e.phone)}
+    ${ofo(fld('passport','Паспорт для заяв (№, код, дата)',e.passport))}${ofo(fld('passNo','Паспорт: серія/№',e.passNo))}${ofo(fld('passIssuer','Паспорт: орган видачі',e.passIssuer))}${ofo(fld('passDate','Паспорт: дата видачі',e.passDate,'date'))}
+    ${ofo(fld('salary','Оклад, грн (порожньо = мінімалка + %)',e.salary,'number','step="0.01"'))}${ofo(fld('stazh','Страховий стаж до прийому, років',e.stazh,'number','step="1" min="0"'))}${ofo(fld('vacDays','Щорічна відпустка, днів',e.vacDays||24,'number'))}
+    <label class="of-only">Податкова соц. пільга<select name="psp"><option value="0" ${!e.psp?'selected':''}>ні</option><option value="1" ${e.psp?'selected':''}>так (є заява)</option></select></label>
+    <label class="of-only">Учасник бойових дій (УБД)<select name="ubd"><option value="0" ${!e.ubd?'selected':''}>ні</option><option value="1" ${e.ubd?'selected':''}>так</option></select></label>
+    ${ofo(fld('ubdNo','Посвідчення УБД: серія, №',e.ubdNo))}${ofo(fld('ubdDate','Посвідчення УБД: дата видачі',e.ubdDate,'date'))}
+    <label class="of-only">Сумісник<select name="sumisnyk"><option value="0" ${!e.sumisnyk?'selected':''}>ні</option><option value="1" ${e.sumisnyk?'selected':''}>так</option></select></label>
+    ${fld('address','Адреса проживання',e.address)}${ofo(fld('contractNo','№ трудового договору',e.contractNo))}${ofo(fld('contractDate','Дата трудового договору',e.contractDate,'date'))}
+    </div><p class="hint un-only" id="unHint">Неофіційно оформлений працівник є в графіку змін (на екрані), «Мотиваційній зарплаті» й «Рентабельності ТТ» (вартість — без ЄСВ, ПДФО і ВЗ), але не потрапляє в табель, відомість зарплати, податки з/п, Книгу обліку доходів і витрат, 4ДФ, графік відпусток, накази та інші кадрові документи, друкований графік змін. Табельний № не присвоюється.</p><div class="ef" id="efBox">${isNew?'<p class="hint">Збережіть працівника, щоб завантажити скани паспорта та інших документів.</p>':empFilesHtml(e)}</div><p class="hint">«Перший день циклу» задає, з якого дня починаються 4 робочі дні. Для двох працівників на одній точці поставте дати з різницею 4 дні, щоб вони чергувались. Якщо поле порожнє, цикл рахується від дати прийому.</p>`,
+    fd=>{ fd.unoff = fd.unoff==='1'; fd.uRate = String(fd.uRate||'').trim()==='' ? '' : Number(fd.uRate); if(!fd.unoff && !String(fd.tabNo||'').trim() && fd.fopId) fd.tabNo = nextTabNo(fd.fopId, e.id); Object.assign(e, fd, {rate:Number(fd.rate||1), cycleOn:Number(fd.cycleOn||4), cycleOff:Number(fd.cycleOff||0), shiftHours:Number(fd.shiftHours||12), capToNorm: fd.capToNorm!=='0', psp: fd.psp==='1', ubd: fd.ubd==='1', sumisnyk: fd.sumisnyk==='1'}); if(isNew) S.data.employees.push(e); },
     isNew?null:()=>{ S.data.employees = S.data.employees.filter(x=>x.id!==e.id); });
   if(!isNew) bindEmpFiles(e);
   { // табельний №: підставляємо наступний по ФОП, поки його не змінили вручну
     const F = document.getElementById('dlgForm'), tn = F.querySelector('[name=tabNo]'), fs = F.querySelector('[name=fopId]');
     let auto = '';
     const fill = ()=>{ if(tn.value.trim() && tn.value !== auto) return; auto = nextTabNo(fs.value, e.id); tn.value = auto; };
-    if(isNew || !String(e.tabNo||'').trim()) fill();
-    fs.addEventListener('change', fill);
+    const un = F.querySelector('[name=unoff]'), mode = ()=>{ const u = un.value==='1'; if(u && auto && tn.value===auto) tn.value = ''; if(!u && !tn.value.trim()) fill(); F.querySelectorAll('.of-only,.ofL').forEach(x=>x.style.display = u ? 'none' : ''); F.querySelectorAll('.un-only,.unL').forEach(x=>x.style.display = u ? '' : 'none');
+      const up = F.querySelector('[name=uPay]'), ur = F.querySelector('[name=uRate]'); if(up && ur){ ur.closest('label').firstChild.textContent = up.value==='day' ? 'Сума за день, грн' : up.value==='motiv' ? 'Сума, грн (не потрібна: оплата з «Мотиваційної зарплати»)' : 'Сума за місяць, грн'; } };
+    if((isNew || !String(e.tabNo||'').trim()) && un.value!=='1') fill();
+    un.addEventListener('change', mode); F.querySelector('[name=uPay]').addEventListener('change', mode); mode();
+    fs.addEventListener('change', ()=>{ if(un.value!=='1') fill(); });
   }
 }
 
@@ -5335,7 +5350,7 @@ function linkUpdate(d){ const src = linkDoc(d); if(!src) return; d.fields = link
 const appLabel = d => `${tplTitle(d.type)}${d.number?' № '+d.number:''} від ${fmtD(d.date)}${d.type==='appVac'&&d.fields&&d.fields.from?' (відпустка з '+fmtD(d.fields.from)+')':''}${d.type==='appFire'&&d.fields&&d.fields.fire?' (звільнення '+fmtD(d.fields.fire)+')':''}`;
 function renderDocEditor(){
   const ed = S.docEdit; const t = TEMPLATES.find(x=>x.id===ed.type);
-  const emps = [...S.data.employees].sort((a,b)=>(a.last||'').localeCompare(b.last||'','uk'));
+  const emps = S.data.employees.filter(e=>!e.unoff || e.id===ed.empId).sort((a,b)=>(a.last||'').localeCompare(b.last||'','uk'));
   if(!ed.empId && emps.length) ed.empId = ((t.id==='certWork' && lastFired(ed.fopId)) || emps.find(e=>!e.fire||e.fire>=todayS())||emps[0]).id;
   const ctx = docCtx(ed.empId, ed.fopId); if(!ed.fopId) ed.fopId = ctx.fop.id || '';
   if(!ed.fields) ed.fields = computeFields(t, ctx, null);
@@ -5722,12 +5737,12 @@ const thumb = (k, c)=>({
 })[k];
 function sampleFields(tid, fop){
   const t = TEMPLATES.find(x=>x.id===tid);
-  const e = S.data.employees.find(x=>x.fopId===fop.id && !x.fire) || Object.assign({}, SAMPLE_EMP, {fopId:fop.id, hire:todayS()});
+  const e = S.data.employees.find(x=>x.fopId===fop.id && !x.fire && !x.unoff) || Object.assign({}, SAMPLE_EMP, {fopId:fop.id, hire:todayS()});
   return computeFields(t, {e, fop}, null);
 }
 function sampleReport(fop){
   const [y,m] = S.month.split('-').map(Number); const n = Math.min(daysIn(y,m), 31);
-  const emps = monthEmployees(S.month, e=>e.fopId===fop.id);
+  const emps = offEmps(S.month, e=>e.fopId===fop.id);
   const table = emps.length ? timesheetTable(S.month, emps.slice(0,6), true)
     : `<table><thead><tr><th>№</th><th>ПІБ</th>${Array.from({length:n},(_,i)=>`<th>${i+1}</th>`).join('')}<th>Всього</th></tr></thead><tbody>${['Петренко О.І.','Коваль М.С.','Шевчук І.В.'].map((nm,r)=>`<tr><td>${r+1}</td><td class="l">${nm}</td>${Array.from({length:n},(_,i)=>`<td>${(i+r)%8<4?12:'--'}</td>`).join('')}<td><b>${Math.ceil(n/2)*12}</b></td></tr>`).join('')}</tbody></table>`;
   return `<div class="doc rep" style="${repVars(fop)}">${brandHead(`ТАБЕЛЬ ОБЛІКУ ВИКОРИСТАННЯ РОБОЧОГО ЧАСУ за ${MONTHS[m-1]} ${y} р.`, `${esc(fop.name||'')} · Ідентифікаційний код ${esc(fop.code||'')}`, fop)}
@@ -5953,7 +5968,7 @@ function jrDialog(r, fop){
 /* ============ наказ про затвердження графіка відпусток ============ */
 function vsYearDef(){ const n = new Date(); return String(n.getMonth()>=9 ? n.getFullYear()+1 : n.getFullYear()); }
 function vsEmployees(fopId, year){ const a = year+'-01-01', b = year+'-12-31';
-  return S.data.employees.filter(e=>e.fopId===fopId && (!e.hire || e.hire<=b) && (!e.fire || e.fire>=a)).sort((x,y)=>(x.last||'').localeCompare(y.last||'','uk')); }
+  return S.data.employees.filter(e=>!e.unoff && e.fopId===fopId && (!e.hire || e.hire<=b) && (!e.fire || e.fire>=a)).sort((x,y)=>(x.last||'').localeCompare(y.last||'','uk')); }
 function vsWorkYear(e, year){ if(!e.hire) return ['','']; const h = parseD(e.hire); const y = h.y===Number(year) ? h.y : Number(year)-1;
   const s = ymd(y, h.m, Math.min(h.d, daysIn(y,h.m))); return [s, addDays(ymd(y+1, h.m, Math.min(h.d, daysIn(y+1,h.m))), -1)]; }
 const vsEnd = (from, days) => vacEnd(from, days);
@@ -6488,7 +6503,7 @@ function mcArcNeed(s){ const ch = ((S.data.mcTpl||{}).arcChk||{})[s.key]; if(ch=
 /* build 177: для графіків змін і табелів — документ кожного ФОП, у якого цього місяця є працівники (fops:'pt' — за власником точки, 'emp' — за ФОП працівника).
    PDF без ФОП (спільний на всіх) зараховується всім. mcArcInfo → {ok, m — місяць документа, miss — ФОП без документа} */
 function mcArcFops(need, m){ if(!need.fops || !(S.data.fops||[]).length) return [];
-  return S.data.fops.filter(f=>need.fops==='pt' ? S.data.points.some(p=>p.ownerFopId===f.id && monthEmployees(m, e=>e.pointId===p.id).length) : monthEmployees(m, e=>e.fopId===f.id).length).map(f=>f.id); }
+  return S.data.fops.filter(f=>need.fops==='pt' ? S.data.points.some(p=>p.ownerFopId===f.id && offEmps(m, e=>e.pointId===p.id).length) : offEmps(m, e=>e.fopId===f.id).length).map(f=>f.id); }
 function mcArcInfo(k, s){ const need = mcArcNeed(s); if(!need) return null; const m = need.next ? mcNextM(k) : k;
   if(mcFiles(k, s.key).length) return {ok:true, m, miss:[]}; if(!need.k) return {ok:false, m, miss:[]};
   const L = (S.data.files||[]).filter(f=>{ if(!f.arc || (f.month||'')!==m) return false; const kd = String(f.kind||'').toLowerCase(); return need.k.some(x=>kd.startsWith(x)) && !(need.not && kd.includes(need.not)); });
@@ -7124,7 +7139,7 @@ function prExpenses(pt, k){ const rows = {}, shared = {}, tax = {}; let st = 0;
 /* зарплата працівників точки з відомості: нараховано + ЄСВ роботодавця */
 function prPayroll(pt, k){ let s = 0; const list = []; if(typeof MV_OBX!=='undefined' && MV_OBX) return {sum:0, list};
   try{ const MV = mvMonth(pt, k); if(MV.has && MV.rows.length){ MV.rows.forEach(r=>{ s += r.c.cost; list.push(shortName(r.e)+': '+money(r.c.cost)); }); return {sum:r2(s), list, motiv:true}; } }catch(e){ console.warn(e); }
-  try{ monthEmployees(k, e=>e.pointId===pt.id).forEach(e=>{ const rec = (S.data.payroll||{})[k+'|'+e.fopId] || {}; const r = payrollRow(e, k, rec); const v = r2((Number(r.K)||0) + (Number(r.L)||0) + (Number(r.esv)||0)); if(v){ s += v; list.push(shortName(e)+': '+money(v)); } }); }catch(e){ console.warn(e); }
+  try{ monthEmployees(k, e=>e.pointId===pt.id).forEach(e=>{ if(e.unoff){ const u = unoffPay(e, k); if(u.sum){ s += u.sum; list.push(shortName(e)+' (неофіційно): '+money(u.sum)); } return; } const rec = (S.data.payroll||{})[k+'|'+e.fopId] || {}; const r = payrollRow(e, k, rec); const v = r2((Number(r.K)||0) + (Number(r.L)||0) + (Number(r.esv)||0)); if(v){ s += v; list.push(shortName(e)+': '+money(v)); } }); }catch(e){ console.warn(e); }
   return {sum:r2(s), list}; }
 /* закупівлі товару (накладні точки) за постачальниками */
 function prPurchases(pt, k){ const by = {}; let s = 0;
@@ -7523,7 +7538,7 @@ function mvInputs(R, P, e, o0){ const o = Object.assign({}, o0||{}); const al = 
   o.persImp = cat ? Math.round(cols.reduce((a,c)=>a+(Number(cat.v[c])||0),0)) : (pos && P.scheme==='S' ? Math.round(pos.paid) : null);
   o.shiftsImp = pos ? (pos.days||[]).length : null; o.shifts = prNum(o.shifts) ?? o.shiftsImp ?? 0;
   o.cats = cat ? cols.map(c=>({n:c, v:Math.round(Number(cat.v[c])||0)})) : [];
-  o.pers = prNum(o.pers) ?? o.persImp ?? 0; o.posHit = !!pos; o.catHit = !!cat; return o; }
+  o.pers = prNum(o.pers) ?? o.persImp ?? 0; o.posHit = !!pos; o.catHit = !!cat; o.unoff = !!e.unoff; return o; }
 /* розрахунок одного працівника; o — вхідні дані, ctx — дані точки за місяць (exec — виконання плану, capK — коефіцієнт стелі) */
 const mvTier = (P, ex) => ex==null ? 0 : ex >= 1.1 ? Number(P.t3)||0 : ex >= 1 ? Number(P.t2)||0 : ex >= 0.9 ? Number(P.t1)||0 : 0;
 function mvOne(o, ctx){ const P = ctx.P, sl = P.scheme==='S'; const ex = ctx.exec; const kc = ctx.capK ?? 1;
@@ -7551,7 +7566,8 @@ function mvOne(o, ctx){ const P = ctx.P, sl = P.scheme==='S'; const ex = ctx.exe
   let total, sum; if(sl){ total = r2(monthRate + bonus); sum = Math.max(0, mvCeil100(total - hold)); } else { const tk = hours!=null && ctx.norm && ratio < 1 ? ratio : 1; total = mvCeil100((zp2 + bonus)*tk); sum = total + adv; }
   return {base, addSum, rate, esv, pdfo, vz, hold, net, adv, zp2, shiftRate, shifts, monthRate, p1, sh, b1, perShift, pRatio, p2, b2, fc, fSum, p3, b3, hours, ratio, otK, ot, recount, rc, raw, kc, bonus, total, sum, cost:r2(sum + hold + esv)}; }
 /* усі продавці з урахуванням стелі: якщо мотиваційні виплати разом більші за cap% виторгу, кожна зменшується пропорційно */
-function mvAll(ins, ctx){ const P = ctx.P; let rows = ins.map(x=>mvOne(x.o, ctx)); const raw = rows.reduce((a,c)=>a+c.raw,0); const cap = Math.max(0, ctx.rev||0)*(Number(P.cap)||0)/100;
+function mvAll(ins, ctx){ const r0 = mvAll0(ins, ctx); return r0.map((c, i)=>ins[i].o.unoff ? Object.assign(c, {unoff:true, cost:r2(c.sum)}) : c); }
+function mvAll0(ins, ctx){ const P = ctx.P; let rows = ins.map(x=>mvOne(x.o, ctx)); const raw = rows.reduce((a,c)=>a+c.raw,0); const cap = Math.max(0, ctx.rev||0)*(Number(P.cap)||0)/100;
   if(P.scheme!=='O' && Number(P.cap) > 0 && raw > cap && raw > 0){ const k2 = cap/raw; rows = ins.map(x=>mvOne(x.o, Object.assign({}, ctx, {capK:k2}))); } return rows; }
 function mvMonth(pt, k){ const mk = pt.id+'|'+k; if(MV_MEMO.has(mk)) return MV_MEMO.get(mk);
   const R = (mvData().m)[mk] || {}; const P = mvSet(pt); const [y, m] = k.split('-').map(Number); const days = daysIn(y, m);
@@ -7675,7 +7691,7 @@ function mvTableHtml(pt, k, opt={}){ const M = mvMonth(pt, k); const P = M.P, sl
     h += tr('<b>Всього з/п</b>', col(x=>`<b>${money(x.c.total)}</b>`), 'inc-tot', `друга частина + мотиваційні виплати; якщо співвідношення відпрацьованого ${sO?'часу (днів)':'часу'} менше 1 — помножено на нього; округлено вгору до 100 грн`);
     h += tr('<b>З/п РАЗОМ</b>', col(x=>`<b>${money(x.c.sum)}</b>`), 'inc-tot mv-hl', 'всього з/п + аванс');
   }
-  if(!pr && !opt.alt && !opt.seller) h += tr('Вартість для ФОП <span class="hint">(не друкується)</span>', col(x=>money(x.c.cost)), 'mv-own', 'з/п разом + ПДФО і ВЗ + ЄСВ; саме ця сума йде у «Рентабельність ТТ». Продавцям не показується');
+  if(!pr && !opt.alt && !opt.seller) h += tr('Вартість для ФОП <span class="hint">(не друкується)</span>', col(x=>money(x.c.cost)), 'mv-own', 'з/п разом + ПДФО і ВЗ + ЄСВ (для неофіційно оформлених — лише з/п разом, без податків); саме ця сума йде у «Рентабельність ТТ». Продавцям не показується');
   return h + '</tbody></table>'; }
 /* поля, вписані вручну (щоб у полі було видно лише ручне значення, а автоматичне — як підказку) */
 function mvOwn(R, rows){ rows.forEach(r=>{ const o = (R.rows||{})[r.e.id] || {}; r.o0sr = o.shiftRate; r.o0sh = o.shifts; r.o0adv = o.adv; r.o0pers = o.pers; r.o0rc = o.recount; r.o0d = o.days;
@@ -8025,7 +8041,7 @@ function collectEvents(from, to){
   // виплати й податки по кожному ФОП
   let [y, m] = from.split('-').map(Number); const [ty, tm] = to.split('-').map(Number);
   while(y < ty || (y===ty && m<=tm)){ const k = mKey(y, m);
-    for(const f of D.fops){ if(!monthEmployees(k, e=>e.fopId===f.id).length) continue; const rec = (D.payroll||{})[k+'|'+f.id] || {}; const sh = f.short||f.name;
+    for(const f of D.fops){ if(!offEmps(k, e=>e.fopId===f.id).length) continue; const rec = (D.payroll||{})[k+'|'+f.id] || {}; const sh = f.short||f.name;
       const advD = rec.adv || advanceDate(k), payD = rec.pay || payDate(k);
       ev(advD, `Аванс за ${MONTHS[m-1]} (${sh})`, 'pay', {k:'adv:'+f.id+':'+k, fopId:f.id, go:{tab:'payroll', fop:f.id, k}});
       ev(payD, `Заробітна плата за ${MONTHS[m-1]} (${sh})`, 'pay', {k:'pay:'+f.id+':'+k, fopId:f.id, go:{tab:'payroll', fop:f.id, k}});
@@ -8038,7 +8054,7 @@ function collectEvents(from, to){
   // звітність: Податковий розрахунок (додаток 4ДФ) — 40 днів після кварталу
   for(let yy = Number(from.slice(0,4))-1; yy <= Number(to.slice(0,4)); yy++) [[3,'I квартал'],[6,'II квартал'],[9,'III квартал'],[12,'IV квартал']].forEach(([qm, qn])=>{
     const end = ymd(yy, qm, daysIn(yy, qm)); const due = nextWorkday(addDays(end, 40));
-    D.fops.forEach(f=>{ if(D.employees.some(e=>e.fopId===f.id && (!e.hire || e.hire<=end) && (!e.fire || e.fire>=ymd(yy, qm-2, 1)))) ev(due, `Податковий розрахунок з ПДФО, ВЗ і ЄСВ (дод. 4ДФ) за ${qn} ${yy} р. (${f.short||f.name})`, 'report', {k:'4df:'+f.id+':'+yy+':'+qm, fopId:f.id}); }); });
+    D.fops.forEach(f=>{ if(D.employees.some(e=>!e.unoff && e.fopId===f.id && (!e.hire || e.hire<=end) && (!e.fire || e.fire>=ymd(yy, qm-2, 1)))) ev(due, `Податковий розрахунок з ПДФО, ВЗ і ЄСВ (дод. 4ДФ) за ${qn} ${yy} р. (${f.short||f.name})`, 'report', {k:'4df:'+f.id+':'+yy+':'+qm, fopId:f.id}); }); });
   // чек-листи
   for(const ck of D.checks||[]){ const e = emp(ck.empId); const st = ckState(ck, e); const left = st.filter(x=>!x.ok).length; if(!left) continue;
     ev(ck.date, `Чек-лист «${ckDef(ck).title}»: ${nm(e)}, не виконано ${left} з ${st.length}`, 'check', {k:'ck:'+ck.id, fopId:ck.fopId, empId:ck.empId, go:{ck:ck.id}});
@@ -8293,8 +8309,12 @@ const HELP = [
   <li><b>Виробничий календар</b>: святкові та скорочені дні, норма робочих днів і годин по місяцях. Сторінка компактна: угорі назва з роком і «+ Створити рік», під нею рядок кнопок років, далі таблиця всіх 12 місяців з вузькими полями (видно без прокрутки), нижче святкові дні з полем дати й кнопкою «Додати» в одному рядку. Порожнє поле означає автоматичний розрахунок. Святкові дні звідси враховуються в тривалості відпусток.</li>
   <li>Кнопка друку на цих вкладках формує PDF для всіх ФОП за місяць.</li></ol>`},
  {id:'emp', t:'Працівники', h:`
-  <ol><li><b>Картка працівника.</b> Клацніть рядок працівника, щоб відкрити картку: ПІБ, посада, ФОП, точка, ставка, дати прийому та звільнення, паспортні дані, РНОКПП, контакти.</li>
+  <ol><li><b>Картка працівника.</b> Клацніть рядок працівника, щоб відкрити картку: оформлення (офіційне чи неофіційне), ПІБ, посада, ФОП, точка, ставка, дати прийому та звільнення, паспортні дані, РНОКПП, контакти.</li>
   <li><b>Табельний номер</b> проставляється автоматично: для нового працівника програма бере найбільший табельний № серед усіх працівників обраного ФОП (зокрема звільнених) і додає 1. Якщо номери записані з нулями попереду (наприклад, 007), новий буде в тому ж вигляді (008). Номер підставляється, щойно обрано ФОП, і змінюється, якщо обрати інший ФОП. Його можна виправити вручну, тоді програма його не чіпає. Якщо в існуючого працівника табельного № немає, він підставиться при відкритті картки.</li>
+  <li><b>Оформлення: офіційне чи неофіційне.</b> Перше поле картки — «Оформлення». <b>Офіційне (трудовий договір)</b> — як завжди: табельний №, ставка, паспорт, РНОКПП, оклад, стаж, відпустка, ПСП, УБД, сумісник, № і дата трудового договору. <b>Неофіційне (без оформлення)</b> — кадрові й податкові поля ховаються, табельний № не присвоюється, натомість з’являються: <b>Оплата</b> (фіксована сума за місяць / за відпрацьований день / за мотиваційною схемою точки), <b>Сума, грн</b> і <b>Домовленість, примітка</b>; дати називаються «Початок роботи» і «Кінець роботи», ФОП — «хто платить». Залишаються посада, точка, цикл змін, стать, дата народження, телефон, адреса і скани. У списку біля такого працівника — позначка «неофіційно».
+   <ul><li><b>Де враховується:</b> графік змін на екрані, «Мотиваційна зарплата» (виплата рахується так само, а у «Вартості для ФОП» — без ЄСВ, ПДФО і ВЗ), «Рентабельність ТТ» (з мотиваційної, а якщо її немає — з картки: сума за місяць пропорційно дням роботи в місяці або сума за день × відпрацьовані дні з чеків Poster чи графіка), Календар подій (перший і останній день, день народження).</li>
+   <li><b>Де не враховується:</b> табель, «Відомість зарплати» і розрахунок зарплати, податки з/п у «Плані оплат» і Календарі подій, Книга обліку доходів і витрат КВВ, нагадування про 4ДФ, графік відпусток, вибір працівника в документах (накази, заяви, договори), друкований графік змін, перевірка табелів і графіків у «Закритті місяця».</li>
+   <li>Щоб оформити працівника офіційно, змініть «Оформлення» на «офіційне» і заповніть кадрові поля; табельний № підставиться автоматично. Дані з прихованих полів не видаляються.</li></ul></li>
   <li><b>Учасник бойових дій (УБД).</b> У картці є поле «Учасник бойових дій» та серія, № і дата посвідчення; у списку біля такого працівника видно позначку «УБД». Пільги діють автоматично: лікарняні 100% незалежно від стажу, ПСП 150% (якщо в картці увімкнено «Податкова соц. пільга»), додаткова відпустка 14 к. дн., нагадування в Календарі подій. Порядок оформлення — у чек-листі «Працівник — учасник бойових дій (УБД)». Копію посвідчення завантажте як скан виду «Посвідчення УБД».</li>
   <li><b>Дані для зарплати</b> в картці: оклад (порожньо означає мінімальну з/п ФОП + надбавку), страховий стаж до прийому, днів відпустки, ПСП (за заявою), позначка «сумісник».</li>
   <li><b>Скани документів.</b> У збереженій картці внизу оберіть вид документа (паспорт, РНОКПП, диплом тощо) і завантажте фото або PDF. Фото автоматично стискаються. Біля кожного скану є поле «У справі з» (дата включення до особової справи, див. п. «Опис особової справи»). «Друк копій» друкує всі фото на аркушах A4, PDF-файли відкриваються й друкуються окремо.</li></ol>`},
@@ -8711,7 +8731,7 @@ function payrollRow(e, k, rec){
 }
 function payrollData(fop, k){
   const rec = payRec(k, fop.id);
-  const emps = monthEmployees(k, e=>e.fopId===fop.id);
+  const emps = offEmps(k, e=>e.fopId===fop.id);
   const rows = emps.map(e=>payrollRow(e, k, rec));
   const T = {}; ['base','vac','sick','K','L','esv','N','advance','pdfo','vz','hold','net','pdfo1','vz1','esv1'].forEach(f=>T[f] = r2(rows.reduce((s,r)=>s+r[f],0)));
   /* податки з авансу вже сплачено (у «Плані оплат») — у відомості показується сплачена сума, решта — із зарплатою */
