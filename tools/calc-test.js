@@ -16,7 +16,15 @@ if(!app){ console.log('usage: node tools/calc-test.js app.html [data.zip golden.
   await p.goto('file://' + path.resolve(app)); await p.waitForTimeout(500);
   /* ---------- 1. синтетичні ---------- */
   const unit = await p.evaluate(() => { const R = []; const eq = (nm, a, e) => R.push({ nm, ok: JSON.stringify(a) === JSON.stringify(e), a, e });
-    eq('taxMW 2025', taxMW(2025), 8000); eq('taxMW 2026', taxMW(2026), 8647); eq('taxMW 2027 = остання відома', taxMW(2027), 8647);
+    eq('taxMW 2025', taxMW(2025), 8000); eq('taxMW 2026', taxMW(2026), 8647); eq('taxMW 2027 = 9546 (бюджет-2027)', taxMW(2027), 9546); eq('taxMW 2028 = остання відома', taxMW(2028), 9546);
+    eq('ліміт 2 групи 2027 = 9546 × 834', Math.round(incLim('2027').mw * incLim('2027').k), 7961364);
+    if(typeof y2027Pay === 'function'){ const keep = S.data, sv = window.save; window.save = () => {};
+      S.data = Object.assign(emptyData(), { fops: [{ id: 'a', pay: { minWage: 8647, pm: 3328 } }, { id: 'b', pay: { minWage: 17294, pm: 3328 } }, { id: 'c', pay: { minWage: 9000 } }, { id: 'd', pay: { minWage: 8647 }, payP: { '2027-02': { minWage: 10000 } } }] });
+      y2027Pay(); const F = S.data.fops; const mw = (i, k) => paySet(F[i], k).minWage;
+      eq('2027: період з 01.2027 = 9546 / 19092, грудень 2026 без змін', [mw(0, '2026-12'), mw(0, '2027-01'), mw(1, '2026-12'), mw(1, '2027-01'), paySet(F[0], '2027-01').pm], [8647, 9546, 17294, 19092, 3691]);
+      eq('2027: нестандартна мінімалка і свій період 2027 не змінюються', [!!(F[2].payP || {})['2027-01'], Object.keys(F[3].payP)], [false, ['2027-02']]);
+      F[0].payP['2027-01'].minWage = 9600; y2027Pay(); eq('2027: повторно не перезаписує', mw(0, '2027-01'), 9600);
+      S.data = keep; window.save = sv; }
     eq('ЄСВ за себе за квартал 2026 = 22% × 8647 × 3', Math.round(0.22 * taxMW(2026) * 3 * 100) / 100, 5707.02);
     eq('npTaxes 18% / 5%', npTaxes(Object.fromEntries(NP_SUMS.map((k, i) => [k, i ? 0 : 10000])), { pdfo: 18, vz: 5 }), { pdfo: '1800.00', vz: '500.00' });
     if(typeof prevWorkday === 'function') eq('prevWorkday 2026-12-20 (неділя) → п’ятниця', prevWorkday('2026-12-20'), '2026-12-18');
