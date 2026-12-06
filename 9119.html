@@ -75,6 +75,7 @@ table.list{width:100%;font-size:13px}
 .st{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:600;white-space:nowrap;background:var(--line2);color:var(--muted)}
 .st.new{background:#eef0ff;color:#4a4ac4}.st.inv{background:#fff6dc;color:#8a6400}.st.paid{background:#e6f1ff;color:#1f5f99}.st.ship{background:#fdeee6;color:#a24a14}.st.done{background:var(--ok-soft);color:var(--ok)}.st.cx{background:#f1f1f4;color:#8a8da3}
 .np-b{display:inline-block;margin-top:3px;padding:1px 7px;border-radius:9px;font-size:11.5px;line-height:1.5;white-space:nowrap;background:#e6f1ff;color:#1f5f99}.np-b.ok{background:var(--ok-soft);color:var(--ok)}.np-b.wait{background:#fff6dc;color:#8a6400}.np-b.bad{background:#fdeaea;color:#b42318}.np-b.mute{background:#f1f1f4;color:#8a8da3}
+.ph-bad,input.ph-bad{border-color:#d93025!important;background:#fff0ef!important;color:#b3261e}
 .np-box{margin-top:8px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-size:13px}
 .mk{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:6px;font-size:11px;font-weight:700;background:var(--line2);color:#9a9db3;margin-right:2px}
 .mk.on{background:var(--ok);color:#fff}
@@ -194,7 +195,7 @@ th.tf-s[data-sort="▲"]::after,th.tf-s[data-sort="▼"]::after{content:" " attr
 <script>
 "use strict";
 /* ============ Постачання та замовлення (раніше «Онлайн-замовлення 9119»): облік замовлень з ПДВ (ФОП КВВ) ============ */
-const APP_BUILD = 30;
+const APP_BUILD = 31;
 const APP_NAME = 'Постачання та замовлення';
 const LS_KEY = 'z9119-data', IDB_NAME = 'z9119';
 const DATA_ROOT = 'data-9119', BK_ROOT = 'backup-9119', BK_KEEP = 30;
@@ -220,6 +221,16 @@ const mKey = s => String(s||'').slice(0,7);
 const monthTitle = k => k ? `${MONTHS[Number(k.slice(5,7))-1]} ${k.slice(0,4)}` : '';
 const addMonth = (k, d) => { let y = +k.slice(0,4), m = +k.slice(5,7) + d; while(m<1){ m+=12; y--; } while(m>12){ m-=12; y++; } return `${y}-${pad(m)}`; };
 const digits = s => String(s||'').replace(/\D/g,'');
+/* телефони: «+38 050 111 2233». Приймає 9 цифр, 0XXXXXXXXX, 80XXXXXXXXX, 380XXXXXXXXX; кілька номерів — через кому.
+   Некоректний номер залишається як ввели, а поле підсвічується червоним (phBad). */
+const ph10 = s => { const d = digits(s); return d.length===9 && d[0]!=='0' ? '0'+d : d.length===10 && d[0]==='0' ? d : d.length===11 && d.startsWith('80') ? d.slice(1) : d.length===12 && d.startsWith('380') ? d.slice(2) : ''; };
+const phParts = s => String(s||'').split(/[,;]/).map(x=>x.trim()).filter(Boolean);
+const phFmt = s => phParts(s).map(x=>{ const d = ph10(x); return d ? `+38 ${d.slice(0,3)} ${d.slice(3,6)} ${d.slice(6)}` : x; }).join(', ');
+const phBad = s => phParts(s).some(x=>!ph10(x));
+function phMark(inp){ if(!inp) return; inp.classList.toggle('ph-bad', phBad(inp.value)); inp.title = phBad(inp.value) ? 'Некоректний номер телефону: потрібно 10 цифр, наприклад +38 050 111 2233' : ''; }
+/* поля з data-ph: формат після виходу з поля, підсвітка одразу */
+document.addEventListener('focusout', ev=>{ const t = ev.target; if(t && t.matches && t.matches('input[data-ph]')){ t.value = phFmt(t.value); phMark(t); } }, true);
+document.addEventListener('input', ev=>{ const t = ev.target; if(t && t.matches && t.matches('input[data-ph].ph-bad')) phMark(t); }, true);
 const fileSafe = s => String(s||'').replace(/[\\/:*?"<>|№«»]+/g,'-').replace(/\s+/g,' ').trim().slice(0,120) || 'документ';
 const dtS = t => { const d = new Date(t); return `${pad(d.getDate())}.${pad(d.getMonth()+1)}.${d.getFullYear()} о ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
 const $ = id => document.getElementById(id);
@@ -321,7 +332,8 @@ function fixArts(D){ const P = D.products||[]; if(!P.length) return 0; const ak 
   DOC_KEYS.forEach(k=>(D[k]||[]).forEach(d=>(d.items||[]).forEach(i=>{ if(!i || !(i.art||i.name) || cur.has(ak(i.art))) return;
     const p = old.get(ak(i.art)) || byName.get(nk(i.name)) || (i.art ? byName.get(nk(i.art)) : null); if(p){ if(i.art && !old.has(ak(i.art))){ p.oldArts = [...new Set([...(p.oldArts||[]), i.art])]; old.set(ak(i.art), p); } i.art = p.art; n++; } })));
   return n; }
-function normData(d){ const D = Object.assign(emptyData(), d || {}); D.seller = Object.assign({}, SELLER_DEF, D.seller||{}); D.lists = Object.assign({platforms:[],couriers:[],reasons:[]}, D.lists||{}); return uaData(D); }
+function normData(d){ const D = Object.assign(emptyData(), d || {}); D.seller = Object.assign({}, SELLER_DEF, D.seller||{}); D.lists = Object.assign({platforms:[],couriers:[],reasons:[]}, D.lists||{});
+  ['customers','suppliers','orders','n9orders'].forEach(k=>(D[k]||[]).forEach(x=>{ if(x && x.phone){ const f = phFmt(x.phone); if(f!==x.phone) x.phone = f; } })); return uaData(D); }
 function devId(){ try{ let v = localStorage.getItem('z9119-devid'); if(!v){ v = uid(); localStorage.setItem('z9119-devid', v); } return v; }catch(e){ return ''; } }
 function save(){ if(S.paused) return; S.data._ts = Date.now(); S.data._devId = devId(); lsSave(); markSave(); }
 const isDirty = () => (Number(S.data._ts)||0) > (Number(S.data._savedTs)||0);
@@ -947,7 +959,7 @@ function render(){ renderNav(); fillLists(); $('pageTitle').textContent = (isN9(
   const fn = {n9orders:renderOrders, n9cret:renderCret, n9supplies:renderSupplies, n9returns:renderReturns, n9wo:renderWo, n9stock:renderStock, n9move:renderMove, orders:renderOrders, pn:renderPn, report:renderReport, supplies:renderSupplies, returns:renderReturns, stock:renderStock,
     products:renderProducts, customers:renderCustomers, suppliers:renderSuppliers, settings:renderSettings, data:renderData, trash:renderTrash, help:renderHelp}[S.tab] || renderOrders;
   fn(); markSave(); }
-function openDlg(html, wide){ const d = $('dlg'); d.className = wide ? 'wide' : ''; $('dlgForm').innerHTML = html; d.showModal(); if(typeof kbdSave==='function') kbdSave(); setTimeout(listHints, 0); return d; }
+function openDlg(html, wide){ const d = $('dlg'); d.className = wide ? 'wide' : ''; $('dlgForm').innerHTML = html; d.querySelectorAll('input[data-ph]').forEach(phMark); d.showModal(); if(typeof kbdSave==='function') kbdSave(); setTimeout(listHints, 0); return d; }
 /* поля з підбором зі списку: підказка, що список відкривається Alt+↓ (у полях форми — значок біля назви поля) */
 function listHints(){ $('dlgForm').querySelectorAll('input[list]').forEach(inp=>{ if(inp.dataset.lh) return; inp.dataset.lh = '1';
   inp.title = (inp.title ? inp.title + '. ' : '') + 'Почніть вводити або натисніть Alt+↓, щоб відкрити список';
@@ -1070,9 +1082,9 @@ function promCust(D, h){ const L = D.customers = D.customers || [];
   let c = h.ph ? L.find(x=>promPh9(x.phone)===h.ph && cuFop(x)!=='kvv') || L.find(x=>promPh9(x.phone)===h.ph) : null;
   if(!c) c = L.find(x=>promLow(x.name)===promLow(h.name) && (!h.city || !x.city || promLow(x.city)===promLow(h.city)));
   if(!c){ let id = 'promc-' + (h.ph || h.pid); if(L.some(x=>x.id===id)) id = uid();
-    c = {id, name:h.name, edrpou:'', ipn:'', phone:h.ph, region:h.region, city:h.city, courier:h.courier, branch:h.branch, email:h.email, addr:'', fop:'kai'}; L.push(c); return c; }
+    c = {id, name:h.name, edrpou:'', ipn:'', phone:phFmt(h.ph), region:h.region, city:h.city, courier:h.courier, branch:h.branch, email:h.email, addr:'', fop:'kai'}; L.push(c); return c; }
   const f = cuFop(c); c.fop = f==='kvv' ? 'both' : f;
-  if(!c.phone && h.ph) c.phone = h.ph; if(!c.region && h.region) c.region = h.region; if(!c.city && h.city) c.city = h.city;
+  if(!c.phone && h.ph) c.phone = phFmt(h.ph); if(!c.region && h.region) c.region = h.region; if(!c.city && h.city) c.city = h.city;
   if(!c.email && h.email) c.email = h.email; if(!c.courier && h.courier) c.courier = h.courier; if(!c.branch && h.branch) c.branch = h.branch;
   return c; }
 /* уже створене замовлення: доповнити ТТН, скасування в Prom (поки немає оплати й відвантаження), Пром-оплату; стерте вручну вдруге не ставиться */
@@ -1098,7 +1110,7 @@ function z9ApplyProm(items, start){ if(!items) return 0; const D = S.data; D.n9o
     const newP = []; const lines = (it.p||[]).map(x=>{ const p = promProd(D, x, newP), q = Number(x.q)||0;
       return {art:p.art, name:p.name, unit:p.unit||'шт', qty:q, price: Number(x.pr) || (x.t && q ? Math.round(x.t/q*10000)/10000 : 0)}; });
     made.push(...newP);
-    const o = {id:'prom-'+pid, no: nextNoY(D.n9orders, day), date:day, customerId:c.id, platform:'Prom', region, city:ad.city, courier, branch:ad.branch, ttn: it.ttn ? String(it.ttn) : '', phone:ph,
+    const o = {id:'prom-'+pid, no: nextNoY(D.n9orders, day), date:day, customerId:c.id, platform:'Prom', region, city:ad.city, courier, branch:ad.branch, ttn: it.ttn ? String(it.ttn) : '', phone:phFmt(ph),
       items: lines.length ? lines : [{}], invDate:'', payDate:'', shipDate:'', cancel:false, reason:'', src:'prom', ext:'prom:'+pid, promId:pid, note:''};
     const tot = calcItems(o.items, true).total;
     o.note = [`Prom № ${pid}`, it.pay ? 'оплата: ' + it.pay : '', it.note ? 'коментар покупця: ' + it.note : '',
@@ -1218,7 +1230,7 @@ function cbDialog(x, kind, noRun){ const ret = kind==='return', o = ret ? orderB
     <div id="cbRes">${cb?cbInfoHtml(x, ret?'повернення':'продажу'):''}</div>
     ${done?'':`<div class="fields" style="margin-top:10px"><label class="w2">Форма оплати<select id="cbPay">${Object.entries(CB_PAY).map(([k,t])=>`<option value="${k}" ${k===pay0?'selected':''}>${esc(t)}</option>`).join('')}</select></label>
       <label class="chk"><input type="checkbox" id="cbMailOn" ${cu.email?'checked':''}> Надіслати чек на e-mail</label><label>E-mail покупця<input id="cbMail" value="${esc(cu.email||'')}" placeholder="name@example.com"></label>
-      <label class="chk"><input type="checkbox" id="cbSmsOn"> SMS покупцю (платна послуга Checkbox)</label><label>Телефон<input id="cbPh" value="${esc((o&&o.phone)||cu.phone||'')}"></label></div>
+      <label class="chk"><input type="checkbox" id="cbSmsOn"> SMS покупцю (платна послуга Checkbox)</label><label>Телефон<input id="cbPh" data-ph value="${esc(phFmt((o&&o.phone)||cu.phone||''))}"></label></div>
       ${ret?'<p class="hint">Форма оплати повернення має збігатися з формою оплати в чеку продажу.</p>':''}
       ${why?`<p class="warn">${esc(why)}</p>`:''}`}
     <div class="actions"><div class="l">${done&&!ret?'<span class="hint">Щоб скасувати продаж, оформіть «Повернення від покупця» і створіть чек повернення.</span>':''}</div>
@@ -1397,7 +1409,7 @@ function orderDialog(o){ const isNew = !o; const D = S.data, n9 = isN9(), OL = D
     <div class="sec"><h4>Доставка</h4><div class="fields">
       <label>Область<input id="fReg" list="dlRegions" value="${esc(o.region)}"></label><label>Населений пункт<input id="fCity" value="${esc(o.city)}"></label>
       <label>Перевізник<input id="fCour" list="dlCouriers" value="${esc(o.courier)}"></label><label>№ відділення / адреса<input id="fBr" value="${esc(o.branch)}"></label>
-      <label>Телефон<input id="fPh" value="${esc(o.phone)}"></label><label>№ ТТН (декларації)<input id="fTtn" value="${esc(o.ttn)}"></label></div>${npDlgHtml(o)}</div>
+      <label>Телефон<input id="fPh" data-ph value="${esc(o.phone)}"></label><label>№ ТТН (декларації)<input id="fTtn" value="${esc(o.ttn)}"></label></div>${npDlgHtml(o)}</div>
     <div class="sec"><h4>Товари <span class="hint">ціни з ПДВ</span></h4>
       <table class="items"><thead><tr><th>Товар</th><th>Артикул</th><th>УКТ ЗЕД</th><th>Од.</th><th>К-сть</th><th>Ціна з ПДВ</th><th style="text-align:right">Сума</th><th></th></tr></thead><tbody id="oItems">${(o.items||[]).map(itemRowHtml).join('')}</tbody>
       <tfoot><tr><td colspan="3"><button type="button" class="btn sm" id="oAdd">+ рядок</button></td><td colspan="5" class="n" id="oTot"></td></tr></tfoot></table></div>
@@ -1421,14 +1433,14 @@ function orderDialog(o){ const isNew = !o; const D = S.data, n9 = isN9(), OL = D
   comboSel($('fCu'), 'Почніть вводити ім’я або назву покупця', txt=>{ const sel = $('fCu'); if(sel.value!=='+'){ sel.value = '+'; sel.dispatchEvent(new Event('change')); }
     $('fCuIn').value = '+ Новий покупець…'; if(txt && !/^\+ Новий/.test(txt)) $('ncName').value = txt; setTimeout(()=>{ $('ncName').focus(); }, 0); });
   $('fCu').onchange = ev=>{ $('newCu').hidden = ev.target.value!=='+'; const cu = custBy(ev.target.value);
-    if(cu){ ['fReg','fCity','fCour','fBr','fPh'].forEach((id,k)=>{ const v = [cu.region, cu.city, cu.courier, cu.branch, cu.phone][k]; if(v && !$(id).value) $(id).value = v; }); } };
+    if(cu){ ['fReg','fCity','fCour','fBr','fPh'].forEach((id,k)=>{ const v = [cu.region, cu.city, cu.courier, cu.branch, cu.phone][k]; if(v && !$(id).value){ $(id).value = v; if(id==='fPh') phMark($(id)); } }); } };
   $('oCancel').onclick = closeDlg;
   const collect = ()=>{ let cid = $('fCu').value;
     if(cid==='+'){ const nm = $('ncName').value.trim(); if(!nm){ alert('Вкажіть назву нового покупця'); return null; }
       cid = findOrAddCustomer({name:nm, edrpou:digits($('ncEd').value), ipn:$('ncIpn')?digits($('ncIpn').value):''}, {fop: n9 ? 'kai' : 'kvv'}); }
     const items = readItems(tb); learnProducts(items, '');
     Object.assign(o, {no:Number($('fNo').value)||$('fNo').value.trim() || (n9 ? nextNoY(OL.filter(x=>x!==o), $('fDate').value) : nextNo(OL.filter(x=>x!==o),'no')), date:$('fDate').value, platform:$('fPl').value.trim(), customerId:cid, region:$('fReg').value.trim(), city:$('fCity').value.trim(),
-      courier:$('fCour').value.trim(), branch:$('fBr').value.trim(), phone:$('fPh').value.trim(), ttn:$('fTtn').value.trim(), items, invDate:$('fInv').value, payDate:$('fPay').value,
+      courier:$('fCour').value.trim(), branch:$('fBr').value.trim(), phone:phFmt($('fPh').value), ttn:$('fTtn').value.trim(), items, invDate:$('fInv').value, payDate:$('fPay').value,
       shipDate:$('fShip').value, nakDate:$('fNak').value, cancel:$('fCx').checked, reason:$('fRs').value.trim(), note:$('fNote').value.trim()});
     if(o.pn && !o.pn.at && o.pn.hist){ const pd = pnDateOf(o); if(pd && pd!==o.pn.date) o.pn = {no:pnNumberFor(o, pd), date:pd, hist:true}; }
     if(o.cancel && o.pn && o.pn.hist) delete o.pn;
@@ -2015,7 +2027,7 @@ function renderCustomers(){ const D = S.data; const q = (S.cuQ||'').toLowerCase(
       <select class="inp" id="cfC">${opt('','Усі міста',F.city)}${cities.map(r=>opt(r,r,F.city)).join('')}</select>
       ${F.fop||F.reg||F.city?'<button class="btn sm" id="cfX">Скинути фільтри</button>':''}<span class="hint">Знайдено: ${list.length}</span><span class="sp"></span><input class="inp" id="cQ" placeholder="Пошук: назва, ЄДРПОУ, телефон" value="${esc(S.cuQ||'')}" style="width:240px"></div></div>
     <div class="panel" style="padding:0"><div class="scroll"><table class="list"><thead><tr><th>Назва</th><th>ФОП</th><th>ЄДРПОУ</th><th>ІПН</th><th>Область</th><th>Місто</th><th>Телефон</th><th class="n">Замовлень</th><th class="n">Сума</th></tr></thead><tbody>
-    ${list.length?'':'<tr><td colspan="9" class="empty">За цими фільтрами покупців немає.</td></tr>'}${list.map(c=>{ const st = stat(c.id), cf = cuFop(c); return `<tr data-id="${c.id}"><td>${esc(c.name)}</td><td class="nw"><span class="st ${cf==='kai'?'paid':cf==='both'?'ship':'inv'}">${CU_FOP_S[cf]}</span></td><td>${esc(c.edrpou)}</td><td>${c.ipn?esc(c.ipn):'<span class="hint">неплатник ПДВ</span>'}</td><td>${esc(c.region)}</td><td>${esc(c.city)}</td><td class="nw">${esc(c.phone)}</td><td class="n">${st.n}</td><td class="n">${money(st.s)}</td></tr>`; }).join('')}</tbody></table></div></div>`;
+    ${list.length?'':'<tr><td colspan="9" class="empty">За цими фільтрами покупців немає.</td></tr>'}${list.map(c=>{ const st = stat(c.id), cf = cuFop(c); return `<tr data-id="${c.id}"><td>${esc(c.name)}</td><td class="nw"><span class="st ${cf==='kai'?'paid':cf==='both'?'ship':'inv'}">${CU_FOP_S[cf]}</span></td><td>${esc(c.edrpou)}</td><td>${c.ipn?esc(c.ipn):'<span class="hint">неплатник ПДВ</span>'}</td><td>${esc(c.region)}</td><td>${esc(c.city)}</td><td class="nw${phBad(c.phone)?' ph-bad':''}"${phBad(c.phone)?' title="Некоректний номер телефону"':''}>${esc(c.phone)}</td><td class="n">${st.n}</td><td class="n">${money(st.s)}</td></tr>`; }).join('')}</tbody></table></div></div>`;
   $('cNew').onclick = ()=>customerDialog(null);
   $('cfF').onchange = ev=>{ F.fop = ev.target.value; renderCustomers(); };
   $('cfR').onchange = ev=>{ F.reg = ev.target.value; F.city = ''; renderCustomers(); };
@@ -2028,27 +2040,27 @@ function customerDialog(c){ const isNew = !c; c = c || {id:uid(), name:'', edrpo
   const cf = isNew ? ((S.cuF && S.cuF.fop) || 'kvv') : cuFop(c);
   openDlg(`<h3>${isNew?'Новий покупець':'Покупець'}</h3><div class="fields"><label class="wa">Назва<input id="cN" value="${esc(c.name)}" placeholder="ТОВ «Назва»"></label>
     <label class="w2">ФОП<select id="cF">${Object.entries(CU_FOP).map(([k,t])=>`<option value="${k}" ${k===cf?'selected':''}>${esc(t)}</option>`).join('')}</select></label>
-    <label>ЄДРПОУ / РНОКПП<input id="cE" value="${esc(c.edrpou)}"></label><label>ІПН платника ПДВ<input id="cI" value="${esc(c.ipn)}"></label><label>Телефон<input id="cP" value="${esc(c.phone)}"></label><label>E-mail<input id="cM" value="${esc(c.email||'')}"></label>
+    <label>ЄДРПОУ / РНОКПП<input id="cE" value="${esc(c.edrpou)}"></label><label>ІПН платника ПДВ<input id="cI" value="${esc(c.ipn)}"></label><label>Телефон<input id="cP" data-ph value="${esc(c.phone)}"></label><label>E-mail<input id="cM" value="${esc(c.email||'')}"></label>
     <label>Область<input id="cR" list="dlRegions" value="${esc(c.region)}"></label><label>Населений пункт<input id="cC" value="${esc(c.city)}"></label><label>Перевізник<input id="cK" list="dlCouriers" value="${esc(c.courier)}"></label><label>Відділення<input id="cB" value="${esc(c.branch)}"></label>
     <label class="wa">Юридична адреса<input id="cA" value="${esc(c.addr||'')}"></label></div>
     <div class="actions"><div class="l">${isNew||used?'':'<button type="button" class="btn danger" id="cD">Видалити</button>'}</div><button type="button" class="btn" id="cX">Закрити</button><button type="button" class="btn primary" id="cS">Зберегти</button></div>`);
   $('cX').onclick = closeDlg;
   $('cS').onclick = ()=>{ if(!$('cN').value.trim()){ alert('Вкажіть назву'); return; }
-    Object.assign(c, {fop:$('cF').value, name:$('cN').value.trim(), edrpou:digits($('cE').value), ipn:digits($('cI').value), phone:$('cP').value.trim(), email:$('cM').value.trim(), region:$('cR').value.trim(), city:$('cC').value.trim(), courier:$('cK').value.trim(), branch:$('cB').value.trim(), addr:$('cA').value.trim()});
+    Object.assign(c, {fop:$('cF').value, name:$('cN').value.trim(), edrpou:digits($('cE').value), ipn:digits($('cI').value), phone:phFmt($('cP').value), email:$('cM').value.trim(), region:$('cR').value.trim(), city:$('cC').value.trim(), courier:$('cK').value.trim(), branch:$('cB').value.trim(), addr:$('cA').value.trim()});
     if(isNew) S.data.customers.push(c); save(); closeDlg(); render(); };
   if($('cD')) armDel($('cD'), ()=>delRec('customers', c), delAsk()); }
 function renderSuppliers(){ const D = S.data; const list = D.suppliers.slice().sort((a,b)=>a.name.localeCompare(b.name,'uk'));
   view().innerHTML = `<div class="panel"><div class="row"><button class="btn primary" id="spNew">+ Постачальник</button><span class="hint">Якщо постачальник не платник ПДВ, собівартість у звіті рахується без виділення ПДВ.</span></div></div>
     <div class="panel" style="padding:0"><table class="list"><thead><tr><th>Назва</th><th>ЄДРПОУ</th><th>Платник ПДВ</th><th>Область</th><th>Місто</th><th>Телефон</th><th class="n">Надходжень</th></tr></thead><tbody>
-    ${list.map(s=>`<tr data-id="${s.id}"><td>${esc(s.name)}</td><td>${esc(s.code)}</td><td>${s.vat===false?'ні':'так'}</td><td>${esc(s.region||'')}</td><td>${esc(s.city||'')}</td><td>${esc(s.phone||'')}</td><td class="n">${[...D.supplies, ...D.n9supplies].filter(x=>x.supplierId===s.id).length}</td></tr>`).join('')}</tbody></table></div>`;
+    ${list.map(s=>`<tr data-id="${s.id}"><td>${esc(s.name)}</td><td>${esc(s.code)}</td><td>${s.vat===false?'ні':'так'}</td><td>${esc(s.region||'')}</td><td>${esc(s.city||'')}</td><td class="nw${phBad(s.phone)?' ph-bad':''}">${esc(s.phone||'')}</td><td class="n">${[...D.supplies, ...D.n9supplies].filter(x=>x.supplierId===s.id).length}</td></tr>`).join('')}</tbody></table></div>`;
   $('spNew').onclick = ()=>supplierDialog(null);
   view().querySelectorAll('tr[data-id]').forEach(tr=>tr.onclick = ()=>supplierDialog(supBy(tr.dataset.id))); }
 function supplierDialog(s){ const isNew = !s; s = s || {id:uid(), name:'', code:'', vat:true, phone:'', addr:''}; const used = [...S.data.supplies, ...S.data.returns, ...S.data.n9supplies, ...S.data.n9returns].some(x=>x.supplierId===s.id);
-  openDlg(`<h3>${isNew?'Новий постачальник':'Постачальник'}</h3><div class="fields"><label class="w2">Назва<input id="sN" value="${esc(s.name)}"></label><label>ЄДРПОУ<input id="sE" value="${esc(s.code)}"></label><label>Телефон<input id="sP" value="${esc(s.phone||'')}"></label><label>Область<input id="sR" list="dlRegions" value="${esc(s.region||'')}"></label><label>Населений пункт<input id="sC" value="${esc(s.city||'')}"></label>
+  openDlg(`<h3>${isNew?'Новий постачальник':'Постачальник'}</h3><div class="fields"><label class="w2">Назва<input id="sN" value="${esc(s.name)}"></label><label>ЄДРПОУ<input id="sE" value="${esc(s.code)}"></label><label>Телефон<input id="sP" data-ph value="${esc(s.phone||'')}"></label><label>Область<input id="sR" list="dlRegions" value="${esc(s.region||'')}"></label><label>Населений пункт<input id="sC" value="${esc(s.city||'')}"></label>
     <label class="wa">Адреса<input id="sA" value="${esc(s.addr||'')}"></label><label class="chk"><input type="checkbox" id="sV" ${s.vat!==false?'checked':''}> Платник ПДВ</label></div>
     <div class="actions"><div class="l">${isNew||used?'':'<button type="button" class="btn danger" id="sD">Видалити</button>'}</div><button type="button" class="btn" id="sX">Закрити</button><button type="button" class="btn primary" id="sSv">Зберегти</button></div>`);
   $('sX').onclick = closeDlg;
-  $('sSv').onclick = ()=>{ if(!$('sN').value.trim()){ alert('Вкажіть назву'); return; } Object.assign(s, {name:$('sN').value.trim(), code:digits($('sE').value), phone:$('sP').value.trim(), addr:$('sA').value.trim(), region:$('sR').value.trim(), city:$('sC').value.trim(), vat:$('sV').checked});
+  $('sSv').onclick = ()=>{ if(!$('sN').value.trim()){ alert('Вкажіть назву'); return; } Object.assign(s, {name:$('sN').value.trim(), code:digits($('sE').value), phone:phFmt($('sP').value), addr:$('sA').value.trim(), region:$('sR').value.trim(), city:$('sC').value.trim(), vat:$('sV').checked});
     if(isNew) S.data.suppliers.push(s); save(); closeDlg(); render(); };
   if($('sD')) armDel($('sD'), ()=>delRec('suppliers', s), delAsk()); }
 
@@ -2197,7 +2209,7 @@ const HELP = [
  {t:'Сортування і фільтри в таблицях', h:`<ul><li>У кожній таблиці-списку (замовлення, надходження, повернення, списання, залишки, рух товару, товари, покупці, постачальники) можна <b>сортувати</b>: натисніть на заголовок колонки — за зростанням (▲), ще раз — за спаданням (▼), утретє — сортування вимикається. Дати сортуються за датою, суми й кількості — як числа.</li>
   <li>Під заголовками є рядок <b>фільтрів</b>: введіть текст у поле над колонкою, і в таблиці залишаться лише рядки, де в цій колонці є цей текст (без різниці у великих і малих літерах). Можна заповнити кілька полів одразу. Над таблицею з’являється напис «Показано N з M» і кнопка «Скинути фільтри таблиці». Підсумок унизу таблиці рахує всі рядки відбору вкладки (без фільтрів у заголовку), тому під час фільтрування він блідий.</li>
   <li>Сортування і фільтри пам’ятаються для кожної вкладки, поки сторінку не перезавантажено. Вони працюють разом із пошуком і відборами над таблицею.</li></ul>`},
- {t:'Довідники', h:`<ul><li><b>Перевірка дублікатів товару.</b> У вікні товару програма під час введення перевіряє, чи немає вже такого товару. Артикул порівнюється без різниці у великих і малих літерах та пробілах: якщо такий артикул уже є, з’являється червоне попередження з кнопкою «Відкрити наявний», і зберегти дублікат не можна. Назва порівнюється без регістру, зайвих пробілів, лапок і артикула в дужках у кінці: якщо товар з такою назвою вже є під іншим артикулом, з’являється попередження; якщо це справді інший товар, натисніть «Зберегти» ще раз. Товари, які програма сама додає з рядків замовлень і надходжень, теж не дублюються, якщо артикул відрізняється лише регістром чи пробілами.</li>
+ {t:'Довідники', h:`<ul><li><b>Телефони.</b> Номер телефону в замовленні, картці покупця й постачальника програма сама записує у форматі +38 050 111 2233, коли ви виходите з поля: можна ввести 0501112233, 501112233 чи 380501112233. Кілька номерів пишіть через кому. Якщо цифр не 10 (без +38), поле і клітинка в списку покупців чи постачальників підсвічуються червоним: перевірте номер. Так само форматуються телефони із замовлень Prom і всі вже збережені номери.</li><li><b>Перевірка дублікатів товару.</b> У вікні товару програма під час введення перевіряє, чи немає вже такого товару. Артикул порівнюється без різниці у великих і малих літерах та пробілах: якщо такий артикул уже є, з’являється червоне попередження з кнопкою «Відкрити наявний», і зберегти дублікат не можна. Назва порівнюється без регістру, зайвих пробілів, лапок і артикула в дужках у кінці: якщо товар з такою назвою вже є під іншим артикулом, з’являється попередження; якщо це справді інший товар, натисніть «Зберегти» ще раз. Товари, які програма сама додає з рядків замовлень і надходжень, теж не дублюються, якщо артикул відрізняється лише регістром чи пробілами.</li>
   <li><b>Новий товар з картки.</b> Якщо в рядку замовлення, надходження чи списання ввести товар, якого немає в довіднику, під назвою з’являється кнопка «+ Новий товар». Вона створює товар у «Товарах» з артикула, назви, одиниці й коду УКТ ЗЕД цього рядка (у надходженні — і з постачальником). Перевірка дублікатів та сама, що й у картці товару: якщо такий артикул уже є, у рядок підставляється наявний товар; якщо є товар з такою назвою під іншим артикулом, з’являється попередження, і щоб усе одно створити товар, треба натиснути кнопку ще раз. Без артикула товар не створюється. Навіть без цієї кнопки нові товари потрапляють у довідник під час збереження картки.</li><li><b>Зміна артикула.</b> Якщо змінити артикул у картці товару, новий артикул записується в усі документи з цим товаром: замовлення, надходження, повернення постачальнику, повернення від покупців і списання обох розділів. Тому «Залишки» і «Рух товару» одразу показують товар під новим артикулом, разом з усією історією. Старий артикул програма пам’ятає: якщо десь лишився рядок зі старим артикулом (наприклад, з копії з іншого пристрою або з повторного імпорту з 1С), він сам прив’язується до товару. Рядки, артикулу яких немає в «Товарах», прив’язуються до товару з такою самою назвою, якщо він один.</li>
   <li><b>Покупці</b> прив’язані до ФОП: <b>КВВ</b> (платник ПДВ) — покупці розділу «Продажі з ПДВ», <b>КАІ</b> (не платник ПДВ) — покупці розділу «Онлайн продажі», або «КВВ і КАІ», якщо покупець купує в обох. ФОП вибирається у вікні покупця. Покупцям, яким ФОП ще не задано, він визначається за їхніми замовленнями (без замовлень — КВВ). У вікні замовлення в списку покупців видно лише покупців ФОП цього розділу і спільних. Новий покупець, доданий із замовлення, одразу прив’язується до ФОП розділу. Якщо вибрати в замовленні покупця іншого ФОП, він стає спільним.</li>
   <li>Над списком покупців є фільтри: <b>ФОП</b>, <b>Область</b> і <b>Місто</b> (міста показуються лише для вибраної області), а також пошук за назвою, ЄДРПОУ, містом чи телефоном. «Скинути фільтри» повертає весь список, праворуч видно, скільки покупців знайдено.</li><li><b>Постачальники</b>: назва, ЄДРПОУ, платник ПДВ, область, населений пункт, телефон, адреса. Область і місто можна відібрати фільтрами в заголовку таблиці.</li><li><b>Товари</b>: артикул, назва для документів, код УКТ ЗЕД, позначка «Імпортний» (для графи 3.2 ПН), одиниця, постачальник. Прапорець ⚑ показує товари без коду УКТ ЗЕД.</li>
