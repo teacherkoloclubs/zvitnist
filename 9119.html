@@ -193,6 +193,10 @@ th.tf-s[data-sort="▲"]::after,th.tf-s[data-sort="▼"]::after{content:" " attr
 .chat-send{display:flex;gap:8px;margin-top:10px;align-items:flex-end}.chat-send textarea{flex:1;min-width:0;resize:vertical;min-height:46px;max-height:220px;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:10px}
 .chat-empty{margin:auto;color:var(--muted);text-align:center;padding:20px}
 @media (max-width:640px){.chat-wrap{grid-template-columns:1fr;height:calc(100vh - 100px)}.chat-wrap.has-room .chat-list,.chat-wrap:not(.has-room) .chat-main{display:none}.chat-back{display:inline-flex}.chat-m{max-width:90%}}
+
+/* build 43: у формах друку й PDF таблиці мають тонкі границі (0,5 pt) */
+.dp table,.dp th,.dp td{border-width:.5pt!important}
+.dp table{border-collapse:collapse}
 </style>
 <script src="config.js"></script><script src="supabase.js"></script><script>window.ZV_CLOUD_APP = {app:'z9119', title:'Постачання та замовлення', zipPrefix:'Онлайн 9119 копія', zipDir:'data-9119', other:{href:'index.html', title:'Звітність'}, bkDir:'backup-9119', prevKey:'z9119-data-prev',
    norm:d => normData(d), isEmpty:D => !((D.orders||[]).length || (D.products||[]).length),
@@ -218,7 +222,7 @@ th.tf-s[data-sort="▲"]::after,th.tf-s[data-sort="▼"]::after{content:" " attr
 <script>
 "use strict";
 /* ============ Постачання та замовлення (раніше «Онлайн-замовлення 9119»): облік замовлень з ПДВ (ФОП КВВ) ============ */
-const APP_BUILD = 42;
+const APP_BUILD = 43;
 const APP_NAME = 'Постачання та замовлення';
 const LS_KEY = 'z9119-data', IDB_NAME = 'z9119';
 const DATA_ROOT = 'data-9119', BK_ROOT = 'backup-9119', BK_KEEP = 30;
@@ -767,6 +771,19 @@ function openDoc(job){ const d = $('pfDlg'); const orient = job.orient || 'portr
     try { await makePdf(html, orient, job.filename || job.title); } catch(e){ alert('Не вдалося зробити PDF: '+(e.message||e)+'\nМожна натиснути «Друкувати» і вибрати принтер «Зберегти як PDF».'); }
     finally { b.disabled = false; b.textContent = 'Завантажити PDF'; } };
   d.showModal(); }
+/* PDF: html2canvas малює рамку кожної клітинки окремо, тож у таблицях зі злитими границями (border-collapse) сусідні клітинки давали подвійну товсту лінію.
+   У копії для знімка таблиця переводиться на роздільні границі без проміжків: кожна клітинка лишає собі праву й нижню лінію, верхня і ліва — лише в першому рядку / першій колонці.
+   Так кожна лінія тонка (1 px) і одинарна, як під час звичайного друку. */
+function pdfThinBorders(root){ if(!root) return; const W = (root.ownerDocument || document).defaultView || window;
+  root.querySelectorAll('table').forEach(t=>{ if(W.getComputedStyle(t).borderCollapse!=='collapse') return;
+    const rows = [...t.rows]; if(!rows.length) return; const tr0 = t.getBoundingClientRect(); const plan = [];
+    rows.forEach((tr, ri)=>{ const above = ri ? rows[ri-1] : null; const aCell = above && above.cells[0]; const aBot = aCell ? W.getComputedStyle(aCell) : null;
+      [...tr.cells].forEach((c, ci)=>{ const s = W.getComputedStyle(c), r = c.getBoundingClientRect(); const prev = c.previousElementSibling; const ps = prev ? W.getComputedStyle(prev) : null;
+        const dropT = r.top - tr0.top > 2 && aBot && aBot.borderBottomStyle!=='none' && parseFloat(aBot.borderBottomWidth) > 0 && s.borderTopStyle===aBot.borderBottomStyle;
+        const dropL = ci > 0 && r.left - tr0.left > 2 && ps && ps.borderRightStyle!=='none' && parseFloat(ps.borderRightWidth) > 0;
+        plan.push([c, dropT, dropL]); }); });
+    t.style.borderCollapse = 'separate'; t.style.borderSpacing = '0';
+    plan.forEach(([c, dT, dL])=>{ if(dT) c.style.setProperty('border-top-width', '0', 'important'); if(dL) c.style.setProperty('border-left-width', '0', 'important'); }); }); }
 async function makePdf(html, orient, filename){ if(!window.html2pdf) await loadScript(H2P);
   const m = orient==='portrait' ? [12,18,12,10] : [10,10,10,10]; // [верх, ліво, низ, право]
   const pw = (orient==='portrait' ? 210 : 297) - m[1] - m[3];
@@ -774,7 +791,7 @@ async function makePdf(html, orient, filename){ if(!window.html2pdf) await loadS
   const sy = window.scrollY; window.scrollTo(0,0);
   try { const el = host.firstChild; const L = el.getBoundingClientRect().left;
     await html2pdf().set({ margin:m, filename: fileSafe(filename)+'.pdf', image:{type:'jpeg', quality:0.95},
-      html2canvas:{scale:2, backgroundColor:'#ffffff', logging:false, scrollX:0, scrollY:0, onclone:doc=>{ const c = [...doc.querySelectorAll('.html2pdf__container')].pop(); if(c){ c.style.margin = '0'; c.style.right = 'auto'; c.style.left = L+'px'; } }},
+      html2canvas:{scale:2, backgroundColor:'#ffffff', logging:false, scrollX:0, scrollY:0, onclone:doc=>{ const c = [...doc.querySelectorAll('.html2pdf__container')].pop(); if(c){ c.style.margin = '0'; c.style.right = 'auto'; c.style.left = L+'px'; } pdfThinBorders([...doc.querySelectorAll('.dp')].pop()); }},
       jsPDF:{unit:'mm', format:'a4', orientation:orient}, pagebreak:{mode:['css'], avoid:['tr','.sg','.tot','.sum']} }).from(el).save();
   } finally { host.remove(); window.scrollTo(0, sy); } }
 
@@ -865,15 +882,22 @@ async function readXlsxRows(buf){ const f = await readZip(buf); const txt = p =>
   return Array.from(rows, r=>r||[]); }
 const IMP_DOC = /^(Реализация товаров(?: и)? услуг|Реалізація товарів(?: (?:та|і))? послуг|Поступление товаров(?: и)? услуг|Надходження товарів(?: (?:та|і))? послуг|Возврат товаров поставщику|Повернення товарів постачальнику)\s*(?:№\s*)?(\S+)\s+від\s+(\d{2})\.(\d{2})\.(\d{4})/i;
 function parse1c(rows, fname){ const C = r => (r||[]).map(v=>v==null ? '' : String(v).trim()); const N = v => Number(String(v==null?'':v).replace(/\s/g,'').replace(',','.'))||0;
-  const fmtA = rows.some(r=>IMP_DOC.test(C(r)[0])); const docs = []; let head = null, doc = null, blank = true;
+  const fmtA = rows.some(r=>IMP_DOC.test(C(r)[0])); const docs = []; let head = null, doc = null, blank = true, bad = 0; const hdr = C(rows.slice(0, 6).find(r=>C(r).some(x=>/^(кол-?во|количество|кількість|сумма|стоимость|сума|вартість)$/i.test(x))) || []);
   for(const r of rows){ const c = C(r); if(!c.some(Boolean)){ blank = true; doc = null; continue; }
     if(/^(Итог|Итого|Разом|Всього)$/i.test(c[0])){ blank = false; continue; }
     const m = IMP_DOC.exec(fmtA ? c[0] : c[1]);
     if(m){ const t = m[1].toLowerCase(); doc = {k: /реализ|реаліз/.test(t) ? 'sale' : /возврат|поверн/.test(t) ? 'ret' : 'sup', no:m[2], date:`${m[5]}-${m[4]}-${m[3]}`, title:(fmtA ? c[0] : c[1]).replace(/\s+\d{1,2}:\d{2}(:\d{2})?$/,''), time:(()=>{ const x = /\s(\d{1,2}):(\d{2})(?::\d{2})?$/.exec(fmtA ? c[0] : c[1]); const v = x ? x[1].padStart(2,'0')+':'+x[2] : ''; return v==='00:00' ? '' : v; })(), head, items:[]}; docs.push(doc); blank = false; continue; }
     if(blank || !doc){ head = fmtA ? {name:c[0], region:c[1], city:c[2]} : {name:c[1] || c[0]}; blank = false; doc = null; continue; }
     const it = fmtA ? {name:c[0], art:c[1], qty:N(r[3]), sum:N(r[4])} : {art:c[0], name:c[1], qty:N(r[2]), sum:N(r[3])};
-    if(it.name || it.art) doc.items.push(it); }
-  return {fname, docs: docs.filter(d=>d.head && d.head.name && d.items.length)}; }
+    if(it.name || it.art){ doc.items.push(it); if(!it.qty || !it.sum) bad++; } }
+  return {fname, docs: docs.filter(d=>d.head && d.head.name && d.items.length), fmt: fmtA ? 'A' : 'B', hdr, bad}; }
+/* build 43: контроль формату файлів 1С — порівняння з попереднім імпортом (S.data.impFmt['1c-'+вид]) */
+const fmtSig9 = H => [...new Set((H||[]).map(h=>String(h??'').replace(/\s+/g,' ').trim()).filter(x=>x && !/^[-+\d\s.,:\/%#()]+$/.test(x) && x.length <= 80))];
+function imp1cFmt(f){ const kind = f.fmt==='A' ? 'sale' : 'sup'; const prev = (S.data.impFmt||{})['1c-'+kind]; const sig = fmtSig9(f.hdr); const L = [];
+  if(!f.docs.length) L.push('у файлі не знайдено жодного документа 1С');
+  if(f.bad) L.push(`рядків товарів без кількості або суми: ${f.bad} (можливо, колонки «Количество» / «Стоимость» зсунулися)`);
+  if(prev && prev.h && prev.h.join('|').toLowerCase()!==sig.join('|').toLowerCase()) L.push(`заголовки звіту відрізняються від попереднього файлу «${prev.file||''}» (${fmtD(prev.at)}): було ${prev.h.map(x=>'«'+x+'»').join(', ') || '—'}, тепер ${sig.map(x=>'«'+x+'»').join(', ') || '—'}`);
+  return {kind, sig, L}; }
 function imp1cApply(D, files, opt){ const made = new Set(); const R = {cuNew:0, cuOld:new Set(), prNew:0, spNew:0, spOld:new Set(), oNew:0, oSkip:0, sNew:0, sSkip:0, rNew:0, rSkip:0, sumO:0, sumS:0, sumR:0, renum:0, regs:new Set(), from:'', to:''};
   const normN = s => String(s||'').toLowerCase().replace(/[«»"'’`]/g,'').replace(/\s+/g,' ').trim();
   const reg = s => String(s||'').replace(/\s*(обл\.?|область)\s*$/i,'').trim();
@@ -923,9 +947,11 @@ function imp1cDialog(){ let files = [];
   $('i1X').onclick = closeDlg;
   const show = ()=>{ const el = $('i1R'); const n = files.reduce((a,f)=>a+f.docs.length, 0); $('i1G').disabled = !n;
     if(!files.length){ el.innerHTML = ''; return; }
-    if(!n){ el.innerHTML = '<div class="warn">У файлах не знайдено документів 1С (рядків «Реализация…», «Поступление…» або «Возврат…»).</div>'; return; }
+    const W = files.map(f=>({f, d:imp1cFmt(f)})).filter(x=>x.d.L.length);
+    const wh = W.length ? `<div class="warn" style="margin:0 0 8px"><b>⚠ Формат файлу відрізняється від очікуваного або від попереднього імпорту.</b> Перевірте, що вибрано потрібний звіт 1С і суми нижче правильні.<ul style="margin:4px 0 0 18px;padding:0">${W.map(x=>`<li>${esc(x.f.fname)}: ${x.d.L.map(esc).join('; ')}</li>`).join('')}</ul></div>` : '';
+    if(!n){ el.innerHTML = wh + '<div class="warn">У файлах не знайдено документів 1С (рядків «Реализация…», «Поступление…» або «Возврат…»).</div>'; return; }
     const R = imp1cApply(JSON.parse(JSON.stringify(S.data)), files, {paid: $('i1P').checked});
-    el.innerHTML = `<div class="note" style="margin:0"><b>Що буде додано</b> (документи за ${fmtD(R.from)} — ${fmtD(R.to)}):<ul style="margin:6px 0 0 18px;padding:0">
+    el.innerHTML = wh + `<div class="note" style="margin:0"><b>Що буде додано</b> (документи за ${fmtD(R.from)} — ${fmtD(R.to)}):<ul style="margin:6px 0 0 18px;padding:0">
       <li>Покупці КАІ: нових ${R.cuNew}, наявних ${R.cuOld.size} (області й міста з файла${R.regs.size?', областей '+R.regs.size:''})</li>
       <li>Постачальники: нових ${R.spNew}, наявних ${R.spOld.size}</li><li>Товари: нових ${R.prNew} (наявні знаходяться за артикулом, дублікати не створюються)</li>
       <li>Замовлення: ${R.oNew} на ${money(R.sumO)} грн${R.oSkip?`, пропущено вже імпортованих ${R.oSkip}`:''}${R.oTime?`; уже імпортованим ${R.oTime} буде дописано час`:''}${R.oLink?`; ще ${R.oLink} уже є з Prom, Rozetka чи введені вручну — дані 1С буде дописано в них, без дублів`:''}</li>
@@ -935,7 +961,8 @@ function imp1cDialog(){ let files = [];
       <div class="hint" style="margin-top:6px">Файли: ${files.map(f=>`${esc(f.fname)} (${f.docs.length} док.)`).join(', ')}</div></div>`; };
   $('i1F').onchange = async ev=>{ files = []; for(const f of ev.target.files){ try { files.push(parse1c(await readXlsxRows(await f.arrayBuffer()), f.name)); } catch(e){ alert(`${f.name}: ${e.message}`); } } show(); };
   $('i1P').onchange = show;
-  $('i1G').onclick = ()=>{ const R = imp1cApply(S.data, files, {paid: $('i1P').checked}); save(); closeDlg(); render();
+  $('i1G').onclick = ()=>{ const A = S.data.impFmt = S.data.impFmt || {}; files.forEach(f=>{ if(!f.docs.length) return; const d = imp1cFmt(f); A['1c-'+d.kind] = {t:'звіт 1С', h:d.sig, at:todayS(), file:f.fname}; });
+    const R = imp1cApply(S.data, files, {paid: $('i1P').checked}); save(); closeDlg(); render();
     toast(`Імпорт з 1С: замовлень ${R.oNew}, надходжень ${R.sNew}, повернень ${R.rNew}, нових покупців ${R.cuNew}, постачальників ${R.spNew}, товарів ${R.prNew}.`, 6000); }; }
 
 /* ============ сортування й фільтри в таблицях ============
@@ -2621,7 +2648,7 @@ const HELP = [
   <li><b>Видаткова накладна</b> має той самий номер, а дата береться з поля «Дата видаткової накладної». Якщо це поле порожнє, береться дата оплати, а якщо її немає, то дата відвантаження.</li>
   <li>Ціни без ПДВ розраховуються з цін з ПДВ: сума рядка ділиться на 1,2 і округлюється до копійки, ПДВ = 20% від суми без ПДВ. Якщо через округлення сума з ПДВ відрізняється від суми цін, біля підсумку в замовленні з’являється знак ⚑.</li>
   <li>Назва продавця залежить від платформи: для Rozetka друкується «Інтернет-магазин "UseTools"», для інших — «Інтернет-магазин "9119.com.ua"». Це змінюється у «Реквізити ФОП».</li>
-  <li>У вікні документа: «Друкувати» (можна вибрати принтер «Зберегти як PDF») або «Завантажити PDF» (потрібен інтернет).</li></ul>`},
+  <li>У вікні документа: «Друкувати» (можна вибрати принтер «Зберегти як PDF») або «Завантажити PDF» (потрібен інтернет).</li><li>Таблиці в документах мають тонкі одинарні лінії, однакові під час друку і в PDF (у PDF кожна межа клітинки малюється один раз, без подвійних ліній).</li></ul>`},
  {t:'Податкові накладні', h:`<ol><li>Податкова накладна складається на дату першої події: оплати або відвантаження (що було раніше).</li>
   <li>Номер має 7 знаків: рік, місяць і день цієї дати + цифра магазину 4, наприклад 2611244. Якщо цього дня вже є ПН з цифрою 4, наступна отримує 5, потім 6, 7, 8 (2611245, 2611246…). Цифри 1, 2, 3 і 9 зарезервовано для ПН роздрібу у «Звітності» (Г, Б, А, АА), а 8 в останній день місяця — для ПН на комісійну винагороду. Якщо всі цифри дня зайняті, номер береться з дати на день раніше (дата самої ПН не змінюється): номер лише має бути унікальним у межах ФОП.</li>
   <li>Натисніть «ПН» у рядку замовлення, «ПН (XML)» у вікні замовлення або «XML» у вкладці «Податкові накладні». Файл F1201016 у кодуванні windows-1251 збережеться в «Завантаження». Відкрийте Електронний кабінет (або M.E.Doc) і імпортуйте цей файл.</li>
@@ -2658,7 +2685,7 @@ const HELP = [
     <ul><li><b>Файл реалізації</b> (рядок покупця з ПІБ, областю і містом, під ним «Реализация товаров услуг № … від …» і товари з артикулом, кількістю і сумою): кожна реалізація стає замовленням з тим самим номером, що в 1С, датою рахунку і відвантаження = дата реалізації. Прапорець «Реалізації вважати оплаченими в день реалізації» (увімкнено) ставить і дату оплати, тоді замовлення одразу «Виконане»; якщо його зняти, замовлення буде у відборі «Відвантажено без оплати». Покупці додаються в довідник «Покупці» з прив’язкою до <b>ФОП КАІ</b>, областю (без слова «обл.») і містом; наявний покупець (та сама назва і місто) не дублюється, а якщо він був покупцем КВВ, стає спільним «КВВ і КАІ».</li>
     <li><b>Файл постачання</b> (рядок постачальника, під ним «Поступление товаров услуг …» або «Возврат товаров поставщику …» і товари з кодом, кількістю і сумою): поступлення стають надходженнями, повернення — документами «Повернення постачальнику» (з прив’язкою до останнього надходження цього товару від того самого постачальника). Нові постачальники додаються в довідник.</li>
     <li><b>Товари</b> шукаються в довіднику за артикулом (кодом) за тими самими правилами, що й перевірка дублікатів: без різниці у великих/малих літерах і пробілах. Нового товару програма додає з назвою з файла, одиницею «шт», без коду УКТ ЗЕД. Рядок без коду шукається за назвою. Ціна = сума ÷ кількість.</li>
-    <li>Перед імпортом у вікні видно, скільки буде додано покупців, постачальників, товарів, замовлень, надходжень і повернень і на які суми. Вже імпортовані документи (той самий вид, номер і дата) повторно не додаються, тому файл можна імпортувати ще раз разом із новими документами. Якщо номер з 1С уже зайнятий іншим документом, береться наступний вільний.</li><li><b>Без дублів з Prom, Rozetka і введеними вручну.</b> Якщо реалізація 1С — це замовлення, яке вже є в програмі (з Prom, Rozetka або введене вручну: той самий покупець, дата реалізації від дати замовлення до +14 днів, ті самі товари з кількостями або та сама сума й кількість), нове замовлення не створюється: у наявне дописуються дата відвантаження, дата оплати, № реалізації 1С і товари 1С (якщо відрізняються, старі товари записуються в примітку). Так само замовлення з Prom чи Rozetka, яке прийшло вже після імпорту 1С, дописується в замовлення з 1С (номер Prom/Rozetka, ТТН, телефон). У вікні імпорту видно, скільки реалізацій буде дописано так.</li><li><b>Кнопка «Дублі: N»</b> на вкладці «Замовлення» (лише для власника) з’являється, якщо таке замовлення вже внесено двічі (наприклад, імпорт 1С зроблено до цього правила) або реалізацію 1С імпортовано повторно. У вікні видно пари: що лишається (Prom, Rozetka, вручну) і що видаляється (1С), за чим збіг. Зніміть позначку з пари, яка не є дублем, або натисніть «Це не дублі» — програма більше її не пропонуватиме. «Зробити копію й об’єднати» спершу завантажує повну копію даних (ZIP), потім об’єднує вибрані пари; повернення від покупців і надходження під видалене замовлення переходять на те, що лишається. Об’єднані реалізації 1С повторно не імпортуються.</li></ul></li>
+    <li>Перед імпортом у вікні видно, скільки буде додано покупців, постачальників, товарів, замовлень, надходжень і повернень і на які суми. Вже імпортовані документи (той самий вид, номер і дата) повторно не додаються, тому файл можна імпортувати ще раз разом із новими документами. Якщо номер з 1С уже зайнятий іншим документом, береться наступний вільний.</li><li><b>Без дублів з Prom, Rozetka і введеними вручну.</b> Якщо реалізація 1С — це замовлення, яке вже є в програмі (з Prom, Rozetka або введене вручну: той самий покупець, дата реалізації від дати замовлення до +14 днів, ті самі товари з кількостями або та сама сума й кількість), нове замовлення не створюється: у наявне дописуються дата відвантаження, дата оплати, № реалізації 1С і товари 1С (якщо відрізняються, старі товари записуються в примітку). Так само замовлення з Prom чи Rozetka, яке прийшло вже після імпорту 1С, дописується в замовлення з 1С (номер Prom/Rozetka, ТТН, телефон). У вікні імпорту видно, скільки реалізацій буде дописано так.</li><li><b>Кнопка «Дублі: N»</b> на вкладці «Замовлення» (лише для власника) з’являється, якщо таке замовлення вже внесено двічі (наприклад, імпорт 1С зроблено до цього правила) або реалізацію 1С імпортовано повторно. У вікні видно пари: що лишається (Prom, Rozetka, вручну) і що видаляється (1С), за чим збіг. Зніміть позначку з пари, яка не є дублем, або натисніть «Це не дублі» — програма більше її не пропонуватиме. «Зробити копію й об’єднати» спершу завантажує повну копію даних (ZIP), потім об’єднує вибрані пари; повернення від покупців і надходження під видалене замовлення переходять на те, що лишається. Об’єднані реалізації 1С повторно не імпортуються.</li><li><b>Контроль формату файлу 1С.</b> Програма запам’ятовує заголовки звіту 1С (окремо для реалізацій і для постачань). Якщо наступний файл має інші заголовки, у ньому немає жодного документа або є рядки товарів без кількості чи суми (наприклад, колонки зсунулися), угорі вікна імпорту з’являється жовте попередження «Формат файлу відрізняється…» з переліком змін. Перевірте суми в переліку «Що буде додано» і лише тоді натискайте «Імпортувати».</li></ul></li>
   <li><b>Реквізити продавця</b> для документів цього розділу задаються окремо: «Реквізити ФОП» → «Продавець у розділі «Онлайн продажі» (без ПДВ)». Порожні поля беруться з основних реквізитів, рядок про систему оподаткування друкується лише якщо його заповнено там.</li></ol>`},
  {t:'Видалення і «На видалення»', h:`<ol><li><b>Власник</b> (користувач, якому належать дані) видаляє записи як раніше: «Видалити», потім ще раз «Точно видалити?».</li>
   <li><b>Інші користувачі</b> не видаляють нічого остаточно. Кнопка «Видалити» в будь-якому вікні (замовлення, повернення, надходження, списання, товар, покупець, постачальник) після другого натиску «Позначити на видалення?» лише позначає запис: він одразу зникає зі списків і більше не враховується в залишках, русі товару, партіях, собівартості й результатах.</li>

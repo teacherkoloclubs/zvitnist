@@ -543,11 +543,15 @@ details.inc-warn[open]>summary{margin-bottom:4px}
 .kpn-chips .inc-chip{padding:2px 9px;font-size:12px}
 .kpn-chips .inc-chip b{font-size:13px}
 @media(max-width:700px){table.list.mv-t td.l{min-width:150px}.mv-k .calIn{width:84px}}
+
+/* build 219: у всіх формах друку й PDF таблиці мають тонкі одинарні границі (найтонша лінія, яку малює браузер), однакові всюди; у PDF подвійні лінії прибирає pdfThinBorders */
+.pdf-src table,.pdf-src th,.pdf-src td,#print table,#print th,#print td{border-width:.5pt!important}
+.pdf-src table,#print table{border-collapse:collapse!important}
 </style>
 <style id="pageStyle">@page{size:A4 landscape;margin:10mm}</style>
 <script src="config.js"></script><script src="supabase.js"></script><script>window.ZV_CLOUD_APP = {app:'zv', title:'Звітність', zipPrefix:'Звітність копія', bkDir:'backup', other:{href:'9119.html', title:'Постачання та замовлення'}, prevKey:'grafik-data-prev',
    help:[{id:'data', t:'Збереження даних у хмарі', h:"\n  <ol><li><b>Хмарна версія.</b> Ви працюєте з «Звітністю» за посиланням у браузері. Дані зберігаються в хмарній базі даних (Supabase), а не в папці на комп’ютері. Відкрити програму можна на будь-якому пристрої: комп’ютері, ноутбуці, телефоні чи планшеті, у будь-якому сучасному браузері (Chrome, Edge, Safari, Firefox).</li>\n  <li><b>Значок на головному екрані.</b> Щоб відкривати програму як окремий застосунок, додайте її на головний екран: на iPhone/iPad у Safari кнопка «Поділитися» → «На екран „Додому“», на Android і в Chrome/Edge на комп’ютері меню браузера → «Встановити застосунок» або «Додати на головний екран». «Звітність» має фіолетовий значок зі звітом і стовпчиками, «Постачання та замовлення» (9119) має бірюзовий значок з коробкою, тож їх легко розрізнити.</li>\n  <li><b>Робота з телефону.</b> На телефоні програма сама перебудовується під вузький екран. Меню відкривається кнопкою <b>☰</b> угорі ліворуч і ховається після вибору вкладки (або дотиком поза меню). Перемикач місяця стоїть окремим рядком під назвою вкладки. Стан збереження показує лише кольорова крапка праворуч: зелена означає «збережено в хмарі», помаранчева «зберігаю…»; текст з’являється лише тоді, коли немає інтернету або сталася помилка. Широкі таблиці (табель, графік, накладні, план оплат тощо) гортаються пальцем вбік у своїй рамці, сторінка при цьому не роз’їжджається. Перемикачі над таблицями (ФОП, види розрахунків) теж гортаються вбік, якщо не вміщуються. Вікна з формами (накладна, працівник, замовлення) відкриваються на всю ширину, поля стоять одне під одним, таблиця товарів гортається вбік. Поля введення мають більший шрифт, щоб iPhone не збільшував сторінку під час набору. Друк і PDF на телефоні працюють так само, але зручніше друкувати з комп’ютера.</li>\n  <li><b>Вхід.</b> На кожному пристрої один раз увійдіть своєю поштою й паролем. Далі програма пам’ятає вхід. Пароль можна змінити на вкладці <b>Дані</b> → «Змінити пароль». Якщо пароль забули, у вікні входу натисніть «Забули пароль?»: на пошту прийде лист із посиланням для нового пароля. Ця кнопка є лише на пристрої, де востаннє входив власник; працівники її не бачать і змінити пароль не можуть (навіть посиланням з листа програма не дасть). На новому пристрої власник може задати собі новий пароль у Supabase: Authentication → Users → свій рядок → «Send password recovery». Щоб змінити пароль працівника, власник видаляє його там же і створює знову з новим паролем, а потім у «Звітності» (Дані → «Доступ для інших користувачів») знову дає йому доступ. Ваші дані бачите тільки ви: без пароля їх ніхто не відкриє.</li>\n  <li><b>Збереження автоматичне.</b> Кожна зміна сама зберігається в хмару за секунду-дві, нічого натискати не треба. Угорі праворуч видно стан: «☁ Збережено в хмарі» з часом або «Зберігаю в хмару…» (на телефоні замість тексту кольорова крапка).</li>\n  <li><b>Ліміти хмари.</b> Безкоштовний тариф Supabase дає 500 МБ на базу даних і 1 ГБ на сховище файлів (скани й резервні копії). Праворуч від «Збережено в хмарі» стоїть значок з двома смужками й відсотком: верхня смужка показує базу, нижня сховище, число означає найбільше заповнення. Колір зелений до 75%, помаранчевий від 75%, червоний від 90%. Натисніть на значок, щоб побачити подробиці: скільки займає база (з них записи програм), сховище (окремо скани й резервні копії), коли перевірено, і кнопку «Перевірити зараз». Програма сама перевіряє ліміти під час входу й далі раз на пів години. Те саме видно на вкладці <b>Дані</b> → «Хмара». Якщо база заповниться, Supabase переводить її лише на читання; якщо сховище, нові скани й копії не збережуться, тому біля межі видаліть непотрібні скани або перейдіть на платний тариф. Вихідний трафік (5 ГБ на місяць) програма не бачить, його видно лише в панелі Supabase. Значок бачить тільки власник даних і лише у «Звітності» (у 9119 його немає: ліміти спільні для всіх програм). <b>Перше налаштування:</b> якщо на значку «Ліміти ?», натисніть на нього, далі «Скопіювати SQL», відкрийте Supabase → SQL Editor → New query, вставте текст, натисніть Run і поверніться до програми, натисніть «Перевірити зараз». Цей SQL додає функцію, яка повертає лише розміри, без жодних даних, і працює тільки для власника, що увійшов.</li>\n  <li><b>Кілька пристроїв.</b> Зміни, зроблені на одному пристрої, з’являються на інших протягом 20 секунд або одразу, коли ви повертаєтесь до вкладки з програмою. Якщо той самий розділ змінили одночасно на двох пристроях, залишаються новіші зміни, а інша версія зберігається в резервних копіях з позначкою «інший пристрій», угорі з’являється повідомлення.</li>\n  <li><b>Без інтернету.</b> Якщо зв’язок зник, угорі з’явиться «Немає інтернету». Працювати можна далі: зміни зберігаються на цьому пристрої й самі надсилаються в хмару, щойно з’явиться інтернет. Не закривайте вкладку, доки стан не зміниться на «Збережено в хмарі».</li>\n  <li><b>Резервні копії.</b> Щодня під час першого збереження програма сама робить копію в хмарі, і ця копія охоплює <b>усі програми</b>: «Звітність + 9119 копія дата час.zip», у ній папки data («Звітність») і data-9119 («Постачання та замовлення»), без сканів (скани зберігаються в хмарі окремо). Кнопка «Зробити копію зараз» робить таку саму копію всіх програм. Нові програми потраплятимуть у ці копії автоматично. Старі копії, зроблені до цього, називаються «Звітність копія …» і містять лише «Звітність». Зберігаються останні 30 копій. На вкладці <b>Дані</b> → «Резервні копії в хмарі» кожну копію можна завантажити собі або відновити (кнопку «Відновити» натиснути двічі). Там же: «Зробити копію зараз», «Завантажити копію собі (.zip, зі сканами)» і «Відновити з архіву на пристрої…». Перед відновленням поточний стан теж зберігається в копію. Окрім хмарних копій, щодня завантажуйте копію собі на пристрій: угорі праворуч, біля «Збережено в хмарі» і «Ліміти», стоїть кнопка <b>«Зробити щоденну ZIP копію»</b>. Вона завантажує <b>одну копію всіх програм</b>: «Звітність + 9119 копія дата час.zip». Усередині кожна програма лежить у своїй папці: data — «Звітність» (дані й скани з цього пристрою, перед цим незбережені зміни надсилаються в хмару), data-9119 — «Постачання та замовлення» (останні дані з хмари), а файл копія.json перелічує, що потрапило в архів. Якщо згодом з’являться нові програми, вони теж потраплятимуть у цю копію автоматично. Якщо дані якоїсь програми отримати не вдалося (наприклад, зник інтернет), копія все одно завантажиться, а програма повідомить, чого в ній бракує. Відновлювати можна той самий файл у кожній програмі (Дані → «Відновити з архіву на пристрої…»): кожна програма бере з нього лише свою папку. Кнопка показує під собою, коли зроблено останню копію, наприклад «Остання копія: сьогодні о 12:56». Поки сьогоднішньої копії немає, кнопка помаранчева; після завантаження стає зеленою з написом «ZIP-копію зроблено» (натиснути можна ще раз). Час останньої копії запам’ятовується окремо на кожному пристрої й браузері. Якщо навести мишку на кнопку, видно також час останньої автоматичної копії в хмарі. Те саме записано на вкладці <b>Дані</b> → «Резервні копії в хмарі», а кнопка «Завантажити копію всіх програм собі» там робить те саме й теж оновлює цей час. Кнопка щоденної копії і значок «Ліміти» є лише у «Звітності», у програмі «Постачання та замовлення» (9119) їх немає. На телефоні від кнопки лишається лише значок: ⬇ (помаранчевий, копії сьогодні ще немає) або ✓ (зелений). Сховище Supabase не приймає кирилицю в іменах файлів, тому в хмарі копія лежить під закодованим латинським іменем, а в переліку копій і в завантаженому файлі ви бачите звичайну українську назву.</li>\n  <li><b>Дані з архіву .zip.</b> Старий архів «Звітність копія ….zip» (наприклад, з колишньої папки програми на комп’ютері) можна завантажити на вкладці <b>Дані</b> → «Відновити з архіву на пристрої…». Поточні дані перед цим зберігаються в резервну копію.</li>\n  <li><b>Скани.</b> Фото й PDF документів зберігаються в хмарі окремими файлами. На новому пристрої вони докачуються у фоні після входу (угорі видно «скани N з M»). Перелік сканів і файлів «Архіву документів» захищено: пристрій, на якому файли ще не прочитано, не може стерти цей перелік у хмарі для інших пристроїв, а сам бере його з хмари.</li>\n  <li><b>Звіт з «Постачання та замовлення» (9119)</b> приходить сам: щоразу, коли в 9119 змінюються замовлення, звіт за всі місяці оновлюється в хмарі, і «Звітність» підтягує його автоматично (за кілька секунд, коли програма відкрита). Його видно в «Доходи КВВ · заг. система» → «Онлайн-замовлення 9119», ФОП визначається за РНОКПП, угорі з’являється «Отримано звіт…». Кнопка <b>«Отримати з 9119»</b> там же перевіряє оновлення негайно й показує, коли звіт востаннє оновлювався.</li>\n  <li><b>Доступ для інших користувачів.</b> Іншій людині можна дати доступ лише до «Постачання та замовлення» (9119), без доступу до «Звітності»: 1) у Supabase відкрийте Authentication → Users → «Add user» → «Create new user», впишіть її пошту й пароль, залиште «Auto Confirm User»; 2) у «Звітності» на вкладці <b>Дані</b> → «Доступ для інших користувачів» впишіть цю пошту і натисніть «Дати доступ до 9119». Людина входить за посиланням …/zvitnist/9119.html і працює з тими самими даними 9119, що й ви. Якщо вона спробує відкрити «Звітність», побачить «Немає доступу». Вкладку <b>Дані</b> (резервні копії, відновлення, доступи) бачить лише власник: у працівника її немає в меню, а внизу лівого меню в нього є лише «Вийти з акаунта». Змінити пароль працівник не може (ні в меню, ні через «Забули пароль?»): пароль задає й змінює власник у Supabase (Authentication → Users). Там же доступ можна забрати (кнопку натиснути двічі).</li>\n  <li><b>Одна вкладка.</b> На одному пристрої працюйте з програмою в одній вкладці. Якщо відкрити «Звітність» у новій вкладці, попередня призупиняється з повідомленням «Програму відкрито в іншій вкладці».</li>\n  <li><b>Оновлення програми</b> відбуваються самі: просто оновіть сторінку. Номер версії видно внизу лівого меню з позначкою «хмара».</li>\n  <li><b>Підказки.</b> Якщо навести мишку на будь-яку кнопку, через секунду з’явиться коротка підказка, що вона робить (на телефоні підказок немає).</li>\n  <li><b>Вихід.</b> На чужому пристрої після роботи натисніть «Дані» → «Вийти з акаунта».</li>\n  <li>Дані містять персональні дані працівників (паспорти, РНОКПП, скани). Не повідомляйте свій пароль стороннім і не входьте з чужих пристроїв без потреби.</li></ol>"},
-         {id:'start', fix:h => h.replace(/<li>Перший запуск:\s*<ol>/, "<li>Перший запуск: відкрийте програму за посиланням і увійдіть своєю поштою й паролем (див. розділ «Збереження даних у хмарі»). Далі:\n   <ol>").replace(/<li>покладіть файл програми[^]*?<\/li>/, '')}]};</script><script src="cloud.js?v=1796570724"></script><script src="tips.js?v=1796570724"></script>
+         {id:'start', fix:h => h.replace(/<li>Перший запуск:\s*<ol>/, "<li>Перший запуск: відкрийте програму за посиланням і увійдіть своєю поштою й паролем (див. розділ «Збереження даних у хмарі»). Далі:\n   <ol>").replace(/<li>покладіть файл програми[^]*?<\/li>/, '')}]};</script><script src="cloud.js?v=1796567351"></script><script src="tips.js?v=1796567351"></script>
 </head>
 <body>
 <aside>
@@ -580,7 +584,7 @@ details.inc-warn[open]>summary{margin-bottom:4px}
 <script>
 /* власний код сторінки без вбудованих даних: для «Зберегти файл з даними» */
 /* номер збірки програми: якщо в браузері вже працювала новіша, попереджаємо про стару копію файлу */
-const APP_BUILD = 218;
+const APP_BUILD = 219;
 const APP_OLD = (()=>{ try{ const b = +localStorage.getItem('grafik-build') || 0; if(b > APP_BUILD) return true; localStorage.setItem('grafik-build', String(APP_BUILD)); }catch(e){} return false; })();
 const ZV_TAG = '<scr'+'ipt id="zvData" type="application/json">', ZV_END = '</scr'+'ipt>';
 const APP_SRC = (()=>{ const h = '<!DOCTYPE html>\n' + document.documentElement.outerHTML; const a = h.indexOf(ZV_TAG); if(a<0) return h;
@@ -2250,6 +2254,7 @@ function renderPayPlan(){
 /* --- імпорт з підготовленого файлу (оплаты.xlsx + облік товарних запасів.xlsx) --- */
 function importSupply(obj){
   if(!obj || obj.kind!=='zvitnist-import') throw new Error('Це не файл перенесення даних «Звітності».');
+  { const bad = ['suppliers','invoices','payments'].filter(k=>!Array.isArray(obj[k])); if(bad.length) throw new Error('Формат файлу перенесення відрізняється від очікуваного: немає розділів ' + bad.map(k=>'«'+k+'»').join(', ') + '. Нічого не імпортовано.'); }
   const nf = s => String(s||'').toUpperCase().replace(/И/g,'І').replace(/\s/g,'');
   const fopOf = short => { const f = S.data.fops.find(x=>nf(x.short)===nf(short)) || S.data.fops.find(x=>nf(x.name).includes(nf(short))); return f ? f.id : ''; };
   const missing = [...new Set([...obj.invoices, ...obj.payments].map(x=>x.fop).filter(s=>s && !fopOf(s)))];
@@ -2393,14 +2398,15 @@ function stmtParse(pages){
   const ipn = (all.match(/\b(\d{10})\b/)||[])[1] || '';
   const moneyRe = bank==='П' ? /^-?\d{1,3}(?:[  ]\d{3})*\.\d\d$/ : /^-?\d{1,3}(?:[  ]\d{3})*,\d\d$/;
   const iban = (all.replace(/\s/g,'').match(/UA\d{27}/)||[])[0] || '';
-  let cols = null; const ops = [], dbs = [];
+  let cols = null, hdr = null; const ops = [], dbs = [];
+  const hdrAt = (its, y) => { if(!hdr) hdr = its.filter(i=>Math.abs(i.y - y) < 4 && i.t.length < 40).sort((a,b)=>a.x-b.x).map(i=>i.t); };
   for(const pg of pages){
     const its = pg.items.map((i,n)=>Object.assign({}, i, {t:String(i.s||'').trim(), cx:i.x + i.w/2, n})).filter(i=>i.t);
     const hd = re => its.filter(i=>i.t.length < 26 && re.test(i.t)).sort((a,b)=>b.y-a.y)[0];
     let hTop = null;
-    if(bank==='П'){ const h = its.find(i=>i.t==='Сума'); if(h){ cols = {amt:h.cx, ax:h.x}; hTop = h.y - 14; }
+    if(bank==='П'){ const h = its.find(i=>i.t==='Сума'); if(h){ cols = {amt:h.cx, ax:h.x}; hTop = h.y - 14; hdrAt(its, h.y); }
       if(cols) its.forEach(i=>{ const m = i.t.match(/^(-?\d{1,3}(?:[  ]\d{3})*\.\d\d)\s+(.+)$/); if(m && Math.abs(i.x - cols.ax) < 45){ i.t = m[1]; i.rest = m[2]; i.cx = cols.amt; } }); }
-    else { const c = hd(/^\(?(надходження|кредит)/i), d = hd(/^\(?(витрати|дебет)/i); if(c && d){ cols = {cr:c.cx, db:d.cx}; hTop = Math.min(c.y, d.y) - 8; } }
+    else { const c = hd(/^\(?(надходження|кредит)/i), d = hd(/^\(?(витрати|дебет)/i); if(c && d){ cols = {cr:c.cx, db:d.cx}; hTop = Math.min(c.y, d.y) - 8; hdrAt(its, c.y); } }
     if(!cols) continue;
     const inAmtCol = i => moneyRe.test(i.t) && (bank==='П' ? Math.abs(i.cx - cols.amt) < 60 : Math.min(Math.abs(i.cx - cols.cr), Math.abs(i.cx - cols.db)) < 60);
     const rowText = y => its.filter(i=>Math.abs(i.y - y) < 3).map(i=>i.t).join(' ');
@@ -2422,7 +2428,7 @@ function stmtParse(pages){
       if(a.side==='cr') ops.push({date:isoD(dates[0].t.slice(0,10)), net:r2(incNum(a.i.t)), text});
       else dbs.push({date:isoD(dates[0].t.slice(0,10)), sum:r2(Math.abs(incNum(a.i.t))), text}); });
   }
-  return {bank, ipn, iban, from:pm ? isoD(pm[1]) : '', to:pm ? isoD(pm[2]) : '', ops, dbs};
+  return {bank, ipn, iban, from:pm ? isoD(pm[1]) : '', to:pm ? isoD(pm[2]) : '', ops, dbs, hdr:hdr || []};
 }
 /* період виписки, якщо в шапці його не знайдено: за датами операцій */
 function stmtPeriod(r){ if(r.from) return r; const ds = r.ops.map(o=>o.date).concat((r.dbs||[]).map(o=>o.date)).filter(Boolean).sort(); r.from = ds[0] || ''; r.to = ds[ds.length-1] || ''; return r; }
@@ -2484,6 +2490,34 @@ async function readXlsx(buf, pick){ const f = await readZip(buf); const dec = ne
     out[sh.getAttribute('name')] = rows; });
   return out; }
 const xlDate = v => { if(typeof v!=='number' || v < 30000 || v > 80000) return ''; const d = new Date(Date.UTC(1899, 11, 30) + Math.floor(v + 1e-6)*86400000); return d.toISOString().slice(0,10); };
+/* ---- контроль формату файлів, що імпортуються (build 219) ----
+   Кожен імпорт передає рядок заголовків файлу й колонки, які він шукає. Якщо якоїсь колонки немає або набір колонок
+   відрізняється від файлу, імпортованого минулого разу (S.data.impFmt[вид] = {t, h, at, file}), програма показує, що саме змінилося,
+   і питає, чи імпортувати. Так дані не потрапляють у програму мовчки з чужих колонок. */
+const fmtCell = h => String(h??'').replace(/\s+/g,' ').trim();
+function fmtSig(H){ return [...new Set((H||[]).map(fmtCell).filter(x=>x && !/^[-+\d\s.,:\/%#()]+$/.test(x) && x.length <= 80))]; }
+const fmtList = (a, n = 8) => a.slice(0, n).map(x=>'«'+x+'»').join(', ') + (a.length > n ? ` і ще ${a.length - n}` : '');
+/* kind — вид імпорту; H — заголовки файлу (масив); cols — {назва очікуваної колонки: індекс, -1 = не знайдено}; notes — інші зауваження */
+function fmtDiff(kind, H, cols, notes){ const prev = (S.data.impFmt || {})[kind]; const sig = fmtSig(H); const L = [];
+  const miss = Object.entries(cols || {}).filter(([, i])=>i==null || i < 0 || i===false).map(([n])=>n);
+  if(miss.length) L.push(`не знайдено колонок ${fmtList(miss, 12)}: дані з них не буде імпортовано (порожньо або 0)`);
+  if(prev && prev.h && prev.h.length && sig.length){ const lo = a => new Set(a.map(x=>x.toLowerCase())); const ps = lo(prev.h), cs = lo(sig);
+    const gone = prev.h.filter(x=>!cs.has(x.toLowerCase())), add = sig.filter(x=>!ps.has(x.toLowerCase()));
+    if(gone.length) L.push(`порівняно з попереднім файлом зникли або перейменовані колонки: ${fmtList(gone)}`);
+    if(add.length) L.push(`з’явилися нові колонки: ${fmtList(add)} (програма їх не враховує)`);
+    if(!gone.length && !add.length && prev.h.join('|').toLowerCase()!==sig.join('|').toLowerCase()) L.push('колонки стоять в іншому порядку, ніж у попередньому файлі'); }
+  (notes || []).filter(Boolean).forEach(n=>L.push(n));
+  return {kind, sig, prev, L}; }
+function fmtRemember(d, title, file){ if(!d || !d.sig) return; const A = S.data.impFmt = S.data.impFmt || {}; A[d.kind] = {t:title, h:d.sig, at:todayS(), file:file||''}; }
+function fmtText(d, title, file){ const p = d.prev; return `Увага! Формат файлу «${file}» (${title}) відрізняється від очікуваного${p ? ` або від попереднього імпорту (${fmtD(p.at)}${p.file ? ', «'+p.file+'»' : ''})` : ''}:\n\n• ${d.L.join(';\n• ')}.\n\nМожливо, змінився шаблон звіту в програмі, з якої його вивантажено, або вибрано не той файл. Перевірте файл.`; }
+/* блокуюче питання: true — імпортувати (формат запам’ятовується), false — скасувати */
+function fmtCheck(kind, title, file, H, cols, notes){ const d = fmtDiff(kind, H, cols, notes);
+  if(d.L.length && !confirm(fmtText(d, title, file) + '\n\nІмпортувати все одно?')) return false;
+  fmtRemember(d, title, file); if(d.L.length) S.fmtLast = {title, file, L:d.L}; return true; }
+/* попередження для вікон з попереднім переглядом (без питання): html; формат запам’ятовується під час запису */
+function fmtWarnHtml(d, title, file){ if(!d || !d.L.length) return ''; return `<div class="inc-warn lv90 fmt-warn"><b>⚠ Формат файлу${file ? ' «'+esc(file)+'»' : ''} відрізняється від ${d.prev ? 'попереднього імпорту ('+esc(fmtD(d.prev.at))+(d.prev.file ? ', «'+esc(d.prev.file)+'»' : '')+')' : 'очікуваного'}</b><ul style="margin:4px 0 0 18px;padding:0">${d.L.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><div class="hint">Перевірте суми нижче перед записом: можливо, змінився шаблон звіту або вибрано не той файл.</div></div>`; }
+/* коли потрібної таблиці не знайдено зовсім: що є у файлі (аркуші й перший заповнений рядок) */
+function fmtSeen(X){ try{ return Object.entries(X||{}).slice(0, 4).map(([n, rows])=>{ const r = (rows||[]).find(x=>x && x.filter(c=>c!=null && String(c).trim()).length >= 2) || []; return `аркуш «${n}»: ${fmtSig(r).slice(0, 8).join('; ') || 'порожній'}`; }).join('\n'); }catch(e){ return ''; } }
 
 function incSalesData(fop, k){ const ix = incIndex(), ptsAll = incPts(fop.id), rows = incMonthRows(fop.id, k, ix, ptsAll), T = incSum(rows);
   const ptsUsed = ptsAll.filter(p=>rows.some(r=>r.z[p.id])); const pts = ptsUsed.length ? ptsUsed : ptsAll;
@@ -2821,13 +2855,14 @@ function kvvPrroDialog(fopId){ const k = S.month, [y,m] = k.split('-').map(Numbe
     { /* build 175: файл звіту завжди зберігається в архів — місяць за датами звіту (місяць вікна, якщо в звіті є його дні) */
       const ds = body.filter(r=>fCol==null || String(r[fCol]??'').includes(no)).map(r=>kvvDateOf(r[dCol])).filter(Boolean).sort(); const am = ds.some(d=>d.startsWith(k)) ? k : arcMajMonth(ds, k);
       arcKeep(f, {kind:'Періодичний звіт ПРРО', fopId, month:am, note:ds.length ? `каса ${no||'?'}, ${fmtD(ds[0])}–${fmtD(ds[ds.length-1])}` : '', tab:'kvvchecks'}).then(r=>{ const a = g('kzArcOk'); if(a) a.textContent = r ? ` ✓ Файл збережено в «Архів документів» (${monthTitle(am)}).` : ' Файл не збережено в архів (завеликий або помилка).'; }); }
+    const FDz = fmtDiff('kvv-prro', H, {'Дата':dCol!=null && dCol >= 0 ? dCol : -1}); S.kzFd = FDz;
     const opt = (sel, none) => `${none?'<option value="">— немає —</option>':''}${nCols.map(o=>`<option value="${o.c}" ${o.c===sel?'selected':''}>${esc(o.h || 'колонка '+(o.c+1))}</option>`).join('')}`;
-    g('kzMap').innerHTML = `<div class="fields" style="grid-template-columns:1fr 1fr">
+    g('kzMap').innerHTML = fmtWarnHtml(FDz, 'періодичний звіт ПРРО', f.name) + `<div class="fields" style="grid-template-columns:1fr 1fr">
       <label>Сума продажу (дохід за день)<select id="kzS">${opt(net ?? guess(/продаж|реаліз|виручк|оборот|сума/) ?? (nCols[0]||{}).c)}</select></label>
       <label>Сума повернень (віднімається)<select id="kzR">${opt(net!=null ? null : guess(/поверн/), true)}</select></label></div>
       <p class="hint">Аркуш «${esc(sh)}», дата — колонка «${esc(H[dCol] || dCol+1)}».${net!=null ? ' Формат періодичного звіту ПРРО: сума дня — «Реалізація за вирахуванням повернень» (повернення в ній уже враховано), розбивка по групах — з оборотів за ставками податків.' : ''}${fCol!=null ? ` Беруться лише рядки каси ${esc(no)} (колонка «${esc(H[fCol]||fCol+1)}»).` : no ? ` Номера каси ${esc(no)} у файлі не знайдено — беруться всі рядки (переконайтеся, що звіт лише по цій касі).` : ''}</p>
       <button type="button" class="btn primary" id="kzApply">Підставити суми з файлу</button>`;
-    g('kzApply').onclick = ()=>{ const cS = Number(g('kzS').value), cR = g('kzR').value==='' ? null : Number(g('kzR').value); const sum = {}; ZG = {};
+    g('kzApply').onclick = ()=>{ fmtRemember(FDz, 'періодичний звіт ПРРО (КВВ, Excel)', f.name); const cS = Number(g('kzS').value), cR = g('kzR').value==='' ? null : Number(g('kzR').value); const sum = {}; ZG = {};
       body.forEach(r=>{ const d = kvvDateOf(r[dCol]); if(!d || !d.startsWith(k)) return; if(fCol!=null && !String(r[fCol]??'').includes(no)) return; sum[d] = (sum[d]||0) + (Number(r[cS])||0) - (cR!=null ? (Number(r[cR])||0) : 0);
         const t = kvvPrroTax(H, r); if(t){ const o = ZG[d] || (ZG[d] = {aa:0, g:0, b:0}); o.aa = r2(o.aa + t.aa); o.g = r2(o.g + t.g); o.b = r2(o.b + t.b); } });
       let n = 0; Object.entries(sum).forEach(([d, v])=>{ const inp = document.querySelector(`[data-kz="${d}"]`); if(inp){ inp.value = r2(v); n++; } }); upd();
@@ -2915,9 +2950,10 @@ async function kvvXlImport(file, fopId){ let X;
   let found = null;
   Object.entries(X).some(([name, rows])=>{ const hr = (rows||[]).slice(0,15).findIndex(r=>r && r.some(c=>/^дата/i.test(String(c||'').trim())) && r.some(c=>/^товар/i.test(String(c||'').trim())) && r.some(c=>/виторг|сума/i.test(String(c||''))));
     if(hr < 0) return false; found = {rows, hr}; return true; });
-  if(!found){ alert('У файлі не знайдено таблицю з колонками «Дата», «Товар», «Виторг» (звіт Postie AI по проданих товарах).'); return; }
+  if(!found){ alert('У файлі не знайдено таблицю з колонками «Дата», «Товар», «Виторг» (звіт Postie AI по проданих товарах). Формат файлу не той, що очікується.\n\nУ файлі:\n' + fmtSeen(X)); return; }
   const H = found.rows[found.hr].map(x=>String(x??'').trim().toLowerCase()); const col = re => H.findIndex(h=>re.test(h));
   const cD = col(/^дата/), cC = col(/чек/), cK = col(/категор/), cT = col(/^товар/), cM = col(/модиф/), cW = col(/вагов/), cQ = col(/кільк|к-сть/), cS = col(/виторг|^сума/), cP = col(/собівар/);
+  if(!fmtCheck('postie-checks', 'чеки Postie AI', file.name, found.rows[found.hr], {'Дата':cD, '№ чеку':cC, 'Категорія':cK, 'Товар':cT, 'Кількість':cQ, 'Виторг':cS})) return;
   const list = []; found.rows.slice(found.hr+1).forEach(r=>{ if(!r) return; const d = kvvDateOf(r[cD]); if(!d || !r[cT]) return;
     list.push({d, r:kvvNorm({chk:r[cC], cat:cK>=0?r[cK]:'', prod:r[cT], mod:cM>=0?r[cM]:'', w:cW>=0?r[cW]:'', qty:r[cQ], sum:r[cS], cost:cP>=0?r[cP]:0})}); });
   const P = kvvImportPreview(fopId, list, 'з Excel'); if(!P){ alert('У файлі немає рядків з датою й товаром.'); return; }
@@ -3025,7 +3061,8 @@ async function kvvGoodsImport(file){ let X;
   Object.entries(X).some(([sh, rows])=>{ for(let i=0; i<Math.min(20, (rows||[]).length); i++){ const r = rows[i]; if(!r) continue; const H = [...r].map(x=>String(x??'').trim().toLowerCase());
       const cN = H.findIndex(h=>/^(ім.я товару|назва|найменування)/.test(h)); const cU = H.findIndex(h=>/укт/.test(h)); const cG = H.findIndex(h=>/податков.*груп/.test(h));
       if(cN >= 0 && (cU >= 0 || cG >= 0)){ found = {sh, rows, i, cN, cU, cG, cC:H.findIndex(h=>/^код\*?$/.test(h)), cW:H.findIndex(h=>/вагов|весов/.test(h))}; return true; } } return false; });
-  if(!found){ alert('Не знайдено аркуш з колонками «Ім\'я товару» (або «Назва») та «УКТ ЗЕД» / «Податкова група».'); return; }
+  if(!found){ alert('Не знайдено аркуш з колонками «Ім\'я товару» (або «Назва») та «УКТ ЗЕД» / «Податкова група». Формат файлу не той, що очікується.\n\nУ файлі:\n' + fmtSeen(X)); return; }
+  if(!fmtCheck('kvv-goods', 'база товарів для ПРРО', file.name, found.rows[found.i], {'Ім’я товару':found.cN, 'Код':found.cC, 'УКТ ЗЕД':found.cU, 'Ваговий товар':found.cW, 'Податкова група':found.cG})) return;
   const G = kvvGoods(); let add = 0, upd = 0; const gc = {};
   found.rows.slice(found.i+1).forEach(r=>{ if(!r) return; const n = String(r[found.cN]??'').trim(); if(!n || /^[-=\s]+$/.test(n) || /-=|=-/.test(n)) return;
     const code = found.cC>=0 ? String(r[found.cC]??'').trim() : ''; let gr = found.cG>=0 ? String(r[found.cG]??'').trim().toUpperCase() : ''; if(!KVV_GL.includes(gr)) gr = kvvGrOfCode(code);
@@ -3701,7 +3738,7 @@ async function incStmtImport(files, fopId){
   for(const f of files){ try{ const pages = await pdfPages(await f.arrayBuffer()); if(!pages.some(p=>p.items.some(i=>String(i.s).trim()))) throw new Error('у PDF немає тексту (це скан або картинка)');
       const r = stmtParse(pages); if(!r.ops.length && !r.dbs.length) throw new Error('не знайдено жодної операції');
       r.ops.forEach(o=>{ const g = stmtGross(r.bank, o); o.sum = g.sum; o.how = g.how; o.flag = stmtFlag(o); o.on = !o.flag; });
-      stmtPeriod(r);
+      stmtPeriod(r); r.fd = fmtDiff('stmt-' + r.bank, r.hdr, {}, [!r.hdr.length ? 'не знайдено рядка заголовків таблиці операцій (колонки «Сума» / «Надходження», «Витрати»)' : '', r.ops.some(o=>!o.date || !isFinite(o.net)) ? 'частина операцій без дати або суми' : '']);
       const fm = S.data.fops.find(x=>String(x.code||'').replace(/\D/g,'')===r.ipn); r.fopId = fm ? fm.id : fopId; r.file = f.name; r._f = f; res.push(r); }
     catch(e){ res.push({file:f.name, err:e.message||String(e)}); } }
   const ok = res.filter(r=>!r.err);
@@ -3709,11 +3746,11 @@ async function incStmtImport(files, fopId){
     ${res.map((r,n)=>r.err ? `<div class="inc-warn lv90"><b>${esc(r.file)}</b>: ${esc(r.err)}</div>` : `<div class="inc-imp">
       <div class="row" style="gap:10px;flex-wrap:wrap"><b class="bk bk-${bkCls(r.bank)}">${r.bank}</b><b>${esc(BANKS[r.bank])}</b><span class="hint">${esc(r.file)}</span><span class="hint">період ${fmtD(r.from)} – ${fmtD(r.to)}</span><span style="flex:1"></span>
         <label class="hint">ФОП <select name="fop_${n}">${S.data.fops.map(f=>`<option value="${f.id}" ${f.id===r.fopId?'selected':''}>${esc(f.short||f.name)}</option>`).join('')}</select></label></div>
-      <p class="hint" style="margin:6px 0">${r.dbs.length ? `Списань: <b>${r.dbs.length}</b> (для ФОП на загальній системі оплата ПРРО, оренда і комісії банку підуть у гр. 9 Книги ОДВ) · ` : ''}Надходжень: <b>${r.ops.length}</b> · зараховано ${money(r.ops.reduce((a,o)=>a+o.net,0))} грн · у Книгу (з комісією) <b>${money(r.ops.reduce((a,o)=>a+o.sum,0))} грн</b></p>
+      ${fmtWarnHtml(r.fd, 'виписка ' + BANKS[r.bank], r.file)}<p class="hint" style="margin:6px 0">${r.dbs.length ? `Списань: <b>${r.dbs.length}</b> (для ФОП на загальній системі оплата ПРРО, оренда і комісії банку підуть у гр. 9 Книги ОДВ) · ` : ''}Надходжень: <b>${r.ops.length}</b> · зараховано ${money(r.ops.reduce((a,o)=>a+o.net,0))} грн · у Книгу (з комісією) <b>${money(r.ops.reduce((a,o)=>a+o.sum,0))} грн</b></p>
       <div class="scroll" style="max-height:300px"><table class="list inc-ops"><thead><tr><th>Дата</th><th>Зараховано</th><th>У Книгу</th><th>Призначення</th><th>Дохід</th></tr></thead><tbody>
       ${r.ops.map((o,j)=>`<tr${INC_FLAG[o.flag]?' class="inc-fl"':''}><td>${fmtD(o.date)}</td><td class="n">${money(o.net)}</td><td class="n"><b>${money(o.sum)}</b></td><td class="l hint" style="max-width:420px" title="${esc(o.text)}">${esc(incShort(o.text))}${o.how?`<div><i>${esc(o.how)}</i></div>`:''}${INC_FLAG[o.flag]?`<div class="inc-flag">⚑ ${esc(INC_FLAG[o.flag])}</div>`:''}</td><td><input type="checkbox" name="on_${n}_${j}" ${o.on?'checked':''}></td></tr>`).join('')}</tbody></table></div></div>`).join('')}
     ${ok.length?`<p class="hint">Після збереження всі записи цього банку для вибраного ФОП за період виписки (з виписок і з Excel) замінюються новими. Додані вручну записи залишаються. Зняті галочки — записи, які не враховуються в дохід (їх можна ввімкнути пізніше в картці дня).</p>`:''}`,
-  fd=>{ ok.forEach(r=>{ const n = res.indexOf(r); const fid = fd['fop_'+n] || r.fopId; const ops = S.data.incOps = incOps().filter(o=>!(o.fopId===fid && o.bank===r.bank && o.src!=='manual' && o.date >= r.from && o.date <= r.to));
+  fd=>{ ok.forEach(r=>{ fmtRemember(r.fd, 'виписка ' + BANKS[r.bank] + ' (PDF)', r.file); const n = res.indexOf(r); const fid = fd['fop_'+n] || r.fopId; const ops = S.data.incOps = incOps().filter(o=>!(o.fopId===fid && o.bank===r.bank && o.src!=='manual' && o.date >= r.from && o.date <= r.to));
       r.ops.forEach((o,j)=>ops.push({id:'io'+uid(), fopId:fid, date:o.date, bank:r.bank, sum:o.sum, net:o.net, src:'stmt', text:o.text, how:o.how, flag:o.flag, off:!fd['on_'+n+'_'+j], file:r.file})); if(fopTax(fopOfId(fid) || {})!=='2') kvvBankPut(fid, r); S.incFop = fid; arcKeep(r._f, {kind:'Банківська виписка', fopId:fid, month:stmtMonth(r), note:`${BANKS[r.bank]}, ${fmtD(r.from)}–${fmtD(r.to)}`, tab:'sales'}); });
     const last = ok.reduce((a,r)=>r.to > a ? r.to : a, ''); incDone(`Імпортовано виписки: ${ok.map(r=>`${r.bank} — ${r.ops.length} надходжень за ${fmtD(r.from)}–${fmtD(r.to)}`).join('; ')}. Показано ${monthTitle(ymOf(last))}.`, ymOf(last)); });
   if(!ok.length){ const b = document.getElementById('dSave'); if(b) b.hidden = true; }
@@ -3788,21 +3825,22 @@ function prroXlParse(X){ for(const sh of Object.keys(X)){ const R = X[sh] || [];
       const g = regs[reg] = regs[reg] || {reg, adr:'', days:0, c:0, k:0, r:0}; if(iA >= 0 && r[iA]) g.adr = String(r[iA]);
       if(!from || d < from) from = d; if(d > to) to = d; });
     Object.values(out).forEach(o=>{ ['c','k','rc','rk','net'].forEach(f=>o[f] = r2(o[f])); const g = regs[o.reg]; g.days++; g.c = r2(g.c + o.c); g.k = r2(g.k + o.k); g.r = r2(g.r + o.rc + o.rk); });
-    return {sheet:sh, regs, days:Object.values(out), from, to, n}; }
+    return {sheet:sh, regs, days:Object.values(out), from, to, n, H:R[hr], cols:{'Дата відкриття':fi(/дата відкриття/i), 'Фіскальний номер ПРРО':iN, 'Суми за формами оплати (готівка / безготівка)':sumCols || listCols || forms.length ? 1 : -1}}; }
   return null; }
 async function incZXlImport(file, fopId){ let X; try{ X = await readXlsx(await file.arrayBuffer()); } catch(e){ alert('Не вдалося прочитати файл: ' + (e.message||e)); return; }
-  const P = prroXlParse(X); if(!P || !P.days.length){ alert('У файлі не знайдено змін ПРРО: потрібні колонки «Дата відкриття», «Фіскальний номер ПРРО» і «Форми оплати (…)».'); return; }
+  const P = prroXlParse(X); if(!P || !P.days.length){ alert('У файлі не знайдено змін ПРРО: потрібні колонки «Дата відкриття», «Фіскальний номер ПРРО» і «Форми оплати (…)». Формат файлу не той, що очікується.\n\nУ файлі:\n' + fmtSeen(X)); return; }
+  const FD = fmtDiff('prro-xl', P.H, P.cols);
   const kvvPrro = new Set(S.data.fops.map(f=>{ try{ return kvvPrroNo(f.id); }catch(e){ return ''; } }).filter(Boolean));
   const guess = reg => { const p = S.data.points.find(p=>ptPrros(p).includes(reg)); return p ? p.id : ''; };
   const regs = Object.values(P.regs).sort((a,b)=>a.reg.localeCompare(b.reg));
   openDialog(`<h3>Імпорт змін ПРРО з Excel: ${esc(file.name)}</h3>
-    <p class="hint">Змін: <b>${P.n}</b>, період ${fmtD(P.from)} – ${fmtD(P.to)}. Виберіть, до якої торгової точки належить кожна каса (програма запам’ятає фіскальний номер у картці точки). Каси інших ФОП залиште «не імпортувати».</p>
+    ${fmtWarnHtml(FD, 'зміни ПРРО', file.name)}<p class="hint">Змін: <b>${P.n}</b>, період ${fmtD(P.from)} – ${fmtD(P.to)}. Виберіть, до якої торгової точки належить кожна каса (програма запам’ятає фіскальний номер у картці точки). Каси інших ФОП залиште «не імпортувати».</p>
     <div class="fields" style="grid-template-columns:1fr 2fr"><label>ФОП<select name="fop">${S.data.fops.map(f=>`<option value="${f.id}" ${f.id===fopId?'selected':''}>${esc(f.short||f.name)}</option>`).join('')}</select></label></div>
     <table class="list" style="margin-top:8px"><thead><tr><th>Фіскальний № ПРРО</th><th>Днів</th><th style="text-align:right">Готівка</th><th style="text-align:right">Б/г</th><th style="text-align:right">Повернення</th><th>Торгова точка</th></tr></thead><tbody>
     ${regs.map(g=>{ const gp = guess(g.reg); return `<tr><td><b>${esc(g.reg)}</b>${g.adr?`<div class="hint sm">${esc(g.adr.slice(0,70))}</div>`:''}${kvvPrro.has(g.reg)?'<div class="hint sm">каса КВВ (агентський договір)</div>':''}</td><td>${g.days}</td><td class="n">${money(g.c)}</td><td class="n">${money(g.k)}</td><td class="n">${g.r?money(g.r):''}</td>
       <td><select name="pt_${esc(g.reg)}" data-zxr="${esc(g.reg)}"><option value="">— не імпортувати —</option><option value="_new">+ створити нову точку</option>${S.data.points.map(p=>`<option value="${p.id}" ${p.id===gp?'selected':''}>${esc(p.name)}</option>`).join('')}</select><input name="nw_${esc(g.reg)}" class="calIn" placeholder="назва нової точки" style="width:170px;margin-top:4px" hidden></td></tr>`; }).join('')}</tbody></table>
     <p class="hint">Для кожної вибраної точки записи ПРРО за ${fmtD(P.from)} – ${fmtD(P.to)} замінюються даними файлу. День зміни — дата її відкриття. ${P.from < INC_NEW ? 'Дні до 01.10.2026 (січень–вересень) не змінюються.' : ''}</p>`,
-  fd=>{ const fid = fd.fop, Z = incZ(); const map = {}; const from = P.from < INC_NEW ? INC_NEW : P.from; let nd = 0, tot = 0; const names = [];
+  fd=>{ fmtRemember(FD, 'зміни ПРРО (Excel)', file.name); const fid = fd.fop, Z = incZ(); const map = {}; const from = P.from < INC_NEW ? INC_NEW : P.from; let nd = 0, tot = 0; const names = [];
     regs.forEach(g=>{ let pid = fd['pt_'+g.reg]; if(!pid) return;
       if(pid==='_new'){ const np = {id:uid(), name:String(fd['nw_'+g.reg]||'').trim() || ('Каса ' + g.reg), hours:12, ownerFopId:fid, title:'', bookTitle:'', prro:g.reg}; S.data.points.push(np); pid = np.id; }
       else { const p = ptById(pid); if(p && !ptPrros(p).includes(g.reg)) p.prro = ptPrros(p).concat(g.reg).join(', '); }
@@ -3842,17 +3880,18 @@ async function incXlImport(file, fopId){ let X;
     map.forEach((m,c)=>{ if(!m) return; const v = r[c]; if(typeof v==='number' && isFinite(v)){ vals[c] = r2(v); if(v) any = true; } });
     if(any){ data.push({d, vals}); if(!from || d < from) from = d; if(d > to) to = d; } });
   if(!data.length){ alert('На аркуші «продажи» немає даних.'); return; }
+  const FD = fmtDiff('inc-xl', H, {'Дата':0});
   const isx = X[Object.keys(X).find(n=>/^исх|^вих/i.test(n))] || []; const mw = Number((isx[0]||[])[1])||0, kk = Number((isx[1]||[])[1])||0;
   const months = {}; data.forEach(x=>{ const k = x.d.slice(0,7); const o = months[k] = months[k] || {b:0, z:0}; map.forEach((m,c)=>{ if(m && vals0(x.vals[c])){ if(m.bank) o.b = r2(o.b + x.vals[c]); else o.z = r2(o.z + x.vals[c]); } }); });
   function vals0(v){ return typeof v==='number'; }
   const cols = map.map((m,c)=>m ? c : -1).filter(c=>c >= 0);
   openDialog(`<h3>Імпорт з Excel: ${esc(file.name)}</h3>
-    <p class="hint">Аркуш «${esc(shName)}»: днів з даними <b>${data.length}</b>, період ${fmtD(from)} – ${fmtD(to)}.${mw&&kk?` На аркуші «исх»: мінімальна зарплата ${money(mw)} × ${kk} — буде записано в ліміт ${from.slice(0,4)} року.`:''}</p>
+    ${fmtWarnHtml(FD, 'Книга доходів', file.name)}<p class="hint">Аркуш «${esc(shName)}»: днів з даними <b>${data.length}</b>, період ${fmtD(from)} – ${fmtD(to)}.${mw&&kk?` На аркуші «исх»: мінімальна зарплата ${money(mw)} × ${kk} — буде записано в ліміт ${from.slice(0,4)} року.`:''}</p>
     <div class="fields" style="grid-template-columns:1fr 2fr"><label>ФОП<select name="fop">${S.data.fops.map(f=>`<option value="${f.id}" ${f.id===fopId?'selected':''}>${esc(f.short||f.name)}</option>`).join('')}</select></label></div>
     <table class="list" style="margin-top:8px"><thead><tr><th>Колонка в Excel</th><th>Куди</th></tr></thead><tbody>${cols.map(c=>{ const m = map[c]; return `<tr><td>${esc(m.h)}</td><td>${m.bank ? `<b class="bk bk-${bkCls(m.bank)}">${m.bank}</b> ${esc(BANKS[m.bank])}` : `<select name="pt_${c}"><option value="">— не імпортувати —</option><option value="_new" ${m.pt==='_new'?'selected':''}>+ створити нову точку «${esc(m.h)}»</option>${S.data.points.map(p=>`<option value="${p.id}" ${p.id===m.pt?'selected':''}>${esc(p.name)}</option>`).join('')}</select>`}</td></tr>`; }).join('')}</tbody></table>
     <table class="list" style="margin-top:8px"><thead><tr><th>Місяць</th><th>Безготівка (банки)</th><th>ПРРО (точки)</th></tr></thead><tbody>${Object.keys(months).sort().map(k=>`<tr><td>${esc(monthTitle(k))}</td><td class="n">${money(months[k].b)}</td><td class="n">${money(months[k].z)}</td></tr>`).join('')}</tbody></table>
     <p class="hint">Від’ємна сума по точці (як у файлі) вважається поверненням: вона йде в гр. 3. Записи, раніше імпортовані з Excel за цей період, замінюються. Якщо за якийсь місяць банку вже імпортовано виписку, дані Excel по цьому банку за той місяць пропускаються (виписка точніша). Додані вручну записи залишаються.</p>`,
-  fd=>{ const fid = fd.fop; const stmtM = new Set(incOps().filter(o=>o.fopId===fid && o.src==='stmt').map(o=>o.bank+'|'+o.date.slice(0,7)));
+  fd=>{ fmtRemember(FD, 'Книга доходів (Excel)', file.name); const fid = fd.fop; const stmtM = new Set(incOps().filter(o=>o.fopId===fid && o.src==='stmt').map(o=>o.bank+'|'+o.date.slice(0,7)));
     const ops = S.data.incOps = incOps().filter(o=>!(o.fopId===fid && o.src==='xlsx' && o.date >= from && o.date <= to)); const Z = incZ();
     cols.forEach(c=>{ if(!map[c].bank && fd['pt_'+c]==='_new'){ const has = data.some(x=>x.vals[c]); if(has){ const np = {id:uid(), name:map[c].h, hours:12, ownerFopId:fid, title:'', bookTitle:''}; S.data.points.push(np); fd['pt_'+c] = np.id; } else fd['pt_'+c] = ''; } });
     const ptOf = c => fd['pt_'+c] || '';
@@ -3968,7 +4007,10 @@ function krpParse(rows){ const H = (rows[0]||[]).map(x=>String(x??'').toLowerCas
   const C = {reg:col(/реєстраційний/,0), no:col(/порядковий/,1), d:col(/складання/,2), rd:col(/дата реєстрації/,3), sTin:col(/податковий номер продавця/,4), sIpn:col(/іпн продавця/,5), sName:col(/найменування продавця/,6),
     bTin:col(/податковий номер покупця/,7), bIpn:col(/іпн покупця/,8), bName:col(/найменування покупця/,9), st:col(/статус/,10), sum:col(/обсяг/,11), vat:col(/(сум[ав]|сума) пдв|^пдв/,12)};
   if(!/реєстраційний/.test(H[C.reg]||'') || !/обсяг/.test(H[C.sum]||'')) throw new Error('У першому рядку немає колонок «Реєстраційний номер» і «Обсяг операцій». Потрібен Excel-файл реєстру ПН/РК з Електронного кабінету.');
-  const out = []; for(let i=1;i<rows.length;i++){ const r = rows[i]; if(!r || r[C.reg]==null || String(r[C.reg]).trim()==='') continue;
+  /* колонки, яких немає за назвою, раніше мовчки бралися за номером — тепер це видно в попередженні про формат */
+  const has = re => H.findIndex(h=>re.test(h));
+  const fcols = {'Реєстраційний номер':has(/реєстраційний/), 'Порядковий №':has(/порядковий/), 'Дата складання':has(/складання/), 'Дата реєстрації':has(/дата реєстрації/), 'Податковий номер продавця':has(/податковий номер продавця/), 'Найменування продавця':has(/найменування продавця/), 'Податковий номер покупця':has(/податковий номер покупця/), 'Найменування покупця':has(/найменування покупця/), 'Статус':has(/статус/), 'Обсяг операцій':has(/обсяг/), 'Сума ПДВ':has(/(сум[ав]|сума) пдв|^пдв/)};
+  const out = []; out.fmtH = rows[0] || []; out.fmtC = fcols; for(let i=1;i<rows.length;i++){ const r = rows[i]; if(!r || r[C.reg]==null || String(r[C.reg]).trim()==='') continue;
     out.push({reg:String(r[C.reg]).trim(), no:String(r[C.no]??'').trim(), d:krpDate(r[C.d]), rd:krpDate(r[C.rd]), sTin:String(r[C.sTin]??'').trim(), sIpn:String(r[C.sIpn]??'').trim(), sName:String(r[C.sName]??'').trim(),
       bTin:String(r[C.bTin]??'').trim(), bIpn:String(r[C.bIpn]??'').trim(), bName:String(r[C.bName]??'').trim(), st:String(r[C.st]??'').trim(), sum:r2(krpNum(r[C.sum])), vat:r2(krpNum(r[C.vat]))}); }
   return out; }
@@ -3986,6 +4028,7 @@ async function krpImport(files, fop){ const code = String(fop.code||'').replace(
     const sh = Object.keys(X).find(n=>/реєстраційний/i.test(String(((X[n]||[])[0]||[])[0]??''))) || Object.keys(X)[0]; let rows;
     try{ rows = krpParse(X[sh]||[]); } catch(e){ msgs.push(`«${file.name}»: ${e.message}`); continue; }
     if(!rows.length){ msgs.push(`«${file.name}»: рядків з ПН немає`); continue; }
+    if(!fmtCheck('krp', 'реєстр ПН/РК з Електронного кабінету', file.name, rows.fmtH, rows.fmtC)){ msgs.push(`«${file.name}»: імпорт скасовано (змінився формат файлу)`); continue; }
     /* сторона: продавець = цей ФОП → відправлені (продаж); покупець = цей ФОП → отримані (закупка) */
     const cnt = f => { const m = {}; rows.forEach(r=>{ const v = String(r[f]).replace(/\D/g,''); m[v] = (m[v]||0)+1; }); return m; };
     const sC = cnt('sTin'), bC = cnt('bTin'); let side;
@@ -4161,15 +4204,16 @@ function seaParse(rows){ const hi = rows.slice(0, 15).findIndex(r=>(r||[]).some(
   if(col(/залишок на рахунку/) >= 0){ const C = {d:col(/дата транзакції/), kind:col(/ознака транзакції/), sum:col(/сума транзакції/), bal:col(/залишок на рахунку/), acc:col(/номер пдв-рахунку|номер рахунку/), uid:col(/унікальний код рядка/), un:col(/унікальний номер/)};
     for(const r of rows.slice(hi+1)){ if(!r) continue; const d = krpDate(r[C.d]); if(!d) continue; const acc = C.acc>=0 ? String(r[C.acc]??'').trim() : '', kind = C.kind>=0 ? String(r[C.kind]??'').trim() : '', sum = r2(krpNum(r[C.sum]));
       out.push({id:String((C.uid>=0 && r[C.uid]) || (C.un>=0 && r[C.un]) || [d, kind, sum].join('|')), d, kind, sum, bal:r2(krpNum(r[C.bal])), acc}); }
-    return {type:'tr', rows:out}; }
+    return {type:'tr', rows:out, H:rows[hi], cols:{'Дата транзакції':C.d, 'Ознака транзакції':C.kind, 'Сума транзакції':C.sum, 'Залишок на рахунку':C.bal}}; }
   const C = {d:col(/дата операції/), type:col(/тип операції/), doc:col(/номер документа/), sum:col(/сума операції/), lim:col(/сума ліміту/), pop:col(/сума поповнення/), ovr:col(/сума овердрафту/), vid:col(/виданими пн/), otr:col(/отриманими пн/)};
   for(const r of rows.slice(hi+1)){ if(!r) continue; const d = krpDate(r[C.d]); if(!d) continue; const n = i => i>=0 ? r2(krpNum(r[i])) : 0; const type = C.type>=0 ? String(r[C.type]??'').replace(/\s+/g,' ').trim() : '', doc = C.doc>=0 ? String(r[C.doc]??'').trim() : '';
     out.push({id:[d, type, doc, n(C.sum)].join('|'), d, type, doc, sum:n(C.sum), lim:n(C.lim), pop:n(C.pop), ovr:n(C.ovr), vid:n(C.vid), otr:n(C.otr)}); }
-  return {type:'op', rows:out}; }
+  return {type:'op', rows:out, H:rows[hi], cols:{'Дата операції':C.d, 'Тип операції':C.type, 'Номер документа':C.doc, 'Сума операції':C.sum, 'Сума ліміту':C.lim, 'Сума поповнення':C.pop}}; }
 async function seaImport(files, fop){ const o = seaOf(fop.id), msgs = [];
   for(const file of files){ let X; try{ X = await krpReadBook(await file.arrayBuffer()); }catch(e){ msgs.push(`«${file.name}»: не вдалося прочитати (${e.message||e})`); continue; }
     let P = null; for(const sh of Object.keys(X)){ P = seaParse(X[sh]||[]); if(P) break; }
     if(!P){ msgs.push(`«${file.name}»: немає колонок «Залишок на рахунку» (реєстр транзакцій) чи «Сума ліміту» (реєстр операцій)`); continue; }
+    if(!fmtCheck('sea-'+P.type, P.type==='tr' ? 'реєстр транзакцій СЕА ПДВ' : 'реєстр операцій СЕА ПДВ', file.name, P.H, P.cols)){ msgs.push(`«${file.name}»: імпорт скасовано (змінився формат файлу)`); continue; }
     const L = o[P.type], ids = new Set(L.map(x=>x.id)); let add = 0; P.rows.forEach(r=>{ if(!ids.has(r.id)){ L.push(r); ids.add(r.id); add++; } });
     msgs.push(`«${file.name}» → ${P.type==='tr' ? 'реєстр транзакцій' : 'реєстр операцій'}: ${P.rows.length} рядків, нових ${add}`); }
   save(); S.incMsg = msgs.join(' · '); render(); }
@@ -4203,6 +4247,8 @@ const kvvOnl = () => S.data.kvvOnline || (S.data.kvvOnline = {});
 function kvvOnlMonth(fopId, k){ return ((kvvOnl()[fopId]||{})[k]) || null; }
 async function kvvOnlImport(file, fop){ let R; try { R = JSON.parse(await file.text()); } catch(e){ alert('Це не файл звіту: '+(e.message||e)); return; }
   if(!R || R.type!=='z9119-report' || !Array.isArray(R.rows)){ alert('Це не файл звіту програми «Постачання та замовлення» (9119). У тій програмі відкрийте «Звіт для Книги» → «Файл для «Звітності»».'); return; }
+  { const r0 = R.rows[0] || {}; const need = ['payDate','no','buyer','net','vat','total','costNet','costVat']; const cols = {}; need.forEach(k=>{ cols[k] = R.rows.length && !(k in r0) ? -1 : 0; });
+    if(!fmtCheck('z9119-report', 'звіт 9119 для «Звітності»', file.name, Object.keys(r0), cols)) return; }
   const tin = String((R.seller||{}).tin||'').replace(/\D/g,''); let f = fop;
   const byTin = kvvFops().find(x=>String(x.code||'').replace(/\D/g,'')===tin); if(tin && byTin) f = byTin;
   else if(tin && String(fop.code||'').replace(/\D/g,'') && String(fop.code||'').replace(/\D/g,'')!==tin && !confirm(`У файлі РНОКПП ${tin}, а вибрано ${fop.short||fop.name} (${fop.code||'без коду'}). Все одно завантажити до ${fop.short||fop.name}?`)) return;
@@ -4797,6 +4843,9 @@ async function renderData(){
   <div class="panel"><h2>Один файл з даними (для іншого пристрою)</h2>
     <p class="hint">Створює файл програми з усіма даними всередині, щоб відкрити його на іншому комп’ютері чи телефоні без папки data. Такий файл великий (разом зі сканами). Для щоденної роботи він не потрібен.</p>
     <div class="row"><button class="btn" id="bExp">Завантажити файл з даними</button></div></div>
+  ${(()=>{ const A = S.data.impFmt || {}; const ks = Object.keys(A).sort((a,b)=>String(A[b].at).localeCompare(String(A[a].at))); return `<div class="panel"><h2>Формати імпортованих файлів</h2>
+    <p class="hint">Під час кожного імпорту програма перевіряє заголовки колонок файлу. Якщо потрібної колонки немає або набір колонок відрізняється від файлу, імпортованого минулого разу, з’являється попередження з переліком змін, і імпорт можна скасувати. Тут видно, який формат запам’ятано для кожного виду файлів. «Забути» — наступний файл цього виду стане новим зразком (перевірятимуться лише обов’язкові колонки).</p>
+    ${ks.length ? `<div class="scroll"><table class="list"><thead><tr><th>Вид файлу</th><th>Останній файл</th><th>Дата</th><th>Колонки</th><th></th></tr></thead><tbody>${ks.map(k=>{ const o = A[k]; return `<tr><td>${esc(o.t||k)}</td><td class="hint">${esc(o.file||'')}</td><td>${esc(fmtD(o.at||''))}</td><td class="hint" title="${esc((o.h||[]).join('; '))}">${(o.h||[]).length}: ${esc((o.h||[]).slice(0,6).join('; '))}${(o.h||[]).length > 6 ? '…' : ''}</td><td><button type="button" class="btn" data-fmtdel="${esc(k)}" title="Забути цей формат: наступний файл цього виду стане новим зразком">Забути</button></td></tr>`; }).join('')}</tbody></table></div>` : '<p class="hint">Ще нічого не імпортовано після цього оновлення.</p>'}</div>`; })()}
   <div class="panel"><h2>Перенесення оплат і обліку товарних запасів</h2>
     <p class="hint">Файл «імпорт-оплати-облік.json» підготовлено з «оплаты.xlsx» і «облік товарних запасів Крамничка.xlsx»: постачальники, накладні з Форм обліку (КАІ і КВВ, усі точки), оплати по днях з позначками оплати (червоні суми), оперативні й комунальні платежі та податки. Повторне завантаження того самого файлу нічого не дублює.</p>
     <div class="row"><label class="btn primary">Завантажити файл перенесення (.json)…<input type="file" id="supImp" accept=".json" hidden></label>
@@ -4813,6 +4862,7 @@ async function renderData(){
   { const dn = document.getElementById('devName'); if(dn) dn.onchange = ()=>{ try{ localStorage.setItem('grafik-devname', dn.value.trim()); }catch(e){} }; }
   document.getElementById('zipUl').onchange=async ev=>{ const f=ev.target.files[0]; if(!f) return; try { await restoreZip(await f.arrayBuffer()); } catch(e){ alert(e.message); } };
   document.getElementById('ul').onchange=async ev=>{ const f=ev.target.files[0]; if(!f) return; S.data=Object.assign(emptyData(), JSON.parse(await f.text())); S.data._savedTs=0; save(); render(); };
+  document.querySelectorAll('[data-fmtdel]').forEach(b=>b.onclick=()=>{ delete (S.data.impFmt||{})[b.dataset.fmtdel]; save(); render(); });
   document.getElementById('supImp').onchange=async ev=>{ const f=ev.target.files[0]; if(!f) return; const out=document.getElementById('supRes');
     try { const r = importSupply(JSON.parse(await f.text())); save(); out.textContent = `Додано: постачальників ${r.ns}, накладних ${r.ni}, платежів ${r.np}. Зміни вже збережено в хмарі.`; setTimeout(render, 2500); } catch(e){ out.textContent = 'Помилка: '+e.message; } };
   document.getElementById('xl').onchange=ev=>importExcel(ev.target.files[0], document.getElementById('onlyActive').checked);
@@ -4827,6 +4877,7 @@ async function importExcel(file, onlyActive){
     const wb = XLSX.read(await file.arrayBuffer(), {type:'array', cellDates:true});
     const ws = wb.Sheets['общее']; if(!ws) throw new Error('У файлі немає аркуша «общее».');
     const rows = XLSX.utils.sheet_to_json(ws, {header:1, raw:true, defval:null});
+    if(!fmtCheck('grafik-xl', 'файл «Графік» (аркуш «общее»)', file.name, rows[0] || [], {})){ out.textContent = 'Імпорт скасовано: змінився формат файлу.'; return; }
     const col = s => XLSX.utils.decode_col(s);
     const toD = v => { if(v instanceof Date && !isNaN(v)) return ymd(v.getFullYear(), v.getMonth()+1, v.getDate()); return null; };
     const today = (()=>{ const n=new Date(); return ymd(n.getFullYear(), n.getMonth()+1, 1); })();
@@ -5602,8 +5653,22 @@ function pdfAlign(doc){
   cont.style.margin = '0'; cont.style.right = 'auto'; cont.style.left = L+'px';
   const d = cont.getBoundingClientRect().left - L; if(Math.abs(d) > 0.5) cont.style.left = (L - d)+'px';
 }
+/* PDF: html2canvas малює рамку кожної клітинки окремо, тож у таблицях зі злитими границями (border-collapse) сусідні клітинки давали подвійну товсту лінію.
+   У копії для знімка таблиця переводиться на роздільні границі без проміжків: кожна клітинка лишає собі праву й нижню лінію, верхня і ліва — лише в першому рядку / першій колонці.
+   Так кожна лінія тонка (1 px) і одинарна, як під час звичайного друку. */
+function pdfThinBorders(root){ if(!root) return; const W = (root.ownerDocument || document).defaultView || window;
+  root.querySelectorAll('table').forEach(t=>{ if(W.getComputedStyle(t).borderCollapse!=='collapse') return;
+    const rows = [...t.rows]; if(!rows.length) return; const tr0 = t.getBoundingClientRect(); const plan = [];
+    rows.forEach((tr, ri)=>{ const above = ri ? rows[ri-1] : null; const aCell = above && above.cells[0]; const aBot = aCell ? W.getComputedStyle(aCell) : null;
+      [...tr.cells].forEach((c, ci)=>{ const s = W.getComputedStyle(c), r = c.getBoundingClientRect(); const prev = c.previousElementSibling; const ps = prev ? W.getComputedStyle(prev) : null;
+        const dropT = r.top - tr0.top > 2 && aBot && aBot.borderBottomStyle!=='none' && parseFloat(aBot.borderBottomWidth) > 0 && s.borderTopStyle===aBot.borderBottomStyle;
+        const dropL = ci > 0 && r.left - tr0.left > 2 && ps && ps.borderRightStyle!=='none' && parseFloat(ps.borderRightWidth) > 0;
+        plan.push([c, dropT, dropL]); }); });
+    t.style.borderCollapse = 'separate'; t.style.borderSpacing = '0';
+    plan.forEach(([c, dT, dL])=>{ if(dT) c.style.setProperty('border-top-width', '0', 'important'); if(dL) c.style.setProperty('border-left-width', '0', 'important'); }); }); }
 function pdfCloneGuard(doc, W0, H0){
   const el = [...doc.querySelectorAll('.pdf-src')].pop(); if(!el) return; // останній — копія, яку знімає html2pdf
+  pdfThinBorders(el);
   // головна причина обрізання: html2pdf ставить аркуш по центру екрана, а в копії для знімка ширина екрана інша на ширину смуги прокрутки (Windows),
   // тож аркуш у копії зсувався праворуч на пів смуги і правий край відрізався. Ставимо аркуш у копії точно туди, де він у документі.
   pdfAlign(doc);
@@ -7350,19 +7415,29 @@ function obSeriesHtml(ser, k, forPrint){ const so = obSortGet(); const open = S.
     ${op?`<tr class="ob-det"><td colspan="${OB_COLS.length}" style="background:var(--bg);padding:10px 14px 14px 30px">${M.rows.length?obGroupsHtml(M):'<span class="hint">За місяць рядків немає</span>'}</td></tr>`:''}`; }).join('')}
   ${ser.length?`<tr class="inc-tot"><td>Разом</td><td></td>${['rev','t','v','out','saldo'].map(c=>`<td class="n">${tot(c)}</td>`).join('')}<td></td><td></td></tr>`:''}</tbody></table>`; }
 /* імпорт аркушів «оборотка» (рядки: G дата, H Товар/Витрати, I найменування, J/K власні кошти, L з виручки) і «фин.рез.» (G місяць, H виручка) */
-async function obXlRead(file, pt){ let X; try{ X = await readXlsx(await file.arrayBuffer(), n=>/оборот|фин/i.test(n)); } catch(e){ alert('Не вдалося прочитати файл: ' + (e.message||e)); return; }
-  const sh = Object.keys(X).find(n=>/оборот/i.test(n)); if(!sh){ alert('У файлі немає аркуша «оборотка».'); return; }
+async function obXlRead(file, pt){ let X; try{ X = await readXlsx(await file.arrayBuffer(), n=>/оборот|фин|фін/i.test(n)); } catch(e){ alert('Не вдалося прочитати файл: ' + (e.message||e)); return; }
+  const sh = Object.keys(X).find(n=>/оборот/i.test(n)); if(!sh){ alert('У файлі немає аркуша «оборотка».\n\nУ файлі:\n' + fmtSeen(X)); return; }
+  /* build 219: колонки шукаються за заголовками, а не за номером — у «рентабельності» Слойки «оборотка» має одну колонку сум (J), у BEERhoff — J, K (власні кошти), L (з виручки), M (разом) */
+  const R = X[sh] || [], t = v => String(v??'').trim().toLowerCase(); const hr = [0,1,2,3].find(i=>(R[i]||[]).some(v=>t(v)==='дата') && (R[i]||[]).some(v=>/^наим|^найм/.test(t(v))));
+  const H = hr!=null ? R[hr] : []; const dC = hr!=null ? H.findIndex(v=>t(v)==='дата') : 6, nC = hr!=null ? H.findIndex(v=>/^наим|^найм/.test(t(v))) : 8, kC = dC + 1;
+  let nums = []; if(hr!=null){ for(let c = nC + 1; c < Math.max(H.length, nC + 6); c++) if(typeof H[c]==='number') nums.push(c); }
+  if(!nums.length) nums = R.slice(hr!=null ? hr+1 : 2, (hr!=null ? hr+1 : 2) + 60).some(r=>r && typeof r[10]==='number' || r && typeof r[11]==='number') ? [9,10,11] : [nC + 1];
+  if(nums.length >= 3){ const last = nums[nums.length-1], sum = nums.slice(0, -1).reduce((a,c)=>a + (Number(H[c])||0), 0); if(Math.abs(sum - (Number(H[last])||0)) < 1) nums = nums.slice(0, -1); }
+  const ownC = nums.length > 1 ? nums.slice(0, -1) : [], revC = nums[nums.length-1];
+  if(!fmtCheck('obig:' + pt.id, '«оборотка» з файлу рентабельності, ' + pt.name, file.name, (R[0]||[]).concat(H, [`колонок сум: ${ownC.length + 1}`]), {'Дата':hr!=null ? dC : -1, 'Наименование':hr!=null ? nC : -1})) return;
   const ops = [];
-  (X[sh]||[]).forEach((r, i)=>{ if(!r || i < 2) return; const d = xlDate(r[6]); const kd = String(r[7]||'').trim().toLowerCase(); const nm = String(r[8]==null?'':r[8]).trim(); if(!d || !nm) return;
+  R.forEach((r, i)=>{ if(!r || i <= (hr!=null ? hr : 1)) return; const d = xlDate(r[dC]); const kd = t(r[kC]); const nm = String(r[nC]==null?'':r[nC]).trim(); if(!d || !nm) return;
     const kind = kd.startsWith('тов') ? 't' : kd.startsWith('вит') ? 'v' : ''; if(!kind) return;
-    const own = r2((Number(r[9])||0) + (Number(r[10])||0)), rev = r2(Number(r[11])||0);
+    const own = r2(ownC.reduce((a,c)=>a + (Number(r[c])||0), 0)), rev = r2(Number(r[revC])||0);
     if(own) ops.push({date:d, kind, name:nm, sum:own, own:true}); if(rev) ops.push({date:d, kind, name:nm, sum:rev}); });
-  const revs = {}; const fr = Object.keys(X).find(n=>/фин/i.test(n));
-  if(fr) (X[fr]||[]).forEach((r, i)=>{ if(!r || i < 2) return; const d = xlDate(r[6]); const v = Number(r[7]); if(d && v) revs[d.slice(0,7)] = r2(v); });
+  const revs = {}; const fr = Object.keys(X).find(n=>/фин|фін/i.test(n));
+  if(fr){ const F = X[fr] || []; const vC = (F[0]||[]).findIndex(v=>/^в[ыи]ручка/.test(t(v))); const c0 = vC >= 0 ? vC : 6;
+    F.forEach((r, i)=>{ if(!r || i < 2) return; const d = xlDate(r[c0]); const v = Number(r[c0+1]); if(d && v) revs[d.slice(0,7)] = r2(v); }); }
+  const note = ownC.length ? '' : `На аркуші «оборотка» одна колонка сум («${esc(String((R[hr!=null?hr-1:0]||[])[revC]??'') || 'колонка '+(revC+1))}»), тому всі суми вважаються оплаченими з виручки. Якщо частина сум була оплачена власними (вкладеними) коштами, а не з виручки, після перенесення відкрийте такий рядок (✎) і поставте позначку «власні кошти» або вкажіть «Залишок обігових коштів на початок обліку».`;
   if(!ops.length){ alert('На аркуші «оборотка» не знайдено рядків (дата, Товар/Витрати, найменування, сума).'); return; }
   const ks = ops.map(o=>o.date.slice(0,7)).sort();
   const appK = invList().filter(i=>i.pointId===pt.id && i.payable!==false).map(i=>(i.entryDate||i.date||'').slice(0,7)).filter(Boolean).sort()[0];
-  S.obImp = {pt:pt.id, file:file.name, ops, revs, min:ks[0], max:ks[ks.length-1], to: appK || (obPt(pt.id).from) || '2026-10'}; render(); }
+  S.obImp = {pt:pt.id, file:file.name, ops, revs, note, rsh:fr||'', min:ks[0], max:ks[ks.length-1], to: appK || (obPt(pt.id).from) || '2026-10'}; render(); }
 function obXlApply(to){ const I = S.obImp; if(!I) return; const O = obData();
   O.ops = O.ops.filter(o=>!(o.pt===I.pt && o.xl));
   Object.keys(O.m).forEach(x=>{ if(x.startsWith(I.pt+'|')){ delete O.m[x].xlRev; if(!Object.keys(O.m[x]).length) delete O.m[x]; } });
@@ -7419,7 +7494,7 @@ function renderObig(){ const D = S.data; const pts = D.points;
   view.innerHTML = `<div class="ob-c"><div class="panel"><div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><div class="seg">${pts.map(p=>`<button type="button" data-obs="${p.id}" class="${p.id===pt.id?'on':''}">${esc(p.name)}</button>`).join('')}</div><span style="flex:1"></span>
       <label class="btn" title="Перенести історію з аркуша «оборотка» файлу «рентабельность ТТ …xlsx»">Імпорт «оборотки» (Excel)<input type="file" id="obXl" accept=".xlsx" hidden></label><button class="btn" id="obPrint">Друк / PDF</button></div>
     <h2 style="margin-top:12px">${esc(pt.name)} · ${monthTitle(k)}</h2>
-    ${I?`<div class="inc-imp"><b>Файл «${esc(I.file)}»</b>: на аркуші «оборотка» знайдено рядків: ${I.ops.length}, період ${esc(monthTitle(I.min))} – ${esc(monthTitle(I.max))}${Object.keys(I.revs).length?`, виручка з аркуша «фин.рез.» за ${Object.keys(I.revs).length} міс.`:''}
+    ${I?`<div class="inc-imp"><b>Файл «${esc(I.file)}»</b>: на аркуші «оборотка» знайдено рядків: ${I.ops.length}, період ${esc(monthTitle(I.min))} – ${esc(monthTitle(I.max))}${Object.keys(I.revs).length?`, виручка з аркуша «${esc(I.rsh||'фин.рез.')}» за ${Object.keys(I.revs).length} міс.`:' <span class="inc-flag">виручки на аркуші «фин.рез.» не знайдено</span>'}${I.note?`<div class="inc-warn lv80" style="margin-top:6px">${I.note}</div>`:''}
       <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center"><label>Перенести місяці до (не включно) <input type="month" class="calIn" id="obImpTo" value="${I.to}"></label><button class="btn primary" id="obImpOk">Перенести</button><button class="btn" id="obImpNo">Скасувати</button></div>
       <p class="hint" style="margin:6px 0 0">З цього місяця точка рахується з даних програми (накладні, «Витрати», «Рентабельність ТТ»), раніше — лише з Excel і внесеного вручну, щоб нічого не задвоїлося. Повторне перенесення замінює попередньо перенесене з Excel для цієї точки.</p></div>`:''}
     ${before?`<p class="hint">Облік цієї точки починається з ${monthTitle(ser[0].k)}.</p>`:''}
@@ -7889,7 +7964,7 @@ function renderMotiv(){ const pts = S.data.points;
   { const a = document.getElementById('mvAddE'); if(a) a.onchange = ()=>{ if(!a.value) return; const r = mvRec(pt.id, k); r.rows = r.rows || {}; r.rows[a.value] = r.rows[a.value] || {}; save(); render(); }; }
   view.querySelectorAll('.mvDelE').forEach(x=>x.onclick = ()=>{ const r = mvRec(pt.id, k); if(r.rows) delete r.rows[x.dataset.e]; save(); render(); });
   if(document.getElementById('mvPos')) document.getElementById('mvPos').onchange = async ev=>{ const f = ev.target.files[0]; if(!f) return; try{ const x = await mvParsePos(f); const r = mvRec(pt.id, x.k); r.pos = {file:f.name, at:todayS(), by:x.by}; save(); if(x.k!==k){ S.month = x.k; } S.mvMsg = `Чеки Poster: ${Object.keys(x.by).length} продавців, ${x.n} чеків, ${monthTitle(x.k)}`; render(); } catch(e){ alert('Не вдалося прочитати файл: ' + (e.message||e)); } };
-  if(document.getElementById('mvCat')) document.getElementById('mvCat').onchange = async ev=>{ const f = ev.target.files[0]; if(!f) return; try{ const x = await mvParseCat(f); const kk = mvMonthFromName(f.name, k); const r = mvRec(pt.id, kk); r.cat = {file:f.name, at:todayS(), cols:x.cols, by:x.by}; save(); if(kk!==k) S.month = kk; S.mvMsg = `Категорії: ${Object.keys(x.by).length} продавців, ${x.cols.length} категорій, ${monthTitle(kk)}`; render(); } catch(e){ alert('Не вдалося прочитати файл: ' + (e.message||e)); } };
+  if(document.getElementById('mvCat')) document.getElementById('mvCat').onchange = async ev=>{ const f = ev.target.files[0]; if(!f) return; try{ const x = await mvParseCat(f, pt.id); const kk = mvMonthFromName(f.name, k); const r = mvRec(pt.id, kk); r.cat = {file:f.name, at:todayS(), cols:x.cols, by:x.by}; save(); if(kk!==k) S.month = kk; S.mvMsg = `Категорії: ${Object.keys(x.by).length} продавців, ${x.cols.length} категорій, ${monthTitle(kk)}`; render(); } catch(e){ alert('Не вдалося прочитати файл: ' + (e.message||e)); } };
   const pe = document.getElementById('mvPrE'); if(pe) pe.onchange = ()=>{ S.mvPrE = pe.value; };
   document.getElementById('mvPrint').onclick = ()=>{ const sel = !M.rows.length ? '*' : M.rows.some(r=>r.e.id===S.mvPrE) ? S.mvPrE : (S.mvPrE==='*' && M.rows.length>1 ? '*' : ''); const one = sel && sel!=='*' ? M.rows.find(r=>r.e.id===sel) : null;
     const h1 = e => `<h1 style="letter-spacing:0">Розрахунок заробітної плати за ${monthTitle(k)}</h1>${e?`<p style="margin:-4px 0 10px;font-size:13pt">Продавець: <b>${esc(fullName(e))}</b></p>`:''}`;
@@ -7911,6 +7986,7 @@ async function mvParsePos(file){ const X = await readXlsx(await file.arrayBuffer
   if(hi<0) throw new Error('не знайдено стовпчиків «Офіціант» і «Оплачено». Потрібен експорт Poster «Статистика → Чеки → Експорт лише списком».');
   const H = rows[hi].map(v=>String(v??'').trim().toLowerCase()); const ci = re => H.findIndex(h=>re.test(h));
   const cW = ci(/офіціант|продавець|касир|співробітник/), cO = ci(/^відкрит/), cC = ci(/^закрит/), cP = ci(/оплачено/), cD = ci(/знижка/), cS = ci(/статус/);
+  if(!fmtCheck('poster-checks', 'чеки Poster (Статистика → Чеки)', file.name, rows[hi], {'Офіціант':cW, 'Відкритий':cO, 'Закритий':cC, 'Оплачено':cP, 'Знижка в чеку':cD, 'Статус':cS})) throw new Error('імпорт скасовано: змінився формат файлу.');
   const day = v => typeof v==='number' ? xlDate(Math.floor(v)) : (String(v??'').match(/(\d{4})-(\d\d)-(\d\d)/)||[''])[0] || (()=>{ const m = String(v??'').match(/(\d\d)\.(\d\d)\.(\d{4})/); return m ? `${m[3]}-${m[2]}-${m[1]}` : ''; })();
   const by = {}, mc = {}; let n = 0;
   rows.slice(hi+1).forEach(r=>{ if(!r) return; const w = String(r[cW]??'').trim(); if(!w) return; if(cS>=0 && !/закрит/i.test(String(r[cS]??''))) return;
@@ -7919,7 +7995,7 @@ async function mvParsePos(file){ const X = await readXlsx(await file.arrayBuffer
   if(!n) throw new Error('у файлі немає закритих чеків.');
   Object.values(by).forEach(x=>x.days.sort()); const k = Object.entries(mc).sort((a,b)=>b[1]-a[1])[0][0]; return {by, k, n}; }
 /* імпорт «Продажі по продавцях за категоріями»: продавці в рядках, категорії в стовпчиках */
-async function mvParseCat(file){ const X = await readXlsx(await file.arrayBuffer()); const rows = Object.values(X)[0] || [];
+async function mvParseCat(file, ptId){ const X = await readXlsx(await file.arrayBuffer()); const rows = Object.values(X)[0] || [];
   const TOT = /разом|усього|всього|итого|total/i;
   const hi = rows.findIndex((r, i)=>r && r.filter(v=>typeof v==='string' && v.trim()).length >= 2 && rows.slice(i+1).some(q=>q && q.some(v=>typeof v==='number')));
   if(hi<0) throw new Error('не знайдено рядка заголовків (продавці й категорії).');
@@ -7928,6 +8004,12 @@ async function mvParseCat(file){ const X = await readXlsx(await file.arrayBuffer
   const idx = []; for(let i=1;i<hs.length;i++){ if(TOT.test(hs[i])) break; if(hs[i]) idx.push(i); }
   const body = rows.slice(hi+1).filter(r=>r && String(r[0]??'').trim() && !TOT.test(String(r[0])));
   const by = {};
+  { const rowsCat = /категор/i.test(hs[0]); const cats = rowsCat ? body.map(r=>String(r[0]).trim()) : idx.map(i=>hs[i]); const A = S.data.impFmt = S.data.impFmt || {}; const FK = 'poster-cat' + (ptId ? ':' + ptId : ''); const prev = A[FK];
+    const L = []; if(!idx.length) L.push('не знайдено стовпчиків з даними до «Разом»');
+    if(prev){ if(prev.rows!=null && prev.rows!==rowsCat) L.push(rowsCat ? 'тепер категорії стоять у рядках, а продавці в стовпчиках (минулого разу було навпаки)' : 'тепер продавці стоять у рядках, а категорії в стовпчиках (минулого разу було навпаки)');
+      const seen = new Set((prev.h||[]).map(x=>x.toLowerCase())); const nw = cats.filter(c=>!seen.has(c.toLowerCase())); if(nw.length) L.push(`з’явилися нові категорії: ${fmtList(nw)} — перевірте, чи вони є в схемі мотивації`); }
+    if(L.length && !confirm(fmtText({prev, L}, 'продажі по продавцях за категоріями', file.name) + '\n\nІмпортувати все одно?')) throw new Error('імпорт скасовано: змінився формат файлу.');
+    A[FK] = {t:'продажі по продавцях за категоріями (Poster)' + (ptId && ptById(ptId) ? ', ' + ptById(ptId).name : ''), h:[...new Set([...((prev&&prev.h)||[]), ...cats])].slice(-300), rows:rowsCat, at:todayS(), file:file.name}; }
   if(/категор/i.test(hs[0])){ /* категорії в рядках, продавці в стовпчиках */
     const cols = body.map(r=>String(r[0]).trim()); idx.forEach(i=>{ const v = {}; body.forEach((r, j)=>{ v[cols[j]] = r2(kvvNum(r[i])); }); by[mvNorm(hs[i])] = {n:hs[i], v}; });
     if(!Object.keys(by).length) throw new Error('у файлі немає стовпчиків продавців.'); return {cols, by}; }
@@ -7987,9 +8069,10 @@ async function akcIncImport(file, fop){ let X;
   let found = null;
   Object.entries(X).some(([name, rows])=>{ const hr = (rows||[]).slice(0,15).findIndex(r=>r && r.some(c=>/^товар/i.test(String(c||'').trim())) && r.some(c=>/^категор/i.test(String(c||'').trim())) && r.some(c=>/сума/i.test(String(c||''))));
     if(hr < 0) return false; found = {rows, hr}; return true; });
-  if(!found){ alert('У файлі не знайдено таблицю з колонками «Товар», «Категорія», «Сума з ПДВ» (звіт Postie AI про постачання).'); return; }
+  if(!found){ alert('У файлі не знайдено таблицю з колонками «Товар», «Категорія», «Сума з ПДВ» (звіт Postie AI про постачання). Формат файлу не той, що очікується.\n\nУ файлі:\n' + fmtSeen(X)); return; }
   const H = found.rows[found.hr].map(x=>String(x??'').trim().toLowerCase()); const col = re => H.findIndex(h=>re.test(h));
   const cT = col(/^тип/), cN = col(/^товар/), cM = col(/модиф/), cG = col(/^категор/), cQ = col(/кільк|к-сть/), cU = col(/^од/), cP = col(/вартість|ціна/), cS = col(/^сума/);
+  if(!fmtCheck('postie-supply', 'закупівлі Postie AI «Постачання»', file.name, found.rows[found.hr], {'Тип':cT, 'Товар':cN, 'Модифікатор':cM, 'Категорія':cG, 'Кількість':cQ, 'Од.':cU, 'Вартість з ПДВ':cP, 'Сума з ПДВ':cS})) return;
   const rows = []; found.rows.slice(found.hr+1).forEach(r=>{ if(!r) return; const n = String(r[cN]??'').trim(); if(!n || /^(усього|всього|разом|итого)/i.test(n)) return; const sm = kvvNum(r[cS]); if(!sm) return;
     rows.push({t:cT>=0?String(r[cT]??'').trim():'', n, m:cM>=0?String(r[cM]??'').trim():'', g:String(r[cG]??'').trim(), q:cQ>=0?kvvNum(r[cQ]):0, u:cU>=0?String(r[cU]??'').trim():'', p:cP>=0?kvvNum(r[cP]):0, s:r2(sm)}); });
   if(!rows.length){ alert('У файлі немає рядків з товаром і сумою.'); return; }
@@ -8328,7 +8411,7 @@ const HELP = [
   <li><b>Внести вручну.</b> Окремий блок одразу під підсумком угорі сторінки (над «Товар і витрати за місяць»): дата, вид, найменування, сума і позначка «власні кошти», якщо оплачено не з виручки. <b>Найменування</b> вибирається зі спадного списку постійних товарів і витрат (згрупований на «Товар» і «Витрати»: раніше внесені вручну чи перенесені з Excel назви — спершу цієї точки й частіші, — та картки «Витрат» точки); вид підставляється сам. Можна й просто вписати нову назву, вона з’явиться у списку наступного разу. Кнопка <b>«Список найменувань»</b> (праворуч у заголовку блоку) відкриває редагування списку: перейменувати назву (вона зміниться й у вже внесених рядках усіх точок; якщо така назва вже є — дві назви об’єднаються), змінити вид «Товар» / «Витрати», прибрати назву зі списку (✕, друге натискання підтверджує; самі рядки лишаються) або додати нову. Список спільний для всіх точок. Після першої зміни список ведете ви: програма більше не додає в нього назви сама, крім нових, внесених у журнал. <b>Сума</b> рахує як калькулятор: впишіть, наприклад, 120+35,5+48 (також −, *, / і дужки) — під полем видно результат, зберігається підсумок, а сам розрахунок показано в журналі в дужках. Зручно, коли в накладній кілька витратних матеріалів: заведіть їх одним рядком, просумувавши. Enter у полі суми — те саме, що «Додати». <b>Редагувати</b> рядок, внесений вручну чи перенесений з Excel, — кнопка ✎: його дані з’являються в полях блоку «Внести вручну» (сторінка сама прокручується до нього, заголовок змінюється на «Редагування рядка»), змініть і натисніть «Зберегти» (або «Скасувати»). Так вносять закупівлі за готівку й дрібні витрати, яких немає в накладних і «Витратах». У рядках, внесених вручну чи перенесених з Excel, кнопка 💼 / ₴ перемикає «оплачено власними коштами» / «з виручки», ✕ видаляє (друге натискання підтверджує).</li>
   <li><b>Товар і витрати за місяць</b> — суми за найменуваннями з часткою від загальної суми, як аркуш «месяц» в Excel.</li>
   <li><b>По місяцях</b> — таблиця від першого місяця обліку точки до поточного: залишок на початок, виручка, товар, витрати, сальдо, залишок на кінець і залишок виручки наростаючим підсумком. Таблиця починається з першого місяця 2026 року, у якому є дані (2025 рік не показується). Клік по рядку розгортає його: під ним з’являються товар і витрати місяця за найменуваннями, повторний клік згортає; кнопки «Розгорнути всі» / «Згорнути всі» — для всієї таблиці. Клік по назві місяця відкриває цей місяць угорі сторінки. Клік по заголовку стовпчика сортує таблицю (повторний — у зворотному порядку), розгорнуті місяці лишаються під своїми рядками; залишки рахуються в порядку місяців незалежно від сортування. Під таблицею — <b>залишок обігових коштів на початок обліку</b> (якщо облік почато не з нуля).</li>
-  <li><b>Імпорт «оборотки» (Excel).</b> Кнопка переносить історію з файлу «рентабельность ТТ …xlsx» у вибрану точку: з аркуша «оборотка» — дата, вид, найменування й суми (стовпчики J і K вважаються власними коштами, L — з виручки), з аркуша «фин.рез.» — виручка за місяць. Програма показує, скільки рядків знайдено, і пропонує місяць, з якого точка рахується з даних програми (типово — місяць першої накладної точки в програмі). Місяці до нього беруться лише з Excel і внесеного вручну, з нього — лише з програми, тож нічого не задвоюється. Повторний імпорт замінює попередньо перенесене з Excel для цієї точки. Межу можна змінити полем «Дані програми — з місяця» внизу або зняти кнопкою «Усі місяці».</li>
+  <li><b>Імпорт «оборотки» (Excel).</b> Кнопка переносить історію з файлу «рентабельность ТТ …xlsx» у вибрану точку: з аркуша «оборотка» — дата, вид, найменування й суми, з аркуша «фин.рез.» (або «фін.рез.») — виручка за місяць. Колонки програма знаходить за заголовками «Дата» і «Наименование», а не за їхнім місцем. Якщо після найменування кілька колонок сум (як у BEERhoff: J і K — власні кошти, L — з виручки, M — разом), усі, крім останньої, вважаються власними коштами, остання — з виручки; якщо колонка сум одна (як у Слойці), усі суми вважаються оплаченими з виручки, і програма про це пише (рядки, оплачені власними коштами, позначте потім вручну). Формат «оборотки» запам’ятовується окремо для кожної точки: якщо наступний файл точки має інші колонки, програма попередить (див. розділ «Імпорт файлів і контроль формату»). Програма показує, скільки рядків знайдено, і пропонує місяць, з якого точка рахується з даних програми (типово — місяць першої накладної точки в програмі). Місяці до нього беруться лише з Excel і внесеного вручну, з нього — лише з програми, тож нічого не задвоюється. Повторний імпорт замінює попередньо перенесене з Excel для цієї точки. Межу можна змінити полем «Дані програми — з місяця» внизу або зняти кнопкою «Усі місяці».</li>
   <li><b>Друк.</b> «Друк / PDF» друкує місяць точки: підсумок, товар і витрати за найменуваннями, журнал і таблицю по місяцях.</li></ol>`},
  {id:'motiv', t:'Мотиваційна зарплата', h:`
   <ol><li><b>Що це.</b> <b>Аналітика → Мотиваційна зарплата</b> — неофіційна (мотиваційна) зарплата продавців. На «Відомість зарплати», ЄСВ і звітність вона не впливає. Розрахунок ведеться по точці за місяць (місяць перемикається вгорі сторінки), стовпчики — працівники точки (прив’язка до точки в картці працівника). Є дві схеми: <b>Sloyka</b> (ставка за зміну, дані з Poster) і <b>Pan BEERhoff</b> (аванс і друга частина, усе без сигарет). Схема вибирається сама за назвою точки, її можна змінити в «Умовах точки».</li>
@@ -8652,7 +8735,12 @@ const HELP = [
   <li>Повторне завантаження файлу замінює дані тих самих місяців, тож після виправлень у програмі замовлень просто завантажте звіт ще раз.</li>
   <li>Жовтим виділено замовлення без ціни закупівлі: внесіть надходження в програмі замовлень і завантажте звіт ще раз.</li>
   <li>«Друк / PDF» друкує звіт за місяць (A4, альбомна).</li></ol>`},
- {id:'fop', t:'ФОП, точки та фірмовий стиль', h:`
+ {id:'impfmt', t:'Імпорт файлів і контроль формату', h:`
+  <ol><li><b>Навіщо.</b> Програма бере дані з файлів інших програм: чеки й закупівлі Postie AI, чеки й продажі за категоріями Poster, зміни (Z-звіти) ПРРО з CheckBox і кабінету, періодичний звіт ПРРО КВВ, банківські виписки ПриватБанку, Райффайзену й НоваПей (PDF), реєстр ПН/РК і реєстри СЕА ПДВ з Електронного кабінету, база товарів для ПРРО, «оборотка» з файлу рентабельності, Книга доходів, файл «Графік», звіт 9119, файл перенесення оплат, у програмі 9119 — звіти 1С. Якщо в такій програмі змінять шаблон звіту (перейменують чи приберуть колонку), дані могли б потрапити не в ті графи. Тому кожен імпорт перевіряє формат файлу.</li>
+  <li><b>Що перевіряється.</b> 1) Чи є у файлі всі колонки, які програма використовує (наприклад, у чеках Postie AI — «Дата», «№ чеку», «Категорія», «Товар», «Кількість», «Виторг»). 2) Чи збігається набір заголовків колонок із файлом того самого виду, імпортованим минулого разу: які колонки зникли або перейменовані, які з’явилися нові, чи змінився порядок. Для виписок PDF порівнюється рядок заголовків таблиці операцій окремо для кожного банку. Для продажів за категоріями Poster програма пише про нові категорії, яких ще не було в імпортах цієї точки (їх варто додати в схему мотивації). Для 1С — заголовки звіту й рядки товарів без кількості чи суми.</li>
+  <li><b>Що бачите.</b> Якщо все як завжди, імпорт іде без зайвих питань. Якщо щось відрізняється, з’являється попередження «Формат файлу … відрізняється від очікуваного або від попереднього імпорту» з переліком змін. Де імпорт одразу записує дані, програма питає «Імпортувати все одно?»: «Скасувати» — нічого не змінюється. Де перед записом є вікно перегляду (зміни ПРРО, виписки, Книга доходів, періодичний звіт ПРРО КВВ, 1С), попередження стоїть угорі цього вікна жовтою плашкою: перевірте суми і натисніть «Записати» або закрийте вікно. Якщо потрібну таблицю у файлі не знайдено зовсім, повідомлення показує, які аркуші й заголовки є у файлі, щоб було видно, що вибрано не той файл.</li>
+  <li><b>Де видно запам’ятані формати.</b> Вкладка <b>Дані</b> → «Формати імпортованих файлів»: вид файлу, останній файл, дата і перелік колонок. Кнопка «Забути» робить наступний файл цього виду новим зразком (корисно, якщо шаблон звіту змінився назавжди: після першого попередження і перевірки новий формат і так запам’ятовується). Формати зберігаються разом з даними і однакові на всіх пристроях.</li></ol>`},
+  {id:'fop', t:'ФОП, точки та фірмовий стиль', h:`
   <ol><li>Клацніть рядок ФОП, щоб змінити реквізити, останній № договору та типовий шаблон трудового договору. Нумерація наказів задається в Журналі наказів (поле «Почати з №»).</li>
   <li>«Налаштувати» в колонці «Фірмовий стиль» відкриває редактор бланка: макет, логотип, кольори, шрифти, банківські реквізити, колонтитул, водяний знак. Оформлення можна скопіювати з іншого ФОП.</li>
   <li>«Система оподаткування» в картці ФОП: «Єдиний податок, 2 група» (КАІ) — ФОП потрапляє в розділ «Доходи КАІ · 2 група» (Книга обліку доходів, ліміт); «Загальна система» (КВВ) — ФОП потрапляє в розділ «Доходи КВВ · заг. система».</li>
@@ -8665,6 +8753,7 @@ const HELP = [
   <li>Для формування PDF потрібен інтернет (бібліотека завантажується один раз за сеанс).</li>
   <li>Сторінки PDF зберігаються як зображення, тож текст у них не виділяється.</li>
   <li>Раніше збережені документи не зберігаються як готові картинки: при кожному відкритті й друку вони заново формуються поточною версією програми з полями документа, тож виправлення вигляду діють і для старих документів. Попередній перегляд документа завжди зменшується за шириною вікна і не обрізається в будь-якому браузері (Chrome, Edge, Firefox, Safari) і за будь-якого масштабу екрана Windows (100%, 125%, 150%). PDF формується з правильними полями сторінки; якщо якийсь рядок (наприклад, дуже довге слово чи номер) не вміщується в ширину аркуша, програма автоматично трохи зменшує шрифт цього документа, щоб нічого не вийшло за правий край. Ця перевірка виконується двічі: на сторінці і ще раз безпосередньо в копії, з якої знімається PDF, бо в деяких браузерах і за деяких масштабів ширина там може відрізнятися. Також програма вирівнює положення аркуша на знімку: у Windows смуга прокрутки раніше зсувала знімок на кілька міліметрів праворуч, і правий край PDF (шапка бланка, номер наказу, кінці рядків) обрізався. Так само перевіряється висота: у Firefox і за масштабу браузера, відмінного від 100%, текст у копії для знімка буває трохи вищим, і низ документа (рядок підпису) обрізався. Тепер програма в такому разі трохи ущільнює рядки (а за потреби й масштаб) саме в копії, щоб документ уміщався повністю. Крім того, під документом у PDF додається невеликий порожній запас (не більший, ніж лишилося місця на останньому аркуші, тож зайвий аркуш не з’являється): у Firefox з фірмовим бланком уміст на знімку буває зсунутий донизу, і без запасу рядок підпису відрізався. Внизу форми друку для перевірки показано «висота …/…», а «(стиснуто)» означає, що спрацював захист висоти.</li>
+  <li><b>Таблиці в усіх документах і звітах мають тонкі одинарні лінії</b> (найтонша лінія, яку малює браузер, близько 0,75 pt), однакові у PDF і під час друку. Раніше у PDF кожна клітинка малювала свою рамку окремо, тож між сусідніми клітинками виходила подвійна товста лінія; тепер кожна межа малюється один раз.</li>
   <li>Унизу форми друку дрібно показано службовий рядок: версія програми, браузер, масштаб, ширина вікна й аркуша. Якщо з документом щось не так, зробіть скріншот разом із цим рядком: так причину легше знайти.</li></ol>`}
 ];
 function helpHtml(print){
