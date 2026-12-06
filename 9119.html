@@ -191,7 +191,7 @@ th.tf-s[data-sort="▲"]::after,th.tf-s[data-sort="▼"]::after{content:" " attr
 <script>
 "use strict";
 /* ============ Постачання та замовлення (раніше «Онлайн-замовлення 9119»): облік замовлень з ПДВ (ФОП КВВ) ============ */
-const APP_BUILD = 23;
+const APP_BUILD = 24;
 const APP_NAME = 'Постачання та замовлення';
 const LS_KEY = 'z9119-data', IDB_NAME = 'z9119';
 const DATA_ROOT = 'data-9119', BK_ROOT = 'backup-9119', BK_KEEP = 30;
@@ -990,7 +990,7 @@ function orderDoc(o, kind){
   else if(kind==='pn') downloadPn(o); }
 
 function itemRowHtml(i){ i = i || {}; const c = calcItems([Object.assign({qty:0, price:0}, i)]).rows[0] || {lt:0};
-  return `<tr><td><input data-k="name" list="dlProducts" value="${esc(i.name||'')}" placeholder="Почніть вводити назву або артикул"><div class="np" hidden style="margin-top:3px;display:flex;gap:6px;align-items:center;flex-wrap:wrap"><button type="button" class="btn sm" data-np title="Створити товар у довіднику «Товари» з цього рядка (артикул, назва, од., УКТ ЗЕД)">+ Новий товар</button><span class="hint" data-npm>Такого товару ще немає в довіднику</span></div></td><td style="width:84px"><input data-k="art" value="${esc(i.art||'')}"></td>
+  return `<tr><td><input data-k="name" list="dlProducts" value="${esc(i.name||'')}" placeholder="Почніть вводити назву або артикул"><div class="hint" data-stk style="margin-top:2px"></div><div class="np" hidden style="margin-top:3px;display:flex;gap:6px;align-items:center;flex-wrap:wrap"><button type="button" class="btn sm" data-np title="Створити товар у довіднику «Товари» з цього рядка (артикул, назва, од., УКТ ЗЕД)">+ Новий товар</button><span class="hint" data-npm>Такого товару ще немає в довіднику</span></div></td><td style="width:84px"><input data-k="art" value="${esc(i.art||'')}"></td>
     <td style="width:110px"><input data-k="ukt" value="${esc(i.ukt||'')}" placeholder="УКТ ЗЕД"></td><td style="width:64px"><input data-k="unit" list="dlUnits" value="${esc(i.unit||'шт')}"></td>
     <td style="width:74px"><input data-k="qty" class="n" value="${i.qty!=null?qtyS(i.qty):''}"></td><td style="width:96px"><input data-k="price" class="n" value="${i.price!=null&&i.price!==''?priceS(i.price):''}"></td>
     <td class="n" style="width:96px" data-k="lt">${money(c.lt||0)}</td><td style="width:30px"><button type="button" class="icon-btn del" data-rm title="Прибрати рядок">×</button></td></tr>`; }
@@ -998,13 +998,21 @@ function readItems(tb){ return [...tb.querySelectorAll('tr')].map(tr=>{ const g 
   return {name:g('name'), art:g('art'), ukt:g('ukt'), unit:g('unit')||'шт', qty:numIn(g('qty')), price:numIn(g('price'))}; }).filter(i=>i.name || i.art); }
 /* прив'язка рядків товарів: вибір товару з довідника підставляє артикул, УКТ ЗЕД, одиницю та останню ціну */
 function bindItems(tb, onCalc, priceKind){
+  /* наявний залишок розділу: у підказках списку товарів і під назвою в кожному рядку */
+  const stk = new Map(stockRows().map(r=>[r.art, r])), R3 = x => Math.round((x||0)*1000)/1000;
+  $('dlProducts').innerHTML = S.data.products.slice().sort((a,b)=>a.name.localeCompare(b.name,'uk')).map(p=>{ const r = stk.get(p.art); return `<option value="${esc(p.name)}" label="арт. ${esc(p.art)} · залишок ${qtyS(r ? r.bal : 0)} ${esc(p.unit||'шт')}">`; }).join('');
+  const stkShow = tr => { const el = tr.querySelector('[data-stk]'); if(!el) return; const g = k => tr.querySelector(`[data-k="${k}"]`).value.trim();
+    const art = g('art'), p = art && (prodBy(art) || S.data.products.find(x=>artKey(x.art)===artKey(art))); if(!p){ el.innerHTML = ''; return; }
+    const r = stk.get(p.art), bal = r ? R3(r.bal) : 0, res = r ? R3(r.resQ) : 0;
+    el.innerHTML = `Залишок: <b class="${bal<=0?'warn':''}">${qtyS(bal)}</b> ${esc(p.unit||'шт')}${res?` · чекає відвантаження ${qtyS(res)}`:''}`; };
   const lastPrice = art => { if(priceKind==='cost'){ const s = S.data.n9supplies.slice().sort((a,b)=>b.date.localeCompare(a.date)).find(s=>(s.items||[]).some(i=>i.art===art)); return s ? sp9(s, s.items.find(i=>i.art===art)) : ''; }
     if(priceKind==='buy'){ const s = S.data[K('supplies')].slice().sort((a,b)=>b.date.localeCompare(a.date)).find(s=>(s.items||[]).some(i=>i.art===art)); return s ? s.items.find(i=>i.art===art).price : ''; }
     const o = S.data[K('orders')].slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')).find(o=>(o.items||[]).some(i=>i.art===art)); return o ? o.items.find(i=>i.art===art).price : ''; };
   const wire = tr=>{ const q = k => tr.querySelector(`[data-k="${k}"]`);
     q('name').onchange = ()=>{ const v = q('name').value.trim(); const p = S.data.products.find(p=>p.name===v || p.art===v) || prodBy(artOf(v));
       if(p){ q('name').value = p.name; q('art').value = p.art; if(!q('ukt').value) q('ukt').value = p.ukt||''; q('unit').value = p.unit||'шт'; if(!q('price').value){ const lp = lastPrice(p.art); if(lp!=='') q('price').value = priceS(lp); } }
-      else if(!q('art').value) q('art').value = artOf(v); calc(); };
+      else if(!q('art').value) q('art').value = artOf(v); stkShow(tr); calc(); };
+    q('art').addEventListener('change', ()=>stkShow(tr)); stkShow(tr);
     ['qty','price'].forEach(k=>q(k).oninput = calc);
     /* новий товар просто з рядка: кнопка «+ Новий товар», якщо артикула/назви немає в довіднику (з перевіркою дубліката) */
     const np = tr.querySelector('.np'), npm = tr.querySelector('[data-npm]'); let npOk = '';
@@ -1065,6 +1073,8 @@ function orderDialog(o){ const isNew = !o; const D = S.data, n9 = isN9(), OL = D
   const showTot = ()=>{ const k = calcItems(readItems(tb)); if(n9){ $('oTot').innerHTML = `Разом <b>${money(k.total)}</b> · без ПДВ`; return; } $('oTot').innerHTML = `Без ПДВ <b>${money(k.net)}</b> · ПДВ <b>${money(k.vat)}</b> · Разом <b>${money(k.total)}</b>${Math.abs(k.total-k.paid)>=0.005?` <span class="w-ic" title="Сума з ПДВ у документах після розрахунку ПДВ відрізняється від суми цін на ${money(k.total-k.paid)}">⚑</span>`:''}`; };
   const it = bindItems(tb, showTot, 'sell'); showTot();
   $('oAdd').onclick = ()=>it.add({});
+  comboSel($('fCu'), 'Почніть вводити ім’я або назву покупця', txt=>{ const sel = $('fCu'); if(sel.value!=='+'){ sel.value = '+'; sel.dispatchEvent(new Event('change')); }
+    $('fCuIn').value = '+ Новий покупець…'; if(txt && !/^\+ Новий/.test(txt)) $('ncName').value = txt; setTimeout(()=>{ $('ncName').focus(); }, 0); });
   $('fCu').onchange = ev=>{ $('newCu').hidden = ev.target.value!=='+'; const cu = custBy(ev.target.value);
     if(cu){ ['fReg','fCity','fCour','fBr','fPh'].forEach((id,k)=>{ const v = [cu.region, cu.city, cu.courier, cu.branch, cu.phone][k]; if(v && !$(id).value) $(id).value = v; }); } };
   $('oCancel').onclick = closeDlg;
@@ -1759,8 +1769,8 @@ const HELP = [
   <li>Програму не варто відкривати у двох вкладках одночасно: попередня вкладка призупиняється.</li></ol>`},
  {t:'Замовлення', h:`<p>Вкладка «Замовлення» показує всі замовлення. Угорі є відбори: «У роботі», «Чекають оплати», «Відвантажити», «Відвантажено без оплати», «Виконані», «Скасовані», «Усі». Також можна вибрати рік і шукати за покупцем, товаром або ТТН.</p>
   <ol><li>Натисніть «+ Нове замовлення». Номер ставиться наступний по порядку.</li>
-  <li>Виберіть покупця зі списку або «+ Новий покупець…» і вкажіть назву, ЄДРПОУ та ІПН платника ПДВ. Якщо в покупця вже є місто й відділення, вони підставляються самі.</li>
-  <li>У рядку товару почніть вводити назву: зі списку підставляються артикул, код УКТ ЗЕД, одиниця й остання ціна продажу. Ціни вводяться <b>з ПДВ</b>. Новий товар сам потрапляє в довідник «Товари».</li>
+  <li><b>Покупець</b> — поле з пошуком: почніть вводити перші літери прізвища чи назви (або ЄДРПОУ), і програма покаже відповідних покупців; виберіть потрібного зі списку. Якщо введеному тексту відповідає один покупець, він вибирається сам, коли переходите до наступного поля. <b>Новий покупець</b>: якщо такого імені немає в довіднику, після виходу з поля відкриваються поля «Назва покупця» (уже з введеним текстом) і «ЄДРПОУ / РНОКПП»; те саме роблять кнопка «+ Новий» під полем і пункт «+ Новий покупець…» у списку. Під час збереження замовлення покупець додається в довідник. Якщо в покупця вже є місто й відділення, вони підставляються самі.</li>
+  <li>У рядку товару почніть вводити назву або артикул: зі списку підставляються артикул, код УКТ ЗЕД, одиниця й остання ціна продажу. У списку біля кожного товару видно артикул і <b>наявний залишок</b>, а після вибору під назвою в рядку написано «Залишок: N» (червоним, якщо товару немає) і скільки товару чекає відвантаження в інших замовленнях. Залишок рахується в межах розділу («Продажі з ПДВ» або «Онлайн продажі»); те саме видно в рядках надходжень і списань. Ціни вводяться <b>з ПДВ</b>. Новий товар сам потрапляє в довідник «Товари».</li>
   <li>У блоці «Хід замовлення» ставте дати: рахунок виставлено, оплата, відвантаження. Стан замовлення змінюється сам: «Нове» → «Рахунок виставлено» → «Оплачено · відвантажити» або «Відвантажено · чекає оплати» → «Виконано».</li>
   <li>Якщо замовлення скасовано, позначте «Замовлення скасовано» і вкажіть причину. Скасовані замовлення не потрапляють у звіти й залишки.</li></ol>
   <p>Кнопки «Р», «ВН», «ПН» у кінці рядка відкривають рахунок, видаткову накладну і зберігають податкову накладну.</p>`},
