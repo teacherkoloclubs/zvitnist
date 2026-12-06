@@ -59,6 +59,13 @@ http.createServer(async (req, res) => {
           const body = JSON.stringify({ type: 'z9119-np', ts: Date.now(), at: new Date().toISOString().slice(0, 19), err: null, items });
           rows.set(ow + '|z9119-np|НП/статуси', { owner: ow, app: 'z9119-np', key: 'НП/статуси', body, hash: 'np' + body.length + Object.keys(items).join('').length + JSON.stringify(items).length, ts: Date.now(), dev: 'Нова пошта' });
           NP.sent = new Date().toISOString(); NP.n = Object.keys(items).length; return send(res, 200, { key: true, got: 0, sent: NP.n, pending: 1 }); } }
+      if(fn.startsWith('zv_prom_')){ // Prom (tools/supabase-prom.sql): спрощена імітація; рядок z9119-prom тест кладе через /__seed
+        global.PR = global.PR || { key: false, start: null };
+        if(fn === 'zv_prom_key'){ if(![...rows.values()].some(r => r.owner === id)) return send(res, 400, { message: 'Токен може зберегти лише власник даних' }); if(j.p_token !== null) PR.key = !!(j.p_token || '').trim(); if(j.p_start) PR.start = j.p_start; return send(res, 200, { ok: true, sent: PR.key ? 1 : 0 }); }
+        const ow = j.p_owner; if(!can(id, ow, 'z9119')) return send(res, 400, { message: 'no access' });
+        if(fn === 'zv_prom_state') return send(res, 200, { key: PR.key, start: PR.start, cron: true, sent_at: PR.sent || null, ok_at: PR.sent || null, ok_n: 2, err: null, pending: 0 });
+        if(fn === 'zv_prom_pull') return send(res, 200, { got: 0, pending: 0, err: null });
+        if(fn === 'zv_prom_refresh'){ if(!PR.key) return send(res, 200, { key: false, got: 0 }); PR.sent = new Date().toISOString(); return send(res, 200, { key: true, got: 0, sent: 1, pending: 0 }); } }
       if(fn.startsWith('zv_cb_')){ // Checkbox (tools/supabase-checkbox.sql): спрощена імітація — кожен крок просуває чек на один стан
         const st = ids => ({ cfg: CB.cfg, shift: { st: CB.shift, at: CB.shiftAt, chk: new Date().toISOString() }, err: CB.err, err_at: null, cron: true,
           jobs: [...CB.jobs.values()].filter(x => ids ? ids.includes(x.id) : true) });
