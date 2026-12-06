@@ -1,0 +1,58 @@
+/* Автотести основних розрахунків «Звітності» (рекомендація 16 огляду).
+   1) Синтетичні перевірки (без даних): мін. зарплата, робочі дні, ПДФО/ВЗ, ставки ПРРО КВВ.
+   2) «Золотий зразок» на замороженій копії даних: Книга доходів і накладні КАІ, ліміт 2 групи, ПДВ КВВ, акциз, Книга ОДВ,
+      відомість, рентабельність, обігові — за кожен ФОП/точку/місяць. Будь-яка зміна минулих місяців = помилка.
+   Дані й зразок НЕ лежать у публічному репо (там реальні суми): тримати їх у приватній папці.
+   node tools/calc-test.js zvitnist.html "<копія>.zip" golden.json [--update] [--from 2025-01] [--to 2026-11]   */
+const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path');
+const [app, zip, gold] = process.argv.slice(2).filter(a=>!a.startsWith('--') && !/^\d{4}-\d{2}$/.test(a));
+const arg = n => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i+1] : null; };
+const UPD = process.argv.includes('--update'), FROM = arg('--from') || '2025-01', TO = arg('--to') || '2026-11';
+if(!app){ console.log('usage: node tools/calc-test.js app.html [data.zip golden.json] [--update]'); process.exit(2); }
+(async () => {
+  const b = await chromium.launch({ args: ['--no-proxy-server'] }); const p = await b.newPage();
+  const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.clock.install({ time: new Date('2026-12-06T10:00:00+02:00') });
+  await p.goto('file://' + path.resolve(app)); await p.waitForTimeout(500);
+  /* ---------- 1. синтетичні ---------- */
+  const unit = await p.evaluate(() => { const R = []; const eq = (nm, a, e) => R.push({ nm, ok: JSON.stringify(a) === JSON.stringify(e), a, e });
+    eq('taxMW 2025', taxMW(2025), 8000); eq('taxMW 2026', taxMW(2026), 8647); eq('taxMW 2027 = остання відома', taxMW(2027), 8647);
+    eq('ЄСВ за себе за квартал 2026 = 22% × 8647 × 3', Math.round(0.22 * taxMW(2026) * 3 * 100) / 100, 5707.02);
+    eq('npTaxes 18% / 5%', npTaxes(Object.fromEntries(NP_SUMS.map((k, i) => [k, i ? 0 : 10000])), { pdfo: 18, vz: 5 }), { pdfo: '1800.00', vz: '500.00' });
+    if(typeof prevWorkday === 'function') eq('prevWorkday 2026-12-20 (неділя) → п’ятниця', prevWorkday('2026-12-20'), '2026-12-18');
+    eq('kvvPrroTax: оборот і податок мінус повернення', kvvPrroTax(['Ставка податку', 'Назва', 'Податок', 'Оборот', 'Податок пов.', 'Оборот пов.'], [20, 'ПДВ', 100, 600, 10, 60]), { aa: 540, g: 0, b: 0 });
+    eq('payTaxPeriod з id tx-', payTaxPeriod({ id: 'tx-f1-2026-10-pdfo' }), '2026-10');
+    return R; });
+  let bad = 0; unit.forEach(u => { if(!u.ok){ bad++; console.log('✗', u.nm, 'отримано', JSON.stringify(u.a), 'очікувалось', JSON.stringify(u.e)); } });
+  console.log(`Синтетичні: ${unit.length - bad} з ${unit.length} OK`);
+  /* ---------- 2. золотий зразок ---------- */
+  if(zip){
+    const buf = fs.readFileSync(zip).toString('base64');
+    const out = await p.evaluate(async ([b64, from, to]) => {
+      const bin = Uint8Array.from(atob(b64), c => c.charCodeAt(0)); const files = await readZip(bin.buffer);
+      const get = n => files[n] ?? files['data/' + n] ?? null; S.data = Object.assign(emptyData(), filesToData(get));
+      const months = []; let [y, m] = from.split('-').map(Number); while(`${y}-${String(m).padStart(2, '0')}` <= to){ months.push(`${y}-${String(m).padStart(2, '0')}`); if(++m > 12){ m = 1; y++; } }
+      const clean = v => { if(v == null) return v; if(typeof v === 'number') return Math.round(v * 100) / 100; if(typeof v === 'string') return v.length > 300 || /^\s*</.test(v) ? undefined : v;
+        if(typeof v === 'function') return undefined; if(Array.isArray(v)) return v.map(clean); if(typeof v === 'object'){ const o = {}; Object.keys(v).sort().forEach(k => { const c = clean(v[k]); if(c !== undefined) o[k] = c; }); return o; } return v; };
+      const G = {}; const put = (k, f) => { try { G[k] = clean(f()); } catch(e){ G[k] = 'ПОМИЛКА: ' + e.message; } };
+      const F = S.data.fops || [], P = S.data.points || [];
+      months.forEach(k => {
+        F.forEach(f => {
+          P.filter(pt => pt.ownerFopId === f.id || !pt.ownerFopId).forEach(pt => put(`Накладні в Книзі|${f.id}|${pt.id}|${k}`, () => bookRows(f.id, pt.id, k)));
+          put(`ПДВ КВВ|${f.id}|${k}`, () => { const r = krpVat(f.id, k); return r && { To: r.To, Ti: r.Ti, mode: r.mode, obl: r.obl, cred: r.cred, neg: r.neg, res: r.res, base: r.base }; });
+          put(`Акциз|${f.id}|${k}`, () => akcData(f, k));
+          put(`Книга ОДВ гр.9|${f.id}|${k}`, () => kvvOdvTax(f, k));
+          put(`Відомість|${f.id}|${k}`, () => { const d = payrollData(f, k); return d && (d.rows || d.R || d); });
+        });
+        P.forEach(pt => { put(`Рентабельність|${pt.id}|${k}`, () => prMonth(pt, k)); put(`Обігові|${pt.id}|${k}`, () => { const s = obSeries(pt, k); return s && s[s.length - 1]; }); });
+      });
+      [...new Set(months.map(k => k.slice(0, 4)))].forEach(yy => F.forEach(f => { put(`Ліміт 2 гр.|${f.id}|${yy}`, () => incLimitInfo(f.id, Number(yy))); put(`Книга доходів КАІ|${f.id}|${yy}`, () => incYear(f.id, yy)); }));
+      return G; }, [buf, FROM, TO]);
+    const n = Object.keys(out).length, perr = Object.entries(out).filter(([, v]) => typeof v === 'string' && v.startsWith('ПОМИЛКА'));
+    if(UPD || !fs.existsSync(gold)){ fs.writeFileSync(gold, JSON.stringify(out)); console.log(`Зразок записано: ${n} розрахунків → ${gold}`); }
+    else { const G = JSON.parse(fs.readFileSync(gold, 'utf8')); let d = 0;
+      for(const k of new Set([...Object.keys(G), ...Object.keys(out)])){ const a = JSON.stringify(G[k]), c = JSON.stringify(out[k]); if(a !== c){ d++; if(d <= 25) console.log('✗', k, '\n   було:', (a || '—').slice(0, 300), '\n   стало:', (c || '—').slice(0, 300)); } }
+      console.log(`Золотий зразок: ${n - d} з ${n} без змін${d ? `, ЗМІНЕНО ${d}` : ''}`); bad += d; }
+    perr.slice(0, 10).forEach(([k, v]) => console.log('!', k, v)); }
+  errs.forEach(e => console.log('pageerror:', e)); await b.close(); process.exit(bad ? 1 : 0);
+})();
