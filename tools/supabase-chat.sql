@@ -182,11 +182,20 @@ begin
       continue;
     end if;
     if r.status_code in (401, 403) then errs := 'Prom: токен недійсний або не має права «Чат»'; continue; end if;
-    if j is null or r.status_code is distinct from 200 or jsonb_typeof(j -> 'data' -> 'messages') is distinct from 'array' then
+    if j is null or r.status_code is distinct from 200 or j ->> 'status' = 'error' then
       errs := coalesce(j ->> 'message', j ->> 'error', r.error_msg,
                        case when r.timed_out then 'Prom не відповів вчасно' else 'HTTP ' || coalesce(r.status_code::text, '?') end);
       continue;
     end if;
+    -- порожній результат Prom віддає без масиву (data: {} / [] / null): це не помилка, а «повідомлень немає»
+    -- (невідому структуру з даними пропускаємо, щоб не позначити все прочитаним помилково)
+    j := case when jsonb_typeof(j -> 'data' -> 'messages') = 'array' then j -> 'data' -> 'messages'
+              when jsonb_typeof(j -> 'messages') = 'array' then j -> 'messages'
+              when jsonb_typeof(j -> 'data') = 'array' then j -> 'data'
+              when coalesce(j -> 'data', 'null'::jsonb) in ('null'::jsonb, '{}'::jsonb) or j -> 'data' -> 'messages' = 'null'::jsonb then '[]'::jsonb
+              else null end;
+    if j is null then continue; end if;
+    j := jsonb_build_object('data', jsonb_build_object('messages', j));
     if v.kind[i] = 'new' then
       -- перелік непрочитаних: якщо він повний (менше 100), усе інше вважаємо прочитаним
       if jsonb_array_length(j -> 'data' -> 'messages') < 100 then
