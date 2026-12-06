@@ -173,7 +173,7 @@ th.tf-s[data-sort="▲"]::after,th.tf-s[data-sort="▼"]::after{content:" " attr
 <script src="config.js"></script><script src="supabase.js"></script><script>window.ZV_CLOUD_APP = {app:'z9119', title:'Постачання та замовлення', zipPrefix:'Онлайн 9119 копія', zipDir:'data-9119', other:{href:'index.html', title:'Звітність'}, bkDir:'backup-9119', prevKey:'z9119-data-prev',
    norm:d => normData(d), isEmpty:D => !((D.orders||[]).length || (D.products||[]).length),
    summary:(D, n) => [['замовлень', n('orders')], ['товарів', n('products')], ['покупців', n('customers')], ['надходжень', n('supplies')]].filter(x => x[1]).map(x => x[0]+' '+x[1]).join(', '),
-   help:[{tRe:/Перший запуск і збереження/, t:'Збереження даних у хмарі', h:"<ol><li><b>Хмарна версія.</b> Програма відкривається за посиланням у браузері на будь-якому пристрої (комп’ютер, телефон, планшет). Дані зберігаються в хмарній базі даних, а не в папці на комп’ютері.</li>\n<li><b>Значок на головному екрані.</b> Програму можна додати на головний екран як окремий застосунок: на iPhone/iPad у Safari «Поділитися» → «На екран „Додому“», на Android і в Chrome/Edge меню браузера → «Встановити застосунок». Значок програми бірюзовий з коробкою, у «Звітності» фіолетовий зі стовпчиками.</li>\n  <li><b>Робота з телефону.</b> На телефоні програма сама перебудовується під вузький екран: меню відкривається кнопкою <b>☰</b> угорі ліворуч і ховається після вибору вкладки; стан збереження показує кольорова крапка праворуч (зелена означає «збережено», помаранчева «зберігаю…»); широкі таблиці й таблиця товарів у замовленні чи надходженні гортаються пальцем вбік у своїй рамці; вікна з формами відкриваються на всю ширину, поля стоять одне під одним; поля введення мають більший шрифт, щоб iPhone не збільшував сторінку під час набору.</li>\n  <li><b>Вхід.</b> На кожному пристрої один раз увійдіть своєю поштою й паролем. Власник змінює пароль на вкладці <b>Дані</b>. Працівник пароль не змінює: його задає власник.</li>\n  <li><b>Збереження автоматичне.</b> Кожна зміна сама зберігається в хмару за секунду-дві, нічого натискати не треба. Угорі видно стан «☁ Збережено в хмарі». Зміни з інших пристроїв з’являються протягом 20 секунд.</li>\n  <li><b>Ліміти хмари</b> спільні для всіх програм і показуються лише у «Звітності» (значок «Ліміти» угорі біля «Збережено в хмарі»). Тут їх немає.</li>\n  <li><b>Без інтернету</b> працювати можна далі: зміни надішлються, щойно з’явиться зв’язок. Не закривайте вкладку, доки не побачите «Збережено в хмарі».</li>\n  <li><b>Дані з архіву .zip.</b> Старий архів «Онлайн 9119 копія ….zip» можна завантажити на вкладці <b>Дані</b> → «Відновити з архіву на пристрої…».</li>\n  <li><b>Резервні копії.</b> Щодня програма сама робить копію в хмарі, зберігаються останні 30. На вкладці <b>Дані</b> кожну копію можна завантажити або відновити, а також завантажити копію собі (.zip). Щоденну ZIP-копію собі на пристрій робіть у «Звітності»: її кнопка «Зробити щоденну ZIP копію» завантажує одну копію всіх програм, і дані цієї програми потрапляють туди в папку data-9119. Тут такої кнопки й нагадування немає. Відновити цю програму можна і з такої спільної копії: вона бере з архіву лише свою папку. У хмарі копії лежать під закодованим латинським іменем (сховище не приймає кирилицю), але в переліку й у завантаженому файлі назва українська.</li>\n  <li><b>Звіт для «Звітності»</b> передається сам: після кожної зміни замовлень звіт за всі місяці оновлюється в хмарі й автоматично з’являється у «Звітності» в «Доходи КВВ» → «Онлайн-замовлення 9119». Тому окремої вкладки «Звіт для Книги» в меню немає.</li>\n  <li><b>Підказки.</b> Наведіть мишку на кнопку, і з’явиться коротка підказка, що вона робить.</li>\n  <li><b>Кілька користувачів.</b> Власник «Звітності» може дати іншій людині доступ лише до цієї програми (у «Звітності»: Дані → «Доступ для інших користувачів»). Ця людина бачить і змінює ті самі дані 9119, а «Звітність» їй недоступна. Вкладку <b>Дані</b> (резервні копії, відновлення) бачить лише власник; працівник не може змінити пароль і має внизу лівого меню лише «Вийти з акаунта». Працювати можна одночасно: зміни одне одного з’являються протягом 20 секунд. Якщо двоє одночасно (протягом цих 20 секунд) створять нові замовлення, вони можуть отримати однаковий номер: тоді один номер виправте вручну.</li></ol>"}]};</script><script src="cloud.js?v=1796557241"></script><script src="tips.js?v=1796557241"></script>
+   help:[{tRe:/Перший запуск і збереження/, t:'Збереження даних у хмарі', h:"<ol><li><b>Хмарна версія.</b> Програма відкривається за посиланням у браузері на будь-якому пристрої (комп’ютер, телефон, планшет). Дані зберігаються в хмарній базі даних, а не в папці на комп’ютері.</li>\n<li><b>Значок на головному екрані.</b> Програму можна додати на головний екран як окремий застосунок: на iPhone/iPad у Safari «Поділитися» → «На екран „Додому“», на Android і в Chrome/Edge меню браузера → «Встановити застосунок». Значок програми бірюзовий з коробкою, у «Звітності» фіолетовий зі стовпчиками.</li>\n  <li><b>Робота з телефону.</b> На телефоні програма сама перебудовується під вузький екран: меню відкривається кнопкою <b>☰</b> угорі ліворуч і ховається після вибору вкладки; стан збереження показує кольорова крапка праворуч (зелена означає «збережено», помаранчева «зберігаю…»); широкі таблиці й таблиця товарів у замовленні чи надходженні гортаються пальцем вбік у своїй рамці; вікна з формами відкриваються на всю ширину, поля стоять одне під одним; поля введення мають більший шрифт, щоб iPhone не збільшував сторінку під час набору.</li>\n  <li><b>Вхід.</b> На кожному пристрої один раз увійдіть своєю поштою й паролем. Власник змінює пароль на вкладці <b>Дані</b>. Працівник пароль не змінює: його задає власник.</li>\n  <li><b>Збереження автоматичне.</b> Кожна зміна сама зберігається в хмару за секунду-дві, нічого натискати не треба. Угорі видно стан «☁ Збережено в хмарі». Зміни з інших пристроїв з’являються протягом 20 секунд.</li>\n  <li><b>Ліміти хмари</b> спільні для всіх програм і показуються лише у «Звітності» (значок «Ліміти» угорі біля «Збережено в хмарі»). Тут їх немає.</li>\n  <li><b>Без інтернету</b> працювати можна далі: зміни надішлються, щойно з’явиться зв’язок. Не закривайте вкладку, доки не побачите «Збережено в хмарі».</li>\n  <li><b>Дані з архіву .zip.</b> Старий архів «Онлайн 9119 копія ….zip» можна завантажити на вкладці <b>Дані</b> → «Відновити з архіву на пристрої…».</li>\n  <li><b>Резервні копії.</b> Щодня програма сама робить копію в хмарі, зберігаються останні 30. На вкладці <b>Дані</b> кожну копію можна завантажити або відновити, а також завантажити копію собі (.zip). Щоденну ZIP-копію собі на пристрій робіть у «Звітності»: її кнопка «Зробити щоденну ZIP копію» завантажує одну копію всіх програм, і дані цієї програми потрапляють туди в папку data-9119. Тут такої кнопки й нагадування немає. Відновити цю програму можна і з такої спільної копії: вона бере з архіву лише свою папку. У хмарі копії лежать під закодованим латинським іменем (сховище не приймає кирилицю), але в переліку й у завантаженому файлі назва українська.</li>\n  <li><b>Звіт для «Звітності»</b> передається сам: після кожної зміни замовлень звіт за всі місяці оновлюється в хмарі й автоматично з’являється у «Звітності» в «Доходи КВВ» → «Онлайн-замовлення 9119». Тому окремої вкладки «Звіт для Книги» в меню немає.</li>\n  <li><b>Підказки.</b> Наведіть мишку на кнопку, і з’явиться коротка підказка, що вона робить.</li>\n  <li><b>Кілька користувачів.</b> Власник «Звітності» може дати іншій людині доступ лише до цієї програми (у «Звітності»: Дані → «Доступ для інших користувачів»). Ця людина бачить і змінює ті самі дані 9119, а «Звітність» їй недоступна. Вкладку <b>Дані</b> (резервні копії, відновлення) бачить лише власник; працівник не може змінити пароль і має внизу лівого меню лише «Вийти з акаунта». Працювати можна одночасно: зміни одне одного з’являються протягом 20 секунд. Якщо двоє одночасно (протягом цих 20 секунд) створять нові замовлення, вони можуть отримати однаковий номер: тоді один номер виправте вручну.</li></ol>"}]};</script><script src="cloud.js?v=1796558769"></script><script src="tips.js?v=1796558769"></script>
 </head>
 <body>
 <aside>
@@ -194,7 +194,7 @@ th.tf-s[data-sort="▲"]::after,th.tf-s[data-sort="▼"]::after{content:" " attr
 <script>
 "use strict";
 /* ============ Постачання та замовлення (раніше «Онлайн-замовлення 9119»): облік замовлень з ПДВ (ФОП КВВ) ============ */
-const APP_BUILD = 27;
+const APP_BUILD = 28;
 const APP_NAME = 'Постачання та замовлення';
 const LS_KEY = 'z9119-data', IDB_NAME = 'z9119';
 const DATA_ROOT = 'data-9119', BK_ROOT = 'backup-9119', BK_KEEP = 30;
@@ -1029,6 +1029,137 @@ async function npSettings(){ const box = $('npSet'); if(!box) return; const own 
     catch(e){ toast('Не вдалося зберегти ключ: ' + esc(e.message||e), 6000); } npSettings(); };
   if($('npDel')) armDel($('npDel'), async ()=>{ try { await ZV_CLOUD.np.saveKey(''); toast('Ключ видалено: перевірка статусів зупинена.'); } catch(e){ toast(esc(e.message||e)); } npSettings(); }, 'Точно видалити ключ?'); }
 
+/* ============ Checkbox: фіскальні чеки (лише в хмарній версії, розділ «Онлайн продажі») ============
+   Ключ каси й дані касира зберігає сервер (tools/supabase-checkbox.sql); програма надсилає лише склад чеку.
+   o.cb / r.cb = {rid (id чеку в Checkbox, задає програма), st:'send'|'done'|'err', pay, sum, at, by, fc (фіскальний №), serial, fd, url, test, err, rel (id чеку продажу для повернення)}.
+   Повторне надсилання з тим самим rid безпечне; новий rid — лише після підтвердженої помилки. */
+const cbOn = () => npOn() && !!ZV_CLOUD.cb;
+const cbData = () => (cbOn() && ZV_CLOUD.cb.data()) || null;
+const cbReady = () => { const d = cbData(); return !!(d && d.cfg && d.cfg.lic); };
+const CB_PAY = {card:'Безготівкова (картка, рахунок)', cod:'Післяплата Нова пошта (накладений платіж, «Контроль оплати»)', cash:'Готівка'};
+const cbPayGuess = o => { const it = o && npOf(o); return it && (npNum(it.cod) || npNum(it.ap)) ? 'cod' : 'card'; };
+const cbKop = x => Math.round((Number(x)||0)*100 + ((Number(x)||0) >= 0 ? 1e-7 : -1e-7));
+const cbUuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c=>{ const r = Math.random()*16|0; return (c==='x'?r:(r&3|8)).toString(16); }));
+/* рядки чеку: ціна в копійках, кількість у тисячних (1 шт = 1000). Щоб сума чеку точно збіглася із сумою замовлення,
+   рядок з цілою кількістю, сума якого не ділиться націло, розбивається на два: (n−k) × ціна і k × (ціна + 1 коп.) */
+function cbGoods(items, ret){ const out = [];
+  (items||[]).filter(i=>(i.name||i.art) && Number(i.qty) > 0).forEach(i=>{ const q = Math.round(Number(i.qty)*1000), sum = cbKop(r2(Number(i.qty)*(Number(i.price)||0)));
+    const push = (qq, price)=>{ if(qq > 0) out.push(Object.assign({good:{code:String(i.art || i.name).slice(0,64), name:String(i.name || i.art).slice(0,250), price}, quantity:qq}, ret?{is_return:true}:{})); };
+    if(q % 1000 === 0){ const n = q/1000, base = Math.floor(sum/n), rem = sum - base*n; push((n-rem)*1000, base); push(rem*1000, base+1); }
+    else push(q, Math.round(sum*1000/q)); });
+  return out; }
+const cbTotal = goods => goods.reduce((a,g)=>a + Math.round(g.good.price*g.quantity/1000), 0);
+const cbPhone = s => { const d = digits(s); return d.length===9 ? '380'+d : d.length===10 && d[0]==='0' ? '38'+d : d.length===12 && d.startsWith('380') ? d : ''; };
+function cbPayload(items, pay, opt, rel){ const cfg = (cbData()||{}).cfg || {}; const goods = cbGoods(items, !!rel), value = cbTotal(goods);
+  const label = pay==='cash' ? cfg.lab_cash : pay==='cod' ? cfg.lab_cod : cfg.lab_card;
+  const p = {goods, payments:[{type: pay==='cash' ? 'CASH' : 'CASHLESS', value, label: label || CB_PAY[pay].replace(/ \(.*$/, '')}]};
+  const d = {}; if(opt && opt.email) d.email = opt.email; if(opt && opt.phone) d.phone = opt.phone; if(Object.keys(d).length) p.delivery = d;
+  if(rel) p.related_receipt_id = rel;
+  return p; }
+const cbLink = cb => cb && cb.rid ? `https://check.checkbox.ua/${cb.rid}` : '';
+const cbDT = cb => { const t = String((cb && cb.fd) || '').replace(' ', 'T'); return t.length >= 16 ? `${fmtD(t.slice(0,10))} о ${t.slice(11,16)}` : cb && cb.at ? dtS(cb.at) : ''; };
+function cbBadge(x){ const cb = x && x.cb; if(!cb) return '';
+  if(cb.st==='done') return `<div class="np-b ok" title="Фіскальний чек Checkbox${cb.fc?' № '+esc(cb.fc):''}${cb.test?' (тестова каса)':''}">Чек ✓${cb.test?' тест':''}</div>`;
+  if(cb.st==='err') return `<div class="np-b bad" title="${esc('Чек не створено: '+(cb.err||''))}">Чек: помилка</div>`;
+  return '<div class="np-b wait" title="Чек надіслано в Checkbox, чекаємо відповіді">Чек: надсилається</div>'; }
+function cbInfoHtml(x, what){ const cb = x && x.cb; if(!cbOn()) return '';
+  if(!cb) return `<div class="hint" style="margin-top:4px">Фіскальний чек ${what} ще не створено.</div>`;
+  if(cb.st==='done') return `<div class="hint" style="margin-top:4px">Фіскальний чек ${what}: <b>№ ${esc(cb.fc||'—')}</b>${cb.serial!=null?` (чек ${esc(cb.serial)} у зміні)`:''} від ${esc(cbDT(cb))} на ${money((cb.sum||0)/100)}, ${esc(CB_PAY[cb.pay]||'').replace(/ \(.*$/, '')}${cb.test?' · <b>тестова каса</b>':''} · <a href="${esc(cbLink(cb))}" target="_blank" rel="noopener">відкрити чек</a>${cb.url?` · <a href="${esc(cb.url)}" target="_blank" rel="noopener">у податковій</a>`:''}</div>`;
+  if(cb.st==='err') return `<div class="hint warn" style="margin-top:4px">Фіскальний чек ${what} не створено: ${esc(cb.err||'')}</div>`;
+  return `<div class="hint" style="margin-top:4px">Фіскальний чек ${what} надіслано в Checkbox ${cb.at?dtS(cb.at):''}, чекаємо відповіді.</div>`; }
+/* id чеків, що ще чекають відповіді (cloud.js доводить їх до кінця при запуску й опитуванні) */
+window.z9CbPending = () => [...(S.data.n9orders||[]), ...(S.data.n9cret||[])].filter(x=>x.cb && x.cb.st==='send' && x.cb.rid).map(x=>x.cb.rid);
+function z9ApplyCb(jobs, asked){ if(!Array.isArray(jobs)) return 0; const J = new Map(jobs.map(j=>[j.id, j])), A = new Set(asked||[]); let n = 0;
+  [...(S.data.n9orders||[]), ...(S.data.n9cret||[])].forEach(x=>{ const cb = x.cb; if(!cb || !cb.rid) return; const j = J.get(cb.rid);
+    /* сервер не знає такого чеку, хоча минуло 2 хвилини: запит не дійшов до хмари, у Checkbox нічого не надсилалось */
+    if(!j){ if(cb.st==='send' && A.has(cb.rid) && Date.now() - Date.parse(cb.at||0) > 120000){ cb.st = 'err'; cb.err = 'Чек не дійшов до сервера хмари (немає зв’язку). Створіть його ще раз.'; n++; } return; }
+    if(j.st==='done' && cb.st!=='done'){ const r = j.res || {}; Object.assign(cb, {st:'done', fc:r.fc||'', serial:r.serial, fd:r.fd||'', url:r.url||'', test:!!r.test}); if(r.sum!=null) cb.sum = r.sum; delete cb.err; n++; }
+    else if(j.st==='error' && cb.st!=='err' && cb.st!=='done'){ cb.st = 'err'; cb.err = j.err || 'помилка'; n++; } });
+  if(n){ save(); if(['n9orders','n9cret'].includes(S.tab) && !$('dlg').open) render(); }
+  return n; }
+window.z9ApplyCb = z9ApplyCb;
+const cbErrText = e => { const m = String((e && e.message) || e || ''); return /nocfg/.test(m) ? 'Checkbox ще не налаштовано: власник вносить ключ каси й касира в «Налаштування» → «Checkbox».' : m; };
+
+/* вікно «Фіскальний чек»: продаж (x = замовлення) або повернення (x = повернення від покупця, o = замовлення-підстава) */
+function cbDialog(x, kind, noRun){ const ret = kind==='return', o = ret ? orderBy(x.orderId) : x, back = ()=>{ closeDlg(); render(); ret ? cretDialog(x) : orderDialog(x); };
+  const cu = custBy(o && o.customerId) || {}, cb = x.cb, sale = o && o.cb && o.cb.st==='done' ? o.cb : null;
+  const items = (x.items||[]).filter(i=>(i.name||i.art) && Number(i.qty) > 0);
+  const pay0 = (cb && cb.pay) || (ret && sale && sale.pay) || cbPayGuess(o), tot = r2(items.reduce((a,i)=>a+r2((Number(i.qty)||0)*(Number(i.price)||0)),0));
+  const done = cb && cb.st==='done', busy = cb && cb.st==='send';
+  const rows = items.map(i=>`<tr><td>${esc(i.name)}<div class="hint">${esc(i.art||'')}</div></td><td class="n">${qtyS(i.qty)} ${esc(i.unit||'шт')}</td><td class="n">${priceS(i.price)}</td><td class="n">${money(r2(Number(i.qty)*Number(i.price)))}</td></tr>`).join('');
+  const why = !cbReady() ? 'Checkbox ще не налаштовано: власник вносить ключ каси й дані касира в «Налаштування» → «Checkbox».'
+    : !items.length ? 'У документі немає товарів.' : ret && !sale ? 'Чек повернення можна створити лише тоді, коли для замовлення-підстави вже є фіскальний чек продажу.' : '';
+  openDlg(`<h3>${ret?`Чек повернення · повернення № ${esc(x.no)}`:`Фіскальний чек · замовлення № ${esc(x.no)}`}</h3>
+    <div class="hint" style="margin-bottom:8px">${esc(cu.name||'Покупець не вказаний')}${ret&&o?` · замовлення № ${esc(o.no)} від ${fmtD(o.date)}`:''}${ret&&sale?` · чек продажу № ${esc(sale.fc||'')}`:''}</div>
+    <table class="items"><thead><tr><th>Товар</th><th>К-сть</th><th>Ціна</th><th style="text-align:right">Сума</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td colspan="4" class="n">Сума чеку <b>${money(tot)}</b></td></tr></tfoot></table>
+    <div id="cbRes">${cb?cbInfoHtml(x, ret?'повернення':'продажу'):''}</div>
+    ${done?'':`<div class="fields" style="margin-top:10px"><label class="w2">Форма оплати<select id="cbPay">${Object.entries(CB_PAY).map(([k,t])=>`<option value="${k}" ${k===pay0?'selected':''}>${esc(t)}</option>`).join('')}</select></label>
+      <label class="chk"><input type="checkbox" id="cbMailOn" ${cu.email?'checked':''}> Надіслати чек на e-mail</label><label>E-mail покупця<input id="cbMail" value="${esc(cu.email||'')}" placeholder="name@example.com"></label>
+      <label class="chk"><input type="checkbox" id="cbSmsOn"> SMS покупцю (платна послуга Checkbox)</label><label>Телефон<input id="cbPh" value="${esc((o&&o.phone)||cu.phone||'')}"></label></div>
+      ${ret?'<p class="hint">Форма оплати повернення має збігатися з формою оплати в чеку продажу.</p>':''}
+      ${why?`<p class="warn">${esc(why)}</p>`:''}`}
+    <div class="actions"><div class="l">${done&&!ret?'<span class="hint">Щоб скасувати продаж, оформіть «Повернення від покупця» і створіть чек повернення.</span>':''}</div>
+      <button type="button" class="btn" id="cbBack">${ret?'До повернення':'До замовлення'}</button>${done?'':`<button type="button" class="btn primary" id="cbGo" ${why||busy?'disabled':''}>${busy?'Чекаємо відповіді…':cb&&cb.st==='err'?'Створити чек ще раз':ret?'Створити чек повернення':'Створити фіскальний чек'}</button>`}</div>`);
+  $('cbBack').onclick = back;
+  const resBox = ()=>{ const b = $('cbRes'); if(b) b.innerHTML = cbInfoHtml(x, ret?'повернення':'продажу'); };
+  const finish = ()=>{ if(!$('cbRes')) { render(); return; } cbDialog(x, kind, true); };
+  if(busy && !noRun) ZV_CLOUD.cb.run([cb.rid]).then(finish, finish);
+  if(done || !$('cbGo') || why) return;
+  armDel($('cbGo'), async ()=>{ const b = $('cbGo'); b.disabled = true; b.textContent = 'Надсилаю в Checkbox…';
+    const pay = $('cbPay').value, mail = $('cbMailOn').checked ? $('cbMail').value.trim() : '', ph = $('cbSmsOn').checked ? cbPhone($('cbPh').value) : '';
+    if($('cbMailOn').checked && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)){ toast('Перевірте e-mail покупця.'); b.disabled = false; b.textContent = 'Створити чек'; return; }
+    if($('cbSmsOn').checked && !ph){ toast('Перевірте телефон покупця.'); b.disabled = false; b.textContent = 'Створити чек'; return; }
+    if(mail && !cu.email && cu.id){ cu.email = mail; }
+    const payload = cbPayload(items, pay, {email:mail, phone:ph}, ret ? sale.rid : '');
+    /* новий id — лише якщо попередню спробу Checkbox точно відхилив (st 'err'); інакше повторюємо той самий */
+    const rid = cb && cb.st==='send' ? cb.rid : cbUuid();
+    x.cb = {rid, st:'send', kind: ret?'return':'sell', pay, sum: payload.payments[0].value, at: new Date().toISOString(), by: whoAmI()}; if(ret) x.cb.rel = sale.rid;
+    save(); resBox();
+    try { const r = await ZV_CLOUD.cb.send(rid, ret?'return':'sell', x.id, payload); if(r && r.nocfg) throw new Error('nocfg'); await ZV_CLOUD.cb.run([rid]); }
+    catch(e){ if(x.cb && x.cb.rid===rid && x.cb.st==='send' && /nocfg|no access|bad receipt|bad kind/.test(String(e && e.message))){ x.cb.st = 'err'; x.cb.err = cbErrText(e); save(); } toast('Checkbox: ' + esc(cbErrText(e)), 7000); }
+    if(x.cb && x.cb.st==='done') toast(`Фіскальний чек створено: № ${esc(x.cb.fc||'')}${x.cb.test?' (тестова каса)':''}.`, 6000);
+    else if(x.cb && x.cb.st==='send') toast('Checkbox ще не відповів. Програма перевірить чек сама, а сервер доведе його до кінця навіть після закриття програми.', 8000);
+    finish(); }, `Точно створити чек на ${money(tot)}?`); }
+
+async function cbCloseShift(b){ const t = b.textContent; b.disabled = true; b.textContent = 'Закриваю зміну…';
+  try { const r = await ZV_CLOUD.cb.close(); toast(r && r.closed ? 'Зміну закрито, Z-звіт сформовано.' : r && r.err ? 'Зміну не закрито: ' + esc(r.err) : 'Запит на закриття зміни надіслано. Стан оновиться за хвилину.', 7000); }
+  catch(e){ toast('Не вдалося закрити зміну: ' + esc(cbErrText(e)), 7000); }
+  b.disabled = false; b.textContent = t; render(); }
+const CB_SHIFT = {OPENED:'відкрита', CREATED:'відкривається', OPENING:'відкривається', CLOSING:'закривається', CLOSED:'закрита'};
+function cbShiftText(){ const d = cbData(); if(!d || !d.cfg) return ''; const s = d.shift || {}; return 'Зміна Checkbox: ' + (CB_SHIFT[s.st] || 'ще не перевірялась') + (s.st==='OPENED' && s.at ? ` з ${dtS(s.at)}` : ''); }
+
+async function cbSettings(){ const box = $('cbSet'); if(!box) return; const own = ZV_CLOUD.isOwner && ZV_CLOUD.isOwner(); let st = null, err = '';
+  try { st = await ZV_CLOUD.cb.state(); } catch(e){ err = e.message || String(e); }
+  if(!$('cbSet')) return; const nosql = st && st.nosql, c = (st && st.cfg) || null, sh = (st && st.shift) || {};
+  const jobs = ((st && st.jobs) || []).filter(j=>j.kind!=='close'), okN = jobs.filter(j=>j.st==='done').length;
+  box.innerHTML = `<h2>Checkbox: фіскальні чеки</h2>
+    <p class="hint">Програмний РРО Checkbox для розділу «Онлайн продажі» (ФОП, який продає онлайн). У картці замовлення кнопка «Фіскальний чек» створює чек продажу, у картці повернення від покупця — чек повернення. Зміна відкривається сама перед першим чеком і закривається сама ввечері (або кнопкою). Ключ каси й дані касира зберігає сервер хмари: на сайті їх не видно.</p>
+    ${nosql?`<p><b class="warn">Ще не налаштовано.</b> ${own?'Натисніть «Скопіювати SQL», відкрийте Supabase → SQL Editor → New query, вставте текст і натисніть Run. Потім оновіть цю сторінку і внесіть дані каси.':'Налаштування робить власник даних.'}</p>`
+      : err?`<p class="warn">Не вдалося отримати стан: ${esc(err)}</p>`
+      : `<div class="dl"><b>Ключ ліцензії каси</b><span>${c&&c.lic?'збережено (у базі, на сайті його не видно)':'<span class="warn">не вказано</span>'}</span>
+        <b>Касир</b><span>${c&&c.pin?'вхід за PIN-кодом':c&&c.login?`логін ${esc(c.login)}${c.pass?', пароль збережено':' — <span class="warn">немає пароля</span>'}`:'<span class="warn">не вказано</span>'}</span>
+        <b>Зміна</b><span>${CB_SHIFT[sh.st]||'ще не перевірялась'}${sh.st==='OPENED'&&sh.at?` з ${dtS(sh.at)}`:''}</span>
+        <b>Автозакриття</b><span>${c&&c.auto_close?`щодня о ${esc(c.close_at)} (за Києвом), якщо зміна відкрита`:'вимкнено'}${st.cron?'':' · <span class="warn">розклад не знайдено — запустіть SQL ще раз</span>'}</span>
+        <b>Чеків за 45 днів</b><span>${okN}${jobs.length>okN?`, з помилкою або в роботі: ${jobs.length-okN}`:''}</span>
+        ${st.err?`<b>Остання помилка</b><span class="warn">${esc(st.err)}${st.err_at?' ('+dtS(st.err_at)+')':''}</span>`:''}</div>`}
+    ${!nosql && !err && c && c.lic ? `<div class="actions"><div class="l"></div><button class="btn" id="cbCloseNow" title="Закрити зміну в Checkbox зараз (Z-звіт)">Закрити зміну зараз</button></div>` : ''}
+    ${own && !nosql ? `<div class="sec"><h4>Каса й касир</h4><div class="fields">
+        <label class="w2">Ключ ліцензії каси<input id="cbLic" type="password" autocomplete="off" placeholder="${c&&c.lic?'збережено; щоб замінити, вставте новий':'my.checkbox.ua → Каси → ключ ліцензії'}"></label>
+        <label>Логін касира<input id="cbLogin" autocomplete="off" value="${esc((c&&c.login)||'')}"></label><label>Пароль касира<input id="cbPass" type="password" autocomplete="new-password" placeholder="${c&&c.pass?'збережено':''}"></label>
+        <label>або PIN-код касира<input id="cbPin" type="password" autocomplete="off" placeholder="${c&&c.pin?'збережено':'якщо входите за PIN'}"></label>
+        <label class="w2">Ключ інтеграції (X-Access-Key), якщо Checkbox його видав<input id="cbAkey" type="password" autocomplete="off" placeholder="${c&&c.akey?'збережено':'необов’язково'}"></label></div>
+      <h4 style="margin-top:12px">Підписи форм оплати в чеку</h4><div class="fields">
+        <label>Безготівкова<input id="cbLabCard" value="${esc((c&&c.lab_card)||'Безготівкова оплата')}"></label><label>Післяплата<input id="cbLabCod" value="${esc((c&&c.lab_cod)||'Післяплата Нова пошта')}"></label><label>Готівка<input id="cbLabCash" value="${esc((c&&c.lab_cash)||'Готівка')}"></label></div>
+      <h4 style="margin-top:12px">Зміна</h4><div class="fields"><label class="chk"><input type="checkbox" id="cbAuto" ${!c||c.auto_close?'checked':''}> Закривати зміну автоматично</label><label>о (за Києвом)<input type="time" id="cbAt" value="${esc((c&&c.close_at)||'22:00')}"></label></div></div>` : ''}
+    ${own?`<div class="actions"><div class="l"><button class="btn" id="cbSql" title="Скопіювати SQL для Supabase → SQL Editor: таблиці Checkbox, запити до каси й розклад">Скопіювати SQL</button>${c&&(c.lic||c.login||c.pin)?'<button class="btn danger" id="cbDel" title="Стерти ключ каси й дані касира з бази">Видалити дані каси</button>':''}</div>${nosql?'':'<button class="btn primary" id="cbSave" title="Зберегти налаштування Checkbox у базі хмари (секрети на сайті не видно)">Зберегти</button>'}</div>`:''}`;
+  if($('cbCloseNow')) $('cbCloseNow').onclick = ()=>cbCloseShift($('cbCloseNow'));
+  if(!own) return;
+  $('cbSql').onclick = async ()=>{ try { const ok = await ZV_CLOUD.cb.copySql(); toast(ok?'SQL скопійовано. Вставте його в Supabase → SQL Editor → New query і натисніть Run.':'Не вдалося скопіювати.', 6000); } catch(e){ toast('Не вдалося скопіювати: ' + esc(e.message||e)); } };
+  if($('cbSave')) $('cbSave').onclick = async ()=>{ const p = {lab_card:$('cbLabCard').value, lab_cod:$('cbLabCod').value, lab_cash:$('cbLabCash').value, close_at:$('cbAt').value, auto_close:$('cbAuto').checked};
+    const v = id => $(id).value.trim(); if(v('cbLic')) p.lic = v('cbLic'); if(v('cbLogin') !== ((c&&c.login)||'')) p.login = v('cbLogin'); if($('cbPass').value) p.pass = $('cbPass').value; if(v('cbPin')) p.pin = v('cbPin'); if(v('cbAkey')) p.akey = v('cbAkey');
+    try { await ZV_CLOUD.cb.saveCfg(p); toast('Налаштування Checkbox збережено.'); } catch(e){ toast('Не вдалося зберегти: ' + esc(e.message||e), 6000); } cbSettings(); };
+  if($('cbDel')) armDel($('cbDel'), async ()=>{ try { await ZV_CLOUD.cb.saveCfg({clear:true}); toast('Дані каси видалено.'); } catch(e){ toast(esc(e.message||e)); } cbSettings(); }, 'Точно видалити?'); }
+
 /* ============ Замовлення ============ */
 function renderOrders(){ const D = S.data, f = isN9() ? S.f9 : S.f, n9 = isN9(), OL = D[K('orders')];
   const years = [...new Set(OL.map(o=>String(o.date||'').slice(0,4)).filter(Boolean))].sort().reverse();
@@ -1051,7 +1182,7 @@ function renderOrders(){ const D = S.data, f = isN9() ? S.f9 : S.f, n9 = isN9(),
       <td>${esc(first ? first.name : '')}${more}</td><td class="n">${first && first.price!=='' && first.price!=null ? priceS(first.price) : ''}</td><td class="n">${money(c.total)}</td>
       <td class="nw">${o.payDate?fmtD(o.payDate):'<span class="hint">—</span>'}</td><td class="nw">${o.shipDate?fmtD(o.shipDate):'<span class="hint">—</span>'}${o.ttn?`<div class="hint">${esc(o.ttn)}</div>${npBadge(o)}`:''}</td>
       ${n9?`<td class="n">${cr?`<span class="warn">${money(cr)}</span>`:''}</td>`:`<td class="nw">${o.pn?esc(o.pn.no):needPn?'<span class="w-ic" title="Потрібно скласти податкову накладну">⚑ скласти</span>':''}</td>`}
-      <td><span class="st ${st.k}">${st.t}</span>${o.cancel&&o.reason?`<div class="hint">${esc(o.reason)}</div>`:''}</td>
+      <td><span class="st ${st.k}">${st.t}</span>${o.cancel&&o.reason?`<div class="hint">${esc(o.reason)}</div>`:''}${n9?cbBadge(o):''}</td>
       <td class="act"><button class="icon-btn" data-doc="inv" title="Рахунок на оплату">Р</button><button class="icon-btn" data-doc="nak" title="Видаткова накладна">ВН</button>${n9?'':'<button class="icon-btn" data-doc="pn" title="Податкова накладна (XML)">ПН</button>'}</td></tr>`; }).join('');
   view().innerHTML = `<div class="panel"><div class="row"><button class="btn primary" id="oNew">+ Нове замовлення</button>${n9 && !has1c()?'<button class="btn" id="oImp" title="Імпорт реалізацій і постачань з 1С (файли Excel)">Імпорт з 1С</button>':''}${npOn()?`<button class="btn" id="oNp" title="Запитати в Нової пошти статуси всіх ТТН зараз (сервер і так перевіряє їх кожні 15 хвилин)">Оновити статуси</button><span class="hint" id="oNpAt">${npAtText()}</span>`:''}
       <div class="chips">${chip('work','У роботі')}${chip('inv','Чекають оплати')}${chip('paid','Відвантажити')}${chip('ship','Відвантажено без оплати')}${chip('done','Виконані')}${chip('cx','Скасовані')}${chip('all','Усі')}</div><span class="sp"></span>
@@ -1059,6 +1190,7 @@ function renderOrders(){ const D = S.data, f = isN9() ? S.f9 : S.f, n9 = isN9(),
       <input class="inp" id="oQ" placeholder="Пошук: покупець, товар, ТТН…" value="${esc(f.q)}" style="width:230px"></div></div>
     <div class="panel" style="padding:0"><div class="scroll">${list.length?`<table class="list"><thead><tr><th>№</th><th>Дата</th><th>Покупець</th><th>Товар</th><th class="n">Ціна${VT(' з ПДВ')}</th><th class="n">Сума${VT(' з ПДВ')}</th><th>Оплата</th><th>Відвантаження</th>${n9?'<th class="n">Повернуто</th>':'<th>№ ПН</th>'}<th>Стан</th><th></th></tr></thead><tbody>${rows}</tbody>
       <tfoot><tr><td colspan="5">Разом (без скасованих): ${list.filter(o=>!o.cancel).length} замовл.</td><td class="n">${money(tot)}</td><td colspan="5"></td></tr></tfoot></table>`:'<div class="empty">Замовлень за цим відбором немає.</div>'}</div></div>`;
+  if(n9 && cbOn() && cbReady()){ const row = view().querySelector('.panel .row'); const d = cbData(); row.insertAdjacentHTML('beforeend', `<span class="hint" id="oCbSh">${esc(cbShiftText())}</span>${d.shift && ['OPENED','CREATED','OPENING'].includes(d.shift.st)?'<button class="btn" id="oCbClose" title="Закрити зміну в Checkbox зараз (Z-звіт)">Закрити зміну</button>':''}`); if($('oCbClose')) $('oCbClose').onclick = ()=>cbCloseShift($('oCbClose')); }
   $('oNew').onclick = ()=>orderDialog(null); if($('oNp')) $('oNp').onclick = ()=>npRefreshBtn($('oNp')); if($('oImp')) $('oImp').onclick = imp1cDialog;
   view().querySelectorAll('.chip[data-st]').forEach(c=>c.onclick = ()=>{ f.st = c.dataset.st; renderOrders(); });
   $('oYear').onchange = ev=>{ f.year = ev.target.value; renderOrders(); };
@@ -1145,11 +1277,12 @@ function orderDialog(o){ const isNew = !o; const D = S.data, n9 = isN9(), OL = D
       <label class="chk" style="align-self:end"><input type="checkbox" id="fCx" ${o.cancel?'checked':''}> Замовлення скасовано</label><label>Причина скасування<input id="fRs" list="dlReasons" value="${esc(o.reason)}"></label>
       <label class="w2">Примітка<input id="fNote" value="${esc(o.note)}"></label></div>
       ${n9?'':`<div class="hint" style="margin-top:6px">Податкова накладна складається на дату першої події: оплати або відвантаження. ${o.pn?`Складено ПН № <b>${esc(o.pn.no)}</b> від ${fmtD(o.pn.date)}${o.pn.hist?' (номер з Excel за датою оплати)':''}.`:''}</div>`}
+      ${n9 && !isNew ? cbInfoHtml(o, 'продажу') : ''}
       ${crs.length?`<div class="hint" style="margin-top:4px">Повернення від покупця: ${crs.map(r=>`№ ${esc(r.no)} від ${fmtD(r.date)} на ${money(cretSum(r))}`).join('; ')}</div>`:''}
       ${linked.length?`<div class="hint" style="margin-top:4px">Надходження під це замовлення: ${linked.map(s=>`№ ${esc(s.no)} від ${fmtD(s.date)} (${esc(supName(s.supplierId))})`).join('; ')}</div>`:''}
       ${n9 && !isNew ? fifoOrderHtml(o) : ''}</div>
     <div class="actions"><div class="l">${isNew?'':'<button type="button" class="btn danger" id="oDel">Видалити</button>'}
-      <button type="button" class="btn" data-d="inv">Рахунок</button><button type="button" class="btn" data-d="nak">Видаткова</button>${n9?'':'<button type="button" class="btn" data-d="pn">ПН (XML)</button>'}<button type="button" class="btn" id="oSup">+ Надходження під замовлення</button>${n9&&!isNew?'<button type="button" class="btn" id="oCr">+ Повернення від покупця</button>':''}</div>
+      <button type="button" class="btn" data-d="inv">Рахунок</button><button type="button" class="btn" data-d="nak">Видаткова</button>${n9?'':'<button type="button" class="btn" data-d="pn">ПН (XML)</button>'}<button type="button" class="btn" id="oSup">+ Надходження під замовлення</button>${n9&&!isNew?'<button type="button" class="btn" id="oCr">+ Повернення від покупця</button>':''}${n9&&!isNew&&cbOn()&&!o.cancel?`<button type="button" class="btn" id="oCb" title="Фіскальний чек Checkbox (програмний РРО)">${o.cb&&o.cb.st==='done'?'Чек ✓':'Фіскальний чек'}</button>`:''}</div>
       <button type="button" class="btn" id="oCancel">Закрити</button><button type="button" class="btn primary" id="oSave">Зберегти</button></div>`, true);
   const tb = $('oItems');
   const showTot = ()=>{ const k = calcItems(readItems(tb)); if(n9){ $('oTot').innerHTML = `Разом з ПДВ <b>${money(k.total)}</b>`; return; } $('oTot').innerHTML = `Без ПДВ <b>${money(k.net)}</b> · ПДВ <b>${money(k.vat)}</b> · Разом <b>${money(k.total)}</b>${Math.abs(k.total-k.paid)>=0.005?` <span class="w-ic" title="Сума з ПДВ у документах після розрахунку ПДВ відрізняється від суми цін на ${money(k.total-k.paid)}">⚑</span>`:''}`; };
@@ -1176,6 +1309,7 @@ function orderDialog(o){ const isNew = !o; const D = S.data, n9 = isN9(), OL = D
   $('dlgForm').querySelectorAll('[data-d]').forEach(b=>b.onclick = ()=>{ if(!collect()) return; save(); closeDlg(); render(); orderDoc(o, b.dataset.d); });
   $('oSup').onclick = ()=>{ if(!collect()) return; save(); closeDlg(); render(); supplyDialog(null, o); };
   if($('oCr')) $('oCr').onclick = ()=>{ if(!collect()) return; save(); closeDlg(); render(); cretDialog(null, o); };
+  if($('oCb')) $('oCb').onclick = ()=>{ if(!collect()) return; save(); cbDialog(o, 'sell'); };
   if(!isNew) armDel($('oDel'), ()=>delRec(K('orders'), o, real=>{ if(real) SL.forEach(s=>{ if(s.orderId===o.id) s.orderId = ''; }); }), delAsk()); }
 
 /* ============ Податкові накладні ============ */
@@ -1610,7 +1744,7 @@ function renderCret(){ const D = S.data; const list = (D.n9cret||[]).slice().sor
   view().innerHTML = `<div class="panel"><div class="row"><button class="btn primary" id="crNew">+ Повернення від покупця</button><span class="hint">Товар, який покупець повернув за замовленням розділу «Онлайн продажі». Повернений товар знову з’являється в залишках.</span></div></div>
     <div class="panel" style="padding:0">${list.length?`<table class="list"><thead><tr><th>№</th><th>Дата</th><th>Покупець</th><th>Замовлення</th><th>Товари</th><th class="n">Сума</th><th>Кошти повернуто</th><th></th></tr></thead><tbody>
     ${list.map(r=>{ const o = D.n9orders.find(x=>x.id===r.orderId);
-      return `<tr data-id="${r.id}"><td><b>${esc(r.no)}</b></td><td class="nw">${fmtD(r.date)}</td><td>${esc(custName(r.customerId)||'—')}</td><td class="nw">${o?'№ '+esc(o.no)+' від '+fmtD(o.date):'<span class="hint">—</span>'}</td><td>${(r.items||[]).map(i=>esc(i.name)+' — '+qtyS(i.qty)+' '+esc(i.unit||'')).join('<br>')}</td><td class="n">${money(cretSum(r))}</td><td class="nw">${r.refundDate?fmtD(r.refundDate):'<span class="warn">ні</span>'}</td><td class="act"><button class="btn sm" data-p>Друк</button></td></tr>`; }).join('')}</tbody>
+      return `<tr data-id="${r.id}"><td><b>${esc(r.no)}</b></td><td class="nw">${fmtD(r.date)}</td><td>${esc(custName(r.customerId)||'—')}</td><td class="nw">${o?'№ '+esc(o.no)+' від '+fmtD(o.date):'<span class="hint">—</span>'}</td><td>${(r.items||[]).map(i=>esc(i.name)+' — '+qtyS(i.qty)+' '+esc(i.unit||'')).join('<br>')}</td><td class="n">${money(cretSum(r))}</td><td class="nw">${r.refundDate?fmtD(r.refundDate):'<span class="warn">ні</span>'}${cbBadge(r)}</td><td class="act"><button class="btn sm" data-p>Друк</button></td></tr>`; }).join('')}</tbody>
     <tfoot><tr><td colspan="5">Разом: ${list.length}</td><td class="n">${money(list.reduce((a,r)=>a+cretSum(r),0))}</td><td colspan="2"></td></tr></tfoot></table>`:'<div class="empty">Повернень від покупців ще не було.</div>'}</div>`;
   $('crNew').onclick = ()=>cretDialog(null);
   view().querySelectorAll('tr[data-id]').forEach(tr=>tr.onclick = ev=>{ const r = D.n9cret.find(x=>x.id===tr.dataset.id); if(ev.target.closest('[data-p]')) return printCret(r); cretDialog(r); }); }
@@ -1623,10 +1757,10 @@ function cretDialog(r, fromOrder){ const D = S.data, isNew = !r;
   openDlg(`<h3>${isNew?'Нове повернення від покупця':'Повернення від покупця № '+esc(r.no)}</h3>
     <div class="fields"><label>№ повернення<input id="crNo" value="${esc(r.no)}"></label><label>Дата<input type="date" id="crDate" value="${esc(r.date)}"></label>
       <label class="w2">Підстава: реалізація (замовлення) <b class="warn">*</b><select id="crOrd"><option value="">— виберіть відвантажене замовлення —</option>${ordOpts}</select></label>
-      <label>Кошти повернуто<input type="date" id="crRef" value="${esc(r.refundDate||'')}"></label><label class="w2">Причина / примітка<input id="crNote" value="${esc(r.note)}" placeholder="наприклад: не підійшов розмір"></label></div>
+      <label>Кошти повернуто<input type="date" id="crRef" value="${esc(r.refundDate||'')}"></label><label class="w2">Причина / примітка<input id="crNote" value="${esc(r.note)}" placeholder="наприклад: не підійшов розмір"></label></div>${!isNew?cbInfoHtml(r, 'повернення'):''}
     <div class="sec"><h4>Товари, які повернув покупець</h4><div class="row" style="margin-bottom:8px"><select class="inp" id="crPick" style="flex:1;min-width:0"></select><button type="button" class="btn sm" id="crAdd">+ Додати</button></div>
       <table class="items"><thead><tr><th>Товар</th><th>К-сть</th><th>Ціна</th><th></th></tr></thead><tbody id="crItems">${r.items.map(rowHtml).join('')}</tbody><tfoot><tr><td colspan="4" class="n" id="crTot"></td></tr></tfoot></table></div>
-    <div class="actions"><div class="l">${isNew?'':'<button type="button" class="btn danger" id="crDel">Видалити</button>'}</div><button type="button" class="btn" id="crC">Закрити</button><button type="button" class="btn" id="crP">Зберегти і друкувати</button><button type="button" class="btn primary" id="crS">Зберегти</button></div>`, true);
+    <div class="actions"><div class="l">${isNew?'':'<button type="button" class="btn danger" id="crDel">Видалити</button>'}${!isNew&&cbOn()?`<button type="button" class="btn" id="crCb" title="Чек повернення в Checkbox (за чеком продажу замовлення-підстави)">${r.cb&&r.cb.st==='done'?'Чек повернення ✓':'Чек повернення'}</button>`:''}</div><button type="button" class="btn" id="crC">Закрити</button><button type="button" class="btn" id="crP">Зберегти і друкувати</button><button type="button" class="btn primary" id="crS">Зберегти</button></div>`, true);
   const tb = $('crItems'); const ordOf = () => D.n9orders.find(o=>o.id===$('crOrd').value);
   const fillPick = ()=>{ const o = ordOf(); const its = o ? (o.items||[]).filter(i=>i.name||i.art) : [];
     $('crPick').innerHTML = its.length ? its.map((i,k)=>`<option value="${k}">${esc(i.name)} · ${qtyS(i.qty)} ${esc(i.unit||'')} × ${priceS(i.price)}</option>`).join('') : '<option value="">Спершу виберіть замовлення</option>'; };
@@ -1650,6 +1784,7 @@ function cretDialog(r, fromOrder){ const D = S.data, isNew = !r;
     if(isNew && !D.n9cret.includes(r)) D.n9cret.push(r); return r; };
   $('crS').onclick = ()=>{ if(!collect()) return; save(); closeDlg(); S.tab = 'n9cret'; render(); };
   $('crP').onclick = ()=>{ if(!collect()) return; save(); closeDlg(); S.tab = 'n9cret'; render(); printCret(r); };
+  if($('crCb')) $('crCb').onclick = ()=>{ if(r.cb && r.cb.st==='done'){ cbDialog(r, 'return'); return; } if(!collect()) return; save(); cbDialog(r, 'return'); };
   if(!isNew) armDel($('crDel'), ()=>delRec('n9cret', r), delAsk()); }
 
 /* ============ Онлайн продажі: списання товару ============ */
@@ -1804,8 +1939,8 @@ function renderSettings(){ const s = S.data.seller;
     <div class="panel"><h2>Продавець у розділі «Онлайн продажі» (без ПДВ)</h2><p class="hint">Ці реквізити друкуються в рахунках, видаткових накладних і накладних на повернення розділу «Онлайн продажі». Порожнє поле береться з основних реквізитів вище (у підказці видно, що саме), крім рядка про систему оподаткування: він друкується лише тоді, коли заповнений тут. ІПН платника ПДВ тут не друкується.</p><div class="fields">
       ${f9('name','Повна назва ФОП','w2')}${f9('short','Коротко (для підпису)')}${f9('tin','РНОКПП / ЄДРПОУ')}${f9('address','Адреса','wa')}
       ${f9('iban','IBAN','w2')}${f9('bank','Банк')}${f9('mfo','МФО')}${f9('phones','Телефони','w2')}${f9('email','E-mail')}${f9('tax','Рядок про систему оподаткування','wa', SELLER9_TAX)}${f9('shop','Назва магазину','w2')}${f9('retPhone','Телефон у накладній на повернення')}</div>
-    <div class="actions"><button class="btn primary" id="set9Save">Зберегти реквізити «Онлайн продажі»</button></div></div>${npOn()?'<div class="panel" id="npSet"><h2>Нова пошта</h2><p class="hint">Перевіряю…</p></div>':''}`;
-  if($('npSet')) npSettings();
+    <div class="actions"><button class="btn primary" id="set9Save">Зберегти реквізити «Онлайн продажі»</button></div></div>${npOn()?'<div class="panel" id="npSet"><h2>Нова пошта</h2><p class="hint">Перевіряю…</p></div>':''}${cbOn()?'<div class="panel" id="cbSet"><h2>Checkbox: фіскальні чеки</h2><p class="hint">Перевіряю…</p></div>':''}`;
+  if($('npSet')) npSettings(); if($('cbSet')) cbSettings();
   $('set9Save').onclick = ()=>{ const o = {}; view().querySelectorAll('[data-s9]').forEach(i=>{ const v = i.value.trim(); if(v) o[i.dataset.s9] = v; }); S.data.seller9 = o; save(); toast('Реквізити «Онлайн продажі» збережено.'); render(); };
   $('setSave').onclick = ()=>{ view().querySelectorAll('[data-s]').forEach(i=>{ s[i.dataset.s] = i.value.trim(); });
     const u = {}; $('units').value.split(/\n/).forEach(l=>{ const m = /^\s*(.+?)\s*=\s*(\d+)\s*$/.exec(l); if(m) u[m[1]] = m[2]; }); if(Object.keys(u).length) S.data.units = u;
@@ -1857,6 +1992,14 @@ const HELP = [
   <li><b>Налаштування (один раз, робить власник).</b> Потрібен API-ключ Нової пошти з сервісом «Бізнес-кабінет» (кабінет НП → Налаштування → Безпека; ключі «Prom.ua» і «Мобільний додаток» для цього не потрібні). У «Налаштування» → блок «Нова пошта»: 1) «Скопіювати SQL», відкрити Supabase → SQL Editor → New query, вставити, натиснути Run; 2) оновити сторінку, вставити ключ і натиснути «Зберегти ключ». Там же видно, чи працює розклад, коли був останній запит і чи відповіла Нова пошта помилкою (наприклад, якщо ключ прострочено). «Видалити ключ» зупиняє перевірку.</li>
   <li><b>Безпека.</b> Ключ зберігається в базі хмари в таблиці, до якої сайт не має доступу: його не видно ні на сторінці, ні працівникам. Працівники з доступом до 9119 бачать статуси й можуть натискати «Оновити статуси», але не бачать і не змінюють ключ.</li>
   <li>У програмі на комп’ютері (файл з папкою data-9119) статусів Нової пошти немає: вони працюють лише в хмарній версії.</li></ol>`},
+ {t:'Checkbox: фіскальні чеки', h:`<p>У хмарній версії розділ «Онлайн продажі» створює фіскальні чеки через програмний РРО <b>Checkbox</b> на касі ФОП, який продає онлайн. Чек іде в податкову відразу (якщо каса робоча, а не тестова).</p>
+  <ol><li><b>Чек продажу.</b> Відкрийте замовлення і натисніть «Фіскальний чек». У вікні видно товари й суму чеку. Виберіть форму оплати: «Безготівкова» (картка, оплата на рахунок), «Післяплата Нова пошта» (накладений платіж або «Контроль оплати») чи «Готівка». Програма сама пропонує післяплату, якщо в посилці Нової пошти є накладений платіж. За бажанням поставте «Надіслати чек на e-mail» (адреса береться з картки покупця; нова адреса запишеться в картку) або «SMS покупцю» (це платна послуга Checkbox). Натисніть «Створити фіскальний чек» і ще раз для підтвердження.</li>
+  <li><b>Що буде далі.</b> За кілька секунд у картці замовлення з’явиться рядок «Фіскальний чек продажу: № … від …» з посиланнями «відкрити чек» (чек Checkbox) і «у податковій». У списку замовлень у стовпці «Стан» стоїть позначка «Чек ✓» (зелена), «Чек: надсилається» (жовта) або «Чек: помилка» (червона, причина видна при наведенні й у картці). Якщо чек не створено через помилку, виправте її і натисніть «Створити чек ще раз». Якщо Checkbox не встиг відповісти, нічого не робіть: програма сама перевірить чек, а сервер хмари доведе його до кінця, навіть коли програму закрито. Двічі той самий чек не створиться.</li>
+  <li><b>Чек повернення.</b> Коли покупець повертає товар, оформіть «Повернення від покупця» (підстава: замовлення з фіскальним чеком), збережіть його і натисніть у картці повернення «Чек повернення». Чек повернення посилається на чек продажу. Форма оплати має бути та сама, що в чеку продажу. Видалити чи змінити створений чек не можна: продаж скасовується лише чеком повернення.</li>
+  <li><b>Зміна.</b> Окремо відкривати зміну не треба: вона відкривається сама перед першим чеком дня. Закривається сама щодня у вказаний час (типово о 22:00 за Києвом), якщо цього дня були чеки. Закрити раніше можна кнопкою «Закрити зміну» на вкладці «Замовлення» розділу «Онлайн продажі» або в «Налаштування» → «Checkbox». Поруч видно, чи відкрита зміна.</li>
+  <li><b>Налаштування (один раз, робить власник).</b> Потрібні ключ ліцензії каси (кабінет my.checkbox.ua → «Каси») і касир з підключеним КЕП: його логін і пароль або PIN-код. У «Налаштування» → блок «Checkbox»: 1) «Скопіювати SQL», відкрити Supabase → SQL Editor → New query, вставити, натиснути Run; 2) оновити сторінку, внести ключ каси й дані касира, за потреби змінити підписи форм оплати в чеку і час автозакриття зміни, натиснути «Зберегти». Для першої перевірки можна внести тестову касу й тестового касира з кабінету Checkbox: такі чеки позначаються «тест» і в податкову не йдуть. Потім замініть ключ і касира на робочі. «Видалити дані каси» стирає ключ і дані касира з бази.</li>
+  <li><b>Безпека.</b> Ключ каси, пароль і PIN касира зберігаються в базі хмари в таблиці, до якої сайт не має доступу: їх не видно ні на сторінці, ні іншим користувачам. Змінити їх може лише власник. Працівники з доступом до програми можуть створювати чеки й закривати зміну.</li>
+  <li>У програмі на комп’ютері (файл з папкою data-9119) чеків Checkbox немає: вони працюють лише в хмарній версії.</li></ol>`},
  {t:'Замовлення', h:`<p>Вкладка «Замовлення» показує всі замовлення. Угорі є відбори: «У роботі», «Чекають оплати», «Відвантажити», «Відвантажено без оплати», «Виконані», «Скасовані», «Усі». Також можна вибрати рік і шукати за покупцем, товаром або ТТН.</p>
   <ol><li>Натисніть «+ Нове замовлення». Номер ставиться наступний по порядку.</li>
   <li><b>Покупець</b> — поле з пошуком: почніть вводити перші літери прізвища чи назви (або ЄДРПОУ), і програма покаже відповідних покупців; виберіть потрібного зі списку. Якщо введеному тексту відповідає один покупець, він вибирається сам, коли переходите до наступного поля. <b>Новий покупець</b>: якщо такого імені немає в довіднику, після виходу з поля відкриваються поля «Назва покупця» (уже з введеним текстом) і «ЄДРПОУ / РНОКПП»; те саме роблять кнопка «+ Новий» під полем і пункт «+ Новий покупець…» у списку. Під час збереження замовлення покупець додається в довідник. Якщо в покупця вже є місто й відділення, вони підставляються самі.</li>
