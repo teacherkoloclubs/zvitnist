@@ -78,6 +78,7 @@ table.list{width:100%;font-size:13px}
 .np-b{display:inline-block;margin-top:3px;padding:1px 7px;border-radius:9px;font-size:11.5px;line-height:1.5;white-space:nowrap;background:#e6f1ff;color:#1f5f99}.np-b.ok{background:var(--ok-soft);color:var(--ok)}.np-b.wait{background:#fff6dc;color:#8a6400}.np-b.bad{background:#fdeaea;color:#b42318}.np-b.mute{background:#f1f1f4;color:#8a8da3}
 .ph-bad,input.ph-bad{border-color:#d93025!important;background:#fff0ef!important;color:#b3261e}
 .np-box{margin-top:8px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-size:13px}
+.np-bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px}
 .mk{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:6px;font-size:11px;font-weight:700;background:var(--line2);color:#9a9db3;margin-right:2px}
 .mk.on{background:var(--ok);color:#fff}
 .icon-btn{border:0;background:none;width:30px;height:30px;border-radius:8px;cursor:pointer;color:var(--muted);display:inline-grid;place-items:center;transition:.15s;font:inherit}
@@ -202,7 +203,7 @@ th.tf-s[data-sort="▲"]::after,th.tf-s[data-sort="▼"]::after{content:" " attr
 <script src="config.js"></script><script src="supabase.js"></script><script>window.ZV_CLOUD_APP = {app:'z9119', title:'Постачання та замовлення', zipPrefix:'Онлайн 9119 копія', zipDir:'data-9119', other:{href:'index.html', title:'Звітність'}, bkDir:'backup-9119', prevKey:'z9119-data-prev',
    norm:d => normData(d), isEmpty:D => !((D.orders||[]).length || (D.products||[]).length),
    summary:(D, n) => [['замовлень', n('orders')], ['товарів', n('products')], ['покупців', n('customers')], ['надходжень', n('supplies')]].filter(x => x[1]).map(x => x[0]+' '+x[1]).join(', '),
-   help:[{tRe:/Перший запуск і збереження/, t:'Збереження даних у хмарі', h:"<ol><li><b>Хмарна версія.</b> Програма відкривається за посиланням у браузері на будь-якому пристрої (комп’ютер, телефон, планшет). Дані зберігаються в хмарній базі даних, а не в папці на комп’ютері.</li>\n<li><b>Значок на головному екрані.</b> Програму можна додати на головний екран як окремий застосунок: на iPhone/iPad у Safari «Поділитися» → «На екран „Додому“», на Android і в Chrome/Edge меню браузера → «Встановити застосунок». Значок програми бірюзовий з коробкою, у «Звітності» фіолетовий зі стовпчиками.</li>\n  <li><b>Робота з телефону.</b> На телефоні програма сама перебудовується під вузький екран: меню відкривається кнопкою <b>☰</b> угорі ліворуч і ховається після вибору вкладки; стан збереження показує кольорова крапка праворуч (зелена означає «збережено», помаранчева «зберігаю…»); широкі таблиці й таблиця товарів у замовленні чи надходженні гортаються пальцем вбік у своїй рамці; вікна з формами відкриваються на всю ширину, поля стоять одне під одним; поля введення мають більший шрифт, щоб iPhone не збільшував сторінку під час набору.</li>\n  <li><b>Вхід.</b> На кожному пристрої один раз увійдіть своєю поштою й паролем. Власник змінює пароль на вкладці <b>Дані</b>. Працівник пароль не змінює: його задає власник.</li>\n  <li><b>Збереження автоматичне.</b> Кожна зміна сама зберігається в хмару за секунду-дві, нічого натискати не треба. Угорі видно стан «☁ Збережено в хмарі». Зміни з інших пристроїв з’являються протягом 20 секунд.</li>\n  <li><b>Ліміти хмари</b> спільні для всіх програм і показуються лише у «Звітності» (значок «Ліміти» угорі біля «Збережено в хмарі»). Тут їх немає.</li>\n  <li><b>Без інтернету</b> працювати можна далі: зміни надішлються, щойно з’явиться зв’язок. Не закривайте вкладку, доки не побачите «Збережено в хмарі».</li>\n  <li><b>Дані з архіву .zip.</b> Старий архів «Онлайн 9119 копія ….zip» можна завантажити на вкладці <b>Дані</b> → «Відновити з архіву на пристрої…».</li>\n  <li><b>Резервні копії.</b> Щодня програма сама робить копію в хмарі, зберігаються останні 30. На вкладці <b>Дані</b> кожну копію можна завантажити або відновити, а також завантажити копію собі (.zip). Щоденну ZIP-копію собі на пристрій робіть у «Звітності»: її кнопка «Зробити щоденну ZIP копію» завантажує одну копію всіх програм, і дані цієї програми потрапляють туди в папку data-9119. Тут такої кнопки й нагадування немає. Відновити цю програму можна і з такої спільної копії: вона бере з архіву лише свою папку. У хмарі копії лежать під закодованим латинським іменем (сховище не приймає кирилицю), але в переліку й у завантаженому файлі назва українська.</li>\n  <li><b>Звіт для «Звітності»</b> передається сам: після кожної зміни замовлень звіт за всі місяці оновлюється в хмарі й автоматично з’являється у «Звітності» в «Доходи КВВ» → «Онлайн-замовлення 9119». Тому окремої вкладки «Звіт для Книги» в меню немає.</li>\n  <li><b>Підказки.</b> Наведіть мишку на кнопку, і з’явиться коротка підказка, що вона робить.</li>\n  <li><b>Кілька користувачів.</b> Власник «Звітності» може дати іншій людині доступ лише до цієї програми (у «Звітності»: Дані → «Доступ для інших користувачів»). Ця людина бачить і змінює ті самі дані 9119, а «Звітність» їй недоступна. Вкладку <b>Дані</b> (резервні копії, відновлення) бачить лише власник; працівник не може змінити пароль і має внизу лівого меню лише «Вийти з акаунта». Працювати можна одночасно: зміни одне одного з’являються протягом 20 секунд. Якщо двоє одночасно (протягом цих 20 секунд) створять нові замовлення, вони можуть отримати однаковий номер: тоді один номер виправте вручну.</li></ol>"}]};</script><script src="cloud.js?v=1796592038"></script><script src="tips.js?v=1796592038"></script>
+   help:[{tRe:/Перший запуск і збереження/, t:'Збереження даних у хмарі', h:"<ol><li><b>Хмарна версія.</b> Програма відкривається за посиланням у браузері на будь-якому пристрої (комп’ютер, телефон, планшет). Дані зберігаються в хмарній базі даних, а не в папці на комп’ютері.</li>\n<li><b>Значок на головному екрані.</b> Програму можна додати на головний екран як окремий застосунок: на iPhone/iPad у Safari «Поділитися» → «На екран „Додому“», на Android і в Chrome/Edge меню браузера → «Встановити застосунок». Значок програми бірюзовий з коробкою, у «Звітності» фіолетовий зі стовпчиками.</li>\n  <li><b>Робота з телефону.</b> На телефоні програма сама перебудовується під вузький екран: меню відкривається кнопкою <b>☰</b> угорі ліворуч і ховається після вибору вкладки; стан збереження показує кольорова крапка праворуч (зелена означає «збережено», помаранчева «зберігаю…»); широкі таблиці й таблиця товарів у замовленні чи надходженні гортаються пальцем вбік у своїй рамці; вікна з формами відкриваються на всю ширину, поля стоять одне під одним; поля введення мають більший шрифт, щоб iPhone не збільшував сторінку під час набору.</li>\n  <li><b>Вхід.</b> На кожному пристрої один раз увійдіть своєю поштою й паролем. Власник змінює пароль на вкладці <b>Дані</b>. Працівник пароль не змінює: його задає власник.</li>\n  <li><b>Збереження автоматичне.</b> Кожна зміна сама зберігається в хмару за секунду-дві, нічого натискати не треба. Угорі видно стан «☁ Збережено в хмарі». Зміни з інших пристроїв з’являються протягом 20 секунд.</li>\n  <li><b>Ліміти хмари</b> спільні для всіх програм і показуються лише у «Звітності» (значок «Ліміти» угорі біля «Збережено в хмарі»). Тут їх немає.</li>\n  <li><b>Без інтернету</b> працювати можна далі: зміни надішлються, щойно з’явиться зв’язок. Не закривайте вкладку, доки не побачите «Збережено в хмарі».</li>\n  <li><b>Дані з архіву .zip.</b> Старий архів «Онлайн 9119 копія ….zip» можна завантажити на вкладці <b>Дані</b> → «Відновити з архіву на пристрої…».</li>\n  <li><b>Резервні копії.</b> Щодня програма сама робить копію в хмарі, зберігаються останні 30. На вкладці <b>Дані</b> кожну копію можна завантажити або відновити, а також завантажити копію собі (.zip). Щоденну ZIP-копію собі на пристрій робіть у «Звітності»: її кнопка «Зробити щоденну ZIP копію» завантажує одну копію всіх програм, і дані цієї програми потрапляють туди в папку data-9119. Тут такої кнопки й нагадування немає. Відновити цю програму можна і з такої спільної копії: вона бере з архіву лише свою папку. У хмарі копії лежать під закодованим латинським іменем (сховище не приймає кирилицю), але в переліку й у завантаженому файлі назва українська.</li>\n  <li><b>Звіт для «Звітності»</b> передається сам: після кожної зміни замовлень звіт за всі місяці оновлюється в хмарі й автоматично з’являється у «Звітності» в «Доходи КВВ» → «Онлайн-замовлення 9119». Тому окремої вкладки «Звіт для Книги» в меню немає.</li>\n  <li><b>Підказки.</b> Наведіть мишку на кнопку, і з’явиться коротка підказка, що вона робить.</li>\n  <li><b>Кілька користувачів.</b> Власник «Звітності» може дати іншій людині доступ лише до цієї програми (у «Звітності»: Дані → «Доступ для інших користувачів»). Ця людина бачить і змінює ті самі дані 9119, а «Звітність» їй недоступна. Вкладку <b>Дані</b> (резервні копії, відновлення) бачить лише власник; працівник не може змінити пароль і має внизу лівого меню лише «Вийти з акаунта». Працювати можна одночасно: зміни одне одного з’являються протягом 20 секунд. Якщо двоє одночасно (протягом цих 20 секунд) створять нові замовлення, вони можуть отримати однаковий номер: тоді один номер виправте вручну.</li></ol>"}]};</script><script src="cloud.js?v=1796662873"></script><script src="tips.js?v=1796663093"></script>
 </head>
 <body>
 <aside>
@@ -223,7 +224,7 @@ th.tf-s[data-sort="▲"]::after,th.tf-s[data-sort="▼"]::after{content:" " attr
 <script>
 "use strict";
 /* ============ Постачання та замовлення (раніше «Онлайн-замовлення 9119»): облік замовлень з ПДВ (ФОП КВВ) ============ */
-const APP_BUILD = 49;
+const APP_BUILD = 50;
 const APP_NAME = 'Постачання та замовлення';
 const LS_KEY = 'z9119-data', IDB_NAME = 'z9119';
 const DATA_ROOT = 'data-9119', BK_ROOT = 'backup-9119', BK_KEEP = 30;
@@ -1154,6 +1155,219 @@ function z9ApplyNp(items){ if(!items) return 0; let n = 0;
   if(['orders','n9orders','settings'].includes(S.tab) && !$('dlg').open) render();
   return n; }
 window.z9ApplyNp = z9ApplyNp;
+
+/* ============ Нова пошта: створення ТТН, наклейка, номер у Prom / Rozetka (лише в хмарній версії) ============
+   Усі запити до НП робить сервер (ZV_CLOUD.np.call → tools/supabase-np.sql zv_np_ask): ключ у браузер не потрапляє.
+   Створене ТТН сервер записує в рядок 'НП/створені' ({id замовлення: {ttn, doc, cost, est, del, mkt}}); z9ApplyNpMade() ставить номер у замовлення,
+   навіть якщо ТТН створили на іншому пристрої або програму закрили одразу після натискання. Номер, який стерли вручну, вдруге не ставиться (o.npAuto.made). */
+const npMadeOf = o => { if(!npOn() || !o || typeof ZV_CLOUD.np.made!=='function') return null; const m = ZV_CLOUD.np.made() || {}; return m[o.id] || null; };
+function z9ApplyNpMade(items){ if(!items) return 0; let n = 0;
+  (S.data.n9orders||[]).forEach(o=>{ const it = items[o.id]; if(!it || !it.ttn) return; const a = o.npAuto || {};
+    if(it.del){ if(digits(o.ttn)===digits(it.ttn) && a.made===it.ttn){ o.ttn = ''; delete a.made; o.npAuto = a; n++; } return; }
+    if(!o.ttn && a.made!==it.ttn){ o.ttn = String(it.ttn); a.made = o.ttn; if(!o.courier) o.courier = 'Нова Пошта'; o.npAuto = a; n++; } });
+  if(n) save();
+  if(['n9orders','settings'].includes(S.tab) && !$('dlg').open) render();
+  return n; }
+window.z9ApplyNpMade = z9ApplyNpMade;
+const npTtnOn = () => npOn() && typeof ZV_CLOUD.np.call==='function';
+const npIsNp = o => !o.courier || /нов\S*\s*п(о|ош)ш?т|nova\s*po/i.test(o.courier);
+const npPh = v => { const d = digits(v); return d.length >= 9 ? '380' + d.slice(-9) : ''; };
+const npDt = s => { const m = String(s||'').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}.${m[2]}.${m[1]}` : ''; };
+const npErr = e => String((e && e.message) || e || 'помилка').replace(/^Error:\s*/, '');
+const NP_PAYER = {Recipient:'Одержувач', Sender:'Відправник (ви)'};
+const NP_COD = {cod:'Накладений платіж (гроші переказом НП)', ap:'«Контроль оплати» (гроші на рахунок, потрібен договір з НП)', none:'Без післяплати (вже оплачено)'};
+const NP_FMT = {marking100:'Наклейка 100×100 мм', marking85:'Наклейка 85×85 мм', document:'Експрес-накладна на аркуші А4'};
+const npTotal = o => calcItems(o.items, true).total;
+/* ПІБ одержувача: Prom — з даних доставки (одержувач може відрізнятися від покупця), інакше з картки покупця */
+function npRecipient(o){ let nm = '';
+  if(o.promId && typeof ZV_CLOUD.prom!=='undefined' && ZV_CLOUD.prom && ZV_CLOUD.prom.data){ const it = ((ZV_CLOUD.prom.data()||{}).items||{})[o.promId]; const rc = it && it.rcp;
+    if(rc) nm = [rc.last_name, rc.first_name, rc.second_name].filter(Boolean).join(' ').trim(); }
+  if(!nm) nm = custName(o.customerId) || '';
+  const w = nm.replace(/\s+/g,' ').trim().split(' ').filter(Boolean); return {last: w[0]||'', first: w[1]||'', mid: w.slice(2).join(' ')}; }
+const npPromWh = o => { if(!o.promId || !ZV_CLOUD.prom || !ZV_CLOUD.prom.data) return ''; const it = ((ZV_CLOUD.prom.data()||{}).items||{})[o.promId]; return (it && it.wh) || ''; };
+async function npCities(q, ref){ if(!ref && String(q||'').trim().length < 2) return [];
+  const r = await ZV_CLOUD.np.call('Address.getCities', ref ? {Ref: ref} : {FindByString: String(q).trim(), Limit:'40'}); return r.data || []; }
+async function npWhs(cityRef, q, ref){ const p = ref ? {Ref: ref} : {CityRef: cityRef, Limit:'150'}; if(!ref && q) p.FindByString = String(q).trim();
+  const r = await ZV_CLOUD.np.call('Address.getWarehouses', p); return (r.data || []).filter(w=>!w.WarehouseStatus || w.WarehouseStatus==='Working'); }
+const npCityTxt = c => `${c.Description}${c.SettlementTypeDescription && !/^місто$/i.test(c.SettlementTypeDescription)?' ('+c.SettlementTypeDescription+')':''}${c.AreaDescription?', '+c.AreaDescription+' обл.':''}`;
+const npWhTxt = w => `${/postomat|поштомат/i.test(w.CategoryOfWarehouse||'') ? 'Поштомат' : 'Відділення'} №${w.Number} · ${w.ShortAddress || w.Description}`;
+const npPost = w => !!w && /postomat/i.test(w.CategoryOfWarehouse||'');
+/* поле пошуку + список результатів (місто або відділення) */
+function npPicker(inp, sel, load, txt, onPick){ let list = [], tm = 0, seq = 0;
+  const fill = (L, keep)=>{ list = L; sel.innerHTML = L.length ? L.map((x,i)=>`<option value="${i}">${esc(txt(x))}</option>`).join('') : '<option value="">— нічого не знайдено —</option>';
+    if(keep!=null && keep >= 0) sel.value = String(keep); onPick(list[+sel.value] || null); };
+  const run = async (q, pick)=>{ const my = ++seq; sel.innerHTML = '<option value="">Шукаю…</option>';
+    try { const L = await load(q); if(my!==seq) return; fill(L, pick ? Math.max(0, L.findIndex(pick)) : 0); }
+    catch(e){ if(my!==seq) return; sel.innerHTML = `<option value="">Помилка: ${esc(npErr(e))}</option>`; onPick(null); } };
+  inp.oninput = ()=>{ clearTimeout(tm); tm = setTimeout(()=>run(inp.value), 600); };
+  sel.onchange = ()=>onPick(list[+sel.value] || null);
+  return { run, get: ()=>list[+sel.value] || null }; }
+
+/* картка «Створити ТТН» */
+async function ttnDialog(o){ const back = ()=>{ closeDlg(); render(); orderDialog(o); };
+  openDlg(`<h3>Створити ТТН Нової пошти · замовлення № ${esc(o.no)}</h3><p class="hint">Завантажую дані відправника…</p><div class="actions"><button type="button" class="btn" id="tBack">До замовлення</button></div>`, true);
+  $('tBack').onclick = back;
+  let st; try { st = await ZV_CLOUD.np.sender(); } catch(e){ st = {err: npErr(e)}; }
+  if(!$('tBack')) return;
+  const snd = (st && st.snd) || null, own = ZV_CLOUD.isOwner && ZV_CLOUD.isOwner();
+  const why = st && st.nosql ? 'Створення ТТН ще не налаштовано: власник має ще раз запустити SQL Нової пошти («Налаштування» → «Нова пошта» → «Скопіювати SQL» → Run у Supabase).'
+    : st && st.err ? 'Не вдалося отримати налаштування: ' + st.err : !st || !st.key ? 'Немає API-ключа Нової пошти: його вставляє власник у «Налаштування» → «Нова пошта».'
+    : !snd || !snd.sender || !snd.contact || !snd.city || !snd.wh ? `Ще не вказано відправника.${own?' Відкрийте «Налаштування» → «Нова пошта» → «Відправник для ТТН».':' Його вказує власник у «Налаштування» → «Нова пошта».'}` : '';
+  if(why){ $('dlgForm').querySelector('p.hint').outerHTML = `<p class="warn">${esc(why)}</p>`; return; }
+  const rc = npRecipient(o), tot = npTotal(o), pay0 = o.payDate ? 'none' : (snd.cod || 'cod'), dims = (snd.dims && snd.dims.length===3) ? snd.dims : [20,15,10];
+  const brNo = (String(o.branch||'').match(/^\s*(?:№\s*)?(\d{1,6})\s*$/) || String(o.branch||'').match(/(?:№|#)\s*(\d+)/) || [])[1] || '';
+  openDlg(`<h3>Створити ТТН Нової пошти · замовлення № ${esc(o.no)}</h3>
+    <div class="hint" style="margin-bottom:6px">Відправник: ${esc(snd.sender.name||'')} · ${esc(snd.contact.name||'')} ${esc(phFmt(snd.contact.phone||''))} · ${esc(snd.city.name||'')}, ${esc(snd.wh.name||'')}</div>
+    <div class="sec"><h4>Одержувач</h4><div class="fields">
+      <label>Прізвище<input id="tLn" value="${esc(rc.last)}"></label><label>Ім’я<input id="tFn" value="${esc(rc.first)}"></label><label>По батькові<input id="tMn" value="${esc(rc.mid)}" placeholder="необов’язково"></label>
+      <label>Телефон<input id="tPh" data-ph value="${esc(phFmt(o.phone||(custBy(o.customerId)||{}).phone||''))}"></label>
+      <label>Населений пункт<input id="tCityQ" value="${esc(o.city||'')}" placeholder="почніть вводити назву"></label><label class="w2">Знайдено<select id="tCity"><option value="">—</option></select></label>
+      <label>№ відділення / поштомату<input id="tWhQ" value="${esc(brNo)}" placeholder="номер або вулиця"></label><label class="w2">Відділення<select id="tWh"><option value="">— спершу виберіть населений пункт —</option></select></label></div></div>
+    <div class="sec"><h4>Посилка й оплата</h4><div class="fields">
+      <label class="w2">Післяплата<select id="tPay">${Object.entries(NP_COD).map(([k,t])=>`<option value="${k}" ${k===pay0?'selected':''}>${esc(t)}</option>`).join('')}</select></label>
+      <label>Сума післяплати, грн<input id="tSum" value="${esc(String(tot))}"></label><label>Оголошена вартість, грн<input id="tCost" value="${esc(String(Math.max(1, Math.round(tot))))}"></label>
+      <label>Доставку оплачує<select id="tPayer">${Object.entries(NP_PAYER).map(([k,t])=>`<option value="${k}" ${k===(snd.payer||'Recipient')?'selected':''}>${esc(t)}</option>`).join('')}</select></label>
+      <label>Опис вмісту<input id="tDesc" value="${esc(snd.desc||'Товари')}"></label><label>Вага, кг<input id="tW" value="${esc(String(snd.w||1))}"></label>
+      <label>Розміри, см (Ш×Д×В)<input id="tDims" value="${esc(dims.join('×'))}"></label><label>Дата відправки<input type="date" id="tDate" value="${esc(todayS())}"></label></div>
+      <p class="hint" id="tPost" hidden>Поштомат: посилка до 30 кг і не більша за комірку (зазвичай до 40×60×30 см); розміри обов’язкові.</p></div>
+    <div id="tRes"></div>
+    <div class="actions"><div class="l"><span class="hint">${mkLink(o)?`Після створення номер ТТН сам передасться в ${mkLink(o).t}.`:''}</span></div>
+      <button type="button" class="btn" id="tBack">До замовлення</button><button type="button" class="btn primary" id="tGo">Створити ТТН</button></div>`, true);
+  $('tBack').onclick = back;
+  let city = null, wh = null; const promWh = npPromWh(o);
+  const showPost = ()=>{ $('tPost').hidden = !npPost(wh); };
+  const W = npPicker($('tWhQ'), $('tWh'), q=>city ? npWhs(city.Ref, q) : Promise.resolve([]), npWhTxt, w=>{ wh = w; showPost(); });
+  const C = npPicker($('tCityQ'), $('tCity'), q=>npCities(q), npCityTxt, c=>{ city = c; if(c) W.run($('tWhQ').value, brNo ? x=>String(x.Number)===brNo : null); });
+  $('tWhQ').oninput = (()=>{ let tm = 0; return ()=>{ clearTimeout(tm); tm = setTimeout(()=>{ const q = $('tWhQ').value.trim(); W.run(/^\d+$/.test(q) ? '' : q, /^\d+$/.test(q) ? x=>String(x.Number)===q : null); }, 600); }; })();
+  /* Prom дає ref відділення НП: беремо місто й відділення з нього */
+  (async ()=>{ if(promWh){ try { const L = await npWhs('', '', promWh); const w0 = L[0];
+        if(w0){ const cs = await npCities('', w0.CityRef); if(cs[0]){ $('tCityQ').value = cs[0].Description; city = cs[0]; $('tCity').innerHTML = `<option value="0">${esc(npCityTxt(cs[0]))}</option>`;
+          await W.run('', x=>x.Ref===w0.Ref); return; } } } catch(e){} }
+    if($('tCityQ') && $('tCityQ').value.trim().length >= 2){ const reg = String(o.region||'').toLowerCase().replace(/\s*(обл\.?|область)$/,'').trim();
+      await C.run($('tCityQ').value, reg ? c=>String(c.AreaDescription||'').toLowerCase().startsWith(reg.slice(0,5)) : null); } })();
+  $('tGo').onclick = async ()=>{ const b = $('tGo'), res = $('tRes');
+    const ln = $('tLn').value.trim(), fn = $('tFn').value.trim(), mn = $('tMn').value.trim(), ph = npPh($('tPh').value);
+    const pay = $('tPay').value, sum = r2(numIn($('tSum').value)), cost = Math.max(1, Math.round(numIn($('tCost').value))), w = Math.max(0.1, numIn($('tW').value) || 1);
+    const dm = String($('tDims').value).split(/[^0-9.,]+/).map(numIn).filter(x=>x>0);
+    const bad = !ln || !fn ? 'Вкажіть прізвище та ім’я одержувача (українською).' : !ph ? 'Перевірте телефон одержувача.' : !city ? 'Виберіть населений пункт одержувача.'
+      : !wh ? 'Виберіть відділення або поштомат.' : pay!=='none' && !(sum > 0) ? 'Вкажіть суму післяплати.' : npPost(wh) && dm.length!==3 ? 'Для поштомату вкажіть розміри посилки: ширина×довжина×висота.' : '';
+    if(bad){ res.innerHTML = `<p class="warn">${esc(bad)}</p>`; return; }
+    b.disabled = true; b.textContent = 'Створюю одержувача…'; res.innerHTML = '';
+    try {
+      const cp = await ZV_CLOUD.np.call('Counterparty.save', {FirstName: fn, MiddleName: mn, LastName: ln, Phone: ph, Email:'', CounterpartyType:'PrivatePerson', CounterpartyProperty:'Recipient'});
+      const r0 = (cp.data||[])[0] || {}, cr = ((r0.ContactPerson||{}).data||[])[0] || {};
+      if(!r0.Ref || !cr.Ref) throw new Error('Нова пошта не повернула одержувача');
+      b.textContent = 'Створюю ТТН…';
+      const payer = $('tPayer').value;
+      const props = {PayerType: payer, PaymentMethod: payer==='Recipient' ? 'Cash' : (snd.pm || 'NonCash'), DateTime: npDt($('tDate').value) || npDt(todayS()),
+        CargoType:'Parcel', Weight: String(w), ServiceType:'WarehouseWarehouse', SeatsAmount:'1', Description: $('tDesc').value.trim() || 'Товари', Cost: String(cost),
+        CitySender: snd.city.ref, Sender: snd.sender.ref, SenderAddress: snd.wh.ref, ContactSender: snd.contact.ref, SendersPhone: npPh(snd.contact.phone),
+        CityRecipient: city.Ref, Recipient: r0.Ref, RecipientAddress: wh.Ref, ContactRecipient: cr.Ref, RecipientsPhone: ph, InfoRegClientBarcodes: String(o.no||'')};
+      if(dm.length===3) props.OptionsSeat = [{volumetricWidth: String(dm[0]), volumetricLength: String(dm[1]), volumetricHeight: String(dm[2]), volumetricVolume: String(r2(dm[0]*dm[1]*dm[2]/4000)), weight: String(w)}];
+      if(pay==='cod') props.BackwardDeliveryData = [{PayerType:'Recipient', CargoType:'Money', RedeliveryString: String(sum)}];
+      if(pay==='ap') props.AfterpaymentOnGoodsCost = String(sum);
+      const m = mkLink(o); if(m) props._mkt = {src: m.t==='Prom' ? 'prom' : 'rozetka', id: m.id};
+      const r = await ZV_CLOUD.np.call('InternetDocument.save', props, o.id);
+      const d = r.dup ? {IntDocNumber: r.dup.ttn, Ref: r.dup.doc, CostOnSite: r.dup.cost, EstimatedDeliveryDate: r.dup.est} : ((r.data||[])[0] || {});
+      if(!d.IntDocNumber) throw new Error('Нова пошта не повернула номер ТТН');
+      const a = o.npAuto || {}; o.ttn = String(d.IntDocNumber); a.made = o.ttn; o.npAuto = a; o.courier = o.courier || 'Нова Пошта';
+      if(!o.city) o.city = city.Description; if(!o.branch) o.branch = String(wh.Number); if(!o.phone) o.phone = phFmt(ph);
+      save(); setTimeout(()=>ZV_CLOUD.np.check().catch(()=>{}), 1500);
+      const warn = (r.warnings && r.warnings.length) ? `<div class="hint">Попередження НП: ${esc([].concat(r.warnings).join('; '))}</div>` : '';
+      $('dlgForm').querySelectorAll('.sec').forEach(x=>x.remove());
+      res.innerHTML = `<div class="np-box"><b class="okc">${r.dup?'Для цього замовлення ТТН уже створено':'ТТН створено'}: № ${esc(o.ttn)}</b>
+        <div class="hint" style="margin-top:4px">${[d.CostOnSite?'вартість доставки ≈ '+money(Number(d.CostOnSite)):'', d.EstimatedDeliveryDate?'очікувана доставка '+esc(d.EstimatedDeliveryDate):'', m?`номер передається в ${m.t} (за хвилину)`:''].filter(Boolean).join(' · ')}</div>${warn}</div>`;
+      b.outerHTML = `<button type="button" class="btn primary" id="tPrint">Друк наклейки</button>`;
+      $('tPrint').onclick = ()=>npPrint(o, (snd && snd.fmt) || 'marking100');
+    } catch(e){ b.disabled = false; b.textContent = 'Створити ТТН'; res.innerHTML = `<p class="warn">Нова пошта: ${esc(npErr(e))}</p>`; } }; }
+
+/* наклейка: HTML від НП через сервер (ключ сервер вирізає), друк у новому вікні */
+async function npPrint(o, kind){ const it = npMadeOf(o), ref = it && !it.del && digits(it.ttn)===digits(o.ttn) && it.doc ? it.doc : digits(o.ttn);
+  if(!ref){ toast('У замовленні немає ТТН.'); return; }
+  const w = window.open('', '_blank'); if(w) w.document.write('<p style="font:14px sans-serif">Завантажую наклейку Нової пошти…</p>');
+  if(!kind){ try { const st = await ZV_CLOUD.np.sender(); kind = st && st.snd && st.snd.fmt; } catch(e){} }
+  try { const html = await ZV_CLOUD.np.label([ref], kind || 'marking100'); if(!html) throw new Error('порожня відповідь');
+    if(!w){ toast('Браузер заблокував нове вікно: дозвольте спливаючі вікна для цього сайту.', 7000); return; }
+    const h = /<head[^>]*>/i.test(html) ? html.replace(/<head([^>]*)>/i, '<head$1><base href="https://my.novaposhta.ua/">') : '<base href="https://my.novaposhta.ua/">' + html;
+    w.document.open(); w.document.write(h); w.document.close(); setTimeout(()=>{ try { w.focus(); w.print(); } catch(e){} }, 1200); }
+  catch(e){ if(w) w.close(); toast('Не вдалося отримати наклейку: ' + esc(npErr(e)), 7000); } }
+async function npPdf(o, kind){ const it = npMadeOf(o), ref = it && !it.del && digits(it.ttn)===digits(o.ttn) && it.doc ? it.doc : digits(o.ttn); const w = window.open('', '_blank');
+  if(!kind){ try { const st = await ZV_CLOUD.np.sender(); kind = st && st.snd && st.snd.fmt; } catch(e){} }
+  try { const u = await ZV_CLOUD.np.pdf([ref], kind || 'marking100'); if(w) w.location.href = u; else location.href = u; }
+  catch(e){ if(w) w.close(); toast('PDF: ' + esc(npErr(e)), 6000); } }
+const NP_MKT = {wait:'передається…', done:'передано ✓', error:'не передано'};
+/* рядок під ТТН у картці замовлення: створити / наклейка / видалити / номер у маркетплейсі */
+function npTtnBar(o, isNew){ if(!npTtnOn() || isNew || o.cancel || !isN9() || !npIsNp(o)) return '';
+  const it = npMadeOf(o), mine = it && !it.del && o.ttn && digits(it.ttn)===digits(o.ttn), m = mkLink(o), mk = mine && it.mkt;
+  const fromMk = o.ttn && ((o.promAuto && o.promAuto.ttn===o.ttn) || (o.rzAuto && o.rzAuto.ttn===o.ttn));
+  const own = ZV_CLOUD.isOwner && ZV_CLOUD.isOwner();
+  if(!o.ttn) return `<div class="np-bar"><button type="button" class="btn" id="oTtn" title="Створити експрес-накладну Нової пошти для цього замовлення${m?' і передати номер у '+m.t:''}">Створити ТТН</button></div>`;
+  return `<div class="np-bar"><button type="button" class="btn sm" id="oLbl" title="Надрукувати наклейку Нової пошти для цієї ТТН">Наклейка НП</button>${own?'<button type="button" class="btn sm" id="oPdf" title="Відкрити наклейку у форматі PDF (посилання містить ключ НП, тому лише для власника)">PDF</button>':''}
+    ${mine?'<button type="button" class="btn sm danger" id="oTtnDel" title="Видалити цю ТТН у Новій пошті (можна, доки посилку не передали у відділення)">Видалити ТТН</button>':''}
+    ${m && mk?`<span class="hint">Номер у ${m.t}: <b class="${mk.st==='done'?'okc':mk.st==='error'?'warn':''}">${NP_MKT[mk.st]||mk.st}</b>${mk.err?` (${esc(mk.err)})`:''}</span>`:''}
+    ${m && !fromMk && (!mk || mk.st==='error')?`<button type="button" class="btn sm" id="oMk" title="Передати номер ТТН у замовлення ${m.t}">${mk?'Передати ще раз':'Передати ТТН у '+m.t}</button>`:''}</div>`; }
+function npTtnWire(o, collect){
+  if($('oTtn')) $('oTtn').onclick = ()=>{ if(!collect()) return; save(); ttnDialog(o); };
+  if($('oLbl')) $('oLbl').onclick = ()=>npPrint(o);
+  if($('oPdf')) $('oPdf').onclick = ()=>npPdf(o);
+  if($('oMk')) $('oMk').onclick = async ()=>{ const m = mkLink(o); if(!m || !o.ttn) return; const b = $('oMk'); b.disabled = true; b.textContent = 'Передаю…';
+    try { await ZV_CLOUD.np.mkt(o.id, m.t==='Prom' ? 'prom' : 'rozetka', m.id, digits(o.ttn)); toast(`Номер ТТН надіслано в ${m.t}. Результат з’явиться в картці за хвилину.`, 6000); }
+    catch(e){ toast(`${m.t}: ` + esc(npErr(e)), 6000); b.disabled = false; b.textContent = 'Передати ще раз'; } };
+  if($('oTtnDel')) armDel($('oTtnDel'), async ()=>{ const it = npMadeOf(o); const b = $('oTtnDel'); b.disabled = true; b.textContent = 'Видаляю…';
+    try { await ZV_CLOUD.np.call('InternetDocument.delete', {DocumentRefs: it.doc}, o.id);
+      const a = o.npAuto || {}; delete a.made; o.npAuto = a; o.ttn = ''; save(); toast('ТТН видалено в Новій пошті.'); setTimeout(()=>ZV_CLOUD.np.check().catch(()=>{}), 1500); closeDlg(); render(); orderDialog(o); }
+    catch(e){ toast('Не вдалося видалити ТТН: ' + esc(npErr(e)), 7000); b.disabled = false; b.textContent = 'Видалити ТТН'; } }, 'Точно видалити ТТН?'); }
+
+/* налаштування відправника (власник): контрагент, контактна особа, місто й відділення відправки, типові параметри */
+async function npSndPanel(){ const box = $('npSnd'); if(!box) return; let st = null;
+  try { st = await ZV_CLOUD.np.sender(); } catch(e){ box.innerHTML = `<p class="warn">Не вдалося отримати відправника: ${esc(npErr(e))}</p>`; return; }
+  if(!$('npSnd')) return;
+  if(st && st.nosql){ box.innerHTML = '<p class="hint">Щоб створювати ТТН з програми, ще раз натисніть «Скопіювати SQL» і виконайте його в Supabase (Run). Потім оновіть сторінку.</p>'; return; }
+  if(!st || !st.key){ box.innerHTML = '<p class="hint">Спершу збережіть API-ключ.</p>'; return; }
+  const s = st.snd || {}; const ok = s.sender && s.contact && s.city && s.wh, dims = (s.dims && s.dims.length===3) ? s.dims : [20,15,10];
+  box.innerHTML = `<h4 style="margin-top:14px">Відправник для ТТН</h4>
+    ${ok?`<div class="dl"><b>Відправник</b><span>${esc(s.sender.name)}</span><b>Контактна особа</b><span>${esc(s.contact.name)} · ${esc(phFmt(s.contact.phone||''))}</span><b>Звідки відправляєте</b><span>${esc(s.city.name)}, ${esc(s.wh.name)}</span>
+      <b>Типово</b><span>доставку оплачує ${esc((NP_PAYER[s.payer||'Recipient']||'').toLowerCase())}; ${esc((NP_COD[s.cod||'cod']||'').split(' (')[0].toLowerCase())}; «${esc(s.desc||'Товари')}», ${esc(String(s.w||1))} кг, ${esc(dims.join('×'))} см</span></div>`
+      :'<p class="hint">Відправника ще не вказано: кнопка «Створити ТТН» у замовленнях не працюватиме, доки ви його не налаштуєте.</p>'}
+    <div class="actions"><button type="button" class="btn" id="npsEdit">${ok?'Змінити відправника':'Налаштувати відправника'}</button></div><div id="npsForm"></div>`;
+  $('npsEdit').onclick = ()=>npSndForm(s);
+}
+async function npSndForm(s){ const f = $('npsForm'); if(!f) return; const dims = (s.dims && s.dims.length===3) ? s.dims : [20,15,10];
+  f.innerHTML = `<div class="fields" style="margin-top:8px">
+    <label class="w2">Відправник (з кабінету НП)<select id="npsS"><option value="">Завантажую…</option></select></label><label class="w2">Контактна особа<select id="npsC"><option value="">—</option></select></label>
+    <label>Місто відправки<input id="npsCityQ" value="${esc((s.city&&s.city.name)||'')}" placeholder="почніть вводити назву"></label><label class="w2">Знайдено<select id="npsCity"><option value="">—</option></select></label>
+    <label>Відділення відправки (№ або вулиця)<input id="npsWhQ" value="${esc((s.wh&&s.wh.num)||'')}"></label><label class="w2">Відділення<select id="npsWh"><option value="">—</option></select></label>
+    <label>Доставку типово оплачує<select id="npsPayer">${Object.entries(NP_PAYER).map(([k,t])=>`<option value="${k}" ${k===(s.payer||'Recipient')?'selected':''}>${esc(t)}</option>`).join('')}</select></label>
+    <label>Якщо платите ви<select id="npsPm"><option value="NonCash" ${s.pm!=='Cash'?'selected':''}>безготівково (за договором)</option><option value="Cash" ${s.pm==='Cash'?'selected':''}>готівкою у відділенні</option></select></label>
+    <label class="w2">Післяплата типово<select id="npsCod">${Object.entries(NP_COD).filter(([k])=>k!=='none').map(([k,t])=>`<option value="${k}" ${k===(s.cod||'cod')?'selected':''}>${esc(t)}</option>`).join('')}</select></label>
+    <label>Опис вмісту<input id="npsDesc" value="${esc(s.desc||'Товари')}"></label><label>Вага, кг<input id="npsW" value="${esc(String(s.w||1))}"></label><label>Розміри, см (Ш×Д×В)<input id="npsDims" value="${esc(dims.join('×'))}"></label>
+    <label>Друк<select id="npsFmt">${Object.entries(NP_FMT).map(([k,t])=>`<option value="${k}" ${k===(s.fmt||'marking100')?'selected':''}>${esc(t)}</option>`).join('')}</select></label></div>
+    <div id="npsMsg"></div><div class="actions"><button type="button" class="btn" id="npsCancel">Скасувати</button><button type="button" class="btn primary" id="npsSave">Зберегти відправника</button></div>`;
+  $('npsCancel').onclick = ()=>{ f.innerHTML = ''; };
+  let senders = [], contacts = [], city = null, wh = null;
+  const W = npPicker($('npsWhQ'), $('npsWh'), q=>city ? npWhs(city.Ref, /^\d+$/.test(String(q).trim()) ? '' : q) : Promise.resolve([]), npWhTxt, w=>{ wh = w; });
+  const pickWh = ()=>{ const q = $('npsWhQ').value.trim(), sw = s.wh && s.wh.ref; W.run(q, x=>(sw && x.Ref===sw) || (/^\d+$/.test(q) && String(x.Number)===q)); };
+  $('npsWhQ').oninput = (()=>{ let tm = 0; return ()=>{ clearTimeout(tm); tm = setTimeout(pickWh, 600); }; })();
+  const C = npPicker($('npsCityQ'), $('npsCity'), q=>npCities(q), npCityTxt, c=>{ city = c; if(c) pickWh(); });
+  const loadContacts = async ()=>{ const sd = senders[+$('npsS').value]; $('npsC').innerHTML = '<option value="">Завантажую…</option>'; if(!sd) return;
+    try { const r = await ZV_CLOUD.np.call('Counterparty.getCounterpartyContactPersons', {Ref: sd.Ref, Page:'1'}); contacts = r.data || [];
+      $('npsC').innerHTML = contacts.map((c,i)=>`<option value="${i}" ${s.contact && s.contact.ref===c.Ref?'selected':''}>${esc(c.Description)}${c.Phones?' · '+esc(phFmt(c.Phones)):''}</option>`).join('') || '<option value="">— немає контактних осіб —</option>'; }
+    catch(e){ $('npsC').innerHTML = `<option value="">Помилка: ${esc(npErr(e))}</option>`; }
+    if(!city && sd.City){ try { const cs = await npCities('', sd.City); if(cs[0]){ $('npsCityQ').value = cs[0].Description; await C.run(cs[0].Description, x=>x.Ref===sd.City); } } catch(e){} } };
+  $('npsS').onchange = loadContacts;
+  try { const r = await ZV_CLOUD.np.call('Counterparty.getCounterparties', {CounterpartyProperty:'Sender', Page:'1'}); senders = r.data || [];
+    $('npsS').innerHTML = senders.map((x,i)=>`<option value="${i}" ${s.sender && s.sender.ref===x.Ref?'selected':''}>${esc(x.Description)}${x.EDRPOU?' · '+esc(x.EDRPOU):''}</option>`).join('') || '<option value="">— відправника не знайдено —</option>'; }
+  catch(e){ $('npsS').innerHTML = `<option value="">Помилка: ${esc(npErr(e))}</option>`; }
+  if(s.city && s.city.ref){ await C.run($('npsCityQ').value, x=>x.Ref===s.city.ref); }
+  await loadContacts();
+  $('npsSave').onclick = async ()=>{ const sd = senders[+$('npsS').value], ct = contacts[+$('npsC').value];
+    const dm = String($('npsDims').value).split(/[^0-9.,]+/).map(numIn).filter(x=>x>0);
+    const bad = !sd ? 'Виберіть відправника.' : !ct ? 'Виберіть контактну особу.' : !city ? 'Виберіть місто відправки.' : !wh ? 'Виберіть відділення відправки.' : '';
+    if(bad){ $('npsMsg').innerHTML = `<p class="warn">${esc(bad)}</p>`; return; }
+    const snd = {sender:{ref: sd.Ref, name: sd.Description}, contact:{ref: ct.Ref, name: ct.Description, phone: digits(ct.Phones||'')}, city:{ref: city.Ref, name: city.Description},
+      wh:{ref: wh.Ref, name: npWhTxt(wh), num: String(wh.Number)}, payer: $('npsPayer').value, pm: $('npsPm').value, cod: $('npsCod').value,
+      desc: $('npsDesc').value.trim() || 'Товари', w: Math.max(0.1, numIn($('npsW').value) || 1), dims: dm.length===3 ? dm : [20,15,10], fmt: $('npsFmt').value};
+    try { await ZV_CLOUD.np.saveSender(snd); toast('Відправника для ТТН збережено.'); npSndPanel(); } catch(e){ $('npsMsg').innerHTML = `<p class="warn">Не вдалося зберегти: ${esc(npErr(e))}</p>`; } }; }
 async function npRefreshBtn(b){ const t = b.textContent; b.disabled = true; b.textContent = 'Питаю Нову пошту…';
   try { const r = await ZV_CLOUD.np.refresh();
     if(r.nosql) toast('Нову пошту ще не налаштовано: відкрийте «Налаштування» → «Нова пошта».', 6000);
@@ -1167,7 +1381,7 @@ async function npSettings(){ const box = $('npSet'); if(!box) return; const own 
   if(!$('npSet')) return; const d = npData(), nosql = st && st.nosql;
   const when = v => v ? dtS(v) : '—';
   box.innerHTML = `<h2>Нова пошта</h2>
-    <p class="hint">Сервер хмари кожні 15 хвилин перевіряє в Новій пошті всі ТТН замовлень (обох розділів, за останні 150 днів), навіть коли програма закрита. Статус видно під ТТН у списку замовлень і в картці замовлення. Коли гроші накладеного платежу чи «Контролю оплати» отримано, програма ставить дату оплати; коли НП прийняла посилку, ставить дату відвантаження (лише якщо поле порожнє).</p>
+    <p class="hint">Сервер хмари кожні 15 хвилин перевіряє в Новій пошті всі ТТН замовлень (обох розділів, за останні 150 днів), навіть коли програма закрита. Статус видно під ТТН у списку замовлень і в картці замовлення. Коли гроші накладеного платежу чи «Контролю оплати» отримано, програма ставить дату оплати; коли НП прийняла посилку, ставить дату відвантаження (лише якщо поле порожнє). Тим самим ключем програма створює ТТН з картки замовлення «Онлайн продажі» (кнопка «Створити ТТН»): для цього нижче один раз вкажіть відправника.</p>
     ${nosql?`<p><b class="warn">Ще не налаштовано.</b> ${own?'Натисніть «Скопіювати SQL», відкрийте Supabase → SQL Editor → New query, вставте текст і натисніть Run. Потім оновіть цю сторінку і вставте ключ.':'Налаштування робить власник даних.'}</p>`
       : err?`<p class="warn">Не вдалося отримати стан: ${esc(err)}</p>`
       : `<div class="dl"><b>API-ключ</b><span>${st.key?'збережено (у базі, на сайті його не видно)':'<span class="warn">не вказано</span>'}</span>
@@ -1175,8 +1389,8 @@ async function npSettings(){ const box = $('npSet'); if(!box) return; const own 
         <b>Останній запит</b><span>${when(st.sent_at)}${st.sent_n!=null?` (ТТН: ${st.sent_n})`:''}</span><b>Останні статуси</b><span>${when(st.ok_at)}${d && d.items?`, ТТН зі статусом: ${Object.keys(d.items).length}`:''}</span>
         ${st.err?`<b>Помилка НП</b><span class="warn">${esc(st.err)}</span>`:''}</div>`}
     ${own?`<div class="fields" style="margin-top:12px"><label class="w2">API-ключ Нової пошти (сервіс «Бізнес-кабінет»)<input id="npKey" type="password" autocomplete="off" placeholder="${st && st.key?'збережено; щоб замінити, вставте новий':'вставте ключ з кабінету НП'}"></label></div>
-      <div class="actions"><div class="l"><button class="btn" id="npSql" title="Скопіювати SQL для Supabase → SQL Editor: таблиця ключа, запити до Нової пошти й розклад кожні 15 хвилин">Скопіювати SQL</button>${st && st.key?'<button class="btn danger" id="npDel" title="Видалити API-ключ і зупинити перевірку статусів">Видалити ключ</button>':''}</div><button class="btn primary" id="npSave" title="Зберегти API-ключ Нової пошти в базі хмари (на сайті його не видно)"${nosql?' disabled':''}>Зберегти ключ</button></div>`:''}`;
-  if(!own) return;
+      <div class="actions"><div class="l"><button class="btn" id="npSql" title="Скопіювати SQL для Supabase → SQL Editor: таблиця ключа, запити до Нової пошти й розклад кожні 15 хвилин">Скопіювати SQL</button>${st && st.key?'<button class="btn danger" id="npDel" title="Видалити API-ключ і зупинити перевірку статусів">Видалити ключ</button>':''}</div><button class="btn primary" id="npSave" title="Зберегти API-ключ Нової пошти в базі хмари (на сайті його не видно)"${nosql?' disabled':''}>Зберегти ключ</button></div><div id="npSnd"></div>`:''}`;
+  if(!own) return; if(!nosql && !err) npSndPanel();
   $('npSql').onclick = async ()=>{ try { const ok = await ZV_CLOUD.np.copySql(); toast(ok?'SQL скопійовано. Вставте його в Supabase → SQL Editor → New query і натисніть Run.':'Не вдалося скопіювати.', 6000); } catch(e){ toast('Не вдалося скопіювати: ' + esc(e.message||e)); } };
   $('npSave').onclick = async ()=>{ const k = $('npKey').value.trim(); if(!k){ $('npKey').focus(); return; }
     try { const r = await ZV_CLOUD.np.saveKey(k); toast(`Ключ збережено.${r && r.sent?` Надіслано ТТН на перевірку: ${r.sent}. Статуси з’являться за хвилину.`:''}`, 6000); setTimeout(()=>ZV_CLOUD.np.pullSoon(), 4000); }
@@ -1850,7 +2064,7 @@ function orderDialog(o){ const isNew = !o; const D = S.data, n9 = isN9(), OL = D
     <div class="sec"><h4>Доставка</h4><div class="fields">
       <label>Область<input id="fReg" list="dlRegions" value="${esc(o.region)}"></label><label>Населений пункт<input id="fCity" value="${esc(o.city)}"></label>
       <label>Перевізник<input id="fCour" list="dlCouriers" value="${esc(o.courier)}"></label><label>№ відділення / адреса<input id="fBr" value="${esc(o.branch)}"></label>
-      <label>Телефон<input id="fPh" data-ph value="${esc(o.phone)}"></label><label>№ ТТН (декларації)<input id="fTtn" value="${esc(o.ttn)}"></label></div>${npDlgHtml(o)}</div>
+      <label>Телефон<input id="fPh" data-ph value="${esc(o.phone)}"></label><label>№ ТТН (декларації)<input id="fTtn" value="${esc(o.ttn)}"></label></div>${npDlgHtml(o)}${npTtnBar(o, isNew)}</div>
     <div class="sec"><h4>Товари <span class="hint">ціни з ПДВ</span></h4>
       <table class="items"><thead><tr><th>Товар</th><th>Артикул</th><th>УКТ ЗЕД</th><th>Од.</th><th>К-сть</th><th>Ціна з ПДВ</th><th style="text-align:right">Сума</th><th></th></tr></thead><tbody id="oItems">${(o.items||[]).map(itemRowHtml).join('')}</tbody>
       <tfoot><tr><td colspan="3"><button type="button" class="btn sm" id="oAdd">+ рядок</button></td><td colspan="5" class="n" id="oTot"></td></tr></tfoot></table></div>
@@ -1893,6 +2107,7 @@ function orderDialog(o){ const isNew = !o; const D = S.data, n9 = isN9(), OL = D
   $('oSup').onclick = ()=>{ if(!collect()) return; save(); closeDlg(); render(); supplyDialog(null, o); };
   if($('oCr')) $('oCr').onclick = ()=>{ if(!collect()) return; save(); closeDlg(); render(); cretDialog(null, o); };
   if($('oCb')) $('oCb').onclick = ()=>{ if(!collect()) return; save(); cbDialog(o, 'sell'); };
+  npTtnWire(o, collect);
   if(!isNew) armDel($('oDel'), ()=>delRec(K('orders'), o, real=>{ if(real) SL.forEach(s=>{ if(s.orderId===o.id) s.orderId = ''; }); }), delAsk()); }
 
 /* ============ Податкові накладні ============ */
@@ -2662,7 +2877,7 @@ async function renderData(){ const D = S.data;
     el.querySelectorAll('[data-bk]').forEach(b=>armDel(b, async ()=>{ const f = await bl[+b.dataset.bk].h.getFile(); await restoreZip(await f.arrayBuffer()); toast('Дані відновлено з архіву. Натисніть «Зберегти дані».'); }, 'Точно відновити?')); } }
 
 /* ============ Інструкція ============ */
-const HELP_VER = '06.12.2026';
+const HELP_VER = '07.12.2026';
 const HELP = [
  {t:'Для чого ця програма', h:`<p>«Постачання та замовлення» (раніше називалася «Онлайн-замовлення 9119») веде продажі інтернет-магазину 9119 з ПДВ (ФОП Коробка В.В., загальна система, платник ПДВ). Вона замінює Excel-файл замовлень з ПДВ (файл «_Заказы ПДВ.xlsm»). Згодом у програмі з’являться й інші розділи постачання та замовлень.</p>
   <p>У програмі можна: оформити замовлення, виставити рахунок на оплату, зробити видаткову накладну й податкову накладну (XML для Електронного кабінету), внести надходження від постачальника, повернути товар постачальнику з накладною на повернення і сформувати звіт за місяць для Книги обліку доходів і витрат у програмі «Звітність».</p>`},
@@ -2686,6 +2901,14 @@ const HELP = [
   <li><b>Налаштування (один раз, робить власник).</b> Потрібен API-ключ Нової пошти з сервісом «Бізнес-кабінет» (кабінет НП → Налаштування → Безпека; ключі «Prom.ua» і «Мобільний додаток» для цього не потрібні). У «Налаштування» → блок «Нова пошта»: 1) «Скопіювати SQL», відкрити Supabase → SQL Editor → New query, вставити, натиснути Run; 2) оновити сторінку, вставити ключ і натиснути «Зберегти ключ». Там же видно, чи працює розклад, коли був останній запит і чи відповіла Нова пошта помилкою (наприклад, якщо ключ прострочено). «Видалити ключ» зупиняє перевірку.</li>
   <li><b>Безпека.</b> Ключ зберігається в базі хмари в таблиці, до якої сайт не має доступу: його не видно ні на сторінці, ні працівникам. Працівники з доступом до 9119 бачать статуси й можуть натискати «Оновити статуси», але не бачать і не змінюють ключ. Саму панель «Нова пошта» в «Налаштуваннях» бачить лише власник даних, працівникам її не видно.</li>
   <li>У програмі на комп’ютері (файл з папкою data-9119) статусів Нової пошти немає: вони працюють лише в хмарній версії.</li></ol>`},
+ {t:'Нова пошта: створення ТТН і наклейка', h:`<p>У хмарній версії експрес-накладну (ТТН) Нової пошти можна створити просто з картки замовлення розділу «Онлайн продажі», без входу в кабінет НП. Для замовлень з Prom і Rozetka номер ТТН програма сама передає в маркетплейс, тож відкривати три кабінети більше не треба.</p>
+  <ol><li><b>Налаштування (один раз, робить власник).</b> Потрібен той самий API-ключ «Бізнес-кабінет», що й для статусів. 1) У «Налаштування» → «Нова пошта» ще раз натисніть «Скопіювати SQL», вставте в Supabase → SQL Editor → New query і натисніть Run (з’являться таблиця запитів, розклад «zv-np-calls» щохвилини і розширення http для Rozetka). 2) Оновіть сторінку. У блоці «Відправник для ТТН» натисніть «Налаштувати відправника»: програма завантажить з кабінету НП відправника (ваш ФОП) і контактних осіб. Виберіть контактну особу, місто й відділення, з якого відправляєте посилки, і типові параметри: хто оплачує доставку, вид післяплати (накладений платіж або «Контроль оплати», якщо у вас є договір з НП), опис вмісту, вагу, розміри й формат друку. Натисніть «Зберегти відправника».</li>
+  <li><b>Створити ТТН.</b> Відкрийте замовлення «Онлайн продажі» без ТТН (перевізник «Нова Пошта» або порожній) і натисніть «Створити ТТН» під полями доставки. У вікні вже заповнено одержувача (прізвище, ім’я, по батькові й телефон з картки покупця; для Prom — з даних доставки), населений пункт і відділення: програма шукає їх у довіднику НП за містом і номером відділення із замовлення (для Prom — точно за відділенням, яке вибрав покупець). Якщо знайдено кілька населених пунктів, виберіть потрібний у списку «Знайдено» (з областю). Відділення можна знайти за номером або вулицею; поштомати теж є в списку (для поштомату обов’язкові розміри посилки). Перевірте післяплату (сума замовлення; для оплачених замовлень програма пропонує «Без післяплати»), оголошену вартість, хто платить за доставку, вагу й розміри, і натисніть «Створити ТТН».</li>
+  <li><b>Що буде далі.</b> Номер ТТН одразу з’являється в замовленні (поле «№ ТТН»), а з ним статуси й автоматичні дати, як у розділі «Нова пошта: статуси ТТН». У вікні видно орієнтовну вартість доставки й дату доставки. Кнопка «Друк наклейки» відкриває наклейку Нової пошти в новому вікні й одразу пропонує надрукувати (якщо браузер заблокував вікно, дозвольте спливаючі вікна для сайту). Пізніше наклейку можна надрукувати з картки замовлення кнопкою «Наклейка НП» (працює і для ТТН, створених у кабінеті НП). Власник бачить ще кнопку «PDF» — наклейку у форматі PDF прямо з Нової пошти.</li>
+  <li><b>Номер ТТН у Prom і Rozetka.</b> Для замовлень, що прийшли з Prom або Rozetka, сервер сам передає номер ТТН у замовлення маркетплейсу приблизно за хвилину (Prom перевіряє ТТН у Новій пошті, тому одразу після створення може відповісти «ТТН не існує»; тоді сервер пробує ще раз кожні 5 хвилин протягом години). У картці замовлення під ТТН видно «Номер у Prom: передано ✓», «передається…» або «не передано» з причиною; кнопка «Передати ще раз» повторює спробу. Для ТТН, вписаних вручну в замовлення з маркетплейсу, є кнопка «Передати ТТН у Prom» («…у Rozetka»). Для Rozetka сервер ставить номер ТТН у замовлення, а якщо Rozetka вимагає статус, то й статус «Передано в службу доставки».</li>
+  <li><b>Помилки й повтори.</b> Якщо Нова пошта щось не прийняла (наприклад, ім’я не українськими літерами, неправильний телефон, відділення не приймає таку вагу), її відповідь видно у вікні червоним: виправте поле і натисніть «Створити ТТН» ще раз. Друге ТТН для того самого замовлення не створюється: якщо ТТН уже створено (навіть на іншому пристрої чи якщо програму закрили одразу після натискання), програма покаже його номер. Помилкову ТТН можна видалити кнопкою «Видалити ТТН» (і ще раз для підтвердження), доки посилку не передали у відділення; після цього можна створити нову. Номер ТТН, який ви стерли вручну, програма вдруге не ставить.</li>
+  <li><b>Безпека.</b> Усі запити до Нової пошти робить сервер хмари: ключ НП, токени Prom і Rozetka на сайт і працівникам не потрапляють (з наклейки сервер ключ вирізає; лише власник бачить посилання на PDF, бо в ньому є ключ). Працівники з доступом до 9119 можуть створювати й друкувати ТТН, але відправника змінює лише власник. З програми дозволено тільки потрібні дії: пошук міст і відділень, одержувач-приватна особа, створення й видалення ТТН і друк.</li>
+  <li>У програмі на комп’ютері (файл з папкою data-9119) створення ТТН немає: воно працює лише в хмарній версії.</li></ol>`},
  {t:'Prom: замовлення з маркетплейсу', h:`<p>У хмарній версії нові замовлення з Prom.ua самі з’являються в розділі «Онлайн продажі» → «Замовлення» (продавець — ФОП Коробка А.І.).</p>
   <ol><li><b>Як це працює.</b> Сервер хмари кожні 10 хвилин питає Prom про замовлення за останні 14 днів, навіть коли програма закрита. Нове замовлення програма створює зі станом «Нове» і платформою «Prom»: покупець (ПІБ), телефон, служба доставки, місто, область (якщо вона є в адресі Prom або це місто вже траплялося в покупців чи замовленнях), № відділення, ТТН (якщо Prom її вже має), товари з кількістю й ціною. У примітці записано № замовлення в Prom, спосіб оплати й коментар покупця.</li>
   <li><b>Товари.</b> Товар шукається в довіднику за артикулом Prom за тими самими правилами, що й перевірка дублікатів (без різниці у великих/малих літерах і пробілах), потім серед старих артикулів і за назвою. Якщо товару немає, програма створює новий з приміткою «Новий товар з Prom» і перелічує такі товари в примітці замовлення та у спливаючому повідомленні: перевірте в «Товарах» артикул, назву й код УКТ ЗЕД.</li>
