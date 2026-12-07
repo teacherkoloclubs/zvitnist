@@ -466,7 +466,7 @@ async function firstUpload(what){
 async function signOut(){ if(tokMode()){ try { localStorage.removeItem(PAN_TOK_KEY); } catch(e){} location.reload(); return; } try { await sb.auth.signOut(); } catch(e){} uid = null; C.ready = false; showLogin(); }
 /* вхід за посиланням «Pan BEERhoff» */
 async function bootPan(){
-  injectCss(); uid = 'pan-link-u'; own = 'pan-link'; email = 'за посиланням'; panOnly = true; C.panOnly = true; C.panLink = true; document.body.classList.add('zc-pan');
+  injectCss(); document.title = 'Pan BEERhoff'; uid = 'pan-link-u'; own = 'pan-link'; email = 'за посиланням'; panOnly = true; C.panOnly = true; C.panLink = true; document.body.classList.add('zc-pan');
   S.data = norm({}); overlay(`<h2>Pan BEERhoff</h2><p>Завантажую дані…</p>`);
   let rows;
   try { rows = await remoteList(); }
@@ -502,7 +502,8 @@ async function boot(session){
     S.data = norm({}); meta = { h:{}, scans:{} }; lsSave(); }
   meta.uid = uid; meta.own = own; meta.email = email; meta.panOnly = panOnly; saveMeta();
   if(typeof ensureFiles === 'function') await ensureFiles();
-  overlay(`<h2>${H(TITLE)}</h2><p>Завантажую дані з хмари…</p>`);
+  if(panOnly) document.title = 'Pan BEERhoff';
+  overlay(`<h2>${H(panOnly ? 'Pan BEERhoff' : TITLE)}</h2><p>Завантажую дані з хмари…</p>`);
   let rows;
   try { rows = await remoteList(); }
   catch(e){ if(isNet(e) && Object.keys(meta.h).length){ closeOverlay(); C.ready = true; st.offline = true; mark(); renderBannerC(); schedulePush(10000); return; }
