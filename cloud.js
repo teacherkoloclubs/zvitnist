@@ -22,7 +22,14 @@ const isPanKey = k => APP === 'zv' && String(k).startsWith(PAN_DIR);
 const appOf = k => isPanKey(k) ? PAN_APP : APP;
 let panOnly = false; // працівник з доступом лише до «Pan BEERhoff»
 const myApps = () => APP !== 'zv' ? [APP] : panOnly ? [PAN_APP] : [APP, PAN_APP];
-const META_KEY = 'zvcloud-' + APP, ZDIR = (APPC.zipDir || 'data') + '/';
+/* «Pan BEERhoff» за секретним посиланням …/index.html#pan=<токен> (build 243): без пошти й пароля, лише ця сторінка.
+   Дані читаються й пишуться через RPC zv_pan_rows / zv_pan_put (tools/supabase-pan.sql), записувати можна лише робочі дані.
+   Токен запам’ятовується на пристрої, щоб значок на головному екрані відкривав сторінку без посилання. */
+const PAN_TOK_KEY = 'zvpan-token';
+let panTok = '';
+if(APP === 'zv'){ try { const m = /[#&]pan=([0-9a-f]{40,})/i.exec(location.hash || ''); if(m){ panTok = m[1]; localStorage.setItem(PAN_TOK_KEY, panTok); history.replaceState(null, '', location.pathname); } else panTok = localStorage.getItem(PAN_TOK_KEY) || ''; } catch(e){} }
+const tokMode = () => !!panTok;
+const META_KEY = 'zvcloud-' + APP + (panTok ? '-pan' : ''), ZDIR = (APPC.zipDir || 'data') + '/';
 const C = window.ZV_CLOUD = { app: APP, ready: false };
 const $ = id => document.getElementById(id);
 const H = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -100,8 +107,8 @@ function safeRender(){ if(dialogOpen()){ renderPending = true; return; } renderP
 setInterval(() => { if(renderPending && !dialogOpen()) safeRender(); }, 1500);
 
 /* ---------- читання з хмари ---------- */
-async function remoteList(keys){ const A = myApps(); let q = sb.from(TABLE).select('key,hash,ts,dev,updated_at').eq('owner', own); q = A.length > 1 ? q.in('app', A) : q.eq('app', A[0]); if(keys) q = q.in('key', keys); const { data, error } = await q; if(error) throw error; return data || []; }
-async function remoteBodies(keys){ const out = []; for(let i = 0; i < keys.length; i += 4){ const A = myApps(); let q = sb.from(TABLE).select('key,body,hash,ts').eq('owner', own); q = A.length > 1 ? q.in('app', A) : q.eq('app', A[0]); const { data, error } = await q.in('key', keys.slice(i, i + 4)); if(error) throw error; out.push(...(data || [])); } return out; }
+async function remoteList(keys){ if(tokMode()){ const { data, error } = await sb.rpc('zv_pan_rows', { p_token: panTok, p_keys: keys || null, p_body: false }); if(error) throw error; return (data || []).map(r => ({ key: r.key, hash: r.hash, ts: r.ts })); } const A = myApps(); let q = sb.from(TABLE).select('key,hash,ts,dev,updated_at').eq('owner', own); q = A.length > 1 ? q.in('app', A) : q.eq('app', A[0]); if(keys) q = q.in('key', keys); const { data, error } = await q; if(error) throw error; return data || []; }
+async function remoteBodies(keys){ if(tokMode()){ const { data, error } = await sb.rpc('zv_pan_rows', { p_token: panTok, p_keys: keys, p_body: true }); if(error) throw error; return data || []; } const out = []; for(let i = 0; i < keys.length; i += 4){ const A = myApps(); let q = sb.from(TABLE).select('key,body,hash,ts').eq('owner', own); q = A.length > 1 ? q.in('app', A) : q.eq('app', A[0]); const { data, error } = await q.in('key', keys.slice(i, i + 4)); if(error) throw error; out.push(...(data || [])); } return out; }
 /* підтягнути зміни з інших пристроїв */
 async function pull(rows){
   rows = rows || await remoteList();
@@ -206,7 +213,9 @@ async function push(){
       if(rem.some(r => r.hash !== meta.h[r.key] && !changed.find(x => x.k === r.key && x.h === r.hash))){ await pull(rem); repeat = true; throw 'repeat'; }
       const dev = (typeof devName === 'function' && devName()) || deviceLabel();
       const rows = changed.map(x => ({ owner: own, app: appOf(x.k), key: x.k, body: x.v, hash: x.h, ts: tsAt, dev })); const bodyOf = {}; changed.forEach(x => { bodyOf[x.k] = x.v; });
-      for(let i = 0; i < rows.length; i += 4){ const part = rows.slice(i, i + 4);
+      if(tokMode()){ for(const r of rows){ if(r.key !== PAN_DIR + 'робоче.json') continue; // описи за посиланням лише читаються
+          const { error } = await sb.rpc('zv_pan_put', { p_token: panTok, p_key: r.key, p_body: r.body, p_hash: r.hash, p_ts: r.ts, p_dev: r.dev }); if(error) throw error; meta.h[r.key] = r.hash; await baseSet(r.key, bodyOf[r.key]); } saveMeta(); }
+      else for(let i = 0; i < rows.length; i += 4){ const part = rows.slice(i, i + 4);
         const { error } = await sb.from(TABLE).upsert(part, { onConflict: 'owner,app,key' }); if(error) throw error;
         for(const r of part){ meta.h[r.key] = r.hash; await baseSet(r.key, bodyOf[r.key]); } saveMeta(); }
     }
@@ -454,7 +463,26 @@ async function firstUpload(what){
     overlay(`<h2>Не вдалося перенести</h2><p>${H(e.message || e)}</p><div class="zc-row"><button class="btn primary" id="zcRetry">Спробувати ще раз</button></div>`);
     $('zcRetry').onclick = () => firstUpload(what); }
 }
-async function signOut(){ try { await sb.auth.signOut(); } catch(e){} uid = null; C.ready = false; showLogin(); }
+async function signOut(){ if(tokMode()){ try { localStorage.removeItem(PAN_TOK_KEY); } catch(e){} location.reload(); return; } try { await sb.auth.signOut(); } catch(e){} uid = null; C.ready = false; showLogin(); }
+/* вхід за посиланням «Pan BEERhoff» */
+async function bootPan(){
+  injectCss(); uid = 'pan-link-u'; own = 'pan-link'; email = 'за посиланням'; panOnly = true; C.panOnly = true; C.panLink = true; document.body.classList.add('zc-pan');
+  S.data = norm({}); overlay(`<h2>Pan BEERhoff</h2><p>Завантажую дані…</p>`);
+  let rows;
+  try { rows = await remoteList(); }
+  catch(e){ const bad = /bad link|zv_pan_rows|does not exist|schema cache/i.test(String(e && e.message || ''));
+    overlay(`<h2>${bad ? 'Посилання не працює' : 'Немає зв’язку з хмарою'}</h2><p>${bad ? 'Це посилання вимкнено або замінено новим. Попросіть у власника нове посилання.' : H(isNet(e) ? 'Перевірте інтернет.' : (e.message || e))}</p><div class="zc-row"><button class="btn primary" id="zcRetry">Спробувати ще раз</button><button class="btn" id="zcOut">Забути посилання</button></div>`);
+    $('zcRetry').onclick = bootPan; $('zcOut').onclick = signOut; return; }
+  meta.h = {}; try { await pull(rows); } catch(e){ console.warn(e); }
+  S.data._savedTs = S.data._ts; closeOverlay(); C.ready = true; S.tab = 'pan'; safeRender(); mark(); renderBannerC(); memberUi();
+}
+/* власник: секретне посилання для працівників */
+C.panLinkApi = {
+  url: t => location.origin + location.pathname + '#pan=' + t,
+  get: async () => { if(!isOwner()) throw new Error('Посилання керує лише власник'); const { data, error } = await sb.from('zv_pan_link').select('token,created_at').eq('owner', uid); if(error) throw error; return (data || [])[0] || null; },
+  make: async () => { if(!isOwner()) throw new Error('Посилання керує лише власник'); const { data, error } = await sb.rpc('zv_pan_make'); if(error) throw error; return data; },
+  off: async () => { if(!isOwner()) throw new Error('Посилання керує лише власник'); const { error } = await sb.rpc('zv_pan_off'); if(error) throw error; },
+  sql: () => PAN_SQL };
 
 /* ---------- старт ---------- */
 async function boot(session){
@@ -514,7 +542,7 @@ async function recoverFiles(force){
 /* перевірка змін з інших пристроїв */
 async function poll(){ if(!C.ready || st.busy || S.paused || document.visibilityState !== 'visible') return;
   if((Number(S.data._ts) || 0) > (Number(S.data._savedTs) || 0)) return schedulePush(200);
-  try { await pull(); st.offline = false; if(panOnly){ mark(); return; } await checkInbox(); await planSync(); await planCheck(); await checkDec(); await npCheck(); await promCheck(); await rzCheck(); await chatCheck(); await cbCheck(); await cbrCheck(); await mkCheck(); } catch(e){ if(isNet(e)) st.offline = true; } mark(); if(!st.offline) fetchUsage().catch(() => {}); }
+  try { await pull(); st.offline = false; if(panOnly){ mark(); return; } await checkInbox(); await planSync(); await planCheck(); await checkDec(); await npCheck(); await promCheck(); await rzCheck(); await chatCheck(); await cbCheck(); await cbrCheck(); await mkCheck(); } catch(e){ if(isNet(e)) st.offline = true; else if(tokMode() && /bad link/i.test(String(e && e.message || ''))){ C.ready = false; return bootPan(); } } mark(); if(!st.offline) fetchUsage().catch(() => {}); }
 
 /* ---------- ліміти тарифу Supabase Pro (розмір бази й сховища) ---------- */
 const LIM = { db: 8 * 1024 ** 3, storage: 100 * 1024 ** 3 };
@@ -941,7 +969,7 @@ async function accessPanel(view){
     <div id="zcAcc" class="hint">Завантаження…</div>
     <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px"><input type="email" id="zcAccEmail" placeholder="пошта користувача" style="min-width:240px;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:10px">
     <button class="btn primary" id="zcAccAdd">Дати доступ до 9119</button><button class="btn primary" id="zcAccPan" title="Працівник бачитиме лише сторінку «Pan BEERhoff»: описи переглядає, націнку, снеки, переоблік і касу змінює">Дати доступ до Pan BEERhoff</button></div><p class="hint" id="zcAccRes"></p>
-    <details class="hint" style="margin-top:6px"><summary style="cursor:pointer">Оновлення бази для доступу до «Pan BEERhoff» (один раз)</summary>Перед першою видачею доступу до «Pan BEERhoff» натисніть «Скопіювати SQL», відкрийте Supabase → SQL Editor → New query, вставте текст і натисніть Run. Він дозволяє давати доступ до цієї сторінки і забороняє працівникам змінювати описи напоїв і чаю (їх змінює лише власник). Повторний запуск безпечний.<div class="row" style="margin-top:6px"><button class="btn" id="zcPanSql">Скопіювати SQL</button></div></details></div>`;
+    <details class="hint" style="margin-top:6px"><summary style="cursor:pointer">Оновлення бази для доступу до «Pan BEERhoff» (один раз)</summary>Перед першою видачею доступу до «Pan BEERhoff» натисніть «Скопіювати SQL», відкрийте Supabase → SQL Editor → New query, вставте текст і натисніть Run. Він дозволяє давати доступ до цієї сторінки (за поштою або за секретним посиланням без пароля) і забороняє працівникам змінювати описи напоїв і чаю (їх змінює лише власник). Повторний запуск безпечний.<div class="row" style="margin-top:6px"><button class="btn" id="zcPanSql">Скопіювати SQL</button></div></details></div>`;
   const first = view.querySelectorAll('.zc-cloud')[1]; (first && first.nextSibling ? view.insertBefore(box.firstElementChild, first.nextSibling) : view.appendChild(box.firstElementChild));
   const fill = async () => { const el = $('zcAcc'); if(!el) return;
     const { data, error } = await sb.rpc('zv_members');
@@ -961,7 +989,7 @@ async function accessPanel(view){
     if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(PAN_SQL).then(ok, () => prompt('Скопіюйте SQL:', PAN_SQL)); else prompt('Скопіюйте SQL:', PAN_SQL); };
   fill();
 }
-const PAN_SQL = "-- Оновлення бази для сторінки «Pan BEERhoff» у «Звітності» (build 241).\n-- Вставте весь текст у Supabase → SQL Editor → New query і натисніть Run. Повторний запуск безпечний.\n-- 1) Доступ можна давати й до 'pan' (лише сторінка «Pan BEERhoff»): zv_can уже пускає учасника до рядків app 'pan', якщо є такий запис у zv_access.\n-- 2) Описи напоїв і чаю ('Pan BEERhoff/описи.json') змінює лише власник даних; решту рядків — як раніше (свої дані або за наданим доступом).\n\ncreate or replace function public.zv_grant(p_email text, p_app text) returns void\nlanguage plpgsql security definer set search_path = '' as $$\ndeclare m uuid;\nbegin\n  if auth.uid() is null then raise exception 'not authenticated'; end if;\n  if p_app not in ('z9119', 'zv', 'pan') then raise exception 'unknown app'; end if;\n  select id into m from auth.users where lower(email) = lower(trim(p_email));\n  if m is null then raise exception 'user not found'; end if;\n  if m = auth.uid() then raise exception 'це ваш власний акаунт'; end if;\n  insert into public.zv_access(owner, member, app) values (auth.uid(), m, p_app) on conflict do nothing;\nend $$;\nrevoke all on function public.zv_grant(text, text) from public, anon;\ngrant execute on function public.zv_grant(text, text) to authenticated;\n\n-- чи можна цьому користувачу записувати рядок: описи «Pan BEERhoff» — лише власник\ncreate or replace function public.zv_can_write(p_owner text, p_app text, p_key text) returns boolean\nlanguage sql stable security definer set search_path = '' as $$\n  select public.zv_can(p_owner, p_app) and not (p_app = 'pan' and p_key like 'Pan BEERhoff/опис%' and p_owner <> auth.uid()::text)\n$$;\nrevoke all on function public.zv_can_write(text, text, text) from public, anon;\ngrant execute on function public.zv_can_write(text, text, text) to authenticated;\n\ndrop policy if exists \"zv_data access\" on public.zv_data;\ndrop policy if exists \"zv_data read\" on public.zv_data;\ndrop policy if exists \"zv_data insert\" on public.zv_data;\ndrop policy if exists \"zv_data update\" on public.zv_data;\ndrop policy if exists \"zv_data delete\" on public.zv_data;\ncreate policy \"zv_data read\" on public.zv_data for select to authenticated\n  using (public.zv_can(owner::text, app));\ncreate policy \"zv_data insert\" on public.zv_data for insert to authenticated\n  with check (public.zv_can_write(owner::text, app, key));\ncreate policy \"zv_data update\" on public.zv_data for update to authenticated\n  using (public.zv_can_write(owner::text, app, key)) with check (public.zv_can_write(owner::text, app, key));\ncreate policy \"zv_data delete\" on public.zv_data for delete to authenticated\n  using (public.zv_can_write(owner::text, app, key));\n";
+const PAN_SQL = "-- Оновлення бази для сторінки «Pan BEERhoff» у «Звітності» (build 241).\n-- Вставте весь текст у Supabase → SQL Editor → New query і натисніть Run. Повторний запуск безпечний.\n-- 1) Доступ можна давати й до 'pan' (лише сторінка «Pan BEERhoff»): zv_can уже пускає учасника до рядків app 'pan', якщо є такий запис у zv_access.\n-- 2) Описи напоїв і чаю ('Pan BEERhoff/описи.json') змінює лише власник даних; решту рядків — як раніше (свої дані або за наданим доступом).\n\ncreate or replace function public.zv_grant(p_email text, p_app text) returns void\nlanguage plpgsql security definer set search_path = '' as $$\ndeclare m uuid;\nbegin\n  if auth.uid() is null then raise exception 'not authenticated'; end if;\n  if p_app not in ('z9119', 'zv', 'pan') then raise exception 'unknown app'; end if;\n  select id into m from auth.users where lower(email) = lower(trim(p_email));\n  if m is null then raise exception 'user not found'; end if;\n  if m = auth.uid() then raise exception 'це ваш власний акаунт'; end if;\n  insert into public.zv_access(owner, member, app) values (auth.uid(), m, p_app) on conflict do nothing;\nend $$;\nrevoke all on function public.zv_grant(text, text) from public, anon;\ngrant execute on function public.zv_grant(text, text) to authenticated;\n\n-- чи можна цьому користувачу записувати рядок: описи «Pan BEERhoff» — лише власник\ncreate or replace function public.zv_can_write(p_owner text, p_app text, p_key text) returns boolean\nlanguage sql stable security definer set search_path = '' as $$\n  select public.zv_can(p_owner, p_app) and not (p_app = 'pan' and p_key like 'Pan BEERhoff/опис%' and p_owner <> auth.uid()::text)\n$$;\nrevoke all on function public.zv_can_write(text, text, text) from public, anon;\ngrant execute on function public.zv_can_write(text, text, text) to authenticated;\n\ndrop policy if exists \"zv_data access\" on public.zv_data;\ndrop policy if exists \"zv_data read\" on public.zv_data;\ndrop policy if exists \"zv_data insert\" on public.zv_data;\ndrop policy if exists \"zv_data update\" on public.zv_data;\ndrop policy if exists \"zv_data delete\" on public.zv_data;\ncreate policy \"zv_data read\" on public.zv_data for select to authenticated\n  using (public.zv_can(owner::text, app));\ncreate policy \"zv_data insert\" on public.zv_data for insert to authenticated\n  with check (public.zv_can_write(owner::text, app, key));\ncreate policy \"zv_data update\" on public.zv_data for update to authenticated\n  using (public.zv_can_write(owner::text, app, key)) with check (public.zv_can_write(owner::text, app, key));\ncreate policy \"zv_data delete\" on public.zv_data for delete to authenticated\n  using (public.zv_can_write(owner::text, app, key));\n\n-- 3) Посилання для працівників без пошти й пароля (build 243). Власник створює секретне посилання; той, хто його має,\n--    бачить лише рядки «Pan BEERhoff» цього власника і може змінювати лише робочі дані (націнка, снеки, переоблік, каса).\n--    Нове посилання замінює старе (старе перестає працювати), «Вимкнути» видаляє його.\ncreate table if not exists public.zv_pan_link (\n  owner uuid primary key references auth.users(id) on delete cascade,\n  token text not null unique,\n  created_at timestamptz not null default now()\n);\nalter table public.zv_pan_link enable row level security;\nrevoke all on public.zv_pan_link from anon;\ngrant select on public.zv_pan_link to authenticated;\ndrop policy if exists \"zv_pan_link own\" on public.zv_pan_link;\ncreate policy \"zv_pan_link own\" on public.zv_pan_link for select to authenticated using (owner = (select auth.uid()));\n\ncreate or replace function public.zv_pan_make() returns text\nlanguage plpgsql security definer set search_path = '' as $$\ndeclare t text;\nbegin\n  if auth.uid() is null then raise exception 'not authenticated'; end if;\n  t := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');\n  insert into public.zv_pan_link(owner, token) values (auth.uid(), t)\n    on conflict (owner) do update set token = excluded.token, created_at = now();\n  return t;\nend $$;\ncreate or replace function public.zv_pan_off() returns void\nlanguage sql security definer set search_path = '' as $$ delete from public.zv_pan_link where owner = auth.uid() $$;\n\n-- читання за посиланням: лише рядки app 'pan' власника посилання\ncreate or replace function public.zv_pan_rows(p_token text, p_keys text[] default null, p_body boolean default false)\nreturns table(key text, body text, hash text, ts bigint)\nlanguage plpgsql stable security definer set search_path = '' as $$\ndeclare o uuid;\nbegin\n  select l.owner into o from public.zv_pan_link l where length(coalesce(p_token, '')) >= 40 and l.token = p_token;\n  if o is null then raise exception 'bad link'; end if;\n  return query select d.key, case when p_body then d.body end, d.hash, d.ts\n    from public.zv_data d where d.owner = o and d.app = 'pan' and (p_keys is null or d.key = any(p_keys));\nend $$;\n-- запис за посиланням: лише робочі дані сторінки\ncreate or replace function public.zv_pan_put(p_token text, p_key text, p_body text, p_hash text, p_ts bigint, p_dev text) returns void\nlanguage plpgsql security definer set search_path = '' as $$\ndeclare o uuid;\nbegin\n  select l.owner into o from public.zv_pan_link l where length(coalesce(p_token, '')) >= 40 and l.token = p_token;\n  if o is null then raise exception 'bad link'; end if;\n  if p_key <> 'Pan BEERhoff/робоче.json' then raise exception 'read only'; end if;\n  if length(p_body) > 2000000 then raise exception 'too big'; end if;\n  insert into public.zv_data(owner, app, key, body, hash, ts, dev) values (o, 'pan', p_key, p_body, p_hash, coalesce(p_ts, 0), left(coalesce(p_dev, ''), 60))\n    on conflict (owner, app, key) do update set body = excluded.body, hash = excluded.hash, ts = excluded.ts, dev = excluded.dev;\nend $$;\nrevoke all on function public.zv_pan_make() from public, anon;\nrevoke all on function public.zv_pan_off() from public, anon;\nrevoke all on function public.zv_pan_rows(text, text[], boolean) from public;\nrevoke all on function public.zv_pan_put(text, text, text, text, bigint, text) from public;\ngrant execute on function public.zv_pan_make() to authenticated;\ngrant execute on function public.zv_pan_off() to authenticated;\ngrant execute on function public.zv_pan_rows(text, text[], boolean) to anon, authenticated;\ngrant execute on function public.zv_pan_put(text, text, text, text, bigint, text) to anon, authenticated;\n";
 
 /* ---------- підключення до програми ---------- */
 C.start = async function(){
@@ -970,6 +998,7 @@ C.start = async function(){
   // замінюємо збереження в папку на хмару
   const W = window, origSave = W.save, origRenderData = W.renderData;
   W.save = function(){ origSave.apply(this, arguments); if(C.ready && !S.paused) schedulePush(); mark(); };
+  if(tokMode() && typeof W.lsSave === 'function') W.lsSave = function(){}; // за посиланням нічого не пишемо в кеш браузера: на пристрої може бути кеш власника
   W.saveData = async function(){ if(C.ready) await push(); };
   W.connectDir = async function(){}; W.initStore = async function(){};
   if(typeof W.markBundle === 'function') W.markBundle = mark;
@@ -991,6 +1020,7 @@ C.start = async function(){
   sb = window.supabase.createClient(CONF.url, CONF.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: 'zvcloud-auth' } });
   C.sb = sb;
   sb.auth.onAuthStateChange((ev, session) => { if(ev === 'PASSWORD_RECOVERY'){ let n = 0; const t = setInterval(() => { if(C.ready || ++n > 40){ clearInterval(t); showNewPassword(); } }, 250); } if(ev === 'SIGNED_OUT' && C.ready){ C.ready = false; uid = null; showLogin(); } });
+  if(tokMode()){ await bootPan(); return; }
   const isRecovery = /type=recovery/.test(location.hash);
   let session = null; try { ({ data: { session } } = await sb.auth.getSession()); } catch(e){}
   if(isRecovery){ if(session) await boot(session); showNewPassword(); return; }
