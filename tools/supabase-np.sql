@@ -90,6 +90,8 @@ begin
         'rd', nullif(d ->> 'RecipientDateTime', ''), 'ad', nullif(d ->> 'ActualDeliveryDate', ''),
         'dc', nullif(d ->> 'DateCreated', ''), 'ds', nullif(d ->> 'DateScan', ''), 'dm', nullif(d ->> 'DateMoving', ''),
         'sd', nullif(d ->> 'ScheduledDeliveryDate', ''),
+        'dfs', nullif(d ->> 'DateFirstDayStorage', ''), 'sa', nullif(nullif(d ->> 'StorageAmount', ''), '0'),
+        'rt', nullif(d ->> 'LastCreatedOnTheBasisNumber', ''),
         'city', nullif(d ->> 'CityRecipient', ''), 'wh', nullif(d ->> 'WarehouseRecipient', ''),
         'ur', nullif(coalesce(nullif(d ->> 'UndeliveryReasonsSubtypeDescription', ''), d ->> 'UndeliveryReasons'), ''),
         'f', case when c in (2, 11, 102, 103) or (c in (9, 10) and cod = 0 and ap = 0) or (ap > 0 and gm <> '') then 1 end));
