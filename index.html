@@ -445,12 +445,81 @@ dialog#kepDlg{max-width:760px}.kep-in{padding:16px 20px 20px;display:flex;flex-d
 @media (max-width:760px){.ev-cell{min-height:60px}.ev-chip{font-size:0;height:6px;padding:0}.ev-cat{display:none}}
 .help-toc{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px}.help-toc a{color:var(--accent,#4f46e5);text-decoration:none;font-size:13px}.help-toc a:hover{text-decoration:underline}
 .help{line-height:1.55;font-size:14px;max-width:900px}.help .help-h{font-size:16px;margin:18px 0 6px}.help .help-s:first-child .help-h{margin-top:0}.help ul,.help ol{margin:4px 0 8px;padding-left:22px}.help li{margin:3px 0}
-.help{counter-reset:hsec}.help .help-s{counter-increment:hsec}
+.help{counter-reset:hsec}
 .help .help-s>ol{list-style:none;padding-left:0;counter-reset:hp}.help .help-s>ol>li{counter-increment:hp;padding-left:42px;position:relative}
 .help .help-s>ol>li::before{content:counter(hsec) "." counter(hp) ".";position:absolute;left:0;font-weight:600;color:var(--muted)}
 .help .help-s>ol>li>ol{list-style:none;padding-left:0;counter-reset:hq}.help .help-s>ol>li>ol>li{counter-increment:hq;padding-left:56px;position:relative}
 .help .help-s>ol>li>ol>li::before{content:counter(hsec) "." counter(hp) "." counter(hq) ".";position:absolute;left:0;color:var(--muted)}
 .help-p{font-size:12.5px;max-width:none}.help-p .help-s{break-inside:auto}.help-p .help-h{break-after:avoid;font-size:14.5px}.help-p li{break-inside:avoid}
+/* Інструкція: групи, зміст збоку, пошук (спільне для «Звітності» і «Постачання та замовлення») */
+.hk{--hk-off:88px}
+.hk-top .row{flex-wrap:wrap;gap:8px}
+.hk-search{position:relative;margin-top:12px;max-width:760px}
+.hk-search svg{position:absolute;left:12px;top:50%;width:18px;height:18px;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+.hk-search input{width:100%;box-sizing:border-box;font:inherit;font-size:15px;padding:10px 38px 10px 40px;border:1.5px solid var(--line);border-radius:12px;background:var(--panel);color:var(--text);outline:none;min-width:0;max-width:none}
+.hk-search input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.hk-search input::-webkit-search-cancel-button{display:none}
+.hk-x{position:absolute;right:8px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--muted);font-size:20px;line-height:1;cursor:pointer;padding:2px 6px;border-radius:6px}
+.hk-x:hover{background:var(--line2);color:var(--text)}
+.hk-chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px;font-size:12.5px;color:var(--muted)}
+.hk-chips button{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:999px;padding:3px 11px;font:inherit;font-size:12.5px;cursor:pointer}
+.hk-chips button:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.hk-res{margin-top:12px}
+.hk-res:empty{display:none}
+.hk-rh{font-size:13px;color:var(--muted);margin-bottom:6px}
+.hk-rh b{color:var(--text)}
+.hk-rl{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px}
+.hk-r{display:block;text-align:left;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:8px 12px;cursor:pointer;font:inherit;color:var(--text)}
+.hk-r:hover,.hk-r:focus-visible{border-color:var(--accent);background:var(--accent-soft);outline:none}
+.hk-r b{display:block;font-size:13.5px}
+.hk-r small{display:block;color:var(--accent);font-size:11.5px;font-weight:600;margin:1px 0 3px}
+.hk-r span{display:block;font-size:12.5px;color:var(--muted);line-height:1.4}
+.hk-none{font-size:13.5px;color:var(--muted)}
+.hk-grid{display:grid;grid-template-columns:270px minmax(0,1fr);gap:18px;align-items:start}
+.hk-toc{position:sticky;top:var(--hk-off);max-height:calc(100vh - var(--hk-off) - 14px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:10px 8px;box-sizing:border-box;scrollbar-width:thin;font-size:13px}
+.hk-toch{display:flex;align-items:center;gap:6px;padding:2px 6px 8px;border-bottom:1px solid var(--line2);margin-bottom:6px}
+.hk-toch b{flex:1;font-size:13px}
+.hk-toch button{border:0;background:none;color:var(--accent);font:inherit;font-size:12px;cursor:pointer;padding:2px 4px}
+.hk-tgh{display:flex;align-items:center;gap:6px;width:100%;border:0;background:none;font:inherit;font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding:7px 6px;cursor:pointer;border-radius:8px;text-align:left}
+.hk-tgh:hover{background:var(--line2);color:var(--text)}
+.hk-tgh span{flex:1}
+.hk-tgh i{font-style:normal;font-weight:600;font-size:11px;background:var(--line2);border-radius:999px;padding:0 7px;letter-spacing:0}
+.hk-tgh svg{width:14px;height:14px;flex:none;transition:transform .15s}
+.hk-tg.closed .hk-tgh svg{transform:rotate(-90deg)}
+.hk-tg.closed .hk-tgl{display:none}
+.hk-tg.act>.hk-tgh{color:var(--accent)}
+.hk-tgl{padding:0 0 6px}
+.hk-tgl a{display:flex;gap:6px;padding:4px 8px 4px 10px;border-radius:8px;color:var(--text);text-decoration:none;line-height:1.35;cursor:pointer;border-left:2px solid transparent}
+.hk-tgl a em{font-style:normal;color:var(--muted);min-width:20px}
+.hk-tgl a:hover{background:var(--line2)}
+.hk-tgl a.on{background:var(--accent-soft);color:var(--accent);font-weight:600;border-left-color:var(--accent)}
+.hk-body{min-width:0}
+.hk-g{max-width:none}
+.hk-gh{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--accent);padding-bottom:10px;margin-bottom:4px;border-bottom:2px solid var(--accent-soft)}
+.hk-gh i{font-style:normal;font-weight:600;color:var(--muted);letter-spacing:0;text-transform:none}
+.hk-body .help-s{max-width:860px;scroll-margin-top:var(--hk-off);padding:14px 0 6px;border-bottom:1px solid var(--line2);border-radius:8px;transition:background .6s}
+.hk-body .help-s:last-child{border-bottom:0;padding-bottom:0}
+.hk-body .help-h{display:flex;align-items:baseline;gap:8px;font-size:17px;margin:0 0 8px;line-height:1.3}
+.hk-body .help-h span{flex:1}
+.hk-up{font-size:12px;font-weight:500;color:var(--muted);text-decoration:none;cursor:pointer;white-space:nowrap;border:1px solid var(--line);border-radius:999px;padding:1px 9px}
+.hk-up:hover{color:var(--accent);border-color:var(--accent)}
+.hk-body{font-size:14.5px;line-height:1.6}
+.hk-body li.hk-hit{background:linear-gradient(90deg,rgba(255,213,79,.18),transparent 70%);border-radius:6px}
+.hk-body mark,.hk-r mark{background:#ffe082;color:inherit;border-radius:3px;padding:0 1px}
+.hk-body .help-s.hk-flash{background:var(--accent-soft)}
+.hk-tb{position:fixed;right:22px;bottom:22px;z-index:6;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:999px;padding:8px 14px;font:inherit;font-size:13px;font-weight:600;box-shadow:var(--shadow,0 4px 14px rgba(0,0,0,.12));cursor:pointer;opacity:0;pointer-events:none;transition:opacity .2s}
+.hk-tb.show{opacity:1;pointer-events:auto}
+.hk-tb:hover{color:var(--accent);border-color:var(--accent)}
+.hk-top .hk-tocbtn{display:none}
+@media (max-width:1000px){
+ .hk-grid{grid-template-columns:1fr}
+ .hk-toc{position:static;max-height:none}
+ .hk-toc.mclosed{display:none}
+ .hk-top .hk-tocbtn{display:inline-flex}
+ .hk-rl{grid-template-columns:1fr}
+}
+.hk-pg{font-size:15px;text-transform:uppercase;letter-spacing:.05em;border-bottom:1.5px solid #333;padding-bottom:3px;margin:18px 0 4px;break-after:avoid}
+.hk-body.help{max-width:none}
 .link-box{margin:12px 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
 .link-box label{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--muted);font-weight:550}
 .link-box select{width:100%;font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;color:var(--text);background:#fff}
@@ -631,7 +700,7 @@ body.pan-only #tabs .nav-pan-sub button.pan-sub{font-size:14px;padding-top:10px;
 <style id="pageStyle">@page{size:A4 landscape;margin:10mm}</style>
 <script src="config.js"></script><script src="supabase.js"></script><script>window.ZV_CLOUD_APP = {app:'zv', title:'Звітність', zipPrefix:'Звітність копія', bkDir:'backup', other:{href:'9119.html', title:'Постачання та замовлення'}, prevKey:'grafik-data-prev',
    help:[{id:'data', t:'Збереження даних у хмарі', h:"\n  <ol><li><b>Хмарна версія.</b> Ви працюєте з «Звітністю» за посиланням у браузері. Дані зберігаються в хмарній базі даних (Supabase), а не в папці на комп’ютері. Відкрити програму можна на будь-якому пристрої: комп’ютері, ноутбуці, телефоні чи планшеті, у будь-якому сучасному браузері (Chrome, Edge, Safari, Firefox).</li>\n  <li><b>Значок на головному екрані.</b> Щоб відкривати програму як окремий застосунок, додайте її на головний екран: на iPhone/iPad у Safari кнопка «Поділитися» → «На екран „Додому“», на Android і в Chrome/Edge на комп’ютері меню браузера → «Встановити застосунок» або «Додати на головний екран». «Звітність» має фіолетовий значок зі звітом і стовпчиками, «Постачання та замовлення» (9119) має бірюзовий значок з коробкою, тож їх легко розрізнити.</li>\n  <li><b>Робота з телефону.</b> На телефоні програма сама перебудовується під вузький екран. Меню відкривається кнопкою <b>☰</b> угорі ліворуч і ховається після вибору вкладки (або дотиком поза меню). Перемикач місяця стоїть окремим рядком під назвою вкладки. Стан збереження показує лише кольорова крапка праворуч: зелена означає «збережено в хмарі», помаранчева «зберігаю…»; текст з’являється лише тоді, коли немає інтернету або сталася помилка. Широкі таблиці (табель, графік, накладні, план оплат тощо) гортаються пальцем вбік у своїй рамці, сторінка при цьому не роз’їжджається. Перемикачі над таблицями (ФОП, види розрахунків) теж гортаються вбік, якщо не вміщуються. Вікна з формами (накладна, працівник, замовлення) відкриваються на всю ширину, поля стоять одне під одним, таблиця товарів гортається вбік. Поля введення мають більший шрифт, щоб iPhone не збільшував сторінку під час набору. Друк і PDF на телефоні працюють так само, але зручніше друкувати з комп’ютера.</li>\n  <li><b>Вхід.</b> На кожному пристрої один раз увійдіть своєю поштою й паролем. Далі програма пам’ятає вхід. Пароль можна змінити на вкладці <b>Дані</b> → «Змінити пароль». Якщо пароль забули, у вікні входу натисніть «Забули пароль?»: на пошту прийде лист із посиланням для нового пароля. Ця кнопка є лише на пристрої, де востаннє входив власник; працівники її не бачать і змінити пароль не можуть (навіть посиланням з листа програма не дасть). На новому пристрої власник може задати собі новий пароль у Supabase: Authentication → Users → свій рядок → «Send password recovery». Щоб змінити пароль працівника, власник видаляє його там же і створює знову з новим паролем, а потім у «Звітності» (Дані → «Доступ для інших користувачів») знову дає йому доступ. Ваші дані бачите тільки ви: без пароля їх ніхто не відкриє.</li>\n  <li><b>Збереження автоматичне.</b> Кожна зміна сама зберігається в хмару за секунду-дві, нічого натискати не треба. Угорі праворуч видно стан: «☁ Збережено в хмарі» з часом або «Зберігаю в хмару…» (на телефоні замість тексту кольорова крапка).</li>\n  <li><b>Ліміти хмари.</b> Тариф Supabase Pro дає 8 ГБ на базу даних і 100 ГБ на сховище файлів (скани й резервні копії). Праворуч від «Збережено в хмарі» стоїть значок з двома смужками й відсотком: верхня смужка показує базу, нижня сховище, число означає найбільше заповнення. Колір зелений до 75%, помаранчевий від 75%, червоний від 90%. Натисніть на значок, щоб побачити подробиці: скільки займає база (з них записи програм), сховище (окремо скани й резервні копії), коли перевірено, і кнопку «Перевірити зараз». Програма сама перевіряє ліміти під час входу й далі раз на пів години. Те саме видно на вкладці <b>Дані</b> → «Хмара». Увімкнений «Spend cap» не дає рахунку вийти за суму тарифу, тому біля межі запис може обмежитись: видаліть непотрібні скани або вимкніть «Spend cap» у Supabase → Cost control. Вихідний трафік (250 ГБ на місяць) програма не бачить, його видно лише в панелі Supabase. Значок бачить тільки власник даних і лише у «Звітності» (у 9119 його немає: ліміти спільні для всіх програм). <b>Перше налаштування:</b> якщо на значку «Ліміти ?», натисніть на нього, далі «Скопіювати SQL», відкрийте Supabase → SQL Editor → New query, вставте текст, натисніть Run і поверніться до програми, натисніть «Перевірити зараз». Цей SQL додає функцію, яка повертає лише розміри, без жодних даних, і працює тільки для власника, що увійшов.</li>\n  <li><b>Кілька пристроїв.</b> Зміни, зроблені на одному пристрої, з’являються на інших протягом 20 секунд або одразу, коли ви повертаєтесь до вкладки з програмою. Якщо той самий розділ змінили одночасно на двох пристроях, залишаються новіші зміни, а інша версія зберігається в резервних копіях з позначкою «інший пристрій», угорі з’являється повідомлення.</li>\n  <li><b>Без інтернету.</b> Якщо зв’язок зник, угорі з’явиться «Немає інтернету». Працювати можна далі: зміни зберігаються на цьому пристрої й самі надсилаються в хмару, щойно з’явиться інтернет. Не закривайте вкладку, доки стан не зміниться на «Збережено в хмарі».</li>\n  <li><b>Резервні копії.</b> Щодня під час першого збереження програма сама робить копію в хмарі, і ця копія охоплює <b>усі програми</b>: «Звітність + 9119 копія дата час.zip», у ній папки data («Звітність») і data-9119 («Постачання та замовлення»), без сканів (скани зберігаються в хмарі окремо). Кнопка «Зробити копію зараз» робить таку саму копію всіх програм. Нові програми потраплятимуть у ці копії автоматично. Старі копії, зроблені до цього, називаються «Звітність копія …» і містять лише «Звітність». Зберігаються останні 30 копій. На вкладці <b>Дані</b> → «Резервні копії в хмарі» кожну копію можна завантажити собі або відновити (кнопку «Відновити» натиснути двічі). Там же: «Зробити копію зараз», «Завантажити копію собі (.zip, зі сканами)» і «Відновити з архіву на пристрої…». Перед відновленням поточний стан теж зберігається в копію. Окрім хмарних копій, щодня завантажуйте копію собі на пристрій: угорі праворуч, біля «Збережено в хмарі» і «Ліміти», стоїть кнопка <b>«Зробити щоденну ZIP копію»</b>. Вона завантажує <b>одну копію всіх програм</b>: «Звітність + 9119 копія дата час.zip». Усередині кожна програма лежить у своїй папці: data — «Звітність» (дані й скани з цього пристрою, перед цим незбережені зміни надсилаються в хмару), data-9119 — «Постачання та замовлення» (останні дані з хмари), а файл копія.json перелічує, що потрапило в архів. Якщо згодом з’являться нові програми, вони теж потраплятимуть у цю копію автоматично. Якщо дані якоїсь програми отримати не вдалося (наприклад, зник інтернет), копія все одно завантажиться, а програма повідомить, чого в ній бракує. Відновлювати можна той самий файл у кожній програмі (Дані → «Відновити з архіву на пристрої…»): кожна програма бере з нього лише свою папку. Кнопка показує під собою, коли зроблено останню копію, наприклад «Остання копія: сьогодні о 12:56». Поки сьогоднішньої копії немає, кнопка помаранчева; після завантаження стає зеленою з написом «ZIP-копію зроблено» (натиснути можна ще раз). Час останньої копії запам’ятовується окремо на кожному пристрої й браузері. Якщо навести мишку на кнопку, видно також час останньої автоматичної копії в хмарі. Те саме записано на вкладці <b>Дані</b> → «Резервні копії в хмарі», а кнопка «Завантажити копію всіх програм собі» там робить те саме й теж оновлює цей час. Кнопка щоденної копії і значок «Ліміти» є лише у «Звітності», у програмі «Постачання та замовлення» (9119) їх немає. На телефоні від кнопки лишається лише значок: ⬇ (помаранчевий, копії сьогодні ще немає) або ✓ (зелений). Сховище Supabase не приймає кирилицю в іменах файлів, тому в хмарі копія лежить під закодованим латинським іменем, а в переліку копій і в завантаженому файлі ви бачите звичайну українську назву.</li>\n  <li><b>Дані з архіву .zip.</b> Старий архів «Звітність копія ….zip» (наприклад, з колишньої папки програми на комп’ютері) можна завантажити на вкладці <b>Дані</b> → «Відновити з архіву на пристрої…». Поточні дані перед цим зберігаються в резервну копію.</li>\n  <li><b>Скани.</b> Фото й PDF документів зберігаються в хмарі окремими файлами. На новому пристрої вони докачуються у фоні після входу (угорі видно «скани N з M»). Перелік сканів і файлів «Архіву документів» захищено: пристрій, на якому файли ще не прочитано, не може стерти цей перелік у хмарі для інших пристроїв, а сам бере його з хмари.</li>\n  <li><b>Звіт з «Постачання та замовлення» (9119)</b> приходить сам: щоразу, коли в 9119 змінюються замовлення, звіт за всі місяці оновлюється в хмарі, і «Звітність» підтягує його автоматично (за кілька секунд, коли програма відкрита). Його видно в «Доходи КВВ · заг. система» → «Онлайн-замовлення 9119», ФОП визначається за РНОКПП, угорі з’являється «Отримано звіт…». Кнопка <b>«Отримати з 9119»</b> там же перевіряє оновлення негайно й показує, коли звіт востаннє оновлювався.</li>\n  <li><b>Доступ для інших користувачів.</b> Іншій людині можна дати доступ лише до «Постачання та замовлення» (9119), без доступу до «Звітності»: 1) у Supabase відкрийте Authentication → Users → «Add user» → «Create new user», впишіть її пошту й пароль, залиште «Auto Confirm User»; 2) у «Звітності» на вкладці <b>Дані</b> → «Доступ для інших користувачів» впишіть цю пошту і натисніть «Дати доступ до 9119». Людина входить за посиланням …/zvitnist/9119.html і працює з тими самими даними 9119, що й ви. Якщо вона спробує відкрити «Звітність», побачить «Немає доступу». Так само кнопкою «Дати доступ до Pan BEERhoff» можна дати працівнику доступ лише до сторінки «Pan BEERhoff»: він входить за звичайним посиланням «Звітності» і бачить у меню тільки цю сторінку (описи пива й чаю лише переглядає, націнку, снеки, архів замовлень і касу змінює). Перед першою такою видачею один раз виконайте в Supabase SQL з кнопки «Скопіювати SQL» у тому ж блоці. Вкладку <b>Дані</b> (резервні копії, відновлення, доступи) бачить лише власник: у працівника її немає в меню, а внизу лівого меню в нього є лише «Вийти з акаунта». Змінити пароль працівник не може (ні в меню, ні через «Забули пароль?»): пароль задає й змінює власник у Supabase (Authentication → Users). Там же доступ можна забрати (кнопку натиснути двічі).</li>\n  <li><b>Одна вкладка.</b> На одному пристрої працюйте з програмою в одній вкладці. Якщо відкрити «Звітність» у новій вкладці, попередня призупиняється з повідомленням «Програму відкрито в іншій вкладці».</li>\n  <li><b>Оновлення програми</b> відбуваються самі: просто оновіть сторінку. Номер версії видно внизу лівого меню з позначкою «хмара».</li>\n  <li><b>Підказки.</b> Якщо навести мишку на будь-яку кнопку, через секунду з’явиться коротка підказка, що вона робить (на телефоні підказок немає).</li>\n  <li><b>Вихід.</b> На чужому пристрої після роботи натисніть «Дані» → «Вийти з акаунта».</li>\n  <li>Дані містять персональні дані працівників (паспорти, РНОКПП, скани). Не повідомляйте свій пароль стороннім і не входьте з чужих пристроїв без потреби.</li></ol>"}, {id:'trouble', t:'Якщо програма не відкривається', h:"\n  <ol><li><b>Сторінка порожня, крутиться «Хмара: вхід…» або зависла.</b> Оновіть сторінку (на комп’ютері Ctrl+F5), закрийте інші вкладки з програмою, спробуйте інший браузер або телефон. Дані зберігаються в хмарі й на пристрої, від перезапуску вони не зникають.</li>\n  <li><b>Немає інтернету.</b> Уже відкрита вкладка працює далі й надішле зміни, щойно з’явиться зв’язок. Нова вкладка без інтернету може не відкритися: дочекайтеся зв’язку або скористайтеся копією з пункту 5.</li>\n  <li><b>Не вдається увійти.</b> Перевірте пошту й пароль; «Забули пароль?» є на пристрої, де востаннє входив власник. Працівникам новий пароль задає лише власник (у Supabase).</li>\n  <li><b>Хмару призупинено.</b> На тарифі Pro проєкт не призупиняється. Якщо оплата не пройде і тариф повернеться на безкоштовний, проєкт можуть призупинити після тижня без роботи; тоді програма довго не входить або показує помилку з’єднання. Власник заходить на supabase.com → проєкт «zvitnist» → «Restore project», чекає кілька хвилин і оновлює сторінку програми. Дані при цьому зберігаються.</li>\n  <li><b>Робота без хмари.</b> Тримайте разом зі щотижневими ZIP-копіями файл звичайної версії програми (zvitnist.html). Відкрийте його в Chrome або Edge → «Дані» → «Відновити з архіву…» → оберіть останню «Звітність + 9119 копія ….zip»: усі дані відкриються на цьому комп’ютері без інтернету. Зміни, зроблені так, у хмару самі не потраплять: коли хмара запрацює, завантажте нову ZIP-копію з тієї версії на вкладці «Дані» → «Відновити з архіву на пристрої…».</li>\n  <li><b>Друга людина з правом відновлення.</b> Запишіть на папері (не в телефоні поруч із програмою) пошту й пароль власника для програми й supabase.com, де лежать ZIP-копії, і покладіть у надійне місце, відоме довіреній людині. Покажіть їй цю інструкцію. Щоб відновити все з нуля (новий проєкт Supabase), достатньо цього запису, останньої ZIP-копії та звернення до Claude у цьому проєкті.</li>\n  <li><b>Щотижнева копія поза хмарою.</b> Резервні копії в хмарі лежать там само, де й дані. Тому щопонеділка Календар подій нагадує зробити ZIP-копію собі: кнопка «Зробити щоденну ZIP копію» вгорі; збережіть файл на комп’ютер, флешку або Google Диск.</li></ol>"},
-         {id:'start', fix:h => h.replace(/<li>Перший запуск:\s*<ol>/, "<li>Перший запуск: відкрийте програму за посиланням і увійдіть своєю поштою й паролем (див. розділ «Збереження даних у хмарі»). Далі:\n   <ol>").replace(/<li>покладіть файл програми[^]*?<\/li>/, '')}]};</script><script src="cloud.js?v=1796682180"></script><script src="tips.js?v=1796682180"></script>
+         {id:'start', fix:h => h.replace(/<li>Перший запуск:\s*<ol>/, "<li>Перший запуск: відкрийте програму за посиланням і увійдіть своєю поштою й паролем (див. розділ «Збереження даних у хмарі»). Далі:\n   <ol>").replace(/<li>покладіть файл програми[^]*?<\/li>/, '')}]};</script><script src="cloud.js?v=1796681871"></script><script src="tips.js?v=1796681871"></script>
 </head>
 <body>
 <aside>
@@ -665,7 +734,7 @@ body.pan-only #tabs .nav-pan-sub button.pan-sub{font-size:14px;padding-top:10px;
 <script>
 /* власний код сторінки без вбудованих даних: для «Зберегти файл з даними» */
 /* номер збірки програми: якщо в браузері вже працювала новіша, попереджаємо про стару копію файлу */
-const APP_BUILD = 253;
+const APP_BUILD = 254;
 const APP_OLD = (()=>{ try{ const b = +localStorage.getItem('grafik-build') || 0; if(b > APP_BUILD) return true; localStorage.setItem('grafik-build', String(APP_BUILD)); }catch(e){} return false; })();
 const ZV_TAG = '<scr'+'ipt id="zvData" type="application/json">', ZV_END = '</scr'+'ipt>';
 const APP_SRC = (()=>{ const h = '<!DOCTYPE html>\n' + document.documentElement.outerHTML; const a = h.indexOf(ZV_TAG); if(a<0) return h;
@@ -9585,7 +9654,7 @@ function panCashBind(){ const g = id => document.getElementById(id); const d = p
     W.cash.cols = names.map((nm, i)=>({id:(old.find(c=>c.name===nm) || old[i] || {}).id || 'c' + uid(), name:nm})); save(); render(); };
   if(panOwn()) view.querySelectorAll('tr[data-cl] .pan-del').forEach(b=>b.onclick = ()=>{ if(!b.classList.contains('armed')){ b.classList.add('armed'); b.textContent = 'Видалити?'; return; } const W = panWW(); W.cash.log = W.cash.log.filter(x=>x.id!==b.closest('tr').dataset.cl); save(); render(); }); }
 
-const HELP_VER = '07.12.2026';
+const HELP_VER = '08.12.2026';
 /* Інструкція: кожна зміна програми вноситься одразу у відповідний пункт (окремого розділу «Що нового» немає) */
 const HELP = [
  {id:'start', t:'Початок роботи', h:`
@@ -9596,7 +9665,8 @@ const HELP = [
    <li>якщо є Excel «графік виходу на роботу ….xlsm», імпортуйте його там же: ФОП, точки, працівники й норми годин заповняться самі;</li>
    <li>на вкладці <b>ФОП і точки</b> перевірте реквізити кожного ФОП, оберіть шаблон трудового договору, налаштуйте фірмовий стиль і ставки зарплати;</li>
    <li>додайте або перевірте працівників на вкладці <b>Працівники</b>.</li></ol></li>
-  <li>Місяць, з яким ви працюєте, перемикається вгорі сторінки. Він діє для графіка, табеля, відомості та Календаря подій.</li></ol>`},
+  <li>Місяць, з яким ви працюєте, перемикається вгорі сторінки. Він діє для графіка, табеля, відомості та Календаря подій.</li>
+  <li><b>Як користуватися інструкцією.</b> Розділи інструкції згруповані так само, як меню (Початок роботи, Кадри, Час і зарплата, Постачання, Витрати й оплати, Доходи КАІ, Доходи КВВ, ПДВ КВВ, 9119, Аналітика, Pan BEERhoff, Налаштування). Ліворуч — зміст: натисніть назву групи, щоб згорнути або розгорнути її, і назву розділу, щоб перейти до нього; під час прокручування в змісті підсвічується розділ, який ви читаєте. Угорі — пошук: введіть слово, скорочення або кілька слів (наприклад, «відпустка», «ПН», «зп», «ліміт», «акциз»). Пошук знаходить різні форми слова (відпустка, відпустки, відпусткою), поширені скорочення й синоніми, а також приховані ключові слова розділів; якщо текст набрано в англійській розкладці, пошук сам виправить його на українську. Знайдені розділи показуються картками з уривком тексту (найкращі збіги першими), а нижче залишаються лише ці розділи з підсвіченими збігами. Enter — перейти до першого знайденого розділу, Esc — очистити пошук, клавіша «/» ставить курсор у поле пошуку. Кнопка «↑ вгору» біля кожного розділу і внизу праворуч повертає до пошуку й змісту. На телефоні зміст відкривається кнопкою «Зміст». «Друк / PDF» друкує всю інструкцію за групами.</li></ol>`},
  {id:'data', t:'Збереження даних: папки data і backup', h:`
   <ol><li><b>Як влаштовано.</b> Файл програми (zvitnist.html) маленький і даних не містить. Поруч із ним, у тій самій папці, є папка <b>data</b> з усіма даними і папка <b>backup</b> з архівами копій:
    <ul><li>data/ФОП і точки, Працівники, Графік і табель, Відпустки й лікарняні, Документи, Чек-листи, Календар подій, Зарплата, Облік товарних запасів (накладні й постачальники), Оплати (витрати: картки й платежі), Доходи (продажі, Z-звіти, ліміт), Рентабельність (вкладення, ручні суми по точках), Налаштування: дані кожного розділу у файлі .json;</li>
@@ -10106,19 +10176,203 @@ const HELP = [
   <li><b>Таблиці в усіх документах і звітах мають тонкі одинарні лінії</b> (найтонша лінія, яку малює браузер, близько 0,75 pt), однакові у PDF і під час друку. Раніше у PDF кожна клітинка малювала свою рамку окремо, тож між сусідніми клітинками виходила подвійна товста лінія; тепер кожна межа малюється один раз.</li>
   <li>Унизу форми друку дрібно показано службовий рядок: версія програми, браузер, масштаб, ширина вікна й аркуша. Якщо з документом щось не так, зробіть скріншот разом із цим рядком: так причину легше знайти.</li></ol>`}
 ];
+/* ============ Інструкція: групи, зміст збоку, пошук за ключовими словами (спільне для обох програм) ============ */
+const HK_SYN_BASE = [
+ ['пн','податкова накладна','податкові накладні'], ['нп','нова пошта'], ['ттн','експрес-накладна','накладна нової пошти'],
+ ['зп','зарплата','заробітна плата','оплата праці'], ['єп','єдиний податок'], ['єсв','єдиний соціальний внесок'], ['вз','військовий збір'],
+ ['пдфо','податок на доходи'], ['пдв','податок на додану вартість'], ['єрпн','реєстр податкових накладних','зареєстровані'],
+ ['прро','каса','касовий','фіскальний'], ['кеп','електронний підпис','підписати'], ['тт','точка','торгова точка'], ['фоп','підприємець'],
+ ['одв','доходів і витрат'], ['відпустка','відпускні','відпочинок'], ['лікарняний','лікарняні','хвороба','непрацездатність'],
+ ['звільнення','звільнити','звільняється','звільнений'], ['прийом','прийняти','прийнятий','оформити','оформлення'],
+ ['excel','xlsx','xlsm','ексель','таблиця'], ['бекап','копія','zip','резервна'], ['чек','чеки','фіскальний чек'],
+ ['пароль','вхід','логін','увійти'], ['телефон','мобільний','смартфон'], ['борг','заборгованість','сальдо'], ['мінімалка','мінімальна зарплата'],
+ ['видалити','видалення','стерти'], ['друк','друкувати','роздрукувати','pdf'], ['імпорт','завантажити','імпортувати'],
+ ['повернення','повернути','відмова'], ['залишок','залишки'], ['ціна','ціни','націнка'], ['план','прогноз']
+];
+const HK = { q:'', closed:null, mtoc:true };
+const hkNorm = s => String(s||'').toLowerCase().replace(/[’ʼ`´]/g,"'").replace(/ё/g,'е');
+const hkStem = w => { const n = w.length; return /\d/.test(w) ? w : n>=7 ? w.slice(0,n-2) : n>=5 ? w.slice(0,n-1) : w; };
+const hkEscRe = s => s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+const hkTok = q => hkNorm(q).split(/[^\p{L}\p{N}']+/u).map(w=>w.replace(/^'+|'+$/g,'')).filter(w=>w.length>=2 || /\d/.test(w));
+const HK_EN = "qwertyuiop[]asdfghjkl;'zxcvbnm,.`", HK_UA = "йцукенгшщзхїфівапролджєячсмитьбю'";
+const hkLayout = q => String(q).toLowerCase().split('').map(c=>{ const i = HK_EN.indexOf(c); return i<0 ? c : HK_UA[i]; }).join('');
+function hkPhrase(ph){ const ws = hkTok(ph); if(!ws.length) return null;
+  return ws.map((w,i)=>{ const st = hkEscRe(hkStem(w)); return w.length<=3 && i===ws.length-1 ? st+"(?![\\p{L}])" : st; }).join("[\\p{L}\\p{N}']*[^\\p{L}\\p{N}]+"); }
+function hkTerms(q, syn){
+  return hkTok(q).map(t=>{ const alts = [t];
+    syn.forEach(g=>{ if(g.some(x=>!/\s/.test(x) && (hkNorm(x)===t || (t.length>=4 && x.length>=4 && hkStem(hkNorm(x))===hkStem(t))))) alts.push(...g); });
+    const parts = [...new Set(alts.map(hkNorm))].map(hkPhrase).filter(Boolean);
+    return { t, src:"(?<![\\p{L}\\p{N}])(?:"+parts.join('|')+")" }; }); }
+const hkRe = (src, f) => new RegExp(src, f||'iu');
+const hkCount = (src, s) => { if(!s) return 0; const m = s.match(hkRe(src,'giu')); return m ? m.length : 0; };
+/* розділи в порядку груп; розділ, якого немає в жодній групі, потрапляє в «Інше» */
+function hkLayoutGroups(help, groups){
+  const byId = new Map(help.map(s=>[s.id, s])), used = new Set(), out = [];
+  groups.forEach(g=>{ const items = g.ids.map(id=>byId.get(id)).filter(Boolean); items.forEach(s=>used.add(s)); if(items.length) out.push({t:g.t, items}); });
+  const rest = help.filter(s=>!used.has(s)); if(rest.length) out.push({t:'Інше', items:rest});
+  let n = 0; out.forEach((g,gi)=>g.items = g.items.map(s=>({s, n:++n, gi}))); return out; }
+const HK_CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
+/* o: {root, help, groups, kw, chips, syn, ver, secHtml(item) → html розділу, onPrint} */
+function renderHelpKit(o){
+  const root = o.root, G = hkLayoutGroups(o.help, o.groups), items = G.flatMap(g=>g.items), syn = HK_SYN_BASE.concat(o.syn||[]);
+  const tmp = document.createElement('div');
+  const idx = items.map(it=>{ tmp.innerHTML = it.s.h; return { it, title:hkNorm(it.s.t), kw:hkNorm((o.kw||{})[it.s.id]||''), body:tmp.textContent.replace(/\s+/g,' ').trim(), bodyN:'' }; });
+  idx.forEach(x=>x.bodyN = hkNorm(x.body));
+  if(!HK.closed) HK.closed = {};
+  root.innerHTML = `<div class="hk"><div class="panel hk-top"><div class="row"><h2 style="margin:0">Інструкція користувача</h2><span class="tag">ред. ${o.ver}</span>
+      <span style="flex:1"></span><button class="btn hk-tocbtn" id="hkTocBtn">Зміст</button><button class="btn primary" id="hkPrint">Друк / PDF</button></div>
+    <div class="hk-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input type="search" id="hkQ" autocomplete="off" spellcheck="false" placeholder="Пошук в інструкції: слово, скорочення або кілька слів" title="Шукає в назвах, тексті й ключових словах розділів. Enter — перейти до першого розділу, Esc — очистити. Клавіша / ставить курсор у пошук"><button class="hk-x" id="hkX" title="Очистити пошук" hidden>×</button></div>
+    <div class="hk-chips" id="hkChips">Часто шукають: ${(o.chips||[]).map(c=>`<button data-q="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+    <div class="hk-res" id="hkRes"></div></div>
+    <div class="hk-grid"><nav class="hk-toc${HK.mtoc?' mclosed':''}" id="hkToc"></nav><div class="hk-body help" id="helpBody"></div></div>
+    <button class="hk-tb" id="hkTb" title="Повернутися до пошуку й змісту">↑ Вгору</button></div>`;
+  const $q = root.querySelector('#hkQ'), $toc = root.querySelector('#hkToc'), $body = root.querySelector('#helpBody'), $res = root.querySelector('#hkRes'), hk = root.querySelector('.hk');
+  const hdr = document.querySelector('header'); hk.style.setProperty('--hk-off', ((hdr ? hdr.offsetHeight : 0) + 14) + 'px');
+  let shown = null, terms = [], fallback = false, layout = false;
+  const drawToc = ()=>{
+    $toc.innerHTML = `<div class="hk-toch"><b>${shown ? 'Знайдено: '+shown.size : 'Зміст · '+items.length+' розділів'}</b><button id="hkAll">${G.every((g,i)=>!HK.closed[g.t]) ? 'Згорнути все' : 'Розгорнути все'}</button></div>`
+      + G.map(g=>{ const vis = g.items.filter(it=>!shown || shown.has(it.n)); if(!vis.length) return '';
+        const closed = !shown && HK.closed[g.t];
+        return `<div class="hk-tg${closed?' closed':''}" data-g="${esc(g.t)}"><button class="hk-tgh" title="Згорнути / розгорнути"><span>${esc(g.t)}</span><i>${vis.length}</i>${HK_CHEV}</button><div class="hk-tgl">${vis.map(it=>`<a data-h="${esc(it.s.id)}"><em>${it.n}.</em><span>${esc(it.s.t)}</span></a>`).join('')}</div></div>`; }).join('');
+    $toc.querySelector('#hkAll').onclick = ()=>{ const allOpen = G.every(g=>!HK.closed[g.t]); G.forEach(g=>HK.closed[g.t] = allOpen); drawToc(); spy(); };
+    $toc.querySelectorAll('.hk-tgh').forEach(b=>b.onclick = ()=>{ const t = b.parentElement.dataset.g; HK.closed[t] = !b.parentElement.classList.contains('closed'); b.parentElement.classList.toggle('closed', HK.closed[t]); });
+  };
+  const drawBody = ()=>{
+    $body.innerHTML = G.map(g=>{ const vis = g.items.filter(it=>!shown || shown.has(it.n)); if(!vis.length) return '';
+      return `<div class="panel hk-g"><div class="hk-gh">${esc(g.t)} <i>· ${vis.length} ${vis.length===1?'розділ':vis.length<5?'розділи':'розділів'}</i></div>${vis.map(o.secHtml).join('')}</div>`; }).join('');
+    if(terms.length) hkMark($body, terms.map(x=>x.src).join('|'));
+  };
+  const go = id=>{ const el = document.getElementById('help-'+id); if(!el) return; el.scrollIntoView({behavior:'smooth', block:'start'}); el.classList.add('hk-flash'); setTimeout(()=>el.classList.remove('hk-flash'), 1400); if(innerWidth<=1000){ HK.mtoc = true; $toc.classList.add('mclosed'); } };
+  const snippet = x=>{ const re = hkRe(terms.map(t=>t.src).join('|'), 'iu'); const m = re.exec(x.bodyN); if(!m) return esc(x.body.slice(0,150))+(x.body.length>150?'…':'');
+    let a = Math.max(0, m.index-60), b = Math.min(x.body.length, m.index+130); while(a>0 && x.body[a-1]!==' ') a--; while(b<x.body.length && x.body[b]!==' ') b++;
+    const s = x.body.slice(a,b), d = document.createElement('span'); d.textContent = s; hkMark(d, terms.map(t=>t.src).join('|')); return (a>0?'… ':'')+d.innerHTML+(b<x.body.length?' …':''); };
+  const search = ()=>{
+    const q = HK.q.trim(); root.querySelector('#hkX').hidden = !q; root.querySelector('#hkChips').style.display = q ? 'none' : '';
+    if(!q){ shown = null; terms = []; $res.innerHTML = ''; drawToc(); drawBody(); spy(); return; }
+    const run = qq=>{ const T = hkTerms(qq, syn); if(!T.length) return null;
+      const sc = idx.map(x=>{ const per = T.map(t=>hkCount(t.src, x.title)*10 + hkCount(t.src, x.kw)*5 + Math.min(hkCount(t.src, x.bodyN), 12)); return {x, per, all:per.every(v=>v>0), sum:per.reduce((a,b)=>a+b,0)}; });
+      let hit = sc.filter(r=>r.all), fb = false; if(!hit.length && T.length>1){ hit = sc.filter(r=>r.sum>0); fb = true; }
+      return {T, hit:hit.sort((a,b)=>b.sum-a.sum), fb}; };
+    let r = run(q); layout = false;
+    if((!r || !r.hit.length) && /[a-z]/i.test(q)){ const r2 = run(hkLayout(q)); if(r2 && r2.hit.length){ r = r2; layout = true; } }
+    terms = r ? r.T : []; fallback = !!(r && r.fb); const hit = r ? r.hit : [];
+    shown = new Set(hit.map(h=>h.x.it.n));
+    $res.innerHTML = !hit.length ? `<div class="hk-none">Нічого не знайдено за запитом «${esc(q)}». Спробуйте коротше слово або синонім (наприклад, «зп» замість «заробітна плата»).</div>`
+      : `<div class="hk-rh">${layout?'Ви, мабуть, мали на увазі «<b>'+esc(hkLayout(q))+'</b>» (українська розкладка). ':''}${fallback?'Усіх слів разом немає в жодному розділі, показано розділи з частиною слів. ':''}Знайдено <b>${hit.length}</b> ${hit.length===1?'розділ':hit.length<5?'розділи':'розділів'} (найкращі збіги першими). Нижче видно лише ці розділи, збіги підсвічено.</div>
+        <div class="hk-rl">${hit.slice(0,9).map(h=>`<button class="hk-r" data-h="${esc(h.x.it.s.id)}"><b>${h.x.it.n}. ${esc(h.x.it.s.t)}</b><small>${esc(G[h.x.it.gi].t)}</small><span>${snippet(h.x)}</span></button>`).join('')}</div>${hit.length>9?`<div class="hk-rh" style="margin-top:6px">…і ще ${hit.length-9} — дивіться у змісті ліворуч.</div>`:''}`;
+    drawToc(); drawBody(); spy();
+  };
+  let tmr = 0;
+  $q.value = HK.q; $q.oninput = ()=>{ HK.q = $q.value; clearTimeout(tmr); tmr = setTimeout(search, 160); };
+  $q.onkeydown = ev=>{ if(ev.key==='Escape'){ HK.q = $q.value = ''; search(); } else if(ev.key==='Enter'){ ev.preventDefault(); clearTimeout(tmr); search(); const f = $res.querySelector('[data-h]'); if(f) go(f.dataset.h); } };
+  root.querySelector('#hkX').onclick = ()=>{ HK.q = $q.value = ''; search(); $q.focus(); };
+  root.querySelector('#hkChips').onclick = ev=>{ const b = ev.target.closest('[data-q]'); if(!b) return; HK.q = $q.value = b.dataset.q; search(); };
+  root.querySelector('#hkTocBtn').onclick = ()=>{ HK.mtoc = !HK.mtoc; $toc.classList.toggle('mclosed', HK.mtoc); };
+  root.querySelector('#hkPrint').onclick = o.onPrint;
+  hk.addEventListener('click', ev=>{ const a = ev.target.closest('[data-h]'); if(a){ ev.preventDefault(); go(a.dataset.h); return; }
+    if(ev.target.closest('.hk-up,#hkTb')){ ev.preventDefault(); window.scrollTo({top:0, behavior:'smooth'}); } });
+  /* підсвічування поточного розділу в змісті під час прокручування */
+  let raf = 0, last = '';
+  function spy(){ if(!hk.isConnected){ removeEventListener('scroll', onScroll); removeEventListener('keydown', onKey); return; }
+    root.querySelector('#hkTb').classList.toggle('show', scrollY > 500);
+    const off = parseInt(hk.style.getPropertyValue('--hk-off')) + 30; let cur = null;
+    for(const s of $body.querySelectorAll('.help-s')){ if(s.getBoundingClientRect().top <= off) cur = s; else break; }
+    const id = cur ? cur.id.slice(5) : ''; if(id===last && $toc.querySelector('a.on')) return; last = id;
+    $toc.querySelectorAll('a.on').forEach(a=>a.classList.remove('on')); $toc.querySelectorAll('.hk-tg.act').forEach(g=>g.classList.remove('act'));
+    const a = id && $toc.querySelector(`a[data-h="${CSS.escape(id)}"]`); if(!a) return; a.classList.add('on');
+    const tg = a.closest('.hk-tg'); tg.classList.add('act'); if(tg.classList.contains('closed')){ tg.classList.remove('closed'); HK.closed[tg.dataset.g] = false; }
+    if($toc.scrollHeight > $toc.clientHeight){ const r = a.getBoundingClientRect(), tr = $toc.getBoundingClientRect(); if(r.top < tr.top+40 || r.bottom > tr.bottom-10) $toc.scrollTop += r.top - tr.top - $toc.clientHeight/3; } }
+  function onScroll(){ if(!raf) raf = requestAnimationFrame(()=>{ raf = 0; spy(); }); }
+  function onKey(ev){ if(!hk.isConnected) return spy(); if(ev.key==='/' && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||'') && !document.activeElement?.isContentEditable){ ev.preventDefault(); $q.focus(); $q.select(); } }
+  if(window.__hkScroll) removeEventListener('scroll', window.__hkScroll); if(window.__hkKey) removeEventListener('keydown', window.__hkKey);
+  window.__hkScroll = onScroll; window.__hkKey = onKey; addEventListener('scroll', onScroll, {passive:true}); addEventListener('keydown', onKey);
+  search();
+}
+/* підсвітити збіги в тексті (лише текстові вузли, розмітка не ламається) */
+function hkMark(el, src){ if(!src) return; const re = hkRe(src, 'giu'), nodes = [];
+  const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null); let n; while((n = w.nextNode())) if(n.nodeValue.trim()) nodes.push(n);
+  nodes.forEach(t=>{ const v = t.nodeValue, vn = hkNorm(v); re.lastIndex = 0; let m, pos = 0, frag = null;
+    while((m = re.exec(vn))){ if(!m[0].length){ re.lastIndex++; continue; } frag = frag || document.createDocumentFragment();
+      if(m.index > pos) frag.appendChild(document.createTextNode(v.slice(pos, m.index)));
+      const mk = document.createElement('mark'); mk.textContent = v.slice(m.index, m.index + m[0].length); frag.appendChild(mk); pos = m.index + m[0].length; }
+    if(!frag) return; if(pos < v.length) frag.appendChild(document.createTextNode(v.slice(pos)));
+    const li = t.parentNode && t.parentNode.closest ? t.parentNode.closest('li') : null; if(li) li.classList.add('hk-hit');
+    t.parentNode.replaceChild(frag, t); }); }
+/* групи інструкції — як групи меню; новий розділ додавайте і в HELP, і сюди (інакше він потрапить у групу «Інше») */
+const HELP_GROUPS = [
+ {t:'Початок роботи', ids:['start','data','trouble']},
+ {t:'Календар, закриття місяця, звірки', ids:['events','monthclose','mlock','mrecon']},
+ {t:'Чек-листи та Архів', ids:['checks','archive']},
+ {t:'Кадри', ids:['emp','abs','docs','docjr','opys','orders']},
+ {t:'Час і зарплата', ids:['time','pay','paydet','calc']},
+ {t:'Постачання', ids:['supply','sup','inv','stock','recon','contracts']},
+ {t:'Витрати й оплати', ids:['exp','expmonth','plan','payarch']},
+ {t:'Доходи КАІ · 2 група', ids:['income']},
+ {t:'Доходи КВВ · заг. система', ids:['kvv','kvvakc','kvvonline']},
+ {t:'ПДВ КВВ', ids:['kvvregpn']},
+ {t:'9119', ids:['z9res']},
+ {t:'Аналітика', ids:['owner','sanal','profit','obig','motiv']},
+ {t:'Pan BEERhoff', ids:['pan']},
+ {t:'Налаштування, імпорт і друк', ids:['fop','chlog','impfmt','print']}
+];
+/* ключові слова розділів: їх не видно, але пошук знаходить розділ і за ними (розмовні назви, скорочення) */
+const HELP_KW = {
+ start:'перший запуск, як почати, меню, місяць, навігація, вхід, групи меню',
+ data:'збереження, хмара, синхронізація, копія, zip, резервна копія, бекап, backup, папка, відновлення, пристрій, телефон, доступ',
+ trouble:'не відкривається, помилка, біла сторінка, не працює, кеш, оновити, зависла, не завантажується',
+ events:'календар, нагадування, строки, дедлайн, податки, день народження, сплатити, події, звітність',
+ monthclose:'кінець місяця, чек-лист місяця, що зробити, закрити місяць',
+ mlock:'заблокувати, блокування, заборона змін, закритий місяць, розблокувати',
+ mrecon:'звірка, контроль, перевірка, розбіжності, помилки, аудит',
+ chlog:'історія змін, хто змінив, лог, аудит, відкат',
+ archive:'архів, скани, файли, pdf, зберігання документів, категорії, підпис',
+ checks:'прийом на роботу, звільнення, чек-лист, оформлення, новий працівник',
+ emp:'працівник, співробітник, продавець, персонал, офіційно, неофіційно, рнокпп, паспорт, табельний номер',
+ abs:'відпустка, лікарняний, хвороба, декрет, відгул, без збереження, відпускні',
+ docs:'наказ, заява, трудовий договір, довідка, шаблон, бланк, документ працівника',
+ docjr:'журнал реєстрації документів, нумерація, вхідні, вихідні',
+ opys:'особова справа, опис, папка працівника',
+ orders:'накази, журнал наказів, номер наказу, кадрові накази',
+ time:'графік роботи, зміни, табель, години, норма часу, вихідні, святкові, виробничий календар, poster',
+ pay:'зарплата, зп, відомість, виплата, аванс, податки з зарплати, пдфо, вз, єсв, мінімалка, ставка',
+ paydet:'розрахунок, розрахунковий листок, нарахування, утримання',
+ calc:'відпускні, лікарняні, компенсація, розрахунок при звільненні, середня зарплата',
+ supply:'постачання, оплати, звʼязок розділів, як працює',
+ inv:'накладна, прихід, товар, постачальник, закупівля',
+ sup:'постачальник, контрагент, реквізити, єдрпоу, база',
+ stock:'товарні запаси, сувора форма, облік товарів, залишок',
+ recon:'акт звірки, взаєморозрахунки, борг, сальдо',
+ exp:'витрати, видатки, оренда, комунальні, оплата',
+ plan:'план оплат, понеділок, платіжний день, графік платежів, борг постачальникам',
+ contracts:'договір, контрагент, строк договору, угода',
+ payarch:'архів оплат, платіжки, сплачено, історія оплат',
+ expmonth:'витрати за місяць, підсумок, структура витрат',
+ income:'доходи, продажі, книга обліку доходів, ліміт, єдиний податок, єп, друга група, виручка, журнал продаж, виписка, прро, каі, банк',
+ kvv:'квв, загальна система, чеки, товари, комісіонер, книга обліку доходів і витрат, одв, пдв, пн',
+ kvvregpn:'зареєстровані пн, єрпн, навантаження, реєстрація, податковий кредит',
+ z9res:'результати пдв, результати онлайн, 9119, інтернет-магазин, прибуток',
+ kvvonline:'онлайн-замовлення, 9119, інтернет-магазин, отримати з 9119, звіт для книги',
+ impfmt:'імпорт, excel, xlsx, pdf, формат файлу, завантажити, помилка імпорту',
+ fop:'фоп, точка, тт, реквізити, логотип, фірмовий стиль, ставки, банк, iban',
+ pan:'pan beerhoff, пиво, чай, описи, націнка, снеки, переоблік, каса',
+ print:'друк, pdf, роздрукувати, принтер, а4, поля, масштаб, підпис кеп',
+ owner:'огляд власника, бюджет, план факт, прогноз, залишок коштів',
+ sanal:'аналітика продажів, abc, середній чек, топ товари',
+ profit:'рентабельність, прибуток, маржа, точка, тт',
+ obig:'обігові кошти, оборотка, оборотні, залишок товару',
+ motiv:'мотивація, премія, бонус, мотиваційна зарплата, план продажів, sloyka, слойка',
+ kvvakc:'акциз, акцизний податок, алкоголь, сигарети, тютюн, postie'
+};
+const HELP_CHIPS = ['відпустка','звільнення','лікарняний','зп','ПН','ліміт','акциз','Книга доходів','імпорт','друк','КЕП','закриття місяця'];
+const helpSec = it => `<section class="help-s" id="help-${it.s.id}" style="counter-reset:hsec ${it.n}"><h2 class="help-h"><span>${it.n}. ${it.s.t}</span><a class="hk-up" title="Повернутися до пошуку й змісту">↑ вгору</a></h2>${it.s.h}</section>`;
 function helpHtml(print){
   return `${print?'<h1 style="font-size:20px;letter-spacing:0">Інструкція користувача «Звітність»</h1><p style="text-align:center" class="sm">Редакція від '+HELP_VER+'</p>':''}
-  ${HELP.map((s,i)=>`<section class="help-s" id="help-${s.id}"><h2 class="help-h">${i+1}. ${s.t}</h2>${s.h}</section>`).join('')}`;
+  ${hkLayoutGroups(HELP, HELP_GROUPS).map(g=>`<h2 class="hk-pg" style="font-size:15px;text-transform:uppercase;letter-spacing:.05em;border-bottom:1.5px solid #333;padding-bottom:3px;margin:18px 0 4px">${esc(g.t)}</h2>${g.items.map(it=>`<section class="help-s" id="help-${it.s.id}" style="counter-reset:hsec ${it.n}"><h2 class="help-h">${it.n}. ${it.s.t}</h2>${it.s.h}</section>`).join('')}`).join('')}`;
 }
 function renderHelp(){
-  view.innerHTML = `<div class="panel"><div class="row"><h2 style="margin:0">Інструкція користувача</h2><span class="tag">ред. ${HELP_VER}</span><span style="flex:1"></span>
-    <input class="calIn" id="helpQ" placeholder="Пошук в інструкції" style="width:220px"><button class="btn primary" id="helpPrint">Друк / PDF</button></div>
-    <div class="help-toc">${HELP.map((s,i)=>`<a href="#" data-h="${s.id}">${i+1}. ${s.t}</a>`).join('')}</div></div>
-    <div class="panel help" id="helpBody">${helpHtml(false)}</div>`;
-  view.querySelectorAll('[data-h]').forEach(a=>a.onclick=ev=>{ ev.preventDefault(); const el = document.getElementById('help-'+a.dataset.h); if(el) el.scrollIntoView({behavior:'smooth', block:'start'}); });
-  document.getElementById('helpQ').oninput = ev=>{ const q = ev.target.value.trim().toLowerCase();
-    view.querySelectorAll('.help-s').forEach(s=>{ s.style.display = !q || s.textContent.toLowerCase().includes(q) ? '' : 'none'; }); };
-  document.getElementById('helpPrint').onclick = ()=>openPrintForm({title:'Інструкція користувача', fop:{}, orient:'portrait', report:true, noArc:true, filename:fileName(['Інструкція Звітність', HELP_VER]), build:()=>`<div class="help help-p">${helpHtml(true)}</div>`});
+  renderHelpKit({root:view, help:HELP, groups:HELP_GROUPS, kw:HELP_KW, chips:HELP_CHIPS, ver:HELP_VER, secHtml:helpSec,
+    onPrint:()=>openPrintForm({title:'Інструкція користувача', fop:{}, orient:'portrait', report:true, noArc:true, filename:fileName(['Інструкція Звітність', HELP_VER]), build:()=>`<div class="help help-p">${helpHtml(true)}</div>`})});
 }
 
 /* ============ зарплата: відомість, відпускні, лікарняні, компенсація ============ */
