@@ -517,7 +517,7 @@ async function boot(session){
   if(panOnly) return; // працівник «Pan BEERhoff»: лише ця сторінка, без сканів, звітів 9119 і лімітів
   recoverFiles().catch(e => console.warn('recover', e)).finally(() => fetchScans().catch(e => console.warn(e)));
   fetchUsage(true).catch(e => console.warn('usage', e));
-  checkInbox().catch(e => console.warn('inbox', e)).finally(() => planSync().catch(e => console.warn('plan', e))); planCheck().catch(e => console.warn('plan', e)); checkDec().catch(e => console.warn('dec', e)); npCheck().catch(e => console.warn('np', e)); promCheck().catch(e => console.warn('prom', e)); rzCheck().catch(e => console.warn('rozetka', e)); chatCheck().catch(e => console.warn('chat', e)); cbCheck().then(() => cbrCheck()).catch(e => console.warn('cb', e)); setTimeout(() => mkCheck().catch(e => console.warn('mk', e)), 8000); autoReport().catch(e => console.warn('report', e)); if(S.tab === 'report') safeRender();
+  checkInbox().catch(e => console.warn('inbox', e)).finally(() => planSync().catch(e => console.warn('plan', e))); planCheck().catch(e => console.warn('plan', e)); checkDec().catch(e => console.warn('dec', e)); npCheck().catch(e => console.warn('np', e)); bankCheck().catch(e => console.warn('bank', e)); promCheck().catch(e => console.warn('prom', e)); rzCheck().catch(e => console.warn('rozetka', e)); chatCheck().catch(e => console.warn('chat', e)); cbCheck().then(() => cbrCheck()).catch(e => console.warn('cb', e)); setTimeout(() => mkCheck().catch(e => console.warn('mk', e)), 8000); autoReport().catch(e => console.warn('report', e)); if(S.tab === 'report') safeRender();
 }
 /* Одноразове відновлення переліку сканів і файлів «Архіву документів» (build 195). До build 194 збереження одразу після відкриття сторінки
    (до того, як файли прочитано з браузера) записувало порожній перелік, і хмара роздавала його всім пристроям; самі файли в сховищі лишалися.
@@ -542,7 +542,7 @@ async function recoverFiles(force){
 /* перевірка змін з інших пристроїв */
 async function poll(){ if(!C.ready || st.busy || S.paused || document.visibilityState !== 'visible') return;
   if((Number(S.data._ts) || 0) > (Number(S.data._savedTs) || 0)) return schedulePush(200);
-  try { await pull(); st.offline = false; if(panOnly){ mark(); return; } await checkInbox(); await planSync(); await planCheck(); await checkDec(); await npCheck(); await promCheck(); await rzCheck(); await chatCheck(); await cbCheck(); await cbrCheck(); await mkCheck(); } catch(e){ if(isNet(e)) st.offline = true; else if(tokMode() && /bad link/i.test(String(e && e.message || ''))){ C.ready = false; return bootPan(); } } mark(); if(!st.offline) fetchUsage().catch(() => {}); }
+  try { await pull(); st.offline = false; if(panOnly){ mark(); return; } await checkInbox(); await planSync(); await planCheck(); await checkDec(); await npCheck(); await bankCheck(); await promCheck(); await rzCheck(); await chatCheck(); await cbCheck(); await cbrCheck(); await mkCheck(); } catch(e){ if(isNet(e)) st.offline = true; else if(tokMode() && /bad link/i.test(String(e && e.message || ''))){ C.ready = false; return bootPan(); } } mark(); if(!st.offline) fetchUsage().catch(() => {}); }
 
 /* ---------- ліміти тарифу Supabase Pro (розмір бази й сховища) ---------- */
 const LIM = { db: 8 * 1024 ** 3, storage: 100 * 1024 ** 3 };
@@ -798,6 +798,41 @@ C.np = {
   pdf: async (refs, kind) => { if(!isOwner()) throw new Error('PDF-наклейка лише для власника'); const r = await npRpc('zv_np_pdf', { p_refs: refs, p_kind: kind || 'marking100' }); if(r.nosql) throw new Error('спочатку запустіть SQL ще раз'); return r.url || ''; },
   mkt: async (ref, src, id, ttn) => { const r = await npRpc('zv_np_mkt', { p_owner: own, p_ref: ref, p_src: src, p_id: String(id), p_ttn: ttn }); if(r.nosql) throw new Error('спочатку власник має ще раз запустити SQL Нової пошти'); setTimeout(() => npCheck().catch(() => {}), 2500); return r; },
   check: () => npCheck(),
+};
+
+/* ---------- Банківські виписки через API («Звітність», build 244): ПриватБанк «Автоклієнт» ----------
+   Сервер (tools/supabase-bank.sql: pg_cron кожні 30 хв + pg_net) пише операції за 45 днів у рядок zv-bank 'Банк/Приват'
+   {ops:{fopId:[{id,a,d,tm,s,k,t,no,cn,ce,ca}]}, st:{fopId:{ok,err,start}}, at}.
+   Тут: прочитати рядок, коли змінився hash, і віддати програмі bankApply() (надходження → Журнал продаж/Книга, списання КВВ → Книга ОДВ).
+   Токени в браузер не потрапляють: записує лише RPC zv_bank_key (власник), читає тільки сервер.
+   Звірка післяплати НП: C.bank.np() приносить статуси НП (z9119-np 'НП/статуси') і замовлення 9119 з хмари. */
+const BANK_APP = 'zv-bank', BANK_KEY = 'Банк/Приват';
+async function bankCheck(force){ if(APP !== 'zv' || !C.ready || !isOwner()) return 0;
+  const { data, error } = await sb.from(TABLE).select('key,hash').eq('owner', own).eq('app', BANK_APP).in('key', [BANK_KEY]); if(error) throw error;
+  const h = ((data || [])[0] || {}).hash; if(!h || (h === meta.bankHash && !force)) return 0;
+  const { data: rows, error: e2 } = await sb.from(TABLE).select('key,body,hash').eq('owner', own).eq('app', BANK_APP).in('key', [BANK_KEY]); if(e2) throw e2;
+  const r = (rows || [])[0]; if(!r) return 0; let B; try { B = JSON.parse(r.body); } catch(e){ return 0; }
+  meta.bank = { st: B.st || {}, at: B.at || '' }; meta.bankHash = r.hash; saveMeta();
+  let n = 0; try { n = typeof bankApply === 'function' ? bankApply(B) : 0; } catch(e){ console.warn('bank', e); }
+  if(n){ schedulePush(300); safeRender(); } return n; }
+let npzCache = null;
+async function npzLoad(){ if(npzCache && Date.now() - npzCache.t < 60000) return npzCache.v;
+  const { data, error } = await sb.from(TABLE).select('app,key,body').eq('owner', own).in('app', ['z9119', NP_APP]).in('key', [NP_KEY, 'Замовлення/замовлення.json', 'Замовлення 9119/замовлення-9119.json']); if(error) throw error;
+  const v = { items: {}, at: '', err: '', orders: [] };
+  for(const r of data || []){ let B; try { B = JSON.parse(r.body); } catch(e){ continue; }
+    if(r.app === NP_APP){ v.items = B.items || {}; v.at = B.at || ''; v.err = B.err || ''; }
+    else (r.key === 'Замовлення/замовлення.json' ? (B.orders || []) : (B.n9orders || [])).forEach(o => { if(o && o.ttn && !o.cancel) v.orders.push({ no: o.no, date: o.date, ttn: String(o.ttn).replace(/\D/g, ''), platform: o.platform || '', payDate: o.payDate || '', sum: (o.items || []).reduce((a, i) => a + (Number(i.qty || i.q || 0) * Number(i.price || i.pr || 0) || Number(i.sum || 0) || 0), 0) }); }); }
+  npzCache = { t: Date.now(), v }; return v; }
+C.bank = {
+  data: () => meta.bank || null,
+  state: async () => npRpc('zv_bank_state', { p_owner: own }),
+  saveKey: async (fop, token, start) => { if(!isOwner()) throw new Error('Токен може змінити лише власник даних'); const r = await npRpc('zv_bank_key', { p_fop: fop, p_token: token, p_start: start || null }); if(r.nosql) throw new Error('спочатку виконайте SQL у Supabase (кнопка «Скопіювати SQL»)'); return r; },
+  copySql: () => copySqlFile('tools/supabase-bank.sql', /zv_bank_tick/),
+  refresh: async () => { const r = await npRpc('zv_bank_refresh', { p_owner: own }); if(r.nosql) return r;
+    let err = ''; for(let i = 0; i < 12; i++){ await sleep(2500); const p = await npRpc('zv_bank_pull', { p_owner: own }); err = p.err || ''; if(!p.pending) break; }
+    const applied = await bankCheck(true); return Object.assign(r, { err, applied }); },
+  check: f => bankCheck(f),
+  np: () => npzLoad(),
 };
 
 /* ---------- Prom.ua (9119): нові замовлення в «Онлайн продажі» ----------
