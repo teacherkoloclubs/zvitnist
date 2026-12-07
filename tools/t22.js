@@ -14,7 +14,7 @@ const login = async (br, em) => { const ctx = await br.newContext({ viewport: { 
  let { ctx, p } = await login(br, 'a@test.ua');
  await p.evaluate(() => { S.tab = 'pan'; S.panSec = 'drinks'; render(); }); await sleep(300);
  await p.click('#panEd'); await p.fill('tr[data-pd] [data-f="tip"] >> nth=0', 'ПОРАДА ВЛАСНИКА'); await p.press('tr[data-pd] [data-f="tip"] >> nth=0', 'Tab');
- await p.evaluate(() => { const W = panWW(); W.sn = {sups:[{id:'s1', name:'Петько'}], items:[{id:'i1', name:'Анчоус', p:{s1:326}, q:'2'}]}; save(); });
+ await p.evaluate(() => { const W = panWW(); W.sn = {items:[{id:'i1', name:'Анчоус', q:'2'}]}; save(); });
  await sleep(3000);
  const st = await (await fetch(BASE + '__state')).json(); console.log('rows:', st.rows.map(r => r.app + ':' + r.key).join(', '));
  await ctx.close();
