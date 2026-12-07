@@ -15,6 +15,13 @@ const ZV_APPS = [
 const APP_NAMES = {}, APP_LINKS = {}; ZV_APPS.forEach(a => { APP_NAMES[a.app] = a.title; APP_LINKS[a.app] = a.href; });
 const MAIN = !!(ZV_APPS.find(a => a.app === APP) || {}).main; // ліміти й щоденна ZIP-копія показуються лише в головній програмі
 const ALLZIP = ZV_APPS.map(a => a.short).join(' + ') + ' копія';
+/* «Pan BEERhoff» (build 241): розділи сторінки «Pan BEERhoff» зберігаються в рядках app 'pan', а не 'zv'. Так працівнику можна дати доступ
+   лише до цієї сторінки (zv_grant(пошта, 'pan')): він читає й пише тільки ці рядки, решта «Звітності» йому недоступна. Описи сервер дає змінювати лише власнику. */
+const PAN_APP = 'pan', PAN_DIR = 'Pan BEERhoff/';
+const isPanKey = k => APP === 'zv' && String(k).startsWith(PAN_DIR);
+const appOf = k => isPanKey(k) ? PAN_APP : APP;
+let panOnly = false; // працівник з доступом лише до «Pan BEERhoff»
+const myApps = () => APP !== 'zv' ? [APP] : panOnly ? [PAN_APP] : [APP, PAN_APP];
 const META_KEY = 'zvcloud-' + APP, ZDIR = (APPC.zipDir || 'data') + '/';
 const C = window.ZV_CLOUD = { app: APP, ready: false };
 const $ = id => document.getElementById(id);
@@ -51,6 +58,7 @@ function snapshot(){
     if(OTHER_KEYS.includes(k)){ try { const o = JSON.parse(v), c = {}; Object.keys(o).filter(x => x[0] !== '_').sort().forEach(x => { c[x] = o[x]; }); body = JSON.stringify(c, null, 1); } catch(e){} }
     secs[k] = body;
   }
+  if(panOnly){ Object.keys(secs).forEach(k => { if(!isPanKey(k)) delete secs[k]; }); return { secs, scans: {} }; }
   return { secs, scans };
 }
 /* застосувати розділ з хмари до S.data */
@@ -92,8 +100,8 @@ function safeRender(){ if(dialogOpen()){ renderPending = true; return; } renderP
 setInterval(() => { if(renderPending && !dialogOpen()) safeRender(); }, 1500);
 
 /* ---------- читання з хмари ---------- */
-async function remoteList(keys){ let q = sb.from(TABLE).select('key,hash,ts,dev,updated_at').eq('owner', own).eq('app', APP); if(keys) q = q.in('key', keys); const { data, error } = await q; if(error) throw error; return data || []; }
-async function remoteBodies(keys){ const out = []; for(let i = 0; i < keys.length; i += 4){ const { data, error } = await sb.from(TABLE).select('key,body,hash,ts').eq('owner', own).eq('app', APP).in('key', keys.slice(i, i + 4)); if(error) throw error; out.push(...(data || [])); } return out; }
+async function remoteList(keys){ const A = myApps(); let q = sb.from(TABLE).select('key,hash,ts,dev,updated_at').eq('owner', own); q = A.length > 1 ? q.in('app', A) : q.eq('app', A[0]); if(keys) q = q.in('key', keys); const { data, error } = await q; if(error) throw error; return data || []; }
+async function remoteBodies(keys){ const out = []; for(let i = 0; i < keys.length; i += 4){ const A = myApps(); let q = sb.from(TABLE).select('key,body,hash,ts').eq('owner', own); q = A.length > 1 ? q.in('app', A) : q.eq('app', A[0]); const { data, error } = await q.in('key', keys.slice(i, i + 4)); if(error) throw error; out.push(...(data || [])); } return out; }
 /* підтягнути зміни з інших пристроїв */
 async function pull(rows){
   rows = rows || await remoteList();
@@ -197,7 +205,7 @@ async function push(){
       const rem = await remoteList(changed.map(x => x.k));
       if(rem.some(r => r.hash !== meta.h[r.key] && !changed.find(x => x.k === r.key && x.h === r.hash))){ await pull(rem); repeat = true; throw 'repeat'; }
       const dev = (typeof devName === 'function' && devName()) || deviceLabel();
-      const rows = changed.map(x => ({ owner: own, app: APP, key: x.k, body: x.v, hash: x.h, ts: tsAt, dev })); const bodyOf = {}; changed.forEach(x => { bodyOf[x.k] = x.v; });
+      const rows = changed.map(x => ({ owner: own, app: appOf(x.k), key: x.k, body: x.v, hash: x.h, ts: tsAt, dev })); const bodyOf = {}; changed.forEach(x => { bodyOf[x.k] = x.v; });
       for(let i = 0; i < rows.length; i += 4){ const part = rows.slice(i, i + 4);
         const { error } = await sb.from(TABLE).upsert(part, { onConflict: 'owner,app,key' }); if(error) throw error;
         for(const r of part){ meta.h[r.key] = r.hash; await baseSet(r.key, bodyOf[r.key]); } saveMeta(); }
@@ -205,8 +213,8 @@ async function push(){
     if((Number(S.data._ts) || 0) <= tsAt){ S.data._savedTs = S.data._ts; }
     S.data._savedAt = new Date().toISOString(); lsSave();
     st.err = null; st.offline = false; st.retryN = 0; st.lastOk = Date.now(); meta.lastOk = st.lastOk; saveMeta();
-    dailyBackup().catch(e => console.warn('backup', e));
-    autoReport().catch(e => console.warn('report', e));
+    if(!panOnly){ dailyBackup().catch(e => console.warn('backup', e));
+    autoReport().catch(e => console.warn('report', e)); }
   } catch(e){ if(!repeat) failed(e); }
   finally { st.busy = false; mark(); if(repeat) schedulePush(50); else if(st.again) schedulePush(300); }
 }
@@ -267,7 +275,7 @@ async function zipToday(){ if(zz.busy) return; zz.busy = true; zipChip();
   catch(e){ alert('Не вдалося зробити ZIP-копію: ' + (e.message || e)); }
   finally { zz.busy = false; zipChip(); } }
 function zipChip(){ const ss = $('saveState'); if(!ss || !meta) return; let b = $('zcDayZip');
-  if(!MAIN || !uid || !C.ready){ if(b) b.remove(); return; }
+  if(!MAIN || !uid || !C.ready || panOnly){ if(b) b.remove(); return; }
   if(!b){ b = document.createElement('button'); b.id = 'zcDayZip'; b.type = 'button'; b.onclick = zipToday; ($('zcUsage') || ss).after(b); }
   else if(b.previousElementSibling !== ($('zcUsage') || ss)) ($('zcUsage') || ss).after(b);
   const at = meta.zipAt, today = at && new Date(at).toDateString() === new Date().toDateString();
@@ -454,15 +462,17 @@ async function boot(session){
   // чиї дані: власні або власника, який дав доступ до цієї програми
   own = uid; ownerEmail = '';
   try { const { data: acc, error } = await sb.from('zv_access').select('owner,app').eq('member', uid); if(error) throw error;
-    const g = (acc || []).find(a => a.app === APP);
+    const g = (acc || []).find(a => a.app === APP), gp = APP === 'zv' && (acc || []).find(a => a.app === PAN_APP);
     if(g) own = g.owner;
+    else if(gp){ own = gp.owner; panOnly = true; }
     else if((acc || []).length){ const apps = [...new Set(acc.map(a => a.app))];
       overlay(`<h2>Немає доступу</h2><p>Цей акаунт (${H(email)}) має доступ лише до ${apps.map(a => `«${H(APP_NAMES[a] || a)}»`).join(', ')}.</p><div class="zc-row">${apps.filter(a => APP_LINKS[a]).map(a => `<a class="btn primary" href="${APP_LINKS[a]}">Відкрити «${H(APP_NAMES[a] || a)}»</a>`).join('')}<button class="btn" id="zcOut">Вийти</button></div>`);
       $('zcOut').onclick = signOut; return; } }
-  catch(e){ if(meta.uid === uid && meta.own) own = meta.own; else if(!/zv_access|does not exist|schema cache/i.test(String(e && e.message || ''))) console.warn('access', e); }
+  catch(e){ if(meta.uid === uid && meta.own){ own = meta.own; panOnly = !!meta.panOnly && own !== uid; } else if(!/zv_access|does not exist|schema cache/i.test(String(e && e.message || ''))) console.warn('access', e); }
+  C.panOnly = panOnly; document.body.classList.toggle('zc-pan', panOnly);
   if(meta.uid && (meta.uid !== uid || (meta.own && meta.own !== own))){ // інший акаунт — локальний кеш не його
     S.data = norm({}); meta = { h:{}, scans:{} }; lsSave(); }
-  meta.uid = uid; meta.own = own; meta.email = email; saveMeta();
+  meta.uid = uid; meta.own = own; meta.email = email; meta.panOnly = panOnly; saveMeta();
   if(typeof ensureFiles === 'function') await ensureFiles();
   overlay(`<h2>${H(TITLE)}</h2><p>Завантажую дані з хмари…</p>`);
   let rows;
@@ -470,13 +480,14 @@ async function boot(session){
   catch(e){ if(isNet(e) && Object.keys(meta.h).length){ closeOverlay(); C.ready = true; st.offline = true; mark(); renderBannerC(); schedulePush(10000); return; }
     overlay(`<h2>Немає зв’язку з хмарою</h2><p>${H(isNet(e) ? 'Перевірте інтернет.' : (e.message || e))}</p><div class="zc-row"><button class="btn primary" id="zcRetry">Спробувати ще раз</button><button class="btn" id="zcOut">Вийти</button></div>`);
     $('zcRetry').onclick = () => boot(session); $('zcOut').onclick = signOut; return; }
-  if(!rows.length){ showMigrate(); return; }
+  if(!rows.length && !panOnly){ showMigrate(); return; }
   if(!Object.keys(meta.h).length){ S.data = norm({}); } // перший вхід на цьому пристрої — беремо все з хмари
   try { await pull(rows); } catch(e){ console.warn(e); }
   if(!hasLocalChanges()) S.data._savedTs = S.data._ts;
   closeOverlay(); C.ready = true; lsSave(); safeRender(); mark(); renderBannerC();
-  recoverFiles().catch(e => console.warn('recover', e)).finally(() => fetchScans().catch(e => console.warn(e)));
   if(hasLocalChanges()) schedulePush(500);
+  if(panOnly) return; // працівник «Pan BEERhoff»: лише ця сторінка, без сканів, звітів 9119 і лімітів
+  recoverFiles().catch(e => console.warn('recover', e)).finally(() => fetchScans().catch(e => console.warn(e)));
   fetchUsage(true).catch(e => console.warn('usage', e));
   checkInbox().catch(e => console.warn('inbox', e)).finally(() => planSync().catch(e => console.warn('plan', e))); planCheck().catch(e => console.warn('plan', e)); checkDec().catch(e => console.warn('dec', e)); npCheck().catch(e => console.warn('np', e)); promCheck().catch(e => console.warn('prom', e)); rzCheck().catch(e => console.warn('rozetka', e)); chatCheck().catch(e => console.warn('chat', e)); cbCheck().then(() => cbrCheck()).catch(e => console.warn('cb', e)); setTimeout(() => mkCheck().catch(e => console.warn('mk', e)), 8000); autoReport().catch(e => console.warn('report', e)); if(S.tab === 'report') safeRender();
 }
@@ -503,7 +514,7 @@ async function recoverFiles(force){
 /* перевірка змін з інших пристроїв */
 async function poll(){ if(!C.ready || st.busy || S.paused || document.visibilityState !== 'visible') return;
   if((Number(S.data._ts) || 0) > (Number(S.data._savedTs) || 0)) return schedulePush(200);
-  try { await pull(); st.offline = false; await checkInbox(); await planSync(); await planCheck(); await checkDec(); await npCheck(); await promCheck(); await rzCheck(); await chatCheck(); await cbCheck(); await cbrCheck(); await mkCheck(); } catch(e){ if(isNet(e)) st.offline = true; } mark(); if(!st.offline) fetchUsage().catch(() => {}); }
+  try { await pull(); st.offline = false; if(panOnly){ mark(); return; } await checkInbox(); await planSync(); await planCheck(); await checkDec(); await npCheck(); await promCheck(); await rzCheck(); await chatCheck(); await cbCheck(); await cbrCheck(); await mkCheck(); } catch(e){ if(isNet(e)) st.offline = true; } mark(); if(!st.offline) fetchUsage().catch(() => {}); }
 
 /* ---------- ліміти тарифу Supabase Pro (розмір бази й сховища) ---------- */
 const LIM = { db: 8 * 1024 ** 3, storage: 100 * 1024 ** 3 };
@@ -926,23 +937,31 @@ async function accessPanel(view){
   if(APP !== 'zv' || own !== uid) return;
   const box = document.createElement('div');
   box.innerHTML = `<div class="panel zc-cloud"><h2>Доступ для інших користувачів</h2>
-    <p class="hint">Тут можна дати іншій людині доступ лише до «Постачання та замовлення» (9119). До «Звітності» вона не матиме доступу. Спершу створіть цій людині логін у Supabase (Authentication → Users → Add user), потім впишіть її пошту нижче.</p>
+    <p class="hint">Тут можна дати іншій людині доступ лише до «Постачання та замовлення» (9119) або лише до сторінки «Pan BEERhoff» (працівник входить за посиланням «Звітності» і бачить тільки цю сторінку). До решти «Звітності» вона не матиме доступу. Спершу створіть цій людині логін у Supabase (Authentication → Users → Add user), потім впишіть її пошту нижче.</p>
     <div id="zcAcc" class="hint">Завантаження…</div>
     <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px"><input type="email" id="zcAccEmail" placeholder="пошта користувача" style="min-width:240px;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:10px">
-    <button class="btn primary" id="zcAccAdd">Дати доступ до 9119</button></div><p class="hint" id="zcAccRes"></p></div>`;
+    <button class="btn primary" id="zcAccAdd">Дати доступ до 9119</button><button class="btn primary" id="zcAccPan" title="Працівник бачитиме лише сторінку «Pan BEERhoff»: описи переглядає, націнку, снеки, переоблік і касу змінює">Дати доступ до Pan BEERhoff</button></div><p class="hint" id="zcAccRes"></p>
+    <details class="hint" style="margin-top:6px"><summary style="cursor:pointer">Оновлення бази для доступу до «Pan BEERhoff» (один раз)</summary>Перед першою видачею доступу до «Pan BEERhoff» натисніть «Скопіювати SQL», відкрийте Supabase → SQL Editor → New query, вставте текст і натисніть Run. Він дозволяє давати доступ до цієї сторінки і забороняє працівникам змінювати описи напоїв і чаю (їх змінює лише власник). Повторний запуск безпечний.<div class="row" style="margin-top:6px"><button class="btn" id="zcPanSql">Скопіювати SQL</button></div></details></div>`;
   const first = view.querySelectorAll('.zc-cloud')[1]; (first && first.nextSibling ? view.insertBefore(box.firstElementChild, first.nextSibling) : view.appendChild(box.firstElementChild));
   const fill = async () => { const el = $('zcAcc'); if(!el) return;
     const { data, error } = await sb.rpc('zv_members');
     if(error){ el.textContent = /zv_members|does not exist|schema cache/i.test(error.message || '') ? 'Щоб користуватися доступами, виконайте в Supabase оновлення бази (файл supabase-access.sql).' : 'Не вдалося отримати перелік: ' + error.message; return; }
-    el.innerHTML = (data || []).length ? `<table class="list"><tbody>${data.map((r, i) => `<tr><td>${H(r.email)}</td><td>«${H(APP_NAMES[r.app] || r.app)}»</td><td><button class="btn" data-zrv="${i}">Забрати доступ</button></td></tr>`).join('')}</tbody></table>` : 'Доступ ще нікому не надано.';
+    el.innerHTML = (data || []).length ? `<table class="list"><tbody>${data.map((r, i) => `<tr><td>${H(r.email)}</td><td>«${H(r.app === PAN_APP ? 'Pan BEERhoff' : (APP_NAMES[r.app] || r.app))}»</td><td><button class="btn" data-zrv="${i}">Забрати доступ</button></td></tr>`).join('')}</tbody></table>` : 'Доступ ще нікому не надано.';
     el.querySelectorAll('[data-zrv]').forEach(b => b.onclick = async () => { if(!b.dataset.armed){ b.dataset.armed = 1; b.textContent = 'Забрати? Ще раз'; return; }
       const r = data[+b.dataset.zrv]; const { error } = await sb.rpc('zv_revoke', { p_member: r.member, p_app: r.app }); if(error) alert(error.message); fill(); }); };
   $('zcAccAdd').onclick = async () => { const em = $('zcAccEmail').value.trim(); if(!em) return; const res = $('zcAccRes');
     const { error } = await sb.rpc('zv_grant', { p_email: em, p_app: 'z9119' });
     if(error){ res.textContent = /not found|не знайдено/i.test(error.message) ? 'Користувача з такою поштою немає. Спершу створіть його в Supabase: Authentication → Users → Add user.' : error.message; return; }
     res.textContent = 'Готово: ' + em + ' тепер може входити в «Постачання та замовлення» за посиланням ' + location.origin + location.pathname.replace(/[^/]*$/, '') + '9119.html'; $('zcAccEmail').value = ''; fill(); };
+  $('zcAccPan').onclick = async () => { const em = $('zcAccEmail').value.trim(); if(!em) return; const res = $('zcAccRes');
+    const { error } = await sb.rpc('zv_grant', { p_email: em, p_app: PAN_APP });
+    if(error){ res.textContent = /unknown app/i.test(error.message) ? 'Спершу виконайте в Supabase оновлення бази: розгорніть «Оновлення бази для доступу до «Pan BEERhoff»» нижче й натисніть «Скопіювати SQL».' : /not found|не знайдено/i.test(error.message) ? 'Користувача з такою поштою немає. Спершу створіть його в Supabase: Authentication → Users → Add user.' : error.message; return; }
+    res.textContent = 'Готово: ' + em + ' тепер може входити за посиланням ' + location.origin + location.pathname + ' і бачитиме лише сторінку «Pan BEERhoff».'; $('zcAccEmail').value = ''; fill(); };
+  $('zcPanSql').onclick = ev => { const b = ev.currentTarget; const ok = () => { b.textContent = 'Скопійовано ✓'; setTimeout(() => { b.textContent = 'Скопіювати SQL'; }, 1500); };
+    if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(PAN_SQL).then(ok, () => prompt('Скопіюйте SQL:', PAN_SQL)); else prompt('Скопіюйте SQL:', PAN_SQL); };
   fill();
 }
+const PAN_SQL = "-- Оновлення бази для сторінки «Pan BEERhoff» у «Звітності» (build 241).\n-- Вставте весь текст у Supabase → SQL Editor → New query і натисніть Run. Повторний запуск безпечний.\n-- 1) Доступ можна давати й до 'pan' (лише сторінка «Pan BEERhoff»): zv_can уже пускає учасника до рядків app 'pan', якщо є такий запис у zv_access.\n-- 2) Описи напоїв і чаю ('Pan BEERhoff/описи.json') змінює лише власник даних; решту рядків — як раніше (свої дані або за наданим доступом).\n\ncreate or replace function public.zv_grant(p_email text, p_app text) returns void\nlanguage plpgsql security definer set search_path = '' as $$\ndeclare m uuid;\nbegin\n  if auth.uid() is null then raise exception 'not authenticated'; end if;\n  if p_app not in ('z9119', 'zv', 'pan') then raise exception 'unknown app'; end if;\n  select id into m from auth.users where lower(email) = lower(trim(p_email));\n  if m is null then raise exception 'user not found'; end if;\n  if m = auth.uid() then raise exception 'це ваш власний акаунт'; end if;\n  insert into public.zv_access(owner, member, app) values (auth.uid(), m, p_app) on conflict do nothing;\nend $$;\nrevoke all on function public.zv_grant(text, text) from public, anon;\ngrant execute on function public.zv_grant(text, text) to authenticated;\n\n-- чи можна цьому користувачу записувати рядок: описи «Pan BEERhoff» — лише власник\ncreate or replace function public.zv_can_write(p_owner text, p_app text, p_key text) returns boolean\nlanguage sql stable security definer set search_path = '' as $$\n  select public.zv_can(p_owner, p_app) and not (p_app = 'pan' and p_key like 'Pan BEERhoff/опис%' and p_owner <> auth.uid()::text)\n$$;\nrevoke all on function public.zv_can_write(text, text, text) from public, anon;\ngrant execute on function public.zv_can_write(text, text, text) to authenticated;\n\ndrop policy if exists \"zv_data access\" on public.zv_data;\ndrop policy if exists \"zv_data read\" on public.zv_data;\ndrop policy if exists \"zv_data insert\" on public.zv_data;\ndrop policy if exists \"zv_data update\" on public.zv_data;\ndrop policy if exists \"zv_data delete\" on public.zv_data;\ncreate policy \"zv_data read\" on public.zv_data for select to authenticated\n  using (public.zv_can(owner::text, app));\ncreate policy \"zv_data insert\" on public.zv_data for insert to authenticated\n  with check (public.zv_can_write(owner::text, app, key));\ncreate policy \"zv_data update\" on public.zv_data for update to authenticated\n  using (public.zv_can_write(owner::text, app, key)) with check (public.zv_can_write(owner::text, app, key));\ncreate policy \"zv_data delete\" on public.zv_data for delete to authenticated\n  using (public.zv_can_write(owner::text, app, key));\n";
 
 /* ---------- підключення до програми ---------- */
 C.start = async function(){
