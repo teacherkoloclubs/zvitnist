@@ -42,8 +42,18 @@ http.createServer(async (req, res) => {
       return send(res, 200, { id, email: em, aud: 'authenticated', role: 'authenticated' }); }
     if(p === '/sb/auth/v1/logout') return send(res, 204, null);
     if(p === '/sb/auth/v1/recover') return send(res, 200, {});
+    if(p === '/sb/rest/v1/zv_pan_link'){ const id = who(req); global.PANL = global.PANL || new Map(); const v = PANL.get(id); return send(res, 200, v ? [v] : []); }
     if(p === '/sb/rest/v1/zv_access'){ const id = who(req); const m = (u.query.member || '').replace(/^eq\./, ''); return send(res, 200, ACCESS.filter(a => (a.member === id || a.owner === id) && (!m || a.member === m)).map(a => ({ owner: a.owner, app: a.app }))); }
     if(p.startsWith('/sb/rest/v1/rpc/')){ const id = who(req); const fn = p.slice(16); const j = JSON.parse(raw || '{}');
+      if(fn.startsWith('zv_pan_')){ // посилання «Pan BEERhoff» (tools/supabase-pan.sql, build 243)
+        global.PANL = global.PANL || new Map(); const byTok = t => [...PANL.entries()].find(([, v]) => v.token === t && String(t).length >= 40);
+        if(fn === 'zv_pan_make'){ if(!id) return send(res, 401, { message: 'not authenticated' }); const t = (require('crypto').randomUUID() + require('crypto').randomUUID()).replace(/-/g, ''); PANL.set(id, { token: t, created_at: new Date().toISOString() }); return send(res, 200, JSON.stringify(t), 'application/json'); }
+        if(fn === 'zv_pan_off'){ PANL.delete(id); return send(res, 204, null); }
+        const L = byTok(j.p_token);
+        if(fn === 'zv_pan_rows'){ if(!L) return send(res, 400, { message: 'bad link' }); return send(res, 200, [...rows.values()].filter(r => r.owner === L[0] && r.app === 'pan' && (!j.p_keys || j.p_keys.includes(r.key))).map(r => ({ key: r.key, body: j.p_body ? r.body : null, hash: r.hash, ts: r.ts }))); }
+        if(fn === 'zv_pan_put'){ if(!L) return send(res, 400, { message: 'bad link' }); if(j.p_key !== 'Pan BEERhoff/робоче.json') return send(res, 400, { message: 'read only' });
+          rows.set(L[0] + '|pan|' + j.p_key, { owner: L[0], app: 'pan', key: j.p_key, body: j.p_body, hash: j.p_hash, ts: j.p_ts, dev: j.p_dev, updated_at: new Date().toISOString() }); return send(res, 204, null); }
+      }
       if(fn === 'zv_grant'){ const em = Object.keys(USERS).find(k => k === j.p_email.toLowerCase()); if(!em) return send(res, 400, { message: 'user not found' }); if(!ACCESS.some(a => a.owner === id && a.member === USERS[em].id && a.app === j.p_app)) ACCESS.push({ owner: id, member: USERS[em].id, app: j.p_app }); return send(res, 204, null); }
       if(fn === 'zv_revoke'){ for(let i = ACCESS.length - 1; i >= 0; i--) if(ACCESS[i].owner === id && ACCESS[i].member === j.p_member && ACCESS[i].app === j.p_app) ACCESS.splice(i, 1); return send(res, 204, null); }
       if(fn === 'zv_usage'){ if(!usageFn) return send(res, 404, { code: 'PGRST202', message: 'Could not find the function public.zv_usage without parameters in the schema cache' });
