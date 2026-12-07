@@ -117,6 +117,14 @@ http.createServer(async (req, res) => {
         if(fn === 'zv_prom_state') return send(res, 200, { v: 2, key: PR.key, start: PR.start, cron: true, sent_at: PR.sent || null, ok_at: PR.sent || null, ok_n: 2, err: null, pending: 0 });
         if(fn === 'zv_prom_pull') return send(res, 200, { got: 0, pending: 0, err: null });
         if(fn === 'zv_prom_refresh'){ if(!PR.key) return send(res, 200, { key: false, got: 0 }); PR.sent = new Date().toISOString(); return send(res, 200, { key: true, got: 0, sent: 1, pending: 0 }); } }
+      if(fn.startsWith('zv_bank_')){ // банки API (tools/supabase-bank.sql): рядок zv-bank 'Банк/Приват' сервер «пише» при refresh
+        global.BK = global.BK || { keys: {}, sent: null };
+        if(fn === 'zv_bank_key'){ if(![...rows.values()].some(r => r.owner === id)) return send(res, 400, { message: 'Токен може зберегти лише власник даних' }); if(j.p_token === '') delete BK.keys[j.p_fop]; else BK.keys[j.p_fop] = { start: j.p_start }; return send(res, 200, { ok: true, sent: 1 }); }
+        if(fn === 'zv_bank_state') return send(res, 200, { v: 1, cron: true, rows: Object.entries(BK.keys).map(([f, v]) => ({ fop: f, bank: 'privat', key: true, start: v.start, sent_at: BK.sent, ok_at: BK.sent, ok_n: 2, err: null, pending: 0, accs: ['UA00TEST'] })) });
+        if(fn === 'zv_bank_pull') return send(res, 200, { got: 0, pending: 0, err: null });
+        if(fn === 'zv_bank_refresh'){ BK.sent = new Date().toISOString(); const ops = {}; Object.keys(BK.keys).forEach(f => { ops[f] = [{ id: 'M1.1', a: 'UA00TEST', d: '2026-12-02', tm: '10:00', s: 2084.26, k: 'C', t: 'Переказ коштiв на суму 2116 грн за виключ. винагор. 31.74 грн', cn: 'ТОВ ТЕСТ' }]; });
+          const body = JSON.stringify({ type: 'zv-bank', at: BK.sent, st: {}, ops }); rows.set(id + '|zv-bank|Банк/Приват', { owner: id, app: 'zv-bank', key: 'Банк/Приват', body, hash: 'bk' + Date.now(), ts: Date.now(), dev: 'ПриватБанк' });
+          return send(res, 200, { got: 0, sent: 1, pending: 0 }); } }
       if(fn.startsWith('zv_rz_')){ // Rozetka (tools/supabase-rozetka.sql): спрощена імітація; рядок z9119-rozetka тест кладе через /__seed
         global.RZ = global.RZ || { key: false, start: null };
         if(fn === 'zv_rz_key'){ if(![...rows.values()].some(r => r.owner === id)) return send(res, 400, { message: 'Логін Rozetka може зберегти лише власник даних' }); if(j.p_login === '') RZ.key = RZ.api = false; else { if(j.p_login && j.p_pass) RZ.key = true; if(j.p_api) RZ.key = RZ.api = true; } if(j.p_start) RZ.start = j.p_start; return send(res, 200, { ok: true, sent: RZ.key ? 1 : 0 }); }
