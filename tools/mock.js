@@ -149,11 +149,11 @@ http.createServer(async (req, res) => {
         if(fn === 'zv_cb_close'){ let jb = [...CB.jobs.values()].find(x => x.kind === 'close' && (x.st === 'new' || x.st === 'sent')); if(!jb){ jb = { id: 'close-' + Date.now(), kind: 'close', st: 'new' }; CB.jobs.set(jb.id, jb); } step(); return send(res, 200, st([jb.id])); } }
       if(fn === 'zv_members') return send(res, 200, ACCESS.filter(a => a.owner === id).map(a => ({ member: a.member, app: a.app, email: Object.keys(USERS).find(k => USERS[k].id === a.member) }))); }
     if(p === '/sb/rest/v1/zv_data'){ const id = who(req); if(!id) return send(res, 401, { message: 'JWT expired', code: 'PGRST301' });
-      if(req.method === 'GET'){ const sel = (u.query.select || '*').split(','); const app = (u.query.app || '').replace(/^eq\./, ''); const keys = u.query.key ? parseIn(u.query.key) : null;
-        const ow = (u.query.owner || '').replace(/^eq\./, ''); const out = [...rows.values()].filter(r => can(id, r.owner, r.app) && (!ow || r.owner === ow) && r.app === app && (!keys || keys.includes(r.key))).map(r => { const o = {}; sel.forEach(s => o[s] = r[s]); return o; });
+      if(req.method === 'GET'){ const sel = (u.query.select || '*').split(','); const appQ = u.query.app || '', apps = parseIn(appQ) || [appQ.replace(/^eq\./, '')]; const keys = u.query.key ? parseIn(u.query.key) : null;
+        const ow = (u.query.owner || '').replace(/^eq\./, ''); const out = [...rows.values()].filter(r => can(id, r.owner, r.app) && (!ow || r.owner === ow) && apps.includes(r.app) && (!keys || keys.includes(r.key))).map(r => { const o = {}; sel.forEach(s => o[s] = r[s]); return o; });
         return send(res, 200, out); }
       if(req.method === 'POST'){ let arr = JSON.parse(raw); if(!Array.isArray(arr)) arr = [arr];
-        for(const r of arr){ if(!can(id, r.owner, r.app)) return send(res, 403, { message: 'new row violates row-level security policy' }); rows.set(r.owner + '|' + r.app + '|' + r.key, Object.assign({}, r, { updated_at: new Date().toISOString() })); }
+        for(const r of arr){ if(!can(id, r.owner, r.app) || (r.app === 'pan' && /^Pan BEERhoff\/опис/.test(r.key) && r.owner !== id)) return send(res, 403, { message: 'new row violates row-level security policy' }); rows.set(r.owner + '|' + r.app + '|' + r.key, Object.assign({}, r, { updated_at: new Date().toISOString() })); }
         return send(res, 201, null); } }
     if(p.startsWith('/sb/storage/v1/object')){ const id = who(req); if(!id) return send(res, 400, { statusCode: '403', error: 'Unauthorized', message: 'invalid jwt' });
       let rest = p.slice('/sb/storage/v1/object/'.length);
