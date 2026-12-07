@@ -478,7 +478,7 @@ async function boot(session){
   recoverFiles().catch(e => console.warn('recover', e)).finally(() => fetchScans().catch(e => console.warn(e)));
   if(hasLocalChanges()) schedulePush(500);
   fetchUsage(true).catch(e => console.warn('usage', e));
-  checkInbox().catch(e => console.warn('inbox', e)); checkDec().catch(e => console.warn('dec', e)); npCheck().catch(e => console.warn('np', e)); promCheck().catch(e => console.warn('prom', e)); rzCheck().catch(e => console.warn('rozetka', e)); chatCheck().catch(e => console.warn('chat', e)); cbCheck().then(() => cbrCheck()).catch(e => console.warn('cb', e)); setTimeout(() => mkCheck().catch(e => console.warn('mk', e)), 8000); autoReport().catch(e => console.warn('report', e)); if(S.tab === 'report') safeRender();
+  checkInbox().catch(e => console.warn('inbox', e)).finally(() => planSync().catch(e => console.warn('plan', e))); planCheck().catch(e => console.warn('plan', e)); checkDec().catch(e => console.warn('dec', e)); npCheck().catch(e => console.warn('np', e)); promCheck().catch(e => console.warn('prom', e)); rzCheck().catch(e => console.warn('rozetka', e)); chatCheck().catch(e => console.warn('chat', e)); cbCheck().then(() => cbrCheck()).catch(e => console.warn('cb', e)); setTimeout(() => mkCheck().catch(e => console.warn('mk', e)), 8000); autoReport().catch(e => console.warn('report', e)); if(S.tab === 'report') safeRender();
 }
 /* Одноразове відновлення переліку сканів і файлів «Архіву документів» (build 195). До build 194 збереження одразу після відкриття сторінки
    (до того, як файли прочитано з браузера) записувало порожній перелік, і хмара роздавала його всім пристроям; самі файли в сховищі лишалися.
@@ -503,7 +503,7 @@ async function recoverFiles(force){
 /* перевірка змін з інших пристроїв */
 async function poll(){ if(!C.ready || st.busy || S.paused || document.visibilityState !== 'visible') return;
   if((Number(S.data._ts) || 0) > (Number(S.data._savedTs) || 0)) return schedulePush(200);
-  try { await pull(); st.offline = false; await checkInbox(); await checkDec(); await npCheck(); await promCheck(); await rzCheck(); await chatCheck(); await cbCheck(); await cbrCheck(); await mkCheck(); } catch(e){ if(isNet(e)) st.offline = true; } mark(); if(!st.offline) fetchUsage().catch(() => {}); }
+  try { await pull(); st.offline = false; await checkInbox(); await planSync(); await planCheck(); await checkDec(); await npCheck(); await promCheck(); await rzCheck(); await chatCheck(); await cbCheck(); await cbrCheck(); await mkCheck(); } catch(e){ if(isNet(e)) st.offline = true; } mark(); if(!st.offline) fetchUsage().catch(() => {}); }
 
 /* ---------- ліміти тарифу Supabase Pro (розмір бази й сховища) ---------- */
 const LIM = { db: 8 * 1024 ** 3, storage: 100 * 1024 ** 3 };
@@ -691,6 +691,23 @@ async function checkDec(){ if(APP !== 'z9119' || !C.ready || typeof z9ApplyDec !
   const r = (data || []).find(x => x.key === DEC_KEY); if(!r || meta.decHash === r.hash) return 0;
   let n = 0; try { const B = JSON.parse(r.body); n = z9ApplyDec(B.items || {}); } catch(e){ console.warn('dec', e); }
   meta.decHash = r.hash; saveMeta(); if(n) schedulePush(300); return n; }
+
+/* ---------- план виручки інтернет-магазину: «Звітність» → 9119 (build 240 / 9119 build 52) ----------
+   «Звітність» власника рахує план поточного й наступного місяця (mvPlan9119) і кладе його в рядок z9119-out 'План/9119', коли він змінився.
+   9119 (будь-який користувач, доступ як до z9119) читає рядок, тримає в meta.plan9 і показує угорі сторінки (z9PlanBar). */
+const PLAN_KEY = 'План/9119';
+async function planSync(){ if(APP !== 'zv' || !C.ready || !isOwner() || typeof mvPlan9119 !== 'function') return 0;
+  let P = null; try { P = mvPlan9119(); } catch(e){ console.warn('plan', e); return 0; } if(!P) return 0;
+  const body = JSON.stringify(P), h = hash(body); if(meta.planOut === h) return 0;
+  const { error } = await sb.from(TABLE).upsert([{ owner: own, app: OUT_APP, key: PLAN_KEY, body, hash: h, ts: Date.now(), dev: email }], { onConflict: 'owner,app,key' });
+  if(error) throw error; meta.planOut = h; saveMeta(); return 1; }
+async function planCheck(){ if(APP !== 'z9119' || !C.ready) return 0;
+  const { data, error } = await sb.from(TABLE).select('key,body,hash').eq('owner', own).eq('app', OUT_APP).in('key', [PLAN_KEY]); if(error) throw error;
+  const r = (data || [])[0]; if(!r){ if(meta.plan9){ meta.plan9 = null; meta.planHash = ''; saveMeta(); planBarC(); } return 0; }
+  if(r.hash === meta.planHash) return 0;
+  try { meta.plan9 = JSON.parse(r.body); } catch(e){ return 0; } meta.planHash = r.hash; saveMeta(); planBarC(); return 1; }
+const planBarC = () => { try { if(typeof z9PlanBar === 'function') z9PlanBar(); } catch(e){ console.warn(e); } };
+C.plan = () => meta.plan9 || null;
 
 /* ---------- Нова пошта (9119): статуси ТТН ----------
    Сервер (tools/supabase-np.sql: pg_cron кожні 15 хв + pg_net) пише відповідь НП у рядок z9119-np 'НП/статуси' {items:{ттн:{c,s,cod,ap,…}}, at, err}.
