@@ -478,7 +478,7 @@ async function boot(session){
   recoverFiles().catch(e => console.warn('recover', e)).finally(() => fetchScans().catch(e => console.warn(e)));
   if(hasLocalChanges()) schedulePush(500);
   fetchUsage(true).catch(e => console.warn('usage', e));
-  checkInbox().catch(e => console.warn('inbox', e)); checkDec().catch(e => console.warn('dec', e)); npCheck().catch(e => console.warn('np', e)); promCheck().catch(e => console.warn('prom', e)); rzCheck().catch(e => console.warn('rozetka', e)); chatCheck().catch(e => console.warn('chat', e)); cbCheck().catch(e => console.warn('cb', e)); autoReport().catch(e => console.warn('report', e)); if(S.tab === 'report') safeRender();
+  checkInbox().catch(e => console.warn('inbox', e)); checkDec().catch(e => console.warn('dec', e)); npCheck().catch(e => console.warn('np', e)); promCheck().catch(e => console.warn('prom', e)); rzCheck().catch(e => console.warn('rozetka', e)); chatCheck().catch(e => console.warn('chat', e)); cbCheck().then(() => cbrCheck()).catch(e => console.warn('cb', e)); setTimeout(() => mkCheck().catch(e => console.warn('mk', e)), 8000); autoReport().catch(e => console.warn('report', e)); if(S.tab === 'report') safeRender();
 }
 /* Одноразове відновлення переліку сканів і файлів «Архіву документів» (build 195). До build 194 збереження одразу після відкриття сторінки
    (до того, як файли прочитано з браузера) записувало порожній перелік, і хмара роздавала його всім пристроям; самі файли в сховищі лишалися.
@@ -503,7 +503,7 @@ async function recoverFiles(force){
 /* перевірка змін з інших пристроїв */
 async function poll(){ if(!C.ready || st.busy || S.paused || document.visibilityState !== 'visible') return;
   if((Number(S.data._ts) || 0) > (Number(S.data._savedTs) || 0)) return schedulePush(200);
-  try { await pull(); st.offline = false; await checkInbox(); await checkDec(); await npCheck(); await promCheck(); await rzCheck(); await chatCheck(); await cbCheck(); } catch(e){ if(isNet(e)) st.offline = true; } mark(); if(!st.offline) fetchUsage().catch(() => {}); }
+  try { await pull(); st.offline = false; await checkInbox(); await checkDec(); await npCheck(); await promCheck(); await rzCheck(); await chatCheck(); await cbCheck(); await cbrCheck(); await mkCheck(); } catch(e){ if(isNet(e)) st.offline = true; } mark(); if(!st.offline) fetchUsage().catch(() => {}); }
 
 /* ---------- ліміти тарифу Supabase Pro (розмір бази й сховища) ---------- */
 const LIM = { db: 8 * 1024 ** 3, storage: 100 * 1024 ** 3 };
@@ -766,6 +766,13 @@ C.prom = {
   refresh: async () => { const r = await npRpc('zv_prom_refresh', { p_owner: own }); if(r.nosql || !r.key) return r;
     let err = ''; for(let i = 0; i < 8; i++){ await sleep(2500); const p = await npRpc('zv_prom_pull', { p_owner: own }); err = p.err || ''; if(!p.pending) break; }
     const added = await promCheck(true); return Object.assign(r, { err, added }); },
+  /* build 51: змінити статус замовлення в Prom (сервер: zv_prom_status → POST /orders/set_status); чекаємо відповіді до ~12 с */
+  status: async (ref, id, status, reason, text) => { const r = await npRpc('zv_prom_status', { p_owner: own, p_ref: ref, p_id: String(id), p_status: status, p_reason: reason || null, p_text: text || null });
+    if(r.nosql || r.nokey || !r.id) return r;
+    for(let i = 0; i < 6; i++){ await sleep(2000); const a = await npRpc('zv_prom_status_res', { p_owner: own, p_ids: [r.id] }); const j = (Array.isArray(a) ? a : [])[0];
+      if(j && j.st !== 'sent'){ r.job = j; break; } }
+    return r; },
+  statusRes: async ids => { const a = await npRpc('zv_prom_status_res', { p_owner: own, p_ids: ids }); return Array.isArray(a) ? a : []; },
 };
 
 /* ---------- Rozetka (9119): нові замовлення в «Онлайн продажі» ----------
@@ -841,8 +848,20 @@ async function cbCheck(){ if(APP !== 'z9119' || !C.ready) return 0;
   const r = ids.length ? await npRpc('zv_cb_step', { p_owner: own, p_ids: ids }) : await npRpc('zv_cb_state', { p_owner: own });
   if(r.nosql){ meta.cb = { nosql: true, at: Date.now() }; saveMeta(); return 0; }
   cbKeep(r); return cbApply(r, ids); }
+/* build 51: чеки каси з Checkbox, і створені не з програми (сервер раз на 10 хв: рядок z9119-cb 'Checkbox/чеки'); тримаємо в пам’яті, програма прив’язує їх до замовлень */
+const CB_APP = 'z9119-cb', CB_KEY = 'Checkbox/чеки'; let cbrMem = null, cbrHash = '';
+async function cbrCheck(){ if(APP !== 'z9119' || !C.ready) return 0;
+  const { data, error } = await sb.from(TABLE).select('key,hash').eq('owner', own).eq('app', CB_APP).in('key', [CB_KEY]); if(error) throw error;
+  const h = ((data || [])[0] || {}).hash;
+  if(h && h !== cbrHash){ const { data: rows, error: e2 } = await sb.from(TABLE).select('key,body,hash').eq('owner', own).eq('app', CB_APP).in('key', [CB_KEY]); if(e2) throw e2;
+    const r = (rows || [])[0]; if(r){ try { const B = JSON.parse(r.body); cbrMem = B.items || {}; cbrHash = r.hash; } catch(e){} } }
+  let n = 0; try { n = cbrMem && typeof z9ApplyCbExt === 'function' ? z9ApplyCbExt(cbrMem) : 0; } catch(e){ console.warn('cb ext', e); }
+  if(n) schedulePush(300); return n; }
+/* build 51: стан і ТТН з програми в маркетплейси (програма сама вирішує, що передати) */
+async function mkCheck(){ if(APP !== 'z9119' || !C.ready || typeof z9MkSync !== 'function') return 0; const n = await z9MkSync(); if(n) schedulePush(300); return n || 0; }
 C.cb = {
   data: () => (meta.cb && !meta.cb.nosql ? meta.cb : null),
+  ext: () => cbrMem || {},
   state: async () => { const r = await npRpc('zv_cb_state', { p_owner: own }); if(r.nosql){ meta.cb = { nosql: true, at: Date.now() }; saveMeta(); return r; } cbKeep(r); cbApply(r); return r; },
   saveCfg: async p => { if(!isOwner()) throw new Error('Налаштування Checkbox змінює лише власник даних'); const r = await npRpc('zv_cb_cfg', { p_cfg: p }); if(r.nosql) throw new Error('спочатку виконайте SQL у Supabase'); cbKeep(r); return r; },
   copySql: () => copySqlFile('tools/supabase-checkbox.sql', /zv_cb_tick/),

@@ -25,6 +25,7 @@ http.createServer(async (req, res) => {
   if(p === '/__body'){ const r = rows.get(u.query.k); return send(res, 200, r ? r.body : 'null'); }
   if(p === '/__cblog') return send(res, 200, CB.log);
   if(p === '/__nplog') return send(res, 200, NP.log || []);
+  if(p === '/__prlog') return send(res, 200, (global.PR && PR.log) || []);
   if(p === '/__chat'){ global.CH = global.CH || { out: [], n: 900, fail: false, read: 0 }; if(u.query.fail != null) CH.fail = u.query.fail === '1'; return send(res, 200, CH); }
   if(p === '/__cbauto'){ const id = '4a1b2c3d-0000-4000-8000-' + String(Date.now()).slice(-12); CB.jobs.set(id, { id, kind: 'sell', ref: u.query.ref, auto: true, st: 'new', at: new Date().toISOString(), payload: { goods: [{ good: { code: 'A1', name: 'Товар', price: 10000 }, quantity: 1000 }], payments: [{ type: 'CASHLESS', value: 10000, label: 'Післяплата Нова пошта' }] } }); return send(res, 200, { id }); }
   if(p === '/__usage'){ usageFn = u.query.on !== '0'; return send(res, 200, { ok: 1 }); }
@@ -96,7 +97,14 @@ http.createServer(async (req, res) => {
         global.PR = global.PR || { key: false, start: null };
         if(fn === 'zv_prom_key'){ if(![...rows.values()].some(r => r.owner === id)) return send(res, 400, { message: 'Токен може зберегти лише власник даних' }); if(j.p_token !== null) PR.key = !!(j.p_token || '').trim(); if(j.p_start) PR.start = j.p_start; return send(res, 200, { ok: true, sent: PR.key ? 1 : 0 }); }
         const ow = j.p_owner; if(!can(id, ow, 'z9119')) return send(res, 400, { message: 'no access' });
-        if(fn === 'zv_prom_state') return send(res, 200, { key: PR.key, start: PR.start, cron: true, sent_at: PR.sent || null, ok_at: PR.sent || null, ok_n: 2, err: null, pending: 0 });
+        // build 51: зміна статусу в Prom; відповідь «done» одразу, крім замовлення 999 (помилка); рядок 'Prom/замовлення' отримує новий st
+        PR.jobs = PR.jobs || []; PR.log = PR.log || [];
+        if(fn === 'zv_prom_status'){ if(!PR.key) return send(res, 200, { nokey: true }); const jb = { id: PR.jobs.length + 1, oid: +j.p_id, ref: j.p_ref, status: j.p_status, st: +j.p_id === 999 ? 'error' : 'done', err: +j.p_id === 999 ? 'Order status cannot be changed' : null, at: new Date().toISOString() };
+          PR.jobs.push(jb); PR.log.push({ id: j.p_id, status: j.p_status, reason: j.p_reason, text: j.p_text });
+          const rk = ow + '|z9119-prom|Prom/замовлення', r = rows.get(rk); if(r && jb.st === 'done'){ const B = JSON.parse(r.body); if(B.items[j.p_id]){ B.items[j.p_id].st = j.p_status; delete B.items[j.p_id].stn; r.body = JSON.stringify(B); r.hash = 'pr' + Date.now(); r.ts = Date.now(); } }
+          return send(res, 200, { id: jb.id }); }
+        if(fn === 'zv_prom_status_res') return send(res, 200, PR.jobs.filter(x => !j.p_ids || j.p_ids.includes(x.id)));
+        if(fn === 'zv_prom_state') return send(res, 200, { v: 2, key: PR.key, start: PR.start, cron: true, sent_at: PR.sent || null, ok_at: PR.sent || null, ok_n: 2, err: null, pending: 0 });
         if(fn === 'zv_prom_pull') return send(res, 200, { got: 0, pending: 0, err: null });
         if(fn === 'zv_prom_refresh'){ if(!PR.key) return send(res, 200, { key: false, got: 0 }); PR.sent = new Date().toISOString(); return send(res, 200, { key: true, got: 0, sent: 1, pending: 0 }); } }
       if(fn.startsWith('zv_rz_')){ // Rozetka (tools/supabase-rozetka.sql): спрощена імітація; рядок z9119-rozetka тест кладе через /__seed
@@ -120,7 +128,7 @@ http.createServer(async (req, res) => {
           return send(res, 200, { ok: true, id: q.id }); }
         if(fn === 'zv_chat_read'){ let n = 0; Object.values(B.msgs).forEach(m => { if(m.r === j.p_room && !m.me && m.s){ delete m.s; n++; } }); if(n) put(); CH.read++; return send(res, 200, { ok: true, n }); } }
       if(fn.startsWith('zv_cb_')){ // Checkbox (tools/supabase-checkbox.sql): спрощена імітація — кожен крок просуває чек на один стан
-        const st = ids => ({ cfg: CB.cfg, shift: { st: CB.shift, at: CB.shiftAt, chk: new Date().toISOString() }, err: CB.err, err_at: null, cron: true,
+        const st = ids => ({ cfg: CB.cfg, shift: { st: CB.shift, at: CB.shiftAt, chk: new Date().toISOString() }, err: CB.err, err_at: null, cron: true, v: 2, rs: { at: null, ok: '2026-12-07T18:00:00Z', err: null },
           jobs: [...CB.jobs.values()].filter(x => ids ? ids.includes(x.id) : true) });
         if(fn === 'zv_cb_cfg'){ if(![...rows.values()].some(r => r.owner === id)) return send(res, 400, { message: 'Налаштування Checkbox змінює лише власник даних' });
           const c = j.p_cfg || {}; if(c.clear){ CB.cfg = null; return send(res, 200, st([])); }
