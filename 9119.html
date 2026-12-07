@@ -203,7 +203,7 @@ th.tf-s[data-sort="▲"]::after,th.tf-s[data-sort="▼"]::after{content:" " attr
 <script src="config.js"></script><script src="supabase.js"></script><script>window.ZV_CLOUD_APP = {app:'z9119', title:'Постачання та замовлення', zipPrefix:'Онлайн 9119 копія', zipDir:'data-9119', other:{href:'index.html', title:'Звітність'}, bkDir:'backup-9119', prevKey:'z9119-data-prev',
    norm:d => normData(d), isEmpty:D => !((D.orders||[]).length || (D.products||[]).length),
    summary:(D, n) => [['замовлень', n('orders')], ['товарів', n('products')], ['покупців', n('customers')], ['надходжень', n('supplies')]].filter(x => x[1]).map(x => x[0]+' '+x[1]).join(', '),
-   help:[{tRe:/Перший запуск і збереження/, t:'Збереження даних у хмарі', h:"<ol><li><b>Хмарна версія.</b> Програма відкривається за посиланням у браузері на будь-якому пристрої (комп’ютер, телефон, планшет). Дані зберігаються в хмарній базі даних, а не в папці на комп’ютері.</li>\n<li><b>Значок на головному екрані.</b> Програму можна додати на головний екран як окремий застосунок: на iPhone/iPad у Safari «Поділитися» → «На екран „Додому“», на Android і в Chrome/Edge меню браузера → «Встановити застосунок». Значок програми бірюзовий з коробкою, у «Звітності» фіолетовий зі стовпчиками.</li>\n  <li><b>Робота з телефону.</b> На телефоні програма сама перебудовується під вузький екран: меню відкривається кнопкою <b>☰</b> угорі ліворуч і ховається після вибору вкладки; стан збереження показує кольорова крапка праворуч (зелена означає «збережено», помаранчева «зберігаю…»); широкі таблиці й таблиця товарів у замовленні чи надходженні гортаються пальцем вбік у своїй рамці; вікна з формами відкриваються на всю ширину, поля стоять одне під одним; поля введення мають більший шрифт, щоб iPhone не збільшував сторінку під час набору.</li>\n  <li><b>Вхід.</b> На кожному пристрої один раз увійдіть своєю поштою й паролем. Власник змінює пароль на вкладці <b>Дані</b>. Працівник пароль не змінює: його задає власник.</li>\n  <li><b>Збереження автоматичне.</b> Кожна зміна сама зберігається в хмару за секунду-дві, нічого натискати не треба. Угорі видно стан «☁ Збережено в хмарі». Зміни з інших пристроїв з’являються протягом 20 секунд.</li>\n  <li><b>Ліміти хмари</b> спільні для всіх програм і показуються лише у «Звітності» (значок «Ліміти» угорі біля «Збережено в хмарі»). Тут їх немає.</li>\n  <li><b>Без інтернету</b> працювати можна далі: зміни надішлються, щойно з’явиться зв’язок. Не закривайте вкладку, доки не побачите «Збережено в хмарі».</li>\n  <li><b>Дані з архіву .zip.</b> Старий архів «Онлайн 9119 копія ….zip» можна завантажити на вкладці <b>Дані</b> → «Відновити з архіву на пристрої…».</li>\n  <li><b>Резервні копії.</b> Щодня програма сама робить копію в хмарі, зберігаються останні 30. На вкладці <b>Дані</b> кожну копію можна завантажити або відновити, а також завантажити копію собі (.zip). Щоденну ZIP-копію собі на пристрій робіть у «Звітності»: її кнопка «Зробити щоденну ZIP копію» завантажує одну копію всіх програм, і дані цієї програми потрапляють туди в папку data-9119. Тут такої кнопки й нагадування немає. Відновити цю програму можна і з такої спільної копії: вона бере з архіву лише свою папку. У хмарі копії лежать під закодованим латинським іменем (сховище не приймає кирилицю), але в переліку й у завантаженому файлі назва українська.</li>\n  <li><b>Звіт для «Звітності»</b> передається сам: після кожної зміни замовлень звіт за всі місяці оновлюється в хмарі й автоматично з’являється у «Звітності» в «Доходи КВВ» → «Онлайн-замовлення 9119». Тому окремої вкладки «Звіт для Книги» в меню немає.</li>\n  <li><b>Підказки.</b> Наведіть мишку на кнопку, і з’явиться коротка підказка, що вона робить.</li>\n  <li><b>Кілька користувачів.</b> Власник «Звітності» може дати іншій людині доступ лише до цієї програми (у «Звітності»: Дані → «Доступ для інших користувачів»). Ця людина бачить і змінює ті самі дані 9119, а «Звітність» їй недоступна. Вкладку <b>Дані</b> (резервні копії, відновлення) бачить лише власник; працівник не може змінити пароль і має внизу лівого меню лише «Вийти з акаунта». Працювати можна одночасно: зміни одне одного з’являються протягом 20 секунд. Якщо двоє одночасно (протягом цих 20 секунд) створять нові замовлення, вони можуть отримати однаковий номер: тоді один номер виправте вручну.</li></ol>"}]};</script><script src="cloud.js?v=1796667224"></script><script src="tips.js?v=1796667224"></script>
+   help:[{tRe:/Перший запуск і збереження/, t:'Збереження даних у хмарі', h:"<ol><li><b>Хмарна версія.</b> Програма відкривається за посиланням у браузері на будь-якому пристрої (комп’ютер, телефон, планшет). Дані зберігаються в хмарній базі даних, а не в папці на комп’ютері.</li>\n<li><b>Значок на головному екрані.</b> Програму можна додати на головний екран як окремий застосунок: на iPhone/iPad у Safari «Поділитися» → «На екран „Додому“», на Android і в Chrome/Edge меню браузера → «Встановити застосунок». Значок програми бірюзовий з коробкою, у «Звітності» фіолетовий зі стовпчиками.</li>\n  <li><b>Робота з телефону.</b> На телефоні програма сама перебудовується під вузький екран: меню відкривається кнопкою <b>☰</b> угорі ліворуч і ховається після вибору вкладки; стан збереження показує кольорова крапка праворуч (зелена означає «збережено», помаранчева «зберігаю…»); широкі таблиці й таблиця товарів у замовленні чи надходженні гортаються пальцем вбік у своїй рамці; вікна з формами відкриваються на всю ширину, поля стоять одне під одним; поля введення мають більший шрифт, щоб iPhone не збільшував сторінку під час набору.</li>\n  <li><b>Вхід.</b> На кожному пристрої один раз увійдіть своєю поштою й паролем. Власник змінює пароль на вкладці <b>Дані</b>. Працівник пароль не змінює: його задає власник.</li>\n  <li><b>Збереження автоматичне.</b> Кожна зміна сама зберігається в хмару за секунду-дві, нічого натискати не треба. Угорі видно стан «☁ Збережено в хмарі». Зміни з інших пристроїв з’являються протягом 20 секунд.</li>\n  <li><b>Ліміти хмари</b> спільні для всіх програм і показуються лише у «Звітності» (значок «Ліміти» угорі біля «Збережено в хмарі»). Тут їх немає.</li>\n  <li><b>Без інтернету</b> працювати можна далі: зміни надішлються, щойно з’явиться зв’язок. Не закривайте вкладку, доки не побачите «Збережено в хмарі».</li>\n  <li><b>Дані з архіву .zip.</b> Старий архів «Онлайн 9119 копія ….zip» можна завантажити на вкладці <b>Дані</b> → «Відновити з архіву на пристрої…».</li>\n  <li><b>Резервні копії.</b> Щодня програма сама робить копію в хмарі, зберігаються останні 30. На вкладці <b>Дані</b> кожну копію можна завантажити або відновити, а також завантажити копію собі (.zip). Щоденну ZIP-копію собі на пристрій робіть у «Звітності»: її кнопка «Зробити щоденну ZIP копію» завантажує одну копію всіх програм, і дані цієї програми потрапляють туди в папку data-9119. Тут такої кнопки й нагадування немає. Відновити цю програму можна і з такої спільної копії: вона бере з архіву лише свою папку. У хмарі копії лежать під закодованим латинським іменем (сховище не приймає кирилицю), але в переліку й у завантаженому файлі назва українська.</li>\n  <li><b>Звіт для «Звітності»</b> передається сам: після кожної зміни замовлень звіт за всі місяці оновлюється в хмарі й автоматично з’являється у «Звітності» в «Доходи КВВ» → «Онлайн-замовлення 9119». Тому окремої вкладки «Звіт для Книги» в меню немає.</li>\n  <li><b>Підказки.</b> Наведіть мишку на кнопку, і з’явиться коротка підказка, що вона робить.</li>\n  <li><b>Кілька користувачів.</b> Власник «Звітності» може дати іншій людині доступ лише до цієї програми (у «Звітності»: Дані → «Доступ для інших користувачів»). Ця людина бачить і змінює ті самі дані 9119, а «Звітність» їй недоступна. Вкладку <b>Дані</b> (резервні копії, відновлення) бачить лише власник; працівник не може змінити пароль і має внизу лівого меню лише «Вийти з акаунта». Працювати можна одночасно: зміни одне одного з’являються протягом 20 секунд. Якщо двоє одночасно (протягом цих 20 секунд) створять нові замовлення, вони можуть отримати однаковий номер: тоді один номер виправте вручну.</li></ol>"}]};</script><script src="cloud.js?v=1796669293"></script><script src="tips.js?v=1796668579"></script>
 </head>
 <body>
 <aside>
@@ -224,7 +224,7 @@ th.tf-s[data-sort="▲"]::after,th.tf-s[data-sort="▼"]::after{content:" " attr
 <script>
 "use strict";
 /* ============ Постачання та замовлення (раніше «Онлайн-замовлення 9119»): облік замовлень з ПДВ (ФОП КВВ) ============ */
-const APP_BUILD = 50;
+const APP_BUILD = 51;
 const APP_NAME = 'Постачання та замовлення';
 const LS_KEY = 'z9119-data', IDB_NAME = 'z9119';
 const DATA_ROOT = 'data-9119', BK_ROOT = 'backup-9119', BK_KEEP = 30;
@@ -1151,7 +1151,7 @@ function z9ApplyNp(items){ if(!items) return 0; let n = 0;
     if(sd && !o.shipDate && !a.ship){ o.shipDate = sd; a.ship = sd; n++; }
     if(pd && !o.payDate && !a.pay){ o.payDate = pd; a.pay = pd; n++; }
     if(a.ship || a.pay) o.npAuto = a; }));
-  if(n) save();
+  if(n){ save(); mkSyncSoon(); }
   if(['orders','n9orders','settings'].includes(S.tab) && !$('dlg').open) render();
   return n; }
 window.z9ApplyNp = z9ApplyNp;
@@ -1298,7 +1298,7 @@ async function npPdf(o, kind){ const it = npMadeOf(o), ref = it && !it.del && di
 const NP_MKT = {wait:'передається…', done:'передано ✓', error:'не передано'};
 /* рядок під ТТН у картці замовлення: створити / наклейка / видалити / номер у маркетплейсі */
 function npTtnBar(o, isNew){ if(!npTtnOn() || isNew || o.cancel || !isN9() || !npIsNp(o)) return '';
-  const it = npMadeOf(o), mine = it && !it.del && o.ttn && digits(it.ttn)===digits(o.ttn), m = mkLink(o), mk = mine && it.mkt;
+  const it = npMadeOf(o), mine = it && !it.del && o.ttn && digits(it.ttn)===digits(o.ttn), m = mkLink(o), mk = it && it.mkt && (mine || (o.mkTtn && o.mkTtn===digits(o.ttn))) ? it.mkt : null;
   const fromMk = o.ttn && ((o.promAuto && o.promAuto.ttn===o.ttn) || (o.rzAuto && o.rzAuto.ttn===o.ttn));
   const own = ZV_CLOUD.isOwner && ZV_CLOUD.isOwner();
   if(!o.ttn) return `<div class="np-bar"><button type="button" class="btn" id="oTtn" title="Створити експрес-накладну Нової пошти для цього замовлення${m?' і передати номер у '+m.t:''}">Створити ТТН</button></div>`;
@@ -1511,11 +1511,22 @@ function promCust(D, h, pre){ const L = D.customers = D.customers || [];
   if(!c.phone && h.ph) c.phone = phFmt(h.ph); if(!c.region && h.region) c.region = h.region; if(!c.city && h.city) c.city = h.city;
   if(!c.email && h.email) c.email = h.email; if(!c.courier && h.courier) c.courier = h.courier; if(!c.branch && h.branch) c.branch = h.branch;
   return c; }
-/* уже створене замовлення: доповнити ТТН, скасування в Prom (поки немає оплати й відвантаження), Пром-оплату; стерте вручну вдруге не ставиться */
+/* build 51: стан замовлення на маркетплейсі (o.mkSt {st, t, at}) — видно в списку й картці; змінюється лише коли змінився в Prom/Rozetka */
+const PROM_ST = {pending:'Новий', received:'Прийнято', delivered:'Виконано', canceled:'Скасовано', paid:'Оплачено', draft:'Чернетка'};
+function mkStSet(o, st, t){ st = String(st==null?'':st); if(!st) return 0; t = String(t||''); const c = o.mkSt || {}; if(c.st===st && (c.t||'')===t) return 0; o.mkSt = {st, t, at:new Date().toISOString()}; return 1; }
+/* ТТН з маркетплейсу: порожнє поле — ставимо; якщо номер раніше поставив маркетплейс, а там його змінили, — замінюємо. Свій (вписаний вручну) номер не чіпаємо */
+function mkTtnUpd(o, a, ttn){ if(!ttn || digits(ttn)===digits(o.ttn)) return 0; if((!o.ttn && !a.ttn) || (o.ttn && a.ttn===o.ttn)){ o.ttn = String(ttn); a.ttn = o.ttn; return 1; } return 0; }
+/* скасування на маркетплейсі: скасовуємо, поки немає відвантаження і оплати (оплата, яку поставив сам маркетплейс, не заважає: її повернуть);
+   інакше лише позначка «скасовано на маркетплейсі — перевірте» (mkCxWarn) */
+function mkCancel(o, a, why){ if(o.cancel || a.cx) return 0; if(o.shipDate || (o.payDate && o.payDate!==a.pay)) return 0; o.cancel = true; o.reason = o.reason || why; a.cx = 1; return 1; }
+const mkCxWarn = o => !o.cancel && o.mkSt && (o.mkSt.st==='canceled' || (o.rzId && o.mkSt.g==='3'));
+/* уже створене замовлення: стан у Prom, ТТН, скасування, Пром-оплата, «Виконано» без ТТН (самовивіз) — дата відвантаження; стерте вручну вдруге не ставиться */
 function promUpdate(o, it){ const a = o.promAuto || {}; let n = 0;
-  if(it.ttn && !o.ttn && !a.ttn){ o.ttn = String(it.ttn); a.ttn = o.ttn; n++; }
-  if(it.st==='canceled' && !o.cancel && !o.payDate && !o.shipDate && !a.cx){ o.cancel = true; o.reason = o.reason || 'скасовано клієнтом'; a.cx = 1; n++; }
+  n += mkStSet(o, it.st, it.stn || PROM_ST[it.st] || it.st);
+  n += mkTtnUpd(o, a, it.ttn);
+  if(it.st==='canceled') n += mkCancel(o, a, 'скасовано в Prom');
   const pd = promPaid(it); if(pd && !o.payDate && !a.pay && !o.cancel){ o.payDate = pd; a.pay = pd; n++; }
+  if(it.st==='delivered' && !o.cancel && !o.shipDate && !a.ship && !o.ttn){ o.shipDate = String(it.m||'').slice(0,10) || todayS(); a.ship = o.shipDate; n++; }
   if(n) o.promAuto = a; return n; }
 function z9ApplyProm(items, start){ if(!items) return 0; const D = S.data; D.n9orders = D.n9orders || []; D.products = D.products || [];
   if(!Array.isArray(D.promSeen)) D.promSeen = [];
@@ -1526,7 +1537,7 @@ function z9ApplyProm(items, start){ if(!items) return 0; const D = S.data; D.n9o
     if(ex){ upd += promUpdate(ex, it); const tm = String(it.d||'').slice(11,16); if(!ex.time && /^\d\d:\d\d$/.test(tm)){ ex.time = tm; upd++; } if(!seen.has(pid)){ D.promSeen.push(pid); seen.add(pid); } return; }
     if(seen.has(pid)) return;
     const day = String(it.d||'').slice(0,10) || todayS();
-    if((start && day < String(start).slice(0,10)) || it.st==='canceled' || it.st==='draft') return;
+    if((start && day < String(start).slice(0,10)) || it.old || it.st==='canceled' || it.st==='draft') return;
     const rc = it.rcp || {}, ph = promPh9(it.ph || rc.phone), ad = promAddr(it.adr), courier = promCourier(it);
     const region = ad.region || promRegion(D, ad.city);
     const name = [it.ln, it.fn, it.sn].filter(Boolean).join(' ').trim() || [rc.last_name, rc.first_name, rc.second_name].filter(Boolean).join(' ').trim() || ('Покупець Prom' + (ph ? ' ' + ph : ''));
@@ -1542,11 +1553,13 @@ function z9ApplyProm(items, start){ if(!items) return 0; const D = S.data; D.n9o
       it.sum && Math.abs(it.sum - tot) > 0.01 ? `сума в Prom ${money(it.sum)} (з доставкою чи знижкою?)` : ''].filter(Boolean).join(' · ');
     const pd = promPaid(it); if(pd){ o.payDate = pd; o.promAuto = {pay:pd}; }
     if(o.ttn) o.promAuto = Object.assign(o.promAuto || {}, {ttn:o.ttn});
+    mkStSet(o, it.st, it.stn || PROM_ST[it.st] || it.st);
     const x1 = dupFind1c(D, o); if(x1){ dupAttachMarket(x1, o); D.promSeen.push(pid); seen.add(pid); upd++; return; } // уже є з 1С — без дубля
     D.n9orders.push(o); D.promSeen.push(pid); seen.add(pid); n++; added.push(o.no); });
   if(D.promSeen.length > 3000) D.promSeen = D.promSeen.slice(-2000);
   if(n && D.lists && Array.isArray(D.lists.platforms) && !D.lists.platforms.some(x=>String(x).toLowerCase()==='prom')) D.lists.platforms.push('Prom');
   if(n || upd) save();
+  mkSyncSoon();
   if(n) toast(`З Prom додано ${n===1?'нове замовлення':'нових замовлень: '+n} (№ ${added.join(', ')}).${made.length?` Нових товарів: ${made.length}, перевірте їх у «Товарах».`:''}`, 7000);
   if(['n9orders','settings'].includes(S.tab) && !$('dlg').open) render();
   return n + upd; }
@@ -1566,22 +1579,27 @@ async function promSettings(){ const box = $('promSet'); if(!box) return; const 
   if(!$('promSet')) return; const d = promData(), nosql = st && st.nosql;
   const when = v => v ? dtS(v) : '—';
   box.innerHTML = `<h2>Prom</h2>
-    <p class="hint">Сервер хмари кожні 10 хвилин забирає з Prom нові замовлення (навіть коли програма закрита), а програма створює їх у «Онлайн продажі» як «Нове» з платформою «Prom»: покупець, телефон, місто, відділення, ТТН (якщо вже є) і товари. Товар шукається в довіднику за артикулом (як у перевірці дублікатів), потім за назвою; якщо його немає, програма створює новий товар і пише про це в примітці замовлення. Кожне замовлення Prom створюється лише один раз.</p>
+    <p class="hint">Сервер хмари кожні 10 хвилин забирає з Prom нові замовлення (навіть коли програма закрита), а програма створює їх у «Онлайн продажі» як «Нове» з платформою «Prom»: покупець, телефон, місто, відділення, ТТН (якщо вже є) і товари. Товар шукається в довіднику за артикулом (як у перевірці дублікатів), потім за назвою; якщо його немає, програма створює новий товар і пише про це в примітці замовлення. Кожне замовлення Prom створюється лише один раз. Другим запитом сервер забирає замовлення, змінені за останні 3 дні, тож стан, ТТН, оплата й скасування оновлюються і для старіших замовлень. З програми в Prom передаються статус («Прийнято», «Виконано», «Скасовано») і номер ТТН, вписаний у замовлення.</p>
+    ${st && !st.nosql && !(st.v>=2) ? `<p class="warn">${own?'Сервер Prom застарів: натисніть «Скопіювати SQL» і запустіть його в Supabase ще раз, щоб оновлювались старіші замовлення і статуси передавались у Prom.':'Сервер Prom застарів: власник має ще раз запустити SQL Prom.'}</p>` : ''}
     ${nosql?`<p><b class="warn">Ще не підключено.</b> ${own?'Натисніть «Скопіювати SQL», відкрийте Supabase → SQL Editor → New query, вставте текст і натисніть Run. Потім оновіть цю сторінку і вставте токен.':'Підключення робить власник даних.'}</p>`
       : err?`<p class="warn">Не вдалося отримати стан: ${esc(err)}</p>`
       : `<div class="dl"><b>API-токен</b><span>${st.key?'збережено (у базі, на сайті його не видно)':'<span class="warn">не вказано</span>'}</span>
         <b>Забирати замовлення з</b><span>${st.start?fmtD(String(st.start).slice(0,10)):'—'}</span>
         <b>Розклад кожні 10 хв</b><span>${st.cron?'працює':'<span class="warn">не знайдено — запустіть SQL ще раз</span>'}</span>
         <b>Останній запит</b><span>${when(st.sent_at)}</span><b>Остання відповідь</b><span>${when(st.ok_at)}${st.ok_n!=null?` (замовлень за 14 днів: ${st.ok_n})`:''}${d && d.items?`, у хмарі: ${Object.keys(d.items).length}`:''}</span>
+        <b>Статуси з програми в Prom</b><span>${mkSyncOn()?'передаються («Прийнято», «Виконано», «Скасовано»)':'вимкнено'}</span>
         ${st.err?`<b>Помилка Prom</b><span class="warn">${esc(st.err)}</span>`:''}</div>`}
     ${own && !nosql?`<div class="fields" style="margin-top:12px"><label class="w2">API-токен Prom (замовлення — читання; для чатів ще «Чат: Читання та запис»)<input id="promKey" type="password" autocomplete="off" placeholder="${st && st.key?'збережено; щоб замінити, вставте новий':'вставте токен з кабінету Prom'}"></label>
-        <label>Забирати замовлення, створені з<input id="promStart" type="date" value="${esc(st && st.start ? String(st.start).slice(0,10) : todayS())}"></label></div>`:''}
+        <label>Забирати замовлення, створені з<input id="promStart" type="date" value="${esc(st && st.start ? String(st.start).slice(0,10) : todayS())}"></label>
+        <label class="chk wa"><input type="checkbox" id="promPush" ${!(S.data.mkSync && S.data.mkSync.prom===false)?'checked':''}> Передавати статус замовлення з програми в Prom (потрібне право токена «Замовлення: читання та запис»)</label></div>`:''}
     ${own?`<div class="actions"><div class="l"><button class="btn" id="promSql" title="Скопіювати SQL для Supabase → SQL Editor: таблиця токена, запити до Prom і розклад кожні 10 хвилин">Скопіювати SQL</button>${st && st.key?'<button class="btn danger" id="promDel" title="Видалити токен Prom і зупинити забирання замовлень">Видалити токен</button>':''}</div>${nosql?'':'<button class="btn primary" id="promSave" title="Зберегти токен Prom і дату, з якої забирати замовлення">Зберегти</button>'}</div>`:''}`;
   if(!own) return;
   $('promSql').onclick = async ()=>{ try { const ok = await ZV_CLOUD.prom.copySql(); toast(ok?'SQL скопійовано. Вставте його в Supabase → SQL Editor → New query і натисніть Run.':'Не вдалося скопіювати.', 6000); } catch(e){ toast('Не вдалося скопіювати: ' + esc(e.message||e)); } };
   if($('promSave')) $('promSave').onclick = async ()=>{ const k = $('promKey').value.trim(), dt = $('promStart').value || todayS();
     if(!k && !(st && st.key)){ $('promKey').focus(); return; }
-    try { await ZV_CLOUD.prom.saveKey(k || null, dt); toast(`${k?'Токен збережено.':'Дату збережено.'} Замовлення Prom з ${fmtD(dt)} з’являться за хвилину.`, 6000); setTimeout(()=>ZV_CLOUD.prom.pullSoon(), 4000); }
+    const pu = $('promPush').checked; if(pu !== !(S.data.mkSync && S.data.mkSync.prom===false)){ S.data.mkSync = Object.assign({}, S.data.mkSync, {prom: pu}); save(); if(pu) mkSyncSoon(); }
+    (S.data.n9orders||[]).forEach(o=>{ if(o.mkPush && o.mkPush.soft) o.mkPush.at = ''; });
+    try { await ZV_CLOUD.prom.saveKey(k || null, dt); setTimeout(mkSyncSoon, 1500); toast(`${k?'Токен збережено.':'Дату збережено.'} Замовлення Prom з ${fmtD(dt)} з’являться за хвилину.`, 6000); setTimeout(()=>ZV_CLOUD.prom.pullSoon(), 4000); }
     catch(e){ toast('Не вдалося зберегти: ' + esc(e.message||e), 6000); } promSettings(); };
   if($('promDel')) armDel($('promDel'), async ()=>{ try { await ZV_CLOUD.prom.saveKey('', null); toast('Токен видалено: замовлення з Prom більше не забираються.'); } catch(e){ toast(esc(e.message||e)); } promSettings(); }, 'Точно видалити токен?'); }
 
@@ -1601,11 +1619,16 @@ function rzCourier(it){ const t = String(it.dsv||'');
 const rzRegion = r => String(r||'').replace(/\s*(обл\.?|область)\s*$/i,'').trim();
 function rzBranch(it){ if(it.br) return String(it.br);
   return [it.str, it.hs].filter(Boolean).join(' ').trim() + (it.fl ? ', кв. ' + it.fl : ''); }
-/* уже створене замовлення: ТТН, скасування в Rozetka (поки немає оплати й відвантаження), оплата карткою; стерте вручну вдруге не ставиться */
+/* стан Rozetka: st — № статусу, g — група (1 в обробці, 2 успішне, 3 неуспішне) */
+function rzStSet(o, it){ const st = String(it.st==null?'':it.st), g = String(it.sg||''), t = String(it.stn||''); if(!st) return 0; const c = o.mkSt || {};
+  if(c.st===st && (c.t||'')===t && (c.g||'')===g) return 0; o.mkSt = {st, t, g, at:new Date().toISOString()}; return 1; }
+/* уже створене замовлення: стан у Rozetka, ТТН, скасування (неуспішне), оплата карткою, «успішне» без ТТН — дата відвантаження; стерте вручну вдруге не ставиться */
 function rzUpdate(o, it){ const a = o.rzAuto || {}; let n = 0;
-  if(it.ttn && !o.ttn && !a.ttn){ o.ttn = String(it.ttn); a.ttn = o.ttn; n++; }
-  if(String(it.sg)==='3' && !o.cancel && !o.payDate && !o.shipDate && !a.cx){ o.cancel = true; o.reason = o.reason || 'скасовано в Rozetka' + (it.stn ? ' (' + it.stn + ')' : ''); a.cx = 1; n++; }
+  n += rzStSet(o, it);
+  n += mkTtnUpd(o, a, it.ttn);
+  if(String(it.sg)==='3') n += mkCancel(o, a, 'скасовано в Rozetka' + (it.stn ? ' (' + it.stn + ')' : ''));
   if(it.paid && !o.payDate && !a.pay && !o.cancel){ o.payDate = todayS(); a.pay = o.payDate; n++; }
+  if(String(it.sg)==='2' && !o.cancel && !o.shipDate && !a.ship && !o.ttn){ o.shipDate = String(it.m||'').slice(0,10) || todayS(); a.ship = o.shipDate; n++; }
   if(n) o.rzAuto = a; return n; }
 function z9ApplyRozetka(items, start){ if(!items) return 0; const D = S.data; D.n9orders = D.n9orders || []; D.products = D.products || [];
   if(!Array.isArray(D.rzSeen)) D.rzSeen = [];
@@ -1632,11 +1655,13 @@ function z9ApplyRozetka(items, start){ if(!items) return 0; const D = S.data; D.
       it.sum && Math.abs(it.sum - tot) > 0.01 ? `сума в Rozetka ${money(it.sum)} (з доставкою чи знижкою?)` : ''].filter(Boolean).join(' · ');
     if(it.paid){ o.payDate = day; o.rzAuto = {pay:day}; }
     if(o.ttn) o.rzAuto = Object.assign(o.rzAuto || {}, {ttn:o.ttn});
+    rzStSet(o, it);
     const x1 = dupFind1c(D, o); if(x1){ dupAttachMarket(x1, o); D.rzSeen.push(rid); seen.add(rid); upd++; return; } // уже є з 1С — без дубля
     D.n9orders.push(o); D.rzSeen.push(rid); seen.add(rid); n++; added.push(o.no); });
   if(D.rzSeen.length > 3000) D.rzSeen = D.rzSeen.slice(-2000);
   if(n && D.lists && Array.isArray(D.lists.platforms) && !D.lists.platforms.some(x=>String(x).toLowerCase()==='rozetka')) D.lists.platforms.push('Rozetka');
   if(n || upd) save();
+  mkSyncSoon();
   if(n) toast(`З Rozetka додано ${n===1?'нове замовлення':'нових замовлень: '+n} (№ ${added.join(', ')}).${made.length?` Нових товарів: ${made.length}, перевірте їх у «Товарах».`:''}`, 7000);
   if(['n9orders','settings'].includes(S.tab) && !$('dlg').open) render();
   return n + upd; }
@@ -1657,7 +1682,7 @@ async function rzSettings(){ const box = $('rzSet'); if(!box) return; const own 
   if(!$('rzSet')) return; const d = rzData(), nosql = st && st.nosql;
   const when = v => v ? dtS(v) : '—';
   box.innerHTML = `<h2>Rozetka</h2>
-    <p class="hint">Сервер хмари кожні 10 хвилин звертається до API Rozetka (API-токеном менеджера або логіном і паролем кабінету), забирає нові замовлення (навіть коли програма закрита), а програма створює їх у «Онлайн продажі» як «Нове» з платформою «Rozetka»: одержувач, телефон, місто, область, відділення, ТТН (якщо вже є) і товари. Товар шукається в довіднику за артикулом (як у перевірці дублікатів), потім за кодом пропозиції з прайсу і за назвою; якщо його немає, програма створює новий товар і пише про це в примітці замовлення. Кожне замовлення Rozetka створюється лише один раз. У Rozetka програма нічого не змінює.</p>
+    <p class="hint">Сервер хмари кожні 10 хвилин звертається до API Rozetka (API-токеном менеджера або логіном і паролем кабінету), забирає нові замовлення (навіть коли програма закрита), а програма створює їх у «Онлайн продажі» як «Нове» з платформою «Rozetka»: одержувач, телефон, місто, область, відділення, ТТН (якщо вже є) і товари. Товар шукається в довіднику за артикулом (як у перевірці дублікатів), потім за кодом пропозиції з прайсу і за назвою; якщо його немає, програма створює новий товар і пише про це в примітці замовлення. Кожне замовлення Rozetka створюється лише один раз. Другим запитом сервер забирає замовлення, змінені за останні 3 дні, тож стан, ТТН, оплата й скасування оновлюються і для старіших замовлень. У Rozetka програма передає лише номер ТТН, вписаний у замовлення (статус «Передано в службу доставки» Rozetka ставить сама); скасовують замовлення Rozetka в її кабінеті (кнопка ↗ у картці), бо там треба вибрати причину.</p>
     ${nosql?`<p><b class="warn">Ще не підключено.</b> ${own?'Натисніть «Скопіювати SQL», відкрийте Supabase → SQL Editor → New query, вставте текст і натисніть Run. Потім оновіть цю сторінку і вставте API-токен (або логін і пароль).':'Підключення робить власник даних.'}</p>`
       : err?`<p class="warn">Не вдалося отримати стан: ${esc(err)}</p>`
       : `<div class="dl"><b>Доступ до API</b><span>${st.key?(st.bad?`<span class="warn">Rozetka не приймає ${st.api?'токен — створіть і вставте новий':'логін або пароль — введіть їх ще раз'}</span>`:(st.api?'API-токен збережено (у базі, на сайті його не видно)':'логін і пароль збережено (у базі, на сайті їх не видно)')):'<span class="warn">не вказано</span>'}</span>
@@ -1701,6 +1726,68 @@ function chatRooms(){ const srcs = chatSrcs(), ds = srcs.map(s=>ZV_CLOUD.chat.da
   out.sort((a,b)=>String(b.last.d||'').localeCompare(String(a.last.d||'')));
   chatMemo = {sig, rooms: out}; return out; }
 const chatUnread = () => chatOn() ? chatRooms().reduce((s,r)=>s + r.unread, 0) : 0;
+/* ============ build 51: стан і ТТН з програми в Prom / Rozetka (лише в хмарній версії) ============
+   Prom: «Прийнято» (є ТТН, оплата чи відвантаження), «Виконано» (оплачено й відвантажено), «Скасовано» (з причиною). Статус лише рухається вперед,
+   скасоване чи виконане в Prom не змінюється. Запит робить сервер (ZV_CLOUD.prom.status → tools/supabase-prom.sql zv_prom_status), результат — o.mkPush {want, st wait|done|error, err, id, at}.
+   ТТН, вписана вручну в замовлення Prom/Rozetka (НП), передається сама (ZV_CLOUD.np.mkt), o.mkTtn = переданий номер. Вимкнути: «Налаштування» → «Prom» (S.data.mkSync.prom=false). */
+const mkDay = (d, k) => { const t = new Date(String(d).slice(0,10) + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + k); return t.toISOString().slice(0,10); };
+const PROM_RANK = {draft:0, pending:0, received:1, paid:1, delivered:2, canceled:3};
+const mkSyncOn = () => npOn() && !!ZV_CLOUD.prom && typeof ZV_CLOUD.prom.status==='function' && !(S.data.mkSync && S.data.mkSync.prom===false);
+function promWant(o){ if(o.cancel) return 'canceled'; if(o.payDate && o.shipDate) return 'delivered'; if(o.ttn || o.shipDate || o.payDate) return 'received'; return ''; }
+function promReason(r){ r = String(r||'').toLowerCase();
+  if(/немає в наявн|нема в наявн|закінчи|відсутн|не в наявн/.test(r)) return 'not_available'; if(/дубл/.test(r)) return 'duplicate';
+  if(/(телефон|номер)/.test(r) && /(невір|неправ|некорект|не існу)/.test(r)) return 'invalid_phone_number';
+  if(/клієнт|покупц|передумав|відмов|не забра/.test(r)) return 'buyers_request'; return 'another'; }
+const mkAge = x => x && x.at ? Date.now() - Date.parse(x.at) : 1e12;
+/* що треба передати в Prom для замовлення (або '') */
+function promNeed(o){ if(!o.promId || !o.mkSt || !o.mkSt.st) return ''; const cur = o.mkSt.st, want = promWant(o);
+  if(!want || cur==='canceled' || cur==='delivered' || (PROM_RANK[want]||0) <= (PROM_RANK[cur]||0)) return '';
+  if(o.date && o.date < mkDay(todayS(), -30)) return '';
+  const p = o.mkPush; if(p && p.want===want && ((p.st==='wait' && mkAge(p) < 600000) || (p.st==='done' && mkAge(p) < 1800000) || (p.st==='error' && mkAge(p) < (p.soft ? 600000 : 6*3600000)))) return '';
+  return want; }
+async function promPush(o, want){ o.mkPush = {want, st:'wait', at:new Date().toISOString(), by:whoAmI()}; save();
+  try { const r = await ZV_CLOUD.prom.status(o.id, o.promId, want, want==='canceled' ? promReason(o.reason) : null, want==='canceled' ? (o.reason || 'Скасовано продавцем') : null);
+    if(r.nokey || r.nosql){ o.mkPush = Object.assign(o.mkPush, {st:'error', soft:1, err: r.nosql ? 'запустіть SQL Prom ще раз (Налаштування → Prom)' : 'немає токена Prom'}); }
+    else { const j = r.job || {}; o.mkPush = Object.assign(o.mkPush, {id:r.id, st: j.st==='done' ? 'done' : j.st==='error' ? 'error' : 'wait', err: j.err || ''}); delete o.mkPush.soft; if(j.st==='done') mkStSet(o, want, PROM_ST[want]); } }
+  catch(e){ o.mkPush = Object.assign(o.mkPush, {st:'error', soft:1, err:String((e && e.message) || e)}); }
+  save(); return o.mkPush; }
+/* відповіді Prom на зміну статусу, що ще чекають */
+async function promPushRes(){ const L = (S.data.n9orders||[]).filter(o=>o.mkPush && o.mkPush.st==='wait' && o.mkPush.id); if(!L.length || !mkSyncOn()) return 0;
+  let jobs = []; try { jobs = await ZV_CLOUD.prom.statusRes(L.map(o=>o.mkPush.id)); } catch(e){ return 0; } let n = 0;
+  L.forEach(o=>{ const j = jobs.find(x=>Number(x.id)===Number(o.mkPush.id)); if(!j || j.st==='sent'){ if(mkAge(o.mkPush) > 600000){ o.mkPush.st = 'error'; o.mkPush.err = 'Prom не відповів'; n++; } return; }
+    o.mkPush.st = j.st==='done' ? 'done' : 'error'; o.mkPush.err = j.err || ''; if(j.st==='done') mkStSet(o, o.mkPush.want, PROM_ST[o.mkPush.want]); n++; });
+  if(n) save(); return n; }
+/* ТТН, вписана вручну: передати в маркетплейс (якщо її там ще немає) */
+let mkTtnOff = false;
+function mkTtnNeed(o){ if(mkTtnOff || o.cancel || !npIsNp(o)) return null; const m = mkLink(o); if(!m) return null; const t = digits(o.ttn); if(t.length < 11 || t.length > 14) return null;
+  const a = (m.t==='Prom' ? o.promAuto : o.rzAuto) || {}; if(a.ttn && digits(a.ttn)===t) return null;           // номер прийшов з маркетплейсу
+  const it = (m.t==='Prom' ? promData() : rzData()); const x = it && it.items && it.items[m.id]; if(x && digits(x.ttn)===t) return null; // там уже є
+  const made = npMadeOf(o); if(made && !made.del && digits(made.ttn)===t) return null;                            // ТТН створено з програми: передається сама
+  if(o.mkTtn===t) return null; return m; }
+let mkBusy = false, mkTimer = 0;
+function mkSyncSoon(){ if(!npOn()) return; clearTimeout(mkTimer); mkTimer = setTimeout(()=>mkSyncAll().catch(e=>console.warn('mk', e)), 2500); }
+async function mkSyncAll(){ if(mkBusy || !npOn()) return; mkBusy = true; let n = 0;
+  try { n += await promPushRes();
+    for(const o of (S.data.n9orders||[]).slice()){
+      if(mkSyncOn()){ const w = promNeed(o); if(w){ await promPush(o, w); n++; } }
+      const m = typeof ZV_CLOUD.np.mkt==='function' ? mkTtnNeed(o) : null;
+      if(m){ const t = digits(o.ttn); try { await ZV_CLOUD.np.mkt(o.id, m.t==='Prom' ? 'prom' : 'rozetka', m.id, t); o.mkTtn = t; save(); n++; }
+        catch(e){ if(/SQL|nosql|function/i.test(String(e && e.message))) mkTtnOff = true; console.warn('mk ttn', e); } } }
+    if(n && S.tab==='n9orders' && !$('dlg').open) render(); }
+  finally { mkBusy = false; } return n; }
+window.z9MkSync = () => mkSyncAll();
+/* позначка під станом у списку: стан на маркетплейсі */
+function mkBadge(o){ const m = mkLink(o); if(!m || !o.mkSt) return ''; const s = o.mkSt, t = s.t || PROM_ST[s.st] || s.st, p = o.mkPush;
+  if(mkCxWarn(o)) return `<div class="np-b bad" title="На ${m.t} замовлення скасовано, а в програмі є оплата чи відвантаження. Перевірте: можливо, це повернення.">${m.t}: скасовано ⚑</div>`;
+  if(p && p.st==='error' && promWant(o)===p.want) return `<div class="np-b bad" title="${esc('Не вдалося передати статус у Prom: ' + (p.err||''))}">${m.t}: ${esc(t)} · не передано</div>`;
+  return `<div class="np-b${s.st==='canceled'||s.g==='3'?'':' ok'}" title="Стан замовлення на ${m.t}">${m.t}: ${esc(t)}</div>`; }
+/* рядок у картці замовлення: стан на маркетплейсі і передача статусу */
+function mkInfoHtml(o){ const m = mkLink(o); if(!m || !o.mkSt) return ''; const s = o.mkSt, t = s.t || PROM_ST[s.st] || s.st, p = o.mkPush;
+  const pw = p && p.want ? `${PROM_ST[p.want]||p.want}` : '';
+  return `<div class="hint" style="margin-top:4px">Стан у ${m.t}: <b>${esc(t)}</b>${s.at?` (оновлено ${dtS(s.at)})`:''}.${mkCxWarn(o)?` <span class="warn">На ${m.t} замовлення скасовано, а тут є оплата чи відвантаження: перевірте, чи це повернення.</span>`:''}
+    ${m.t==='Prom' && p ? ` Статус з програми «${esc(pw)}»: <b class="${p.st==='done'?'okc':p.st==='error'?'warn':''}">${p.st==='done'?'передано ✓':p.st==='error'?'не передано':'передається…'}</b>${p.err?` (${esc(p.err)})`:''}${p.at?`, ${dtS(p.at)}`:''}.` : ''}
+    ${m.t==='Prom' && p && p.st==='error' && mkSyncOn() ? ' <button type="button" class="btn sm" id="oMkSt" title="Ще раз надіслати в Prom статус замовлення з програми">Передати статус ще раз</button>' : ''}</div>`; }
+
 /* замовлення 9119 за номером маркетплейсу */
 /* build 47: посилання на замовлення в кабінеті продавця маркетплейсу (нове вікно).
    Prom: my.prom.ua/cms/order/edit/<id> (шлях з apple-app-site-association my.prom.ua); Rozetka: seller.rozetka.com.ua/main/orders/all/<id> (маршрут «:path/:id» кабінету). */
@@ -1842,12 +1929,12 @@ function cbPayload(items, pay, opt, rel){ const cfg = (cbData()||{}).cfg || {}; 
 const cbLink = cb => cb && cb.rid ? `https://check.checkbox.ua/${cb.rid}` : '';
 const cbDT = cb => { const t = String((cb && cb.fd) || '').replace(' ', 'T'); return t.length >= 16 ? `${fmtD(t.slice(0,10))} о ${t.slice(11,16)}` : cb && cb.at ? dtS(cb.at) : ''; };
 function cbBadge(x){ const cb = x && x.cb; if(!cb) return '';
-  if(cb.st==='done') return `<div class="np-b ok" title="Фіскальний чек Checkbox${cb.fc?' № '+esc(cb.fc):''}${cb.test?' (тестова каса)':''}">Чек ✓${cb.test?' тест':''}</div>`;
+  if(cb.st==='done') return `<div class="np-b ok" title="Фіскальний чек Checkbox${cb.fc?' № '+esc(cb.fc):''}${cb.test?' (тестова каса)':''}${cb.ext?' (створено не з програми)':''}">Чек ✓${cb.test?' тест':''}</div>`;
   if(cb.st==='err') return `<div class="np-b bad" title="${esc('Чек не створено: '+(cb.err||''))}">Чек: помилка</div>`;
   return '<div class="np-b wait" title="Чек надіслано в Checkbox, чекаємо відповіді">Чек: надсилається</div>'; }
 function cbInfoHtml(x, what){ const cb = x && x.cb; if(!cbOn()) return '';
   if(!cb) return `<div class="hint" style="margin-top:4px">Фіскальний чек ${what} ще не створено.</div>`;
-  if(cb.st==='done') return `<div class="hint" style="margin-top:4px">Фіскальний чек ${what}: <b>№ ${esc(cb.fc||'—')}</b>${cb.serial!=null?` (чек ${esc(cb.serial)} у зміні)`:''} від ${esc(cbDT(cb))} на ${money((cb.sum||0)/100)}, ${esc(CB_PAY[cb.pay]||'').replace(/ \(.*$/, '')}${cb.test?' · <b>тестова каса</b>':''}${cb.auto?' · створено автоматично після оплати через Нову пошту':''} · <a href="${esc(cbLink(cb))}" target="_blank" rel="noopener">відкрити чек</a>${cb.url?` · <a href="${esc(cb.url)}" target="_blank" rel="noopener">у податковій</a>`:''}</div>`;
+  if(cb.st==='done') return `<div class="hint" style="margin-top:4px">Фіскальний чек ${what}: <b>№ ${esc(cb.fc||'—')}</b>${cb.serial!=null?` (чек ${esc(cb.serial)} у зміні)`:''} від ${esc(cbDT(cb))} на ${money((cb.sum||0)/100)}, ${esc(CB_PAY[cb.pay]||'').replace(/ \(.*$/, '')}${cb.test?' · <b>тестова каса</b>':''}${cb.auto?' · створено автоматично після оплати через Нову пошту':''}${cb.ext?` · створено не з програми (у Checkbox, Prom чи Rozetka), прив’язано ${cb.ext==='hand'?'вручну':'автоматично за сумою'} <button type="button" class="btn sm" data-cbun title="Це чек не цього замовлення: відв’язати (натиснути двічі)">Відв’язати</button>`:''} · <a href="${esc(cbLink(cb))}" target="_blank" rel="noopener">відкрити чек</a>${cb.url?` · <a href="${esc(cb.url)}" target="_blank" rel="noopener">у податковій</a>`:''}</div>`;
   if(cb.st==='err') return `<div class="hint warn" style="margin-top:4px">Фіскальний чек ${what} не створено: ${esc(cb.err||'')}</div>`;
   return `<div class="hint" style="margin-top:4px">Фіскальний чек ${what} надіслано в Checkbox ${cb.at?dtS(cb.at):''}${cb.auto?' (автоматично після оплати через Нову пошту)':''}, чекаємо відповіді.</div>`; }
 /* id чеків, що ще чекають відповіді (cloud.js доводить їх до кінця при запуску й опитуванні) */
@@ -1865,6 +1952,31 @@ function z9ApplyCb(jobs, asked){ if(!Array.isArray(jobs)) return 0; const J = ne
   if(n){ save(); if(['n9orders','n9cret'].includes(S.tab) && !$('dlg').open) render(); }
   return n; }
 window.z9ApplyCb = z9ApplyCb;
+/* build 51: чеки каси, створені не з програми (кабінет Checkbox, Prom, Rozetka, інший сервіс): сервер раз на 10 хв забирає список чеків каси за 3 дні
+   (рядок 'Checkbox/чеки', ZV_CLOUD.cb.ext()). Прив’язка до замовлення «Онлайн продажі»: № замовлення Prom/Rozetka у тексті чеку, інакше та сама сума
+   (і дата чеку від дати замовлення до +30 днів) — лише коли кандидат один (або один найкраще збігається за товарами). Ручна прив’язка — «Налаштування» → «Checkbox».
+   S.data.cbNo = ['чек|замовлення'] — пари, які користувач відв’язав (вдруге не прив’язуються). */
+let cbExtFree = [];
+const cbExtPay = x => { const p = (x.pay||[])[0] || {}, l = String(p.l||''); if(/CASH$/i.test(p.t||'') && !/CASHLESS/i.test(p.t||'')) return 'cash'; if(/післяплат|наклад|нова пошта|контроль оплати/i.test(l)) return 'cod'; return 'card'; };
+const cbOrdKop = o => cbKop(calcItems(o.items, true).total);
+function cbExtBind(o, id, x, how){ o.cb = {rid:id, st:'done', kind:'sell', ext:how||'auto', pay:cbExtPay(x), sum:Number(x.sum)||0, fc:x.fc||'', serial:x.sr, fd:x.fd||String(x.cr||'').replace('T',' '), url:x.url||'', at:new Date().toISOString(),
+    test: /^TEST/i.test(x.fc||'') || undefined}; }
+function z9ApplyCbExt(items){ if(!items) return 0; const D = S.data, L = D.n9orders || [], no = new Set(D.cbNo || []); let n = 0;
+  const known = new Set([...L, ...(D.n9cret||[])].map(x=>x.cb && x.cb.rid).filter(Boolean));
+  const free = [];
+  Object.entries(items).filter(([id,x])=>x && x.s==='DONE' && x.t==='SELL' && !known.has(id)).sort((a,b)=>String(a[1].cr||'').localeCompare(String(b[1].cr||''))).forEach(([id,x])=>{
+    const day = String(x.cr||'').slice(0,10), txt = [x.h, x.f, ...(x.g||[]).map(g=>g.n+' '+(g.c||''))].join(' ');
+    const open = o => !o.cancel && !(o.cb && (o.cb.st==='done' || o.cb.st==='send')) && !no.has(id+'|'+o.id);
+    let o = L.find(o=>open(o) && [o.promId, o.rzId].some(k=>k && String(k).length >= 6 && new RegExp('(^|\\D)' + k + '(\\D|$)').test(txt)));
+    if(!o){ const c = L.filter(o=>open(o) && o.date && day >= o.date && day <= mkDay(o.date, 30) && cbOrdKop(o)===Number(x.sum));
+      if(c.length===1) o = c[0];
+      else if(c.length > 1){ const nm = (x.g||[]).map(g=>String(g.n||'').toLowerCase()); const sc = c.map(o=>(o.items||[]).filter(i=>nm.some(t=>t && (t.includes(String(i.name||'').toLowerCase().slice(0,20)) || (i.art && t.includes(String(i.art).toLowerCase()))))).length);
+        const best = Math.max(...sc); if(best > 0 && sc.filter(v=>v===best).length===1) o = c[sc.indexOf(best)]; } }
+    if(o){ cbExtBind(o, id, x, 'auto'); known.add(id); n++; } else free.push(Object.assign({id}, x)); });
+  cbExtFree = free.reverse();
+  if(n){ save(); if(['n9orders'].includes(S.tab) && !$('dlg').open) render(); }
+  return n; }
+window.z9ApplyCbExt = z9ApplyCbExt;
 const cbErrText = e => { const m = String((e && e.message) || e || ''); return /nocfg/.test(m) ? 'Checkbox ще не налаштовано: власник вносить ключ каси й касира в «Налаштування» → «Checkbox».' : m; };
 
 /* вікно «Фіскальний чек»: продаж (x = замовлення) або повернення (x = повернення від покупця, o = замовлення-підстава) */
@@ -1931,8 +2043,11 @@ async function cbSettings(){ const box = $('cbSet'); if(!box) return; const own 
         <b>Автоматичні чеки</b><span>${c&&c.auto_np?'увімкнено: чек «Післяплата» створюється сам, коли Нова пошта підтвердила оплату':c&&c.auto_np===undefined?'<span class="warn">запустіть SQL ще раз («Скопіювати SQL» → Run), щоб увімкнути</span>':'вимкнено'}</span>
         <b>Автозакриття</b><span>${c&&c.auto_close?`щодня о ${esc(c.close_at)} (за Києвом), якщо зміна відкрита`:'вимкнено'}${st.cron?'':' · <span class="warn">розклад не знайдено — запустіть SQL ще раз</span>'}</span>
         <b>Чеків за 45 днів</b><span>${okN}${jobs.length>okN?`, з помилкою або в роботі: ${jobs.length-okN}`:''}</span>
+        <b>Чеки, створені не з програми</b><span>${st.v>=2?`сервер забирає список чеків каси кожні 10 хв${st.rs&&st.rs.ok?` (востаннє ${dtS(st.rs.ok)})`:''}${st.rs&&st.rs.err?` · <span class="warn">${esc(st.rs.err)}</span>`:''}`:'<span class="warn">запустіть SQL ще раз («Скопіювати SQL» → Run), щоб програма бачила чеки, створені в Checkbox, Prom чи Rozetka</span>'}</span>
         ${st.err?`<b>Остання помилка</b><span class="warn">${esc(st.err)}${st.err_at?' ('+dtS(st.err_at)+')':''}</span>`:''}</div>`}
     ${!nosql && !err && c && c.lic ? `<div class="actions"><div class="l"></div><button class="btn" id="cbCloseNow" title="Закрити зміну в Checkbox зараз (Z-звіт)">Закрити зміну зараз</button></div>` : ''}
+    ${!nosql && !err && cbExtFree.length ? `<div class="sec"><h4>Чеки без замовлення (створені не з програми, за 45 днів)</h4><p class="hint">Програма не знайшла для цих чеків замовлення «Онлайн продажі» з тією самою сумою. Впишіть № замовлення і натисніть «Прив’язати».</p>
+      <div class="scroll"><table class="list"><thead><tr><th>Дата</th><th>№ чеку</th><th class="n">Сума</th><th>Оплата</th><th>Товари</th><th>№ замовлення</th><th></th></tr></thead><tbody>${cbExtFree.slice(0,100).map(x=>`<tr data-r="${esc(x.id)}"><td class="nw">${fmtD(String(x.cr||'').slice(0,10))} ${esc(String(x.cr||'').slice(11,16))}</td><td class="nw"><a href="${esc(cbLink({rid:x.id}))}" target="_blank" rel="noopener">${esc(x.fc||'—')}</a></td><td class="n">${money((Number(x.sum)||0)/100)}</td><td>${esc(((x.pay||[])[0]||{}).l||'')}</td><td>${esc((x.g||[]).map(g=>g.n).join('; '))}</td><td><input class="inp" style="width:90px" data-no placeholder="№"></td><td><button class="btn sm" data-bind title="Прив’язати цей чек до замовлення з вписаним номером">Прив’язати</button></td></tr>`).join('')}</tbody></table></div></div>` : ''}
     ${own && !nosql ? `<div class="sec"><h4>Каса й касир</h4><div class="fields">
         <label class="w2">Ключ ліцензії каси<input id="cbLic" type="password" autocomplete="off" placeholder="${c&&c.lic?'збережено; щоб замінити, вставте новий':'my.checkbox.ua → Каси → ключ ліцензії'}"></label>
         <label>Логін касира<input id="cbLogin" autocomplete="off" value="${esc((c&&c.login)||'')}"></label><label>Пароль касира<input id="cbPass" type="password" autocomplete="new-password" placeholder="${c&&c.pass?'збережено':''}"></label>
@@ -1945,6 +2060,12 @@ async function cbSettings(){ const box = $('cbSet'); if(!box) return; const own 
       <h4 style="margin-top:12px">Зміна</h4><div class="fields"><label class="chk"><input type="checkbox" id="cbAuto" ${!c||c.auto_close?'checked':''}> Закривати зміну автоматично</label><label>о (за Києвом)<input type="time" id="cbAt" value="${esc((c&&c.close_at)||'22:00')}"></label></div></div>` : ''}
     ${own?`<div class="actions"><div class="l"><button class="btn" id="cbSql" title="Скопіювати SQL для Supabase → SQL Editor: таблиці Checkbox, запити до каси й розклад">Скопіювати SQL</button>${c&&(c.lic||c.login||c.pin)?'<button class="btn danger" id="cbDel" title="Стерти ключ каси й дані касира з бази">Видалити дані каси</button>':''}</div>${nosql?'':'<button class="btn primary" id="cbSave" title="Зберегти налаштування Checkbox у базі хмари (секрети на сайті не видно)">Зберегти</button>'}</div>`:''}`;
   if($('cbCloseNow')) $('cbCloseNow').onclick = ()=>cbCloseShift($('cbCloseNow'));
+  box.querySelectorAll('tr[data-r] [data-bind]').forEach(b=>b.onclick = ()=>{ const tr = b.closest('tr'), id = tr.dataset.r, x = cbExtFree.find(r=>r.id===id), no = tr.querySelector('[data-no]').value.trim(); if(!x || !no) return;
+    const yr = String(x.cr||'').slice(0,4), L = (S.data.n9orders||[]).filter(o=>String(o.no)===no).sort((a,b)=>(String(b.date).startsWith(yr)?1:0)-(String(a.date).startsWith(yr)?1:0) || String(b.date).localeCompare(String(a.date)));
+    const o = L[0]; if(!o){ toast('Замовлення «Онлайн продажі» № ' + esc(no) + ' не знайдено.'); return; }
+    if(o.cb && (o.cb.st==='done' || o.cb.st==='send')){ toast('У замовленні № ' + esc(no) + ' вже є фіскальний чек.'); return; }
+    cbExtBind(o, id, x, 'hand'); cbExtFree = cbExtFree.filter(r=>r.id!==id); save();
+    toast(`Чек ${esc(x.fc||'')} прив’язано до замовлення № ${esc(o.no)} від ${fmtD(o.date)}.` + (cbOrdKop(o)!==Number(x.sum) ? ' Увага: сума чеку відрізняється від суми замовлення.' : ''), 7000); cbSettings(); });
   if(!own) return;
   $('cbSql').onclick = async ()=>{ try { const ok = await ZV_CLOUD.cb.copySql(); toast(ok?'SQL скопійовано. Вставте його в Supabase → SQL Editor → New query і натисніть Run.':'Не вдалося скопіювати.', 6000); } catch(e){ toast('Не вдалося скопіювати: ' + esc(e.message||e)); } };
   if($('cbSave')) $('cbSave').onclick = async ()=>{ const p = {lab_card:$('cbLabCard').value, lab_cod:$('cbLabCod').value, lab_cash:$('cbLabCash').value, close_at:$('cbAt').value, auto_close:$('cbAuto').checked}; if(!$('cbAutoNp').disabled) p.auto_np = $('cbAutoNp').checked;
@@ -1974,7 +2095,7 @@ function renderOrders(){ const D = S.data, f = isN9() ? S.f9 : S.f, n9 = isN9(),
       <td>${esc(first ? first.name : '')}${more}</td><td class="n">${first && first.price!=='' && first.price!=null ? priceS(first.price) : ''}</td><td class="n">${money(c.total)}</td>
       <td class="nw">${o.payDate?fmtD(o.payDate):'<span class="hint">—</span>'}</td><td class="nw">${o.shipDate?fmtD(o.shipDate):'<span class="hint">—</span>'}${o.ttn?`<div class="hint">${esc(o.ttn)}</div>${npBadge(o)}`:''}</td>
       ${n9?`<td class="n">${cr?`<span class="warn">${money(cr)}</span>`:''}</td>`:`<td class="nw">${o.pn?esc(o.pn.no):needPn?'<span class="w-ic" title="Потрібно скласти податкову накладну">⚑ скласти</span>':''}</td>`}
-      <td><span class="st ${st.k}">${st.t}</span>${o.cancel&&o.reason?`<div class="hint">${esc(o.reason)}</div>`:''}${n9?cbBadge(o):''}</td>
+      <td><span class="st ${st.k}">${st.t}</span>${o.cancel&&o.reason?`<div class="hint">${esc(o.reason)}</div>`:''}${n9?mkBadge(o)+cbBadge(o):''}</td>
       <td class="act"><button class="icon-btn" data-doc="inv" title="Рахунок на оплату">Р</button><button class="icon-btn" data-doc="nak" title="Видаткова накладна">ВН</button>${n9?'':'<button class="icon-btn" data-doc="pn" title="Податкова накладна (XML)">ПН</button>'}</td></tr>`; }).join('');
   view().innerHTML = `<div class="panel"><div class="row"><button class="btn primary" id="oNew">+ Нове замовлення</button>${n9 && !has1c()?'<button class="btn" id="oImp" title="Імпорт реалізацій і постачань з 1С (файли Excel)">Імпорт з 1С</button>':''}${npOn()?`<button class="btn" id="oNp" title="Запитати в Нової пошти статуси всіх ТТН зараз (сервер і так перевіряє їх кожні 15 хвилин)">Оновити статуси</button><span class="hint" id="oNpAt">${npAtText()}</span>`:''}
       <div class="chips">${chip('work','У роботі')}${chip('inv','Чекають оплати')}${chip('paid','Відвантажити')}${chip('ship','Відвантажено без оплати')}${chip('done','Виконані')}${chip('cx','Скасовані')}${chip('all','Усі')}</div><span class="sp"></span>
@@ -2074,7 +2195,7 @@ function orderDialog(o){ const isNew = !o; const D = S.data, n9 = isN9(), OL = D
       <label class="chk" style="align-self:end"><input type="checkbox" id="fCx" ${o.cancel?'checked':''}> Замовлення скасовано</label><label>Причина скасування<input id="fRs" list="dlReasons" value="${esc(o.reason)}"></label>
       <label class="w2">Примітка<input id="fNote" value="${esc(o.note)}"></label></div>
       ${n9?'':`<div class="hint" style="margin-top:6px">Податкова накладна складається на дату першої події: оплати або відвантаження. ${o.pn?`Складено ПН № <b>${esc(o.pn.no)}</b> від ${fmtD(o.pn.date)}${o.pn.hist?' (номер з Excel за датою оплати)':''}.`:''}</div>`}
-      ${n9 && !isNew ? cbInfoHtml(o, 'продажу') : ''}
+      ${n9 && !isNew ? mkInfoHtml(o) + cbInfoHtml(o, 'продажу') : ''}
       ${crs.length?`<div class="hint" style="margin-top:4px">Повернення від покупця: ${crs.map(r=>`№ ${esc(r.no)} від ${fmtD(r.date)} на ${money(cretSum(r))}`).join('; ')}</div>`:''}
       ${linked.length?`<div class="hint" style="margin-top:4px">Надходження під це замовлення: ${linked.map(s=>`№ ${esc(s.no)} від ${fmtD(s.date)} (${esc(supName(s.supplierId))})`).join('; ')}</div>`:''}
       ${n9 && !isNew ? fifoOrderHtml(o) : ''}</div>
@@ -2102,12 +2223,15 @@ function orderDialog(o){ const isNew = !o; const D = S.data, n9 = isN9(), OL = D
     const cu = custBy(cid); if(cu){ ['region','city','courier','branch','phone'].forEach(k=>{ if(o[k] && !cu[k]) cu[k] = o[k]; }); if(!cuFits(cu)) cu.fop = 'both'; }
     if(isNew && !OL.includes(o)) OL.push(o);
     return o; };
-  $('oSave').onclick = ()=>{ if(!collect()) return; save(); closeDlg(); render(); };
+  $('oSave').onclick = ()=>{ if(!collect()) return; save(); closeDlg(); render(); if(n9) mkSyncSoon(); };
+  if($('oMkSt')) $('oMkSt').onclick = async ()=>{ if(!collect()) return; const w = promWant(o); if(!w) return; const b = $('oMkSt'); b.disabled = true; b.textContent = 'Передаю…';
+    const r = await promPush(o, w); toast(r.st==='error' ? 'Prom: ' + esc(r.err||'помилка') : 'Статус надіслано в Prom.', 6000); closeDlg(); render(); orderDialog(o); };
   $('dlgForm').querySelectorAll('[data-d]').forEach(b=>b.onclick = ()=>{ if(!collect()) return; save(); closeDlg(); render(); orderDoc(o, b.dataset.d); });
   $('oSup').onclick = ()=>{ if(!collect()) return; save(); closeDlg(); render(); supplyDialog(null, o); };
   if($('oCr')) $('oCr').onclick = ()=>{ if(!collect()) return; save(); closeDlg(); render(); cretDialog(null, o); };
   if($('oCb')) $('oCb').onclick = ()=>{ if(!collect()) return; save(); cbDialog(o, 'sell'); };
   npTtnWire(o, collect);
+  const un = $('dlgForm').querySelector('[data-cbun]'); if(un) armDel(un, ()=>{ if(!o.cb || !o.cb.ext) return; const D = S.data; D.cbNo = (D.cbNo||[]).concat(o.cb.rid + '|' + o.id).slice(-500); delete o.cb; save(); toast('Чек відв’язано. Його можна прив’язати до іншого замовлення в «Налаштування» → «Checkbox».', 6000); closeDlg(); render(); orderDialog(o); }, 'Відв’язати чек?');
   if(!isNew) armDel($('oDel'), ()=>delRec(K('orders'), o, real=>{ if(real) SL.forEach(s=>{ if(s.orderId===o.id) s.orderId = ''; }); }), delAsk()); }
 
 /* ============ Податкові накладні ============ */
@@ -2905,25 +3029,27 @@ const HELP = [
   <ol><li><b>Налаштування (один раз, робить власник).</b> Потрібен той самий API-ключ «Бізнес-кабінет», що й для статусів. 1) У «Налаштування» → «Нова пошта» ще раз натисніть «Скопіювати SQL», вставте в Supabase → SQL Editor → New query і натисніть Run (з’являться таблиця запитів, розклад «zv-np-calls» щохвилини і розширення http для Rozetka). 2) Оновіть сторінку. У блоці «Відправник для ТТН» натисніть «Налаштувати відправника»: програма завантажить з кабінету НП відправника (ваш ФОП) і контактних осіб. Виберіть контактну особу, місто й відділення, з якого відправляєте посилки, і типові параметри: хто оплачує доставку, вид післяплати (накладений платіж або «Контроль оплати», якщо у вас є договір з НП), опис вмісту, вагу, розміри й формат друку. Натисніть «Зберегти відправника».</li>
   <li><b>Створити ТТН.</b> Відкрийте замовлення «Онлайн продажі» без ТТН (перевізник «Нова Пошта» або порожній) і натисніть «Створити ТТН» під полями доставки. У вікні вже заповнено одержувача (прізвище, ім’я, по батькові й телефон з картки покупця; для Prom — з даних доставки), населений пункт і відділення: програма шукає їх у довіднику НП за містом і номером відділення із замовлення (для Prom — точно за відділенням, яке вибрав покупець). Якщо знайдено кілька населених пунктів, виберіть потрібний у списку «Знайдено» (з областю). Відділення можна знайти за номером або вулицею; поштомати теж є в списку (для поштомату обов’язкові розміри посилки). Перевірте післяплату (сума замовлення; для оплачених замовлень програма пропонує «Без післяплати»), оголошену вартість, хто платить за доставку, вагу й розміри, і натисніть «Створити ТТН».</li>
   <li><b>Що буде далі.</b> Номер ТТН одразу з’являється в замовленні (поле «№ ТТН»), а з ним статуси й автоматичні дати, як у розділі «Нова пошта: статуси ТТН». У вікні видно орієнтовну вартість доставки й дату доставки. Кнопка «Друк наклейки» відкриває наклейку Нової пошти в новому вікні й одразу пропонує надрукувати (якщо браузер заблокував вікно, дозвольте спливаючі вікна для сайту). Пізніше наклейку можна надрукувати з картки замовлення кнопкою «Наклейка НП» (працює і для ТТН, створених у кабінеті НП). Власник бачить ще кнопку «PDF» — наклейку у форматі PDF прямо з Нової пошти.</li>
-  <li><b>Номер ТТН у Prom і Rozetka.</b> Для замовлень, що прийшли з Prom або Rozetka, сервер сам передає номер ТТН у замовлення маркетплейсу приблизно за хвилину (Prom перевіряє ТТН у Новій пошті, тому одразу після створення може відповісти «ТТН не існує»; тоді сервер пробує ще раз кожні 5 хвилин протягом години). У картці замовлення під ТТН видно «Номер у Prom: передано ✓», «передається…» або «не передано» з причиною; кнопка «Передати ще раз» повторює спробу. Для ТТН, вписаних вручну в замовлення з маркетплейсу, є кнопка «Передати ТТН у Prom» («…у Rozetka»). Для Rozetka сервер ставить номер ТТН у замовлення, а якщо Rozetka вимагає статус, то й статус «Передано в службу доставки».</li>
+  <li><b>Номер ТТН у Prom і Rozetka.</b> Для замовлень, що прийшли з Prom або Rozetka, сервер сам передає номер ТТН у замовлення маркетплейсу приблизно за хвилину (Prom перевіряє ТТН у Новій пошті, тому одразу після створення може відповісти «ТТН не існує»; тоді сервер пробує ще раз кожні 5 хвилин протягом години). У картці замовлення під ТТН видно «Номер у Prom: передано ✓», «передається…» або «не передано» з причиною; кнопка «Передати ще раз» повторює спробу. ТТН, вписану в замовлення з маркетплейсу вручну (перевізник «Нова Пошта» або порожній), програма теж передає сама, щойно ви збережете замовлення, якщо в маркетплейсі цього номера ще немає; результат видно там само під ТТН, а кнопка «Передати ТТН у Prom» («…у Rozetka») повторює спробу. Для Rozetka сервер ставить номер ТТН у замовлення, а якщо Rozetka вимагає статус, то й статус «Передано в службу доставки».</li>
   <li><b>Помилки й повтори.</b> Якщо Нова пошта щось не прийняла (наприклад, ім’я не українськими літерами, неправильний телефон, відділення не приймає таку вагу), її відповідь видно у вікні червоним: виправте поле і натисніть «Створити ТТН» ще раз. Друге ТТН для того самого замовлення не створюється: якщо ТТН уже створено (навіть на іншому пристрої чи якщо програму закрили одразу після натискання), програма покаже його номер. Помилкову ТТН можна видалити кнопкою «Видалити ТТН» (і ще раз для підтвердження), доки посилку не передали у відділення; після цього можна створити нову. Номер ТТН, який ви стерли вручну, програма вдруге не ставить.</li>
   <li><b>Безпека.</b> Усі запити до Нової пошти робить сервер хмари: ключ НП, токени Prom і Rozetka на сайт і працівникам не потрапляють (з наклейки сервер ключ вирізає; лише власник бачить посилання на PDF, бо в ньому є ключ). Працівники з доступом до 9119 можуть створювати й друкувати ТТН, але відправника змінює лише власник. З програми дозволено тільки потрібні дії: пошук міст і відділень, одержувач-приватна особа, створення й видалення ТТН і друк.</li>
   <li>У програмі на комп’ютері (файл з папкою data-9119) створення ТТН немає: воно працює лише в хмарній версії.</li></ol>`},
  {t:'Prom: замовлення з маркетплейсу', h:`<p>У хмарній версії нові замовлення з Prom.ua самі з’являються в розділі «Онлайн продажі» → «Замовлення» (продавець — ФОП Коробка А.І.).</p>
-  <ol><li><b>Як це працює.</b> Сервер хмари кожні 10 хвилин питає Prom про замовлення за останні 14 днів, навіть коли програма закрита. Нове замовлення програма створює зі станом «Нове» і платформою «Prom»: покупець (ПІБ), телефон, служба доставки, місто, область (якщо вона є в адресі Prom або це місто вже траплялося в покупців чи замовленнях), № відділення, ТТН (якщо Prom її вже має), товари з кількістю й ціною. У примітці записано № замовлення в Prom, спосіб оплати й коментар покупця.</li>
+  <ol><li><b>Як це працює.</b> Сервер хмари кожні 10 хвилин питає Prom про замовлення за останні 14 днів, а другим запитом — про замовлення, змінені за останні 3 дні (навіть якщо їх створено давно), навіть коли програма закрита. Нове замовлення програма створює зі станом «Нове» і платформою «Prom»: покупець (ПІБ), телефон, служба доставки, місто, область (якщо вона є в адресі Prom або це місто вже траплялося в покупців чи замовленнях), № відділення, ТТН (якщо Prom її вже має), товари з кількістю й ціною. У примітці записано № замовлення в Prom, спосіб оплати й коментар покупця.</li>
   <li><b>Товари.</b> Товар шукається в довіднику за артикулом Prom за тими самими правилами, що й перевірка дублікатів (без різниці у великих/малих літерах і пробілах), потім серед старих артикулів і за назвою. Якщо товару немає, програма створює новий з приміткою «Новий товар з Prom» і перелічує такі товари в примітці замовлення та у спливаючому повідомленні: перевірте в «Товарах» артикул, назву й код УКТ ЗЕД.</li>
   <li><b>Покупці.</b> Покупець шукається за телефоном, потім за ПІБ і містом. Нового покупця програма додає в «Довідники» → «Покупці» з позначкою ФОП Коробка А.І.</li>
   <li><b>Без дублів.</b> Кожне замовлення Prom створюється лише один раз, навіть якщо програма відкрита на кількох пристроях. Якщо замовлення видалити, Prom його вже не поверне. Скасовані в Prom замовлення, яких ще немає в програмі, не створюються.</li>
-  <li><b>Що програма доповнює пізніше.</b> Коли в Prom з’являється ТТН, вона потрапляє в порожнє поле ТТН. Якщо замовлення скасовано в Prom, а в програмі ще немає ні оплати, ні відвантаження, воно стає «Скасовано» з причиною «скасовано клієнтом». Якщо покупець заплатив через Пром-оплату, ставиться дата оплати. Те, що ви змінили або стерли вручну, програма вдруге не ставить.</li>
+  <li><b>Що програма доповнює пізніше</b> (і для старіших замовлень, якщо їх змінили в Prom за останні 3 дні). Коли в Prom з’являється ТТН, вона потрапляє в порожнє поле ТТН; якщо цю ТТН поставив Prom, а потім її там змінили, програма замінює її (номер, вписаний вами вручну, не чіпає). Якщо замовлення скасовано в Prom, а в програмі ще немає відвантаження і немає оплати, внесеної вручну, воно стає «Скасовано» з причиною «скасовано в Prom» (оплата через Пром-оплату цьому не заважає: її повертає Prom). Якщо замовлення вже відвантажене або оплачене, програма його не скасовує, а показує червону позначку «Prom: скасовано ⚑»: перевірте, чи це повернення. Якщо покупець заплатив через Пром-оплату, ставиться дата оплати. Якщо в Prom стоїть «Виконано», а ТТН немає (самовивіз), ставиться дата відвантаження. Те, що ви змінили або стерли вручну, програма вдруге не ставить.</li>
+  <li><b>Стан у Prom і статус з програми.</b> У списку замовлень під станом видно позначку зі станом у Prom (наприклад, «Prom: Прийнято»), а в картці рядок «Стан у Prom: …» з часом оновлення. Програма сама передає статус у Prom, коли замовлення в програмі просунулося далі: «Прийнято» — коли з’явилися ТТН, оплата чи відвантаження; «Виконано» — коли є і оплата, і відвантаження; «Скасовано» — коли ви поставили «Замовлення скасовано» (причина передається в Prom: «немає в наявності», «дубль», «невірний телефон», «скасовано клієнтом» або ваш текст). Статус лише рухається вперед: виконане чи скасоване в Prom програма не змінює і назад не повертає. Передаються лише замовлення за останні 30 днів. Результат видно в картці: «Статус з програми „Виконано“: передано ✓» або «не передано» з причиною і кнопкою «Передати статус ще раз»; у списку позначка «· не передано». Вимкнути передачу статусів може власник: «Налаштування» → «Prom» → «Передавати статус замовлення з програми в Prom».</li>
   <li><b>Посилання на замовлення в Prom.</b> У списку замовлень під ім’ям покупця поруч із «Prom · місто» є значок <b>↗</b>, а у вікні замовлення поруч зі станом — посилання «Відкрити в Prom ↗». Воно відкриває це замовлення в кабінеті продавця Prom у новій вкладці (якщо ви ще не увійшли в кабінет, Prom спершу попросить увійти). Посилання є лише в замовлень, які програма забрала з Prom; у внесених вручну його немає.</li>
   <li><b>Кнопка «Отримати з Prom»</b> на вкладці «Замовлення» забирає нові замовлення одразу, не чекаючи 10 хвилин. Поруч видно, коли Prom перевірявся востаннє.</li>
-  <li><b>Підключення (один раз, робить власник).</b> У кабінеті Prom: «Налаштування» → «Керування API-токенами» → створіть токен з правом читання замовлень (щоб відповідати в чатах, додайте право «Чат: Читання та запис», див. розділ «Чати Prom і Rozetka»). У програмі: «Налаштування» → панель «Prom» → «Скопіювати SQL», вставте текст у Supabase → SQL Editor → New query і натисніть Run. Оновіть сторінку, вставте токен, виберіть дату, з якої забирати замовлення, і натисніть «Зберегти». Токен зберігається на сервері, на сайті його не видно. Панель «Prom» у «Налаштуваннях» бачить лише власник даних, працівникам її не видно (кнопка «Отримати з Prom» у них є).</li></ol>`},
+  <li><b>Підключення (один раз, робить власник).</b> У кабінеті Prom: «Налаштування» → «Керування API-токенами» → створіть токен з правом «Замовлення: читання та запис» (запис потрібен, щоб програма передавала в Prom статус і ТТН; щоб відповідати в чатах, додайте право «Чат: Читання та запис», див. розділ «Чати Prom і Rozetka»). У програмі: «Налаштування» → панель «Prom» → «Скопіювати SQL», вставте текст у Supabase → SQL Editor → New query і натисніть Run. Оновіть сторінку, вставте токен, виберіть дату, з якої забирати замовлення, і натисніть «Зберегти». Токен зберігається на сервері, на сайті його не видно. Панель «Prom» у «Налаштуваннях» бачить лише власник даних, працівникам її не видно (кнопка «Отримати з Prom» у них є). Якщо в панелі написано «Сервер Prom застарів», натисніть «Скопіювати SQL» і запустіть його в Supabase ще раз (повторний запуск безпечний).</li></ol>`},
  {t:'Rozetka: замовлення з маркетплейсу', h:`<p>У хмарній версії нові замовлення з Rozetka самі з’являються в розділі «Онлайн продажі» → «Замовлення» (продавець — ФОП Коробка А.І.). Усе працює так само, як для Prom.</p>
-  <ol><li><b>Як це працює.</b> Сервер хмари кожні 10 хвилин звертається до API Rozetka (API-токеном менеджера або логіном і паролем кабінету продавця) і забирає замовлення за останні 14 днів, навіть коли програма закрита. Нове замовлення програма створює зі станом «Нове» і платформою «Rozetka»: одержувач (ПІБ), телефон, служба доставки, місто, область, № відділення (для кур’єра — вулиця й будинок), ТТН (якщо Rozetka її вже має), товари з кількістю й ціною зі знижкою. У примітці записано № замовлення в Rozetka, спосіб оплати й коментар покупця.</li>
+  <ol><li><b>Як це працює.</b> Сервер хмари кожні 10 хвилин звертається до API Rozetka (API-токеном менеджера або логіном і паролем кабінету продавця) і забирає замовлення за останні 14 днів, а другим запитом — замовлення, змінені за останні 3 дні (навіть створені давно), навіть коли програма закрита. Нове замовлення програма створює зі станом «Нове» і платформою «Rozetka»: одержувач (ПІБ), телефон, служба доставки, місто, область, № відділення (для кур’єра — вулиця й будинок), ТТН (якщо Rozetka її вже має), товари з кількістю й ціною зі знижкою. У примітці записано № замовлення в Rozetka, спосіб оплати й коментар покупця.</li>
   <li><b>Товари.</b> Товар шукається в довіднику за артикулом з Rozetka за тими самими правилами, що й перевірка дублікатів, потім серед старих артикулів, за кодом пропозиції з прайсу (offer id) і за назвою. Якщо товару немає, програма створює новий з приміткою «Новий товар з Rozetka» і перелічує такі товари в примітці замовлення та у спливаючому повідомленні: перевірте в «Товарах» артикул, назву й код УКТ ЗЕД.</li>
   <li><b>Покупці.</b> Покупець шукається за телефоном, потім за ПІБ і містом. Нового покупця програма додає в «Довідники» → «Покупці» з позначкою ФОП Коробка А.І.</li>
   <li><b>Без дублів.</b> Кожне замовлення Rozetka створюється лише один раз, навіть якщо програма відкрита на кількох пристроях. Якщо замовлення видалити, Rozetka його вже не поверне. Скасовані (неуспішні) замовлення, яких ще немає в програмі, не створюються.</li>
-  <li><b>Що програма доповнює пізніше.</b> Коли в Rozetka з’являється ТТН, вона потрапляє в порожнє поле ТТН. Якщо замовлення в Rozetka стало неуспішним (скасоване), а в програмі ще немає ні оплати, ні відвантаження, воно стає «Скасовано» з причиною «скасовано в Rozetka». Якщо покупець сплатив карткою на Rozetka, ставиться дата оплати. Те, що ви змінили або стерли вручну, програма вдруге не ставить. У самій Rozetka програма нічого не змінює: статуси там ведете, як і раніше.</li>
+  <li><b>Що програма доповнює пізніше</b> (і для старіших замовлень, змінених у Rozetka за останні 3 дні). Коли в Rozetka з’являється ТТН, вона потрапляє в порожнє поле ТТН; якщо цю ТТН поставила Rozetka, а потім її там змінили, програма замінює її (номер, вписаний вручну, не чіпає). Якщо замовлення в Rozetka стало неуспішним (скасоване), а в програмі ще немає відвантаження і оплати, внесеної вручну, воно стає «Скасовано» з причиною «скасовано в Rozetka»; якщо вже є відвантаження чи оплата, з’являється червона позначка «Rozetka: скасовано ⚑» (перевірте, чи це повернення). Якщо покупець сплатив карткою на Rozetka, ставиться дата оплати. Якщо замовлення в Rozetka успішне, а ТТН немає (самовивіз), ставиться дата відвантаження. Те, що ви змінили або стерли вручну, програма вдруге не ставить. Стан у Rozetka видно позначкою в списку («Rozetka: Доставляється» тощо) і рядком «Стан у Rozetka» в картці.</li>
+  <li><b>Що програма передає в Rozetka.</b> Лише номер ТТН (і створений кнопкою «Створити ТТН», і вписаний вручну); статус «Передано в службу доставки» Rozetka ставить сама. Скасувати замовлення Rozetka треба в її кабінеті (кнопка «Відкрити в Rozetka ↗» у картці), бо там обов’язково вибирається причина з переліку Rozetka.</li>
   <li><b>Посилання на замовлення в Rozetka.</b> Так само, як для Prom: значок <b>↗</b> поруч із «Rozetka · місто» у списку і «Відкрити в Rozetka ↗» у вікні замовлення відкривають це замовлення в кабінеті продавця Rozetka у новій вкладці.</li>
   <li><b>Кнопка «Отримати з Rozetka»</b> на вкладці «Замовлення» забирає нові замовлення одразу, не чекаючи 10 хвилин. Поруч видно, коли Rozetka перевірялась востаннє.</li>
   <li><b>Підключення (один раз, робить власник).</b> У кабінеті продавця Rozetka: «Налаштування» → «Менеджери» → окремий менеджер для програми (роль з обробкою замовлень) → «Токени API» → створіть токен і скопіюйте його. У програмі: «Налаштування» → панель «Rozetka» → «Скопіювати SQL», вставте текст у Supabase → SQL Editor → New query і натисніть Run. Оновіть сторінку, вставте токен у поле «API-токен менеджера», виберіть дату, з якої забирати замовлення, і натисніть «Зберегти». Якщо токена немає, розгорніть «Якщо токена немає: вхід логіном і паролем кабінету» і введіть логін і пароль менеджера: тоді сервер сам входить у Rozetka і раз на добу оновлює вхід. Токен, логін і пароль зберігаються на сервері, на сайті їх не видно. Панель «Rozetka» у «Налаштуваннях» бачить лише власник даних, працівникам її не видно (кнопка «Отримати з Rozetka» у них є).</li>
@@ -2943,7 +3069,8 @@ const HELP = [
   <li><b>Автоматичний чек після оплати через Нову пошту.</b> Якщо в «Налаштування» → «Checkbox» увімкнено «Створювати чек „Післяплата Нова пошта“ автоматично», сервер хмари сам створює чек, щойно Нова пошта підтвердила, що гроші накладеного платежу чи «Контролю оплати» отримано (ті самі статуси, за якими програма ставить дату оплати; перевірка кожні 15 хвилин). Працює навіть тоді, коли програма ніде не відкрита. Чек створюється лише для замовлень «Онлайн продажі» з ТТН, які не скасовано і для яких чеку ще немає, і лише для оплат, що надійшли після ввімкнення (за старими оплатами чеки не створюються). Двох чеків на одне замовлення не буде: якщо чек уже створено вручну, автоматичного не буде, а кнопка «Фіскальний чек» не створить другого, якщо автоматичний уже в роботі. У картці такого замовлення біля чеку написано «створено автоматично після оплати через Нову пошту». Позначка «Чек ✓» у списку з’являється протягом кількох хвилин.</li>
   <li><b>Чек повернення.</b> Коли покупець повертає товар, оформіть «Повернення від покупця» (підстава: замовлення з фіскальним чеком), збережіть його і натисніть у картці повернення «Чек повернення». Чек повернення посилається на чек продажу. Форма оплати має бути та сама, що в чеку продажу. Видалити чи змінити створений чек не можна: продаж скасовується лише чеком повернення.</li>
   <li><b>Зміна.</b> Окремо відкривати зміну не треба: вона відкривається сама перед першим чеком дня. Закривається сама щодня у вказаний час (типово о 22:00 за Києвом), якщо цього дня були чеки. Закрити раніше можна кнопкою «Закрити зміну» на вкладці «Замовлення» розділу «Онлайн продажі» або в «Налаштування» → «Checkbox». Поруч видно, чи відкрита зміна.</li>
-  <li><b>Налаштування (один раз, робить власник).</b> Потрібні ключ ліцензії каси (кабінет my.checkbox.ua → «Каси») і касир з підключеним КЕП: його логін і пароль або PIN-код. У «Налаштування» → блок «Checkbox»: 1) «Скопіювати SQL», відкрити Supabase → SQL Editor → New query, вставити, натиснути Run; 2) оновити сторінку, внести ключ каси й дані касира, за потреби змінити підписи форм оплати в чеку і час автозакриття зміни, натиснути «Зберегти». Для першої перевірки можна внести тестову касу й тестового касира з кабінету Checkbox: такі чеки позначаються «тест» і в податкову не йдуть. Потім замініть ключ і касира на робочі. «Видалити дані каси» стирає ключ і дані касира з бази.</li>
+  <li><b>Чеки, створені не з програми.</b> Сервер хмари кожні 10 хвилин забирає з Checkbox список усіх чеків цієї каси за останні 3 дні, і ті, що створено в кабінеті Checkbox, через Prom, Rozetka чи інший сервіс. Програма сама прив’язує такий чек до замовлення «Онлайн продажі» без чеку: за № замовлення Prom чи Rozetka в тексті чеку, а якщо його немає — за тією самою сумою (дата чеку від дати замовлення до +30 днів, і лише коли таке замовлення одне або одне найкраще збігається за товарами). У картці замовлення біля чеку написано «створено не з програми… прив’язано автоматично за сумою» і є кнопка «Відв’язати» (натиснути двічі), якщо програма помилилась. Чеки, для яких замовлення не знайдено, видно в «Налаштування» → «Checkbox» → «Чеки без замовлення»: впишіть № замовлення і натисніть «Прив’язати». Чеки повернення сюди не потрапляють.</li>
+  <li><b>Налаштування (один раз, робить власник).</b> Потрібні ключ ліцензії каси (кабінет my.checkbox.ua → «Каси») і касир з підключеним КЕП: його логін і пароль або PIN-код. У «Налаштування» → блок «Checkbox»: 1) «Скопіювати SQL», відкрити Supabase → SQL Editor → New query, вставити, натиснути Run; 2) оновити сторінку, внести ключ каси й дані касира, за потреби змінити підписи форм оплати в чеку і час автозакриття зміни, натиснути «Зберегти». Для першої перевірки можна внести тестову касу й тестового касира з кабінету Checkbox: такі чеки позначаються «тест» і в податкову не йдуть. Потім замініть ключ і касира на робочі. «Видалити дані каси» стирає ключ і дані касира з бази. Якщо в рядку «Чеки, створені не з програми» написано «запустіть SQL ще раз», скопіюйте SQL і запустіть його в Supabase ще раз (повторний запуск безпечний).</li>
   <li><b>Безпека.</b> Ключ каси, пароль і PIN касира зберігаються в базі хмари в таблиці, до якої сайт не має доступу: їх не видно ні на сторінці, ні іншим користувачам. Змінити їх може лише власник. Працівники з доступом до програми можуть створювати чеки й закривати зміну, але панелі «Checkbox» у «Налаштуваннях» не бачать.</li>
   <li>У програмі на комп’ютері (файл з папкою data-9119) чеків Checkbox немає: вони працюють лише в хмарній версії.</li></ol>`},
  {t:'Аналітика онлайн-продажів', h:`<ol><li><b>Хто бачить.</b> Розділ «Аналітика» бачить лише власник. Іншим користувачам, яким власник дав доступ до 9119, пункту «Аналітика» в меню не видно, і відкрити його не можна.</li><li>«Онлайн продажі» → <b>«Аналітика»</b>: за вибраний період (цей місяць, минулий, 3 місяці, з початку року) по кожній платформі (Prom, Rozetka, вручну) — кількість замовлень, виручка, середній чек, частка відмов (скасовані), оплачених і повернень, середня кількість днів від замовлення до відвантаження.</li>
