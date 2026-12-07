@@ -13,6 +13,9 @@
 -- Кожні 10 хвилин сервер також забирає з Checkbox усі чеки каси за останні 3 дні (GET /receipts/search, і ті, що створено
 -- не з програми: у кабінеті Checkbox, через Prom, Rozetka чи інший сервіс) і кладе їх у рядок zv_data
 -- (app 'z9119-cb', key 'Checkbox/чеки'). Програма сама прив’язує такі чеки до замовлень «Онлайн продажі».
+-- Ці самі чеки «Звітність» підсумовує по днях (дата відкриття зміни) у «Журнал продаж» → колонки «Інтернет-магазин 9119»
+-- (готівка / б/г / повернення), тож Excel-звіт ПРРО для цієї каси імпортувати не треба. Після першого запуску сервер один раз
+-- дозавантажує всі чеки з початку попереднього місяця (по 100 за крок), далі — кожні 10 хвилин за останні 3 дні.
 
 create extension if not exists pg_net;
 create extension if not exists pg_cron;
@@ -53,6 +56,8 @@ alter table public.zv_cb add column if not exists np_scan timestamptz;
 alter table public.zv_cb add column if not exists rs_at timestamptz;   -- коли востаннє питали список чеків каси
 alter table public.zv_cb add column if not exists rs_ok timestamptz;
 alter table public.zv_cb add column if not exists rs_err text;
+alter table public.zv_cb add column if not exists rf_off int not null default 0;   -- дозавантаження чеків з початку попереднього місяця
+alter table public.zv_cb add column if not exists rf_done timestamptz;
 
 -- автоматичні чеки після оплати через Нову пошту: які ТТН уже оброблено (skip = була оплачена ще до ввімкнення або чек уже є)
 create table if not exists public.zv_cb_np (
@@ -147,7 +152,7 @@ $$;
 -- чеки каси з Checkbox (усі, і створені не з програми) → рядок 'Checkbox/чеки' {items:{id:{t,s,fc,sr,fd,cr,sum,url,pay,g,h,f,ca}}}
 create or replace function public.zv_cb_rs_save_(p_owner uuid, p_list jsonb) returns int
 language plpgsql security definer set search_path = '' as $$
-declare items jsonb; x jsonb; n int := 0; h text; nowms bigint := (extract(epoch from clock_timestamp()) * 1000)::bigint; kyiv text;
+declare items jsonb; x jsonb; n int := 0; h text; nowms bigint := (extract(epoch from clock_timestamp()) * 1000)::bigint; kyiv text; so text;
 begin
   begin
     select (z.body::jsonb) -> 'items' into items from public.zv_data z where z.owner = p_owner and z.app = 'z9119-cb' and z.key = 'Checkbox/чеки' for update;
@@ -156,10 +161,13 @@ begin
   for x in select * from jsonb_array_elements(case when jsonb_typeof(p_list) = 'array' then p_list else '[]'::jsonb end) loop
     if coalesce(x ->> 'id', '') = '' then continue; end if;
     begin kyiv := to_char((x ->> 'created_at')::timestamptz at time zone 'Europe/Kyiv', 'YYYY-MM-DD"T"HH24:MI'); exception when others then kyiv := left(x ->> 'created_at', 16); end;
+    begin so := to_char(nullif(x -> 'shift' ->> 'opened_at', '')::timestamptz at time zone 'Europe/Kyiv', 'YYYY-MM-DD'); exception when others then so := null; end;
     items := items || jsonb_build_object(x ->> 'id', jsonb_strip_nulls(jsonb_build_object(
       't', x ->> 'type', 's', x ->> 'status', 'fc', x ->> 'fiscal_code', 'sr', x -> 'serial', 'fd', x ->> 'fiscal_date', 'cr', kyiv,
       'sum', x -> 'total_sum', 'url', x ->> 'tax_url', 'rel', x ->> 'related_receipt_id', 'h', nullif(x ->> 'header', ''), 'f', nullif(x ->> 'footer', ''),
-      'ca', x -> 'shift' -> 'cashier' ->> 'full_name',
+      'ca', x -> 'shift' -> 'cashier' ->> 'full_name', 'rs', nullif(x -> 'rest', '0'::jsonb),
+      'so', so,
+      'fn', coalesce(x -> 'shift' -> 'cash_register' ->> 'fiscal_number', x -> 'cash_register' ->> 'fiscal_number'),
       'pay', (select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('t', p ->> 'type', 'l', p ->> 'label', 'v', p -> 'value')))
               from jsonb_array_elements(case when jsonb_typeof(x -> 'payments') = 'array' then x -> 'payments' else '[]'::jsonb end) p),
       'g', (select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('n', g -> 'good' ->> 'name', 'c', g -> 'good' ->> 'code', 'q', g -> 'quantity', 's', g -> 'sum')))
@@ -167,7 +175,7 @@ begin
     n := n + 1;
   end loop;
   select coalesce(jsonb_object_agg(e.key, e.value), '{}'::jsonb) into items from jsonb_each(items) e
-    where coalesce(e.value ->> 'cr', '9999') >= to_char(now() - interval '45 days', 'YYYY-MM-DD');
+    where coalesce(e.value ->> 'cr', '9999') >= to_char(least(now() - interval '45 days', date_trunc('month', now() at time zone 'Europe/Kyiv') - interval '1 month'), 'YYYY-MM-DD');
   h := md5(items::text);
   insert into public.zv_data(owner, app, key, body, hash, ts, dev)
     values (p_owner, 'z9119-cb', 'Checkbox/чеки', jsonb_build_object('type', 'z9119-cb', 'ts', nowms,
@@ -286,12 +294,20 @@ begin
       else
         update public.zv_cb_job x set polled_at = now() where x.id = jb.id;
       end if;
-    elsif op = 'rsearch' then
+    elsif op in ('rsearch', 'rsfull') then
       if code between 200 and 299 and jsonb_typeof(j -> 'results') = 'array' then
         perform public.zv_cb_rs_save_(p_owner, j -> 'results');
         update public.zv_cb z set rs_ok = now(), rs_err = null where z.owner = p_owner;
+        if op = 'rsfull' then
+          if jsonb_array_length(j -> 'results') < 100 or v.rf_off >= 5000 then
+            update public.zv_cb z set rf_done = now() where z.owner = p_owner;
+          else
+            update public.zv_cb z set rf_off = z.rf_off + 100 where z.owner = p_owner;
+          end if;
+        end if;
       else
         update public.zv_cb z set rs_err = 'Список чеків: ' || public.zv_cb_err_(j, code, r.error_msg) where z.owner = p_owner;
+        if op = 'rsfull' and coalesce(code, 0) <> 401 then update public.zv_cb z set rf_done = now() where z.owner = p_owner; end if;
       end if;
     elsif op = 'close' and jb.id is not null then
       if code between 200 and 299 then
@@ -312,7 +328,7 @@ begin
   if not found then
     -- черга порожня: раз на 10 хвилин забрати список чеків каси за 3 дні (і створених не з програми)
     if coalesce(v.lic, '') = '' or (coalesce(v.pin, '') = '' and (coalesce(v.login, '') = '' or coalesce(v.pass, '') = '')) then return 'idle'; end if;
-    if v.rs_at is not null and v.rs_at > now() - interval '10 minutes' then return 'idle'; end if;
+    if v.rs_at is not null and v.rs_at > now() - interval '10 minutes' and (v.rf_done is not null or v.token is null) then return 'idle'; end if;
     if v.token is null then
       if v.err_at > now() - interval '10 minutes' then return 'idle'; end if;
       if coalesce(v.pin, '') <> '' then
@@ -321,6 +337,12 @@ begin
         rid := net.http_post(url => base || 'cashier/signin', body => jsonb_build_object('login', v.login, 'password', v.pass), headers => public.zv_cb_hdr_(v, false), timeout_milliseconds => 20000);
       end if;
       op := 'signin';
+    elsif v.rf_done is null then
+      -- одноразово: усі чеки з початку попереднього місяця, по 100 за крок (для «Журналу продаж» у «Звітності»)
+      rid := net.http_get(url => base || 'receipts/search?self_receipts=false&desc=false&limit=100&offset=' || v.rf_off || '&from_date='
+                                 || to_char((date_trunc('month', now() at time zone 'Europe/Kyiv') - interval '1 month') at time zone 'Europe/Kyiv' at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS') || 'Z',
+                          headers => public.zv_cb_hdr_(v, true), timeout_milliseconds => 30000);
+      op := 'rsfull';
     else
       rid := net.http_get(url => base || 'receipts/search?self_receipts=false&desc=true&limit=100&from_date='
                                  || to_char((now() - interval '3 days') at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS') || 'Z',
@@ -505,7 +527,7 @@ begin
         end if;
       end if;
       if z.auto_np then perform public.zv_cb_auto_(z.owner, false); end if;
-      if z.req is not null or z.rs_at is null or z.rs_at < now() - interval '10 minutes'
+      if z.req is not null or z.rs_at is null or z.rs_at < now() - interval '10 minutes' or z.rf_done is null
          or exists (select 1 from public.zv_cb_job x where x.owner = z.owner and x.st in ('new', 'sent')) then
         perform public.zv_cb_step_(z.owner);
       end if;
