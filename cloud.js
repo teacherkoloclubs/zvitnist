@@ -959,7 +959,7 @@ async function prroCheck(force){ if(APP !== 'zv' || !C.ready || !isOwner()) retu
   const r = (rows || [])[0]; if(!r) return 0; let B; try { B = JSON.parse(r.body); } catch(e){ return 0; }
   prroHash = r.hash; meta.prro = { at: B.at || '', n: Object.keys(B.items || {}).length }; saveMeta();
   let n = 0; try { n = typeof prroApiApply === 'function' ? prroApiApply(B.items || {}) : 0; } catch(e){ console.warn('prro', e); }
-  if(n){ schedulePush(300); safeRender(); } return n; }
+  if(n) schedulePush(300); safeRender(); return n; }
 C.prro = { data: () => meta.prro || null, check: f => prroCheck(f) };
 /* build 51: стан і ТТН з програми в маркетплейси (програма сама вирішує, що передати) */
 async function mkCheck(){ if(APP !== 'z9119' || !C.ready || typeof z9MkSync !== 'function') return 0; const n = await z9MkSync(); if(n) schedulePush(300); return n || 0; }
