@@ -228,3 +228,350 @@ grant execute on function public.zv_np_pull(uuid) to authenticated;
 -- розклад: о :00, :15, :30, :45 надіслати запити, через 2 хвилини забрати відповіді
 select cron.schedule('zv-np-send', '*/15 * * * *', $$select public.zv_np_tick()$$);
 select cron.schedule('zv-np-collect', '2,17,32,47 * * * *', $$select public.zv_np_collect_all()$$);
+
+-- ======================================================================================================
+-- Створення ТТН (експрес-накладних) з програми, друк наклейки і передача номера ТТН у Prom / Rozetka.
+-- Програма просить сервер виконати один запит до API Нової пошти (функція zv_np_ask): сервер додає ключ і надсилає
+-- запит через pg_net, програма за секунду-дві забирає відповідь (zv_np_res). Ключ у браузер не потрапляє.
+-- Дозволені лише довідники (міста, відділення, відправник), одержувач-приватна особа, розрахунок вартості, створення і видалення ТТН та друк наклейки.
+-- Створені ТТН сервер записує в рядок zv_data (app 'z9119-np', key 'НП/створені'), тож номер з’явиться в замовленні,
+-- навіть якщо програму закрили одразу після натискання. Повторне «Створити ТТН» для того самого замовлення друге ТТН не створить.
+-- Номер ТТН для замовлень Prom і Rozetka сервер сам передає в маркетплейс (через хвилину, бо Prom перевіряє ТТН у НП;
+-- якщо Prom ще не бачить ТТН, сервер пробує знову кожні 5 хвилин протягом години).
+-- Rozetka приймає номер лише запитом PUT, якого pg_net не вміє, тому для неї потрібне розширення http (вмикається нижче).
+-- ======================================================================================================
+
+create extension if not exists http with schema extensions;
+
+alter table public.zv_np add column if not exists snd jsonb;
+
+create table if not exists public.zv_np_call (
+  id bigserial primary key,
+  owner uuid not null references auth.users(id) on delete cascade,
+  kind text not null,                 -- api | print | prom | rozetka
+  method text,                        -- для api: Модель.метод; для print: marking100 | marking85 | document
+  ref text,                           -- id замовлення в програмі
+  props jsonb,
+  req bigint,
+  st text not null default 'sent',    -- sent | done | error | wait (маркетплейс: спробувати пізніше)
+  res jsonb, err text, tries int not null default 0, next_at timestamptz,
+  by_user uuid, created_at timestamptz not null default now(), updated_at timestamptz not null default now()
+);
+create index if not exists zv_np_call_owner on public.zv_np_call(owner, st, created_at);
+alter table public.zv_np_call enable row level security;
+revoke all on public.zv_np_call from anon, authenticated;
+revoke all on sequence public.zv_np_call_id_seq from anon, authenticated;
+
+-- які методи НП можна викликати з програми
+create or replace function public.zv_np_allowed_(p_method text) returns boolean
+language sql immutable set search_path = '' as $$
+  select p_method in ('Address.searchSettlements', 'Address.getCities', 'Address.getWarehouses',
+    'Counterparty.getCounterparties', 'Counterparty.getCounterpartyContactPersons', 'Counterparty.save',
+    'InternetDocument.getDocumentPrice', 'InternetDocument.save', 'InternetDocument.delete')
+$$;
+
+-- рядок 'НП/створені': {items:{id замовлення:{ttn, doc, cost, est, at, del, mkt:{src, st, err, at}}}}
+create or replace function public.zv_np_made_set_(p_owner uuid, p_ref text, p_val jsonb) returns void
+language plpgsql security definer set search_path = '' as $$
+declare items jsonb; body text; nowms bigint := (extract(epoch from clock_timestamp()) * 1000)::bigint;
+begin
+  if p_ref is null then return; end if;
+  begin
+    select (z.body::jsonb) -> 'items' into items from public.zv_data z where z.owner = p_owner and z.app = 'z9119-np' and z.key = 'НП/створені' for update;
+  exception when others then items := null; end;
+  items := coalesce(items, '{}'::jsonb);
+  if p_val is null then items := items - p_ref;
+  else items := items || jsonb_build_object(p_ref, coalesce(items -> p_ref, '{}'::jsonb) || p_val); end if;
+  -- зберігаємо записи за 150 днів
+  select coalesce(jsonb_object_agg(e.key, e.value), '{}'::jsonb) into items from jsonb_each(items) e
+    where coalesce(e.value ->> 'at', '9999') >= to_char(now() - interval '150 days', 'YYYY-MM-DD');
+  body := jsonb_build_object('type', 'z9119-np-made', 'ts', nowms, 'items', items)::text;
+  insert into public.zv_data(owner, app, key, body, hash, ts, dev)
+    values (p_owner, 'z9119-np', 'НП/створені', body, md5(items::text), nowms, 'Нова пошта')
+    on conflict (owner, app, key) do update set body = excluded.body, hash = excluded.hash, ts = excluded.ts, dev = excluded.dev;
+end $$;
+
+-- надіслати номер ТТН у Prom (pg_net) або Rozetka (http, PUT)
+create or replace function public.zv_np_mkt_go_(p_id bigint) returns void
+language plpgsql security definer set search_path = '' as $$
+declare c public.zv_np_call; tok text; r record; j jsonb; ok boolean; msg text; body text; rid bigint; n_try int;
+begin
+  select * into c from public.zv_np_call x where x.id = p_id for update skip locked;
+  if not found or c.st not in ('wait') then return; end if;
+  n_try := c.tries + 1;
+  if c.kind = 'prom' then
+    select z.token into tok from public.zv_prom z where z.owner = c.owner;
+    if coalesce(tok, '') = '' then
+      update public.zv_np_call x set st = 'error', err = 'Немає токена Prom', updated_at = now() where x.id = p_id;
+      perform public.zv_np_made_set_(c.owner, c.ref, jsonb_build_object('mkt', jsonb_build_object('src', 'prom', 'st', 'error', 'err', 'Немає токена Prom', 'at', to_char(now() at time zone 'Europe/Kyiv', 'YYYY-MM-DD"T"HH24:MI'))));
+      return;
+    end if;
+    rid := net.http_post(url => 'https://my.prom.ua/api/v1/delivery/save_declaration_id',
+      body => jsonb_build_object('order_id', (c.props ->> 'id')::bigint, 'declaration_id', c.props ->> 'ttn', 'delivery_type', 'nova_poshta'),
+      headers => jsonb_build_object('Authorization', 'Bearer ' || tok, 'Accept', 'application/json', 'Content-Type', 'application/json', 'X-LANGUAGE', 'uk'),
+      timeout_milliseconds => 20000);
+    update public.zv_np_call x set st = 'sent', req = rid, tries = n_try, updated_at = now() where x.id = p_id;
+  elsif c.kind = 'rozetka' then
+    begin execute 'select token from public.zv_rozetka where owner = $1 and not bad' into tok using c.owner;
+    exception when undefined_table then tok := null; end;
+    if coalesce(tok, '') = '' then
+      ok := false; msg := 'Немає токена Rozetka';
+    else
+      begin
+        perform set_config('http.timeout_msec', '15000', true);
+        body := jsonb_build_object('ttn', c.props ->> 'ttn')::text;
+        if n_try > 1 then body := jsonb_build_object('ttn', c.props ->> 'ttn', 'status', 3)::text; end if;
+        select h.status, h.content into r from extensions.http((
+          'PUT', 'https://api-seller.rozetka.com.ua/orders/' || (c.props ->> 'id'),
+          array[extensions.http_header('Authorization', 'Bearer ' || tok), extensions.http_header('Accept', 'application/json'),
+                extensions.http_header('Content-Language', 'uk')],
+          'application/json', body)::extensions.http_request) h;
+        begin j := r.content::jsonb; exception when others then j := null; end;
+        ok := r.status between 200 and 299 and coalesce(j ->> 'success', 'true') = 'true';
+        msg := case when ok then null else left(coalesce(j -> 'errors' ->> 'message', j -> 'errors' ->> 'description', j ->> 'message', 'HTTP ' || r.status), 300) end;
+      exception when others then ok := false; msg := 'Rozetka: ' || sqlerrm; end;
+    end if;
+    if ok then
+      update public.zv_np_call x set st = 'done', res = j, err = null, tries = n_try, updated_at = now() where x.id = p_id;
+    elsif n_try < 3 and tok is not null then
+      update public.zv_np_call x set st = 'wait', err = msg, tries = n_try, next_at = now() + interval '5 minutes', updated_at = now() where x.id = p_id;
+    else
+      update public.zv_np_call x set st = 'error', err = msg, tries = n_try, updated_at = now() where x.id = p_id;
+    end if;
+    perform public.zv_np_made_set_(c.owner, c.ref, jsonb_build_object('mkt', jsonb_strip_nulls(jsonb_build_object('src', 'rozetka',
+      'st', case when ok then 'done' when n_try < 3 and tok is not null then 'wait' else 'error' end, 'err', msg,
+      'at', to_char(now() at time zone 'Europe/Kyiv', 'YYYY-MM-DD"T"HH24:MI')))));
+  end if;
+end $$;
+
+-- забрати відповідь на один запит (якщо вже прийшла) і обробити її
+create or replace function public.zv_np_call_collect_(p_id bigint) returns void
+language plpgsql security definer set search_path = '' as $$
+declare c public.zv_np_call; r record; j jsonb; k text; d jsonb; ok boolean; msg text; html text; m jsonb; src text;
+begin
+  select * into c from public.zv_np_call x where x.id = p_id for update skip locked;
+  if not found or c.st <> 'sent' or c.req is null then return; end if;
+  select h.status_code, h.content, h.timed_out, h.error_msg into r from net._http_response h where h.id = c.req;
+  if not found then
+    if c.updated_at < now() - interval '2 minutes' then
+      update public.zv_np_call x set st = 'error', err = 'Сервер не відповів вчасно', updated_at = now() where x.id = p_id;
+      if c.kind = 'prom' then
+        perform public.zv_np_made_set_(c.owner, c.ref, jsonb_build_object('mkt', jsonb_build_object('src', 'prom', 'st', 'error', 'err', 'Prom не відповів', 'at', to_char(now() at time zone 'Europe/Kyiv', 'YYYY-MM-DD"T"HH24:MI'))));
+      end if;
+    end if;
+    return;
+  end if;
+  begin j := r.content::jsonb; exception when others then j := null; end;
+
+  if c.kind = 'print' then
+    select z.api_key into k from public.zv_np z where z.owner = c.owner;
+    html := coalesce(r.content, '');
+    if coalesce(k, '') <> '' then html := replace(html, k, ''); end if;
+    if r.status_code between 200 and 299 and length(html) > 50 then
+      update public.zv_np_call x set st = 'done', res = jsonb_build_object('html', html), updated_at = now() where x.id = p_id;
+    else
+      update public.zv_np_call x set st = 'error', err = coalesce(r.error_msg, 'HTTP ' || coalesce(r.status_code::text, '?')), updated_at = now() where x.id = p_id;
+    end if;
+    return;
+  end if;
+
+  if c.kind = 'prom' then
+    ok := r.status_code between 200 and 299 and j is not null and coalesce(j ->> 'status', '') = 'success';
+    msg := case when ok then null else left(coalesce(j ->> 'message', j ->> 'error', j -> 'errors' ->> 0, r.error_msg, 'HTTP ' || coalesce(r.status_code::text, '?')), 300) end;
+    if not ok and c.tries < 12 and (msg ~* '(не існує|не знайден|does not exist|not found|не найден|не существует)' or r.status_code is null or r.status_code >= 500 or r.timed_out) then
+      update public.zv_np_call x set st = 'wait', err = msg, next_at = now() + interval '5 minutes', updated_at = now() where x.id = p_id;
+      src := 'wait';
+    elsif ok then
+      update public.zv_np_call x set st = 'done', res = j, err = null, updated_at = now() where x.id = p_id; src := 'done';
+    else
+      update public.zv_np_call x set st = 'error', err = msg, updated_at = now() where x.id = p_id; src := 'error';
+    end if;
+    perform public.zv_np_made_set_(c.owner, c.ref, jsonb_build_object('mkt', jsonb_strip_nulls(jsonb_build_object('src', 'prom', 'st', src, 'err', msg,
+      'at', to_char(now() at time zone 'Europe/Kyiv', 'YYYY-MM-DD"T"HH24:MI')))));
+    return;
+  end if;
+
+  -- api
+  ok := j is not null and coalesce(j ->> 'success', '') = 'true';
+  msg := case when ok then null else left(coalesce(
+           (select string_agg(e, '; ') from jsonb_array_elements_text(case when jsonb_typeof(j -> 'errors') = 'array' then j -> 'errors' else '[]'::jsonb end) e),
+           r.error_msg, case when r.timed_out then 'Нова пошта не відповіла вчасно' else 'HTTP ' || coalesce(r.status_code::text, '?') end), 500) end;
+  if ok and c.method = 'Address.getWarehouses' then
+    -- лише потрібні поля відділень (відповідь НП дуже велика)
+    select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object('Ref', w ->> 'Ref', 'Number', w ->> 'Number', 'Description', w ->> 'Description',
+             'ShortAddress', w ->> 'ShortAddress', 'CategoryOfWarehouse', w ->> 'CategoryOfWarehouse', 'CityRef', w ->> 'CityRef',
+             'CityDescription', w ->> 'CityDescription', 'SettlementAreaDescription', w ->> 'SettlementAreaDescription',
+             'SettlementRegionsDescription', w ->> 'SettlementRegionsDescription', 'SettlementTypeDescription', w ->> 'SettlementTypeDescription',
+             'PlaceMaxWeightAllowed', w ->> 'PlaceMaxWeightAllowed', 'TotalMaxWeightAllowed', w ->> 'TotalMaxWeightAllowed',
+             'WarehouseStatus', w ->> 'WarehouseStatus', 'SendingLimitationsOnDimensions', w -> 'SendingLimitationsOnDimensions',
+             'ReceivingLimitationsOnDimensions', w -> 'ReceivingLimitationsOnDimensions'))), '[]'::jsonb)
+      into d from jsonb_array_elements(case when jsonb_typeof(j -> 'data') = 'array' then j -> 'data' else '[]'::jsonb end) w;
+    j := jsonb_set(j, '{data}', d);
+  end if;
+  update public.zv_np_call x set st = case when ok then 'done' else 'error' end,
+    res = jsonb_strip_nulls(jsonb_build_object('data', j -> 'data', 'warnings', j -> 'warnings', 'info', j -> 'info')), err = msg, updated_at = now()
+    where x.id = p_id;
+
+  if ok and c.method = 'InternetDocument.save' and c.ref is not null then
+    d := j -> 'data' -> 0;
+    perform public.zv_np_made_set_(c.owner, c.ref, null);  -- нове ТТН замість видаленого: старий запис прибираємо цілком
+    perform public.zv_np_made_set_(c.owner, c.ref, jsonb_strip_nulls(jsonb_build_object('ttn', d ->> 'IntDocNumber', 'doc', d ->> 'Ref',
+      'cost', d ->> 'CostOnSite', 'est', d ->> 'EstimatedDeliveryDate', 'at', to_char(now() at time zone 'Europe/Kyiv', 'YYYY-MM-DD"T"HH24:MI'), 'call', c.id)));
+    m := c.props -> '_mkt';
+    if m is not null and m ->> 'src' in ('prom', 'rozetka') and coalesce(m ->> 'id', '') <> '' and coalesce(d ->> 'IntDocNumber', '') <> '' then
+      insert into public.zv_np_call(owner, kind, ref, props, st, next_at, by_user)
+        values (c.owner, m ->> 'src', c.ref, jsonb_build_object('id', m ->> 'id', 'ttn', d ->> 'IntDocNumber'), 'wait', now() + interval '1 minute', c.by_user);
+      perform public.zv_np_made_set_(c.owner, c.ref, jsonb_build_object('mkt', jsonb_build_object('src', m ->> 'src', 'st', 'wait', 'at', to_char(now() at time zone 'Europe/Kyiv', 'YYYY-MM-DD"T"HH24:MI'))));
+    end if;
+  elsif ok and c.method = 'InternetDocument.delete' and c.ref is not null then
+    perform public.zv_np_made_set_(c.owner, c.ref, jsonb_build_object('del', 1, 'at', to_char(now() at time zone 'Europe/Kyiv', 'YYYY-MM-DD"T"HH24:MI')));
+  end if;
+end $$;
+
+-- для програми: попросити сервер виконати запит до НП. Повертає {id} (відповідь забирати zv_np_res) або {dup:{…}}, якщо ТТН для цього замовлення вже є.
+create or replace function public.zv_np_ask(p_owner uuid, p_method text, p_props jsonb, p_ref text default null) returns json
+language plpgsql security definer set search_path = '' as $$
+declare v public.zv_np; me uuid := auth.uid(); n int; i bigint; rid bigint; props jsonb := coalesce(p_props, '{}'::jsonb); x public.zv_np_call;
+        made jsonb; mdl text; mth text; url text; refs text;
+begin
+  if not public.zv_can(p_owner::text, 'z9119') then raise exception 'no access'; end if;
+  select * into v from public.zv_np z where z.owner = p_owner;
+  if not found or coalesce(v.api_key, '') = '' then return json_build_object('nokey', true); end if;
+  select count(*) into n from public.zv_np_call c where c.owner = p_owner and c.created_at > now() - interval '1 minute' and c.kind in ('api', 'print');
+  if n >= 60 then return json_build_object('err', 'Забагато запитів до Нової пошти. Спробуйте за хвилину.'); end if;
+
+  if p_method like 'print:%' then
+    mth := substr(p_method, 7);
+    if mth not in ('marking100', 'marking85', 'document') then raise exception 'bad print'; end if;
+    select string_agg('orders[]/' || regexp_replace(e, '[^0-9A-Za-z-]', '', 'g'), '/') into refs
+      from jsonb_array_elements_text(case when jsonb_typeof(props -> 'refs') = 'array' then props -> 'refs' else '[]'::jsonb end) e;
+    if refs is null then raise exception 'no refs'; end if;
+    url := 'https://my.novaposhta.ua/orders/' || case mth when 'marking100' then 'printMarking100x100' when 'marking85' then 'printMarking85x85' else 'printDocument' end
+           || '/' || refs || '/type/html/apiKey/' || v.api_key;
+    rid := net.http_get(url => url, timeout_milliseconds => 20000);
+    insert into public.zv_np_call(owner, kind, method, ref, props, req, by_user) values (p_owner, 'print', mth, p_ref, props, rid, me) returning id into i;
+    return json_build_object('id', i);
+  end if;
+
+  if not public.zv_np_allowed_(p_method) then raise exception 'method not allowed'; end if;
+  mdl := split_part(p_method, '.', 1); mth := split_part(p_method, '.', 2);
+  -- з програми можна створити лише одержувача-приватну особу (для ТТН)
+  if p_method = 'Counterparty.save' and (coalesce(props ->> 'CounterpartyProperty', '') <> 'Recipient' or coalesce(props ->> 'CounterpartyType', '') <> 'PrivatePerson') then
+    raise exception 'only private recipient';
+  end if;
+  if mth in ('searchSettlements', 'getCities', 'getWarehouses') then
+    props := props || jsonb_build_object('Limit', least(greatest(coalesce(nullif(props ->> 'Limit', '')::int, 50), 1), 150)::text, 'Page', coalesce(props ->> 'Page', '1'));
+  end if;
+  if p_method = 'InternetDocument.save' then
+    if p_ref is null then raise exception 'no order'; end if;
+    select (z.body::jsonb) -> 'items' -> p_ref into made from public.zv_data z where z.owner = p_owner and z.app = 'z9119-np' and z.key = 'НП/створені';
+    if made is not null and coalesce(made ->> 'ttn', '') <> '' and coalesce(made ->> 'del', '') = '' then
+      return json_build_object('dup', made);
+    end if;
+    select * into x from public.zv_np_call c where c.owner = p_owner and c.kind = 'api' and c.method = 'InternetDocument.save' and c.ref = p_ref
+      and c.st = 'sent' and c.created_at > now() - interval '2 minutes' order by c.id desc limit 1;
+    if found then return json_build_object('id', x.id, 'same', true); end if;
+  end if;
+  rid := net.http_post(url => 'https://api.novaposhta.ua/v2.0/json/',
+    body => jsonb_build_object('apiKey', v.api_key, 'modelName', mdl, 'calledMethod', mth, 'methodProperties', props - '_mkt'),
+    timeout_milliseconds => 25000);
+  insert into public.zv_np_call(owner, kind, method, ref, props, req, by_user) values (p_owner, 'api', p_method, p_ref, props, rid, me) returning id into i;
+  return json_build_object('id', i);
+end $$;
+
+-- для програми: стан запитів (і забрати відповіді, що вже прийшли)
+create or replace function public.zv_np_res(p_owner uuid, p_ids bigint[]) returns json
+language plpgsql security definer set search_path = '' as $$
+declare i bigint;
+begin
+  if not public.zv_can(p_owner::text, 'z9119') then raise exception 'no access'; end if;
+  foreach i in array coalesce(p_ids, array[]::bigint[]) loop
+    perform public.zv_np_call_collect_(c.id) from public.zv_np_call c where c.id = i and c.owner = p_owner;
+  end loop;
+  return coalesce((select json_agg(json_build_object('id', c.id, 'st', c.st, 'res', c.res, 'err', c.err) order by c.id)
+                   from public.zv_np_call c where c.owner = p_owner and c.id = any(p_ids)), '[]'::json);
+end $$;
+
+-- для програми: відправник і типові параметри ТТН (лише власник; без ключа)
+create or replace function public.zv_np_snd(p_snd jsonb) returns json
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid();
+begin
+  if me is null then raise exception 'not authenticated'; end if;
+  if not exists (select 1 from public.zv_np z where z.owner = me) then raise exception 'Спочатку збережіть API-ключ'; end if;
+  update public.zv_np z set snd = p_snd where z.owner = me;
+  return json_build_object('ok', true);
+end $$;
+
+-- для програми: відправник (усім, хто має доступ до 9119; ключа тут немає)
+create or replace function public.zv_np_snd_get(p_owner uuid) returns json
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not public.zv_can(p_owner::text, 'z9119') then raise exception 'no access'; end if;
+  return (select json_build_object('key', coalesce(z.api_key, '') <> '', 'snd', z.snd) from public.zv_np z where z.owner = p_owner);
+end $$;
+
+-- для власника: посилання на PDF-наклейку (у посиланні є ключ, тому лише власнику)
+create or replace function public.zv_np_pdf(p_refs text[], p_kind text) returns json
+language plpgsql stable security definer set search_path = '' as $$
+declare me uuid := auth.uid(); k text; refs text;
+begin
+  if me is null then raise exception 'not authenticated'; end if;
+  select z.api_key into k from public.zv_np z where z.owner = me;
+  if coalesce(k, '') = '' then raise exception 'Лише власник ключа'; end if;
+  select string_agg('orders[]/' || regexp_replace(e, '[^0-9A-Za-z-]', '', 'g'), '/') into refs from unnest(p_refs) e;
+  return json_build_object('url', 'https://my.novaposhta.ua/orders/' || case p_kind when 'marking85' then 'printMarking85x85' when 'document' then 'printDocument' else 'printMarking100x100' end
+    || '/' || refs || '/type/pdf/apiKey/' || k);
+end $$;
+
+-- для розкладу: дозбирати відповіді, надіслати номери ТТН у маркетплейси, прибрати старі запити
+create or replace function public.zv_np_calls_tick() returns void
+language plpgsql security definer set search_path = '' as $$
+declare c record;
+begin
+  for c in select x.id from public.zv_np_call x where x.st = 'sent' order by x.id limit 200 loop
+    begin perform public.zv_np_call_collect_(c.id); exception when others then
+      update public.zv_np_call y set st = 'error', err = sqlerrm, updated_at = now() where y.id = c.id; end;
+  end loop;
+  for c in select x.id from public.zv_np_call x where x.st = 'wait' and x.next_at <= now() order by x.id limit 50 loop
+    begin perform public.zv_np_mkt_go_(c.id); exception when others then
+      update public.zv_np_call y set st = 'error', err = sqlerrm, updated_at = now() where y.id = c.id; end;
+  end loop;
+  delete from public.zv_np_call x where x.created_at < now() - interval '3 days' and (x.kind in ('api', 'print') or x.st in ('done', 'error'))
+    and not (x.method = 'InternetDocument.save' and x.st = 'done' and x.created_at > now() - interval '30 days');
+end $$;
+
+-- для програми: надіслати номер ТТН у маркетплейс зараз (кнопка «Надіслати ще раз»)
+create or replace function public.zv_np_mkt(p_owner uuid, p_ref text, p_src text, p_id text, p_ttn text) returns json
+language plpgsql security definer set search_path = '' as $$
+declare i bigint;
+begin
+  if not public.zv_can(p_owner::text, 'z9119') then raise exception 'no access'; end if;
+  if p_src not in ('prom', 'rozetka') or coalesce(p_id, '') = '' or length(regexp_replace(coalesce(p_ttn, ''), '\D', '', 'g')) not between 11 and 14 then raise exception 'bad args'; end if;
+  insert into public.zv_np_call(owner, kind, ref, props, st, next_at, by_user)
+    values (p_owner, p_src, p_ref, jsonb_build_object('id', p_id, 'ttn', regexp_replace(p_ttn, '\D', '', 'g')), 'wait', now(), auth.uid()) returning id into i;
+  perform public.zv_np_made_set_(p_owner, p_ref, jsonb_build_object('mkt', jsonb_build_object('src', p_src, 'st', 'wait', 'at', to_char(now() at time zone 'Europe/Kyiv', 'YYYY-MM-DD"T"HH24:MI'))));
+  perform public.zv_np_mkt_go_(i);
+  return json_build_object('id', i);
+end $$;
+
+revoke all on function public.zv_np_allowed_(text) from public, anon, authenticated;
+revoke all on function public.zv_np_made_set_(uuid, text, jsonb) from public, anon, authenticated;
+revoke all on function public.zv_np_mkt_go_(bigint) from public, anon, authenticated;
+revoke all on function public.zv_np_call_collect_(bigint) from public, anon, authenticated;
+revoke all on function public.zv_np_calls_tick() from public, anon, authenticated;
+revoke all on function public.zv_np_ask(uuid, text, jsonb, text) from public, anon;
+revoke all on function public.zv_np_res(uuid, bigint[]) from public, anon;
+revoke all on function public.zv_np_snd(jsonb) from public, anon;
+revoke all on function public.zv_np_snd_get(uuid) from public, anon;
+revoke all on function public.zv_np_pdf(text[], text) from public, anon;
+revoke all on function public.zv_np_mkt(uuid, text, text, text, text) from public, anon;
+grant execute on function public.zv_np_ask(uuid, text, jsonb, text) to authenticated;
+grant execute on function public.zv_np_res(uuid, bigint[]) to authenticated;
+grant execute on function public.zv_np_snd(jsonb) to authenticated;
+grant execute on function public.zv_np_snd_get(uuid) to authenticated;
+grant execute on function public.zv_np_pdf(text[], text) to authenticated;
+grant execute on function public.zv_np_mkt(uuid, text, text, text, text) to authenticated;
+
+-- розклад: щохвилини дозбирати відповіді і передати ТТН у маркетплейси
+select cron.schedule('zv-np-calls', '* * * * *', $$select public.zv_np_calls_tick()$$);

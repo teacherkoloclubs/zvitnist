@@ -24,6 +24,7 @@ http.createServer(async (req, res) => {
   if(p === '/__state'){ return send(res, 200, { rows: [...rows.values()].map(r => ({ key: r.key, app: r.app, hash: r.hash, ts: r.ts, len: r.body.length })), objs: [...objs.keys()] }); }
   if(p === '/__body'){ const r = rows.get(u.query.k); return send(res, 200, r ? r.body : 'null'); }
   if(p === '/__cblog') return send(res, 200, CB.log);
+  if(p === '/__nplog') return send(res, 200, NP.log || []);
   if(p === '/__chat'){ global.CH = global.CH || { out: [], n: 900, fail: false, read: 0 }; if(u.query.fail != null) CH.fail = u.query.fail === '1'; return send(res, 200, CH); }
   if(p === '/__cbauto'){ const id = '4a1b2c3d-0000-4000-8000-' + String(Date.now()).slice(-12); CB.jobs.set(id, { id, kind: 'sell', ref: u.query.ref, auto: true, st: 'new', at: new Date().toISOString(), payload: { goods: [{ good: { code: 'A1', name: 'Товар', price: 10000 }, quantity: 1000 }], payments: [{ type: 'CASHLESS', value: 10000, label: 'Післяплата Нова пошта' }] } }); return send(res, 200, { id }); }
   if(p === '/__usage'){ usageFn = u.query.on !== '0'; return send(res, 200, { ok: 1 }); }
@@ -50,6 +51,37 @@ http.createServer(async (req, res) => {
         return send(res, 200, { db: 30 * 1024 * 1024 + mine, storage: [...objs.values()].reduce((a, v) => a + v.buf.length, 0) + 7 * 1024 * 1024, files: objs.size, my_data: mine, my_scans: sz('scans'), my_backup: sz('backup') }); }
       if(fn.startsWith('zv_np_')){ // Нова пошта (tools/supabase-np.sql): спрощена імітація
         if(fn === 'zv_np_key'){ if(![...rows.values()].some(r => r.owner === id)) return send(res, 400, { message: 'Ключ може зберегти лише власник даних' }); NP.key = !!(j.p_key || '').trim(); return send(res, 200, { ok: true, sent: 0 }); }
+        // створення ТТН (zv_np_ask/res/snd/pdf/mkt): імітація відповідей НП
+        if(fn === 'zv_np_snd'){ if(![...rows.values()].some(r => r.owner === id)) return send(res, 400, { message: 'no access' }); NP.snd = j.p_snd; return send(res, 200, { ok: true }); }
+        if(fn === 'zv_np_pdf'){ if(!NP.key || ![...rows.values()].some(r => r.owner === id)) return send(res, 400, { message: 'Лише власник ключа' }); return send(res, 200, { url: 'https://my.novaposhta.ua/orders/printMarking100x100/orders[]/' + j.p_refs.join('/') + '/type/pdf/apiKey/KEY' }); }
+        { const ow = j.p_owner; if(['zv_np_ask', 'zv_np_res', 'zv_np_snd_get', 'zv_np_mkt'].includes(fn) && !can(id, ow, 'z9119')) return send(res, 400, { message: 'no access' });
+          NP.calls = NP.calls || new Map(); NP.cid = NP.cid || 0; NP.log = NP.log || [];
+          const madeKey = ow + '|z9119-np|НП/створені';
+          const made = () => { const r = rows.get(madeKey); return r ? JSON.parse(r.body).items : {}; };
+          const setMade = (ref, v) => { const it = made(); if(v === null) delete it[ref]; else it[ref] = Object.assign(it[ref] || {}, v); const b = JSON.stringify({ type: 'z9119-np-made', ts: Date.now(), items: it }); rows.set(madeKey, { owner: ow, app: 'z9119-np', key: 'НП/створені', body: b, hash: 'm' + Date.now() + Math.random(), ts: Date.now(), dev: 'Нова пошта' }); };
+          if(fn === 'zv_np_snd_get') return send(res, 200, { key: NP.key, snd: NP.snd || null });
+          if(fn === 'zv_np_mkt'){ setMade(j.p_ref, { mkt: { src: j.p_src, st: 'done', at: '2026-12-07T20:00' } }); NP.log.push({ mkt: j.p_src, id: j.p_id, ttn: j.p_ttn }); return send(res, 200, { id: ++NP.cid }); }
+          if(fn === 'zv_np_ask'){ if(!NP.key) return send(res, 200, { nokey: true }); const m = j.p_method, P = j.p_props || {}; NP.log.push({ m, P, ref: j.p_ref });
+            if(m === 'InternetDocument.save'){ const it = made()[j.p_ref]; if(it && it.ttn && !it.del) return send(res, 200, { dup: it }); }
+            let st = 'done', r = null, err = null;
+            const C = [{ Ref: 'c-kyiv', Description: 'Київ', AreaDescription: 'Київська', SettlementTypeDescription: 'місто' }, { Ref: 'c-kyivets', Description: 'Київець', AreaDescription: 'Львівська', SettlementTypeDescription: 'село' }, { Ref: 'c-lviv', Description: 'Львів', AreaDescription: 'Львівська', SettlementTypeDescription: 'місто' }];
+            const W = [{ Ref: 'w1', Number: '1', ShortAddress: 'Київ, вул. Пирогівський шлях, 135', CategoryOfWarehouse: 'Branch', CityRef: 'c-kyiv' }, { Ref: 'w5', Number: '5', ShortAddress: 'Київ, вул. Федорова, 32', CategoryOfWarehouse: 'Branch', CityRef: 'c-kyiv' },
+              { Ref: 'p34501', Number: '34501', ShortAddress: 'Київ, вул. Хрещатик, 1 (АТБ)', CategoryOfWarehouse: 'Postomat', CityRef: 'c-kyiv' }, { Ref: 'wl3', Number: '3', ShortAddress: 'Львів, вул. Городоцька, 1', CategoryOfWarehouse: 'Branch', CityRef: 'c-lviv' }];
+            if(m === 'Address.getCities') r = { data: P.Ref ? C.filter(c => c.Ref === P.Ref) : C.filter(c => c.Description.toLowerCase().startsWith(String(P.FindByString || '').toLowerCase())) };
+            else if(m === 'Address.getWarehouses') r = { data: P.Ref ? W.filter(w => w.Ref === P.Ref) : W.filter(w => w.CityRef === P.CityRef && (!P.FindByString || (w.ShortAddress + w.Number).toLowerCase().includes(String(P.FindByString).toLowerCase()))) };
+            else if(m === 'Counterparty.getCounterparties') r = { data: [{ Ref: 'snd1', Description: 'Коробка Андрій Іванович', City: 'c-kyiv', EDRPOU: '' }] };
+            else if(m === 'Counterparty.getCounterpartyContactPersons') r = { data: [{ Ref: 'ct1', Description: 'Коробка Андрій Іванович', Phones: '380501112233' }] };
+            else if(m === 'Counterparty.save'){ if(P.CounterpartyProperty !== 'Recipient' || P.CounterpartyType !== 'PrivatePerson') return send(res, 400, { message: 'only private recipient' });
+              if(!/^[А-ЯІЇЄҐа-яіїєґ'’ -]+$/.test(P.LastName + P.FirstName)){ st = 'error'; err = 'FirstName/LastName must be in Ukrainian'; } else r = { data: [{ Ref: 'rec1', ContactPerson: { data: [{ Ref: 'rc' + (NP.cid + 1) }] } }] }; }
+            else if(m === 'InternetDocument.save'){ const need = ['PayerType', 'PaymentMethod', 'DateTime', 'CargoType', 'Weight', 'ServiceType', 'Cost', 'CitySender', 'Sender', 'SenderAddress', 'ContactSender', 'SendersPhone', 'CityRecipient', 'Recipient', 'RecipientAddress', 'ContactRecipient', 'RecipientsPhone'].filter(k => !P[k]);
+              if(need.length){ st = 'error'; err = 'missing ' + need.join(','); } else { NP.ttnN = (NP.ttnN || 0) + 1; const ttn = '2045100000000' + NP.ttnN; r = { data: [{ Ref: 'doc' + NP.ttnN, IntDocNumber: ttn, CostOnSite: 80, EstimatedDeliveryDate: '09.12.2026' }] };
+                setMade(j.p_ref, null); setMade(j.p_ref, Object.assign({ ttn, doc: 'doc' + NP.ttnN, cost: '80', est: '09.12.2026', at: '2026-12-07T20:00' }, P._mkt ? { mkt: { src: P._mkt.src, st: 'wait', at: '2026-12-07T20:00' } } : {})); } }
+            else if(m === 'InternetDocument.delete'){ r = { data: [{ Ref: P.DocumentRefs }] }; setMade(j.p_ref, { del: 1 }); }
+            else if(m.startsWith('print:')) r = { html: '<html><head><title>Наклейка</title></head><body><h1>ТТН ' + (P.refs || []).join(',') + '</h1></body></html>' };
+            else return send(res, 400, { message: 'method not allowed' });
+            const cid = ++NP.cid; NP.calls.set(cid, { st, res: r, err, at: Date.now() }); return send(res, 200, { id: cid }); }
+          if(fn === 'zv_np_res') return send(res, 200, (j.p_ids || []).map(i => { const c = NP.calls.get(i); if(!c) return null; const ready = Date.now() - c.at > 700; return { id: i, st: ready ? c.st : 'sent', res: ready ? c.res : null, err: ready ? c.err : null }; }).filter(Boolean)); }
+        if(p === '/__nplog') return send(res, 200, NP.log || []);
         const ow = j.p_owner; if(!can(id, ow, 'z9119')) return send(res, 400, { message: 'no access' });
         if(fn === 'zv_np_state') return send(res, 200, { key: NP.key, cron: true, sent_at: NP.sent, sent_n: NP.n, ok_at: NP.sent, err: null, pending: 0 });
         if(fn === 'zv_np_pull') return send(res, 200, { got: 0, pending: 0, err: null });

@@ -696,17 +696,31 @@ async function checkDec(){ if(APP !== 'z9119' || !C.ready || typeof z9ApplyDec !
    Сервер (tools/supabase-np.sql: pg_cron кожні 15 хв + pg_net) пише відповідь НП у рядок z9119-np 'НП/статуси' {items:{ттн:{c,s,cod,ap,…}}, at, err}.
    Тут: прочитати рядок, коли змінився hash, зберегти в meta.np (видно й без інтернету) і віддати програмі z9ApplyNp(), яка ставить дати.
    API-ключ НП у браузер не потрапляє: його записує лише RPC zv_np_key (власник), читає тільки сервер. */
-const NP_APP = 'z9119-np', NP_KEY = 'НП/статуси';
+const NP_APP = 'z9119-np', NP_KEY = 'НП/статуси', NP_MADE = 'НП/створені';
 const noSql = e => e && (e.code === 'PGRST202' || e.code === '42883' || /Could not find the function|does not exist/i.test(e.message || ''));
 async function npRpc(fn, args){ const { data, error } = await sb.rpc(fn, args || {}); if(error){ if(noSql(error)) return { nosql: true }; throw error; } return typeof data === 'string' ? JSON.parse(data) : (data || {}); }
 async function npCheck(){ if(APP !== 'z9119' || !C.ready) return 0;
-  const { data, error } = await sb.from(TABLE).select('key,hash').eq('owner', own).eq('app', NP_APP).in('key', [NP_KEY]); if(error) throw error;
-  const h = ((data || [])[0] || {}).hash; if(!h || h === meta.npHash) return 0;
-  const { data: rows, error: e2 } = await sb.from(TABLE).select('key,body,hash').eq('owner', own).eq('app', NP_APP).in('key', [NP_KEY]); if(e2) throw e2;
-  const r = (rows || [])[0]; if(!r) return 0; let B; try { B = JSON.parse(r.body); } catch(e){ return 0; }
-  meta.np = { items: B.items || {}, at: B.at || '', err: B.err || '' }; meta.npHash = r.hash; saveMeta();
-  let n = 0; try { n = typeof z9ApplyNp === 'function' ? z9ApplyNp(meta.np.items) : 0; } catch(e){ console.warn('np', e); }
+  const { data, error } = await sb.from(TABLE).select('key,hash').eq('owner', own).eq('app', NP_APP).in('key', [NP_KEY, NP_MADE]); if(error) throw error;
+  const hs = {}; (data || []).forEach(x => { hs[x.key] = x.hash; });
+  const need = [NP_KEY, NP_MADE].filter(k => hs[k] && hs[k] !== (k === NP_KEY ? meta.npHash : meta.npMadeHash)); if(!need.length) return 0;
+  const { data: rows, error: e2 } = await sb.from(TABLE).select('key,body,hash').eq('owner', own).eq('app', NP_APP).in('key', need); if(e2) throw e2;
+  let n = 0;
+  for(const r of rows || []){ let B; try { B = JSON.parse(r.body); } catch(e){ continue; }
+    if(r.key === NP_KEY){ meta.np = { items: B.items || {}, at: B.at || '', err: B.err || '' }; meta.npHash = r.hash; saveMeta();
+      try { n += typeof z9ApplyNp === 'function' ? z9ApplyNp(meta.np.items) : 0; } catch(e){ console.warn('np', e); } }
+    else { meta.npMade = B.items || {}; meta.npMadeHash = r.hash; saveMeta();
+      try { n += typeof z9ApplyNpMade === 'function' ? z9ApplyNpMade(meta.npMade) : 0; } catch(e){ console.warn('np made', e); } } }
   if(n) schedulePush(300); return n; }
+/* запит до API Нової пошти через сервер (tools/supabase-np.sql: zv_np_ask → pg_net, відповідь забираємо zv_np_res); ключ додає сервер */
+async function npCall(method, props, ref, wait){ const r = await npRpc('zv_np_ask', { p_owner: own, p_method: method, p_props: props || {}, p_ref: ref || null });
+  if(r.nosql) throw new Error('спершу власник має ще раз запустити SQL Нової пошти («Налаштування» → «Нова пошта» → «Скопіювати SQL» → Run у Supabase)');
+  if(r.nokey) throw new Error('немає API-ключа Нової пошти (його вставляє власник у «Налаштування» → «Нова пошта»)');
+  if(r.err) throw new Error(r.err); if(r.dup) return { dup: r.dup };
+  const t0 = Date.now(), lim = wait || 30000; let w = 500;
+  while(Date.now() - t0 < lim){ await sleep(w); w = Math.min(1500, w + 250);
+    const a = await npRpc('zv_np_res', { p_owner: own, p_ids: [r.id] }); const x = (Array.isArray(a) ? a : [])[0];
+    if(x && x.st !== 'sent'){ if(x.st === 'error') throw new Error(x.err || 'Нова пошта відповіла помилкою'); return x.res || {}; } }
+  throw new Error('Нова пошта не відповіла за ' + Math.round(lim / 1000) + ' секунд. Спробуйте ще раз за хвилину.'); }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function copySqlFile(path, mark){ const t = await (await fetch(path, { cache: 'no-store' })).text(); if(!mark.test(t)) throw new Error('не вдалося завантажити SQL');
   try { await navigator.clipboard.writeText(t); return true; } catch(e){ const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch(_){} ta.remove(); return ok; } }
@@ -719,6 +733,15 @@ C.np = {
   refresh: async () => { const r = await npRpc('zv_np_refresh', { p_owner: own }); if(r.nosql || !r.key) return r;
     let err = ''; for(let i = 0; i < 8; i++){ await sleep(2500); const p = await npRpc('zv_np_pull', { p_owner: own }); err = p.err || ''; if(!p.pending) break; }
     const applied = await npCheck(); return Object.assign(r, { err, applied }); },
+  /* створення ТТН: довідники, відправник, ТТН, наклейка, номер у Prom/Rozetka */
+  made: () => meta.npMade || {},
+  call: (method, props, ref, wait) => npCall(method, props, ref, wait),
+  sender: async () => npRpc('zv_np_snd_get', { p_owner: own }),
+  saveSender: async snd => { if(!isOwner()) throw new Error('Відправника може змінити лише власник даних'); const r = await npRpc('zv_np_snd', { p_snd: snd }); if(r.nosql) throw new Error('спочатку запустіть SQL ще раз'); return r; },
+  label: async (refs, kind) => { const r = await npCall('print:' + (kind || 'marking100'), { refs }, null, 30000); return r.html || ''; },
+  pdf: async (refs, kind) => { if(!isOwner()) throw new Error('PDF-наклейка лише для власника'); const r = await npRpc('zv_np_pdf', { p_refs: refs, p_kind: kind || 'marking100' }); if(r.nosql) throw new Error('спочатку запустіть SQL ще раз'); return r.url || ''; },
+  mkt: async (ref, src, id, ttn) => { const r = await npRpc('zv_np_mkt', { p_owner: own, p_ref: ref, p_src: src, p_id: String(id), p_ttn: ttn }); if(r.nosql) throw new Error('спочатку власник має ще раз запустити SQL Нової пошти'); setTimeout(() => npCheck().catch(() => {}), 2500); return r; },
+  check: () => npCheck(),
 };
 
 /* ---------- Prom.ua (9119): нові замовлення в «Онлайн продажі» ----------
