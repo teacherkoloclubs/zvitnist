@@ -734,7 +734,7 @@ body.pan-only #tabs .nav-pan-sub button.pan-sub{font-size:14px;padding-top:10px;
 <script>
 /* власний код сторінки без вбудованих даних: для «Зберегти файл з даними» */
 /* номер збірки програми: якщо в браузері вже працювала новіша, попереджаємо про стару копію файлу */
-const APP_BUILD = 254;
+const APP_BUILD = 255;
 const APP_OLD = (()=>{ try{ const b = +localStorage.getItem('grafik-build') || 0; if(b > APP_BUILD) return true; localStorage.setItem('grafik-build', String(APP_BUILD)); }catch(e){} return false; })();
 const ZV_TAG = '<scr'+'ipt id="zvData" type="application/json">', ZV_END = '</scr'+'ipt>';
 const APP_SRC = (()=>{ const h = '<!DOCTYPE html>\n' + document.documentElement.outerHTML; const a = h.indexOf(ZV_TAG); if(a<0) return h;
@@ -4812,7 +4812,7 @@ function renderZ9Del(){ const Z9G = id => document.getElementById(id); const R =
 
 /* пояснення під назвою сторінки (червоним) */
 const PAGE_SUB = {kvvregpn:'Імпортувати Видані та отримані ПН не раніше 15 числа'};
-const RENDERERS = ()=>({z9pdv:()=>renderZ9Res('pdv'), z9onl:()=>renderZ9Res('onl'), z9stk:renderZ9Stock, z9del:renderZ9Del, schedule:renderSchedule, timesheet:renderTimesheet, employees:renderEmployees, absences:renderAbsences, docs:renderDocs, orders:renderOrders, payroll:renderPayroll, paydetail:renderPayDetail, paycalc:renderPayCalc, points:renderPoints, calendar:renderCalendar, data:renderData, help:renderHelp, checks:renderChecks, events:renderEvents, suppliers:renderSuppliers, invoices:renderInvoices, stock:renderStock, payments:renderExpenses, expenses:renderExpenses, expmonth:renderExpMonth, payarch:renderPayArch, payplan:renderPayPlan, sales:renderSales, npcod:renderNpCod, incbook:renderIncBook, inclimit:renderIncLimit, incdecl:renderIncDecl, poster:renderPoster, kvvchecks:renderKvvChecks, kvvgoods:renderKvvGoods, kvvagent:renderKvvAgent, kvvpn:renderKvvPn, kvvodv:renderKvvOdv, kvvonline:renderKvvOnline, kvvregpn:renderKvvRegPn, contracts:renderContracts, recon:renderRecon, monthclose:renderMonthClose, sanal:renderSAnal, owner:renderOwner, mrecon:renderRecon, chlog:renderChLog, archive:renderArchive, profit:renderProfit, obig:renderObig, motiv:renderMotiv, kvvakc:renderKvvAkc, pan:renderPan});
+const RENDERERS = ()=>({z9pdv:()=>renderZ9Res('pdv'), z9onl:()=>renderZ9Res('onl'), z9stk:renderZ9Stock, z9del:renderZ9Del, schedule:renderSchedule, timesheet:renderTimesheet, employees:renderEmployees, absences:renderAbsences, docs:renderDocs, orders:renderOrders, payroll:renderPayroll, paydetail:renderPayDetail, paycalc:renderPayCalc, points:renderPoints, calendar:renderCalendar, data:renderData, help:renderHelp, checks:renderChecks, events:renderEvents, suppliers:renderSuppliers, invoices:renderInvoices, stock:renderStock, payments:renderExpenses, expenses:renderExpenses, expmonth:renderExpMonth, payarch:renderPayArch, payplan:renderPayPlan, sales:renderSales, npcod:renderNpCod, incbook:renderIncBook, inclimit:renderIncLimit, incdecl:renderIncDecl, poster:renderPoster, kvvchecks:renderKvvChecks, kvvgoods:renderKvvGoods, kvvagent:renderKvvAgent, kvvpn:renderKvvPn, kvvodv:renderKvvOdv, kvvonline:renderKvvOnline, kvvregpn:renderKvvRegPn, contracts:renderContracts, recon:renderRecon, monthclose:renderMonthClose, sanal:renderSAnal, owner:renderOwner, mrecon:renderMRecon, chlog:renderChLog, archive:renderArchive, profit:renderProfit, obig:renderObig, motiv:renderMotiv, kvvakc:renderKvvAkc, pan:renderPan});
 /* вікно перегляду поверх поточної вкладки (з чек-листа): S.ov = {main, tab, closeOnDocExit} */
 function openOv(tab, closeOnDocExit, backMonth){ S.ov = {main:S.tab, tab, closeOnDocExit:!!closeOnDocExit, backMonth:backMonth||''}; render(); }
 function closeOv(){ const d = document.getElementById('ovDlg'); try{ arcPendApply(); }catch(e){ console.warn(e); } const bm = S.ov && S.ov.backMonth; if(bm) S.month = bm; S.ov = null; S.docEdit = null; window.onresize = null; if(d.open) d.close(); render(); }
@@ -9174,7 +9174,8 @@ function reconRun(k){ const D = S.data, out = []; const [y, m] = k.split('-').ma
 function reconTable(R, mini){ if(!R.length) return '<p class="hint">Для цього місяця ще немає даних для звірки.</p>';
   return `<table class="list recon-t"><thead><tr><th></th><th>ФОП</th><th>Перевірка</th><th>Програма</th><th>Порівняння</th><th>Різниця</th>${mini?'':'<th>Пояснення</th><th></th>'}</tr></thead><tbody>
     ${R.map((r,i)=>`<tr class="rc-${r.st}"><td class="rc-i">${RC_ST[r.st]}</td><td>${esc(r.fop ? (r.fop.short||r.fop.name) : 'усі')}</td><td>${esc(r.t)}</td><td>${esc(r.a)}</td><td>${esc(r.b)}</td><td class="n">${typeof r.d==='number' && r.b ? money(r.d) : ''}</td>${mini?'':`<td class="hint">${esc(r.why||'')}</td><td>${r.tab?`<button class="btn rcGo" data-i="${i}">Відкрити</button>`:''}</td>`}</tr>`).join('')}</tbody></table>`; }
-function renderRecon(){ const k = S.month; const R = reconRun(k); const bad = R.filter(r=>r.st==='bad').length, warn = R.filter(r=>r.st==='warn').length;
+/* «Контрольні звірки» (mrecon); «Акт звірки» з постачальником — окрема функція renderRecon (вкладка recon) */
+function renderMRecon(){ const k = S.month; const R = reconRun(k); const bad = R.filter(r=>r.st==='bad').length, warn = R.filter(r=>r.st==='warn').length;
   view.innerHTML = `<div class="panel"><div class="row"><h2 style="margin:0">Контрольні звірки: ${esc(monthTitle(k))}</h2><span class="tag${bad?'':' ok'}">${bad ? 'розбіжностей '+bad : warn ? 'попереджень '+warn : 'усе зведено'}</span><span style="flex:1"></span><button class="btn" id="rcPkg" title="Один ZIP для бухгалтера: документи розділу «Бухгалтерія», ці звірки і зміни після минулої передачі">Пакет для бухгалтера…</button><button class="btn primary" id="rcPrint">Друк / PDF</button></div>
     <p class="hint" style="margin:6px 0 0">Програма сама порівнює цифри різних розділів за місяць: ✓ зведено, ! попередження (часто різниця дат зарахування), ✗ розбіжність, яку треба з’ясувати до подачі звітності.</p></div>
     <div class="panel">${mLockBar(k)}</div>
@@ -9408,7 +9409,6 @@ const PAN_SN_DEF = [{"id":"i1","name":"! Джерки курка з діжонс
 function panSn(){ const s = panWR().sn || {}; return {items: s.items || PAN_SN_DEF}; }
 function panSnW(){ const W = panWW(); W.sn = W.sn || {}; if(!W.sn.items) W.sn.items = PAN_SN_DEF.map(x=>Object.assign({q:''}, x)); delete W.sn.sups; return W.sn; }
 function panOrder(){ return panSn().items.filter(it=>String(it.q||'').trim()); }
-function panOrderText(L){ return `Замовлення снеків Pan BEERhoff (${fmtD(todayS())}):\n` + L.map(it=>`- ${it.name} — ${String(it.q).trim()}`).join('\n'); }
 /* каса: чернетка підрахунку живе лише на цьому пристрої, збережені підрахунки — у журналі для всіх */
 function panCashCols(){ const c = (panWR().cash||{}).cols; return c && c.length ? c : [{id:'c1', name:'В.В.'}, {id:'c2', name:'А.І.'}]; }
 function panDraft(){ if(!S.panCash){ try{ S.panCash = JSON.parse(localStorage.getItem('pan-cash')||'null'); }catch(e){} S.panCash = S.panCash || {cnt:{}, x:{}, note:''}; } return S.panCash; }
