@@ -40,7 +40,7 @@ create policy "zv_data delete" on public.zv_data for delete to authenticated
   using (public.zv_can_write(owner::text, app, key));
 
 -- 3) Посилання для працівників без пошти й пароля (build 243). Власник створює секретне посилання; той, хто його має,
---    бачить лише рядки «Pan BEERhoff» цього власника і може змінювати лише робочі дані (націнка, снеки, переоблік, каса).
+--    бачить лише рядки «Pan BEERhoff» цього власника і може змінювати лише робочі дані (націнка, снеки, архів замовлень, каса).
 --    Нове посилання замінює старе (старе перестає працювати), «Вимкнути» видаляє його.
 create table if not exists public.zv_pan_link (
   owner uuid primary key references auth.users(id) on delete cascade,
