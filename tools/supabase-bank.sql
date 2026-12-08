@@ -491,6 +491,9 @@ begin
     if length(p_token) > 4000 or length(p_cert) > 8000 or length(p_login) > 200 then raise exception 'Задовгі дані'; end if;
     k := jsonb_build_object('login', trim(p_login), 'rt', trim(p_token), 'cert', trim(replace(p_cert, chr(13), '')));
   elsif not found then raise exception 'Спершу вставте refresh token';
+  elsif coalesce(trim(p_login), '') <> '' or coalesce(trim(p_cert), '') <> '' then
+    -- лише виправити логін (або сертифікат), не вводячи токен заново
+    k := old.token::jsonb || jsonb_strip_nulls(jsonb_build_object('login', nullif(trim(coalesce(p_login, '')), ''), 'cert', nullif(trim(replace(coalesce(p_cert, ''), chr(13), '')), '')));
   end if;
   insert into public.zv_bank(owner, fop, bank, token, start, full_from, err, want, np)
     values (me, f, 'novapay', k::text, coalesce(p_start, date_trunc('month', current_date - interval '1 month')::date), coalesce(p_start, date_trunc('month', current_date - interval '1 month')::date), null, true, null)
