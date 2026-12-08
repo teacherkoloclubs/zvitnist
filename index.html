@@ -267,6 +267,21 @@ input[type=checkbox]{accent-color:var(--accent)}
 .paper .ctitle{text-align:center;font-weight:700;font-size:16px;margin-bottom:8px}.paper .ctitle span{font-weight:400;font-size:13px}
 /* build 265: компактний «План оплат» */
 .pp-c .panel{padding:10px 14px;margin-bottom:10px}.pp-c h2{font-size:14.5px}.pp-c .pp-b h2{font-size:14px}.pp-c .row{row-gap:4px}.pp-c table.list td,.pp-c table.list th{padding:4px 8px;font-size:12.5px;line-height:1.3}.pp-c table.list th{font-size:11px}.pp-c .own-t .hint{font-size:11px}.pp-c .calIn{padding:3px 6px;font-size:12.5px}.pp-c .btn{padding:5px 11px;font-size:12.5px}.pp-c .seg button{padding:4px 10px}.pp-c .pp-f{margin:8px 0 4px}.pp-c .bal-grid{gap:10px}.pp-c .bal-card{padding:6px 10px}.pp-c .bal-row{margin:2px 0}.pp-c .bal-in{padding:3px 7px}.pp-c .own-b{width:100px}
+/* ===== вкладки розділів угорі (як у браузері) ===== */
+header{flex-wrap:wrap;row-gap:10px}
+.app-tabs{order:-1;flex:0 0 100%;display:flex;align-items:center;gap:5px;min-width:0;overflow-x:auto;scrollbar-width:thin;margin:-6px 0 -2px;padding:1px 0 3px}
+.app-tabs[hidden]{display:none}
+.apt{display:flex;align-items:center;gap:3px;flex:0 1 auto;min-width:64px;max-width:230px;padding:4px 4px 4px 11px;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.55);color:var(--muted);font-size:12.5px;font-weight:600;cursor:pointer;user-select:none;white-space:nowrap;transition:background .15s,box-shadow .3s}
+.apt span{overflow:hidden;text-overflow:ellipsis;padding:1px 0}
+.apt:hover{background:#fff;color:var(--text)}
+.apt.on{background:#fff;color:var(--accent);border-color:var(--accent);box-shadow:0 1px 4px rgba(0,0,0,.08);cursor:default}
+.apt:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.apt.apt-new{box-shadow:0 0 0 3px var(--accent-soft)}
+.apt-x{flex:none;border:0;background:none;color:inherit;font-size:16px;line-height:1;width:20px;height:20px;border-radius:6px;padding:0;cursor:pointer;opacity:.55}
+.apt-x:hover{background:var(--line);opacity:1}
+.apt-all{flex:none;margin-left:auto;border:0;background:none;color:var(--muted);font-size:12px;cursor:pointer;padding:4px 8px;border-radius:7px;white-space:nowrap}
+.apt-all:hover{background:var(--line);color:var(--text)}
+@media print{.app-tabs{display:none!important}}
 /* ===== фірмовий стиль ФОП ===== */
 .rep{font:10.5px/1.3 "Inter","Segoe UI",Arial,sans-serif;color:#000}
 .rep table{border-collapse:collapse;width:100%}
@@ -715,6 +730,7 @@ body.pan-only #tabs .nav-pan-sub button.pan-sub{font-size:14px;padding-top:10px;
 </aside>
 <div class="wrap">
 <header>
+  <div id="appTabs" class="app-tabs" role="tablist" aria-label="Відкриті розділи" title="Відкриті розділи. Ctrl+клік (⌘+клік) або клік коліщатком у меню — відкрити розділ у новій вкладці" hidden></div>
   <h1 id="pageTitle">Графік</h1>
   <div class="month">
     <button id="prevM" title="Попередній місяць">‹</button>
@@ -738,7 +754,7 @@ body.pan-only #tabs .nav-pan-sub button.pan-sub{font-size:14px;padding-top:10px;
 <script>
 /* власний код сторінки без вбудованих даних: для «Зберегти файл з даними» */
 /* номер збірки програми: якщо в браузері вже працювала новіша, попереджаємо про стару копію файлу */
-const APP_BUILD = 267;
+const APP_BUILD = 268;
 const APP_OLD = (()=>{ try{ const b = +localStorage.getItem('grafik-build') || 0; if(b > APP_BUILD) return true; localStorage.setItem('grafik-build', String(APP_BUILD)); }catch(e){} return false; })();
 const ZV_TAG = '<scr'+'ipt id="zvData" type="application/json">', ZV_END = '</scr'+'ipt>';
 const APP_SRC = (()=>{ const h = '<!DOCTYPE html>\n' + document.documentElement.outerHTML; const a = h.indexOf(ZV_TAG); if(a<0) return h;
@@ -2514,6 +2530,68 @@ function ensurePoint9119(){ const D = S.data; if(D._pt9119 || !D.fops.length) re
   if(!D.points.some(p=>/9119/.test(p.name+' '+(p.title||'')))){ const f = D.fops.find(x=>/КА[ІИ]/i.test(x.short||'')) || D.fops[0];
     D.points.push({id:uid(), name:'Інтернет-магазин 9119', code:'', hours:12, ownerFopId:f.id, title:'', bookTitle:'Інтернет-магазин "9119", м. Чернігів, пр-т Перемоги, 3'}); }
   save(); }
+/* ============ вкладки розділів угорі (як у браузері): кілька розділів відкрито одночасно ============ */
+/* розділ з меню відкривається у своїй вкладці (або перемикає на вже відкриту); Ctrl/⌘+клік чи клік коліщатком у меню — нова вкладка у фоні.
+   Список і порядок вкладок пам'ятаються в браузері (на кожному пристрої свій); прокрутка й місяць — свої в кожній вкладці до перезавантаження сторінки. */
+const APT = {cfg:null, list:[], cur:'', lastM:null, sw:false, n:0, max:12, drag:-1};
+const aptItem = t => APT.list.find(x=>x.t===t);
+function aptStore(){ try{ localStorage.setItem(APT.cfg.key, JSON.stringify(APT.list.map(x=>x.t))); }catch(e){} }
+function aptInit(cfg){ APT.cfg = cfg;
+  try{ const v = JSON.parse(localStorage.getItem(cfg.key)||'[]'); if(Array.isArray(v)) APT.list = v.filter((t,i,a)=>typeof t==='string' && a.indexOf(t)===i).slice(0, APT.max).map(t=>({t, u:0})); }catch(e){}
+  const bar = document.getElementById('appTabs'); if(!bar) return;
+  const tabOf = ev => ev.target.closest('[data-apt]');
+  bar.addEventListener('click', ev=>{ const x = ev.target.closest('[data-aptx]'); if(x){ ev.stopPropagation(); aptClose(x.dataset.aptx); return; }
+    if(ev.target.closest('[data-aptall]')){ aptCloseOthers(); return; }
+    const b = tabOf(ev); if(b && b.dataset.apt!==APT.cur) APT.cfg.go(b.dataset.apt); });
+  bar.addEventListener('keydown', ev=>{ const b = tabOf(ev); if(b && ev.target===b && (ev.key==='Enter' || ev.key===' ')){ ev.preventDefault(); if(b.dataset.apt!==APT.cur) APT.cfg.go(b.dataset.apt); }
+    if(b && ev.target===b && ev.key==='Delete'){ ev.preventDefault(); aptClose(b.dataset.apt); } });
+  bar.addEventListener('mousedown', ev=>{ if(ev.button===1 && tabOf(ev)) ev.preventDefault(); });
+  bar.addEventListener('auxclick', ev=>{ const b = tabOf(ev); if(ev.button===1 && b){ ev.preventDefault(); aptClose(b.dataset.apt); } });
+  bar.addEventListener('dragstart', ev=>{ const b = tabOf(ev); if(!b) return; APT.drag = APT.list.findIndex(x=>x.t===b.dataset.apt); try{ ev.dataTransfer.effectAllowed = 'move'; ev.dataTransfer.setData('text/plain', b.dataset.apt); }catch(e){} });
+  bar.addEventListener('dragover', ev=>{ if(APT.drag>=0 && tabOf(ev)) ev.preventDefault(); });
+  bar.addEventListener('drop', ev=>{ const b = tabOf(ev); if(APT.drag<0 || !b) return; ev.preventDefault();
+    const to = APT.list.findIndex(x=>x.t===b.dataset.apt); if(to>=0 && to!==APT.drag){ const [it] = APT.list.splice(APT.drag, 1); APT.list.splice(to, 0, it); aptStore(); }
+    APT.drag = -1; aptBar(); });
+  bar.addEventListener('dragend', ()=>{ APT.drag = -1; });
+  window.addEventListener('scroll', ()=>{ const it = aptItem(APT.cur); if(it && !APT.sw) it.y = window.scrollY; }, {passive:true}); }
+/* на початку кожного render(): вкладка для поточного розділу; при перемиканні — місяць цієї вкладки (якщо перехід сам не задав інший місяць) */
+function aptSync(){ const c = APT.cfg; if(!c) return; const bar = document.getElementById('appTabs');
+  if(c.off && c.off()){ if(bar){ bar.hidden = true; bar.innerHTML = ''; } APT.sw = false; return; }
+  const t = c.get(), prev = APT.cur; APT.sw = t!==prev;
+  if(APT.sw){ let it = aptItem(t);
+    if(!it){ it = {t, u:0}; const i = APT.list.findIndex(x=>x.t===prev); APT.list.splice(i<0 ? APT.list.length : i+1, 0, it); }
+    if(c.month && prev && it.m && c.month()===APT.lastM) c.month(it.m);
+    it.u = ++APT.n; APT.cur = t; aptTrim(); aptStore(); }
+  const it = aptItem(t); if(c.month){ it.m = c.month(); APT.lastM = it.m; }
+  aptBar(); }
+/* у кінці render(): у щойно відкритій вкладці — її прокрутка (нова вкладка — згори) */
+function aptAfter(){ if(!APT.sw) return; APT.sw = false; const it = aptItem(APT.cur); try{ window.scrollTo(0, it && it.y || 0); }catch(e){} }
+function aptTrim(){ while(APT.list.length > APT.max){ let k = -1; APT.list.forEach((x,i)=>{ if(x.t!==APT.cur && (k<0 || x.u < APT.list[k].u)) k = i; }); if(k<0) break; APT.list.splice(k, 1); } }
+/* Ctrl/⌘+клік або коліщатко в меню: вкладка у фоні, поточна лишається */
+function aptBg(t){ const c = APT.cfg; if(!c || (c.off && c.off()) || !c.ok(t)) return false;
+  if(t!==APT.cur && !aptItem(t)){ const i = APT.list.findIndex(x=>x.t===APT.cur); APT.list.splice(i<0 ? APT.list.length : i+1, 0, {t, u:++APT.n, m:c.month ? c.month() : undefined}); aptTrim(); aptStore(); }
+  aptBar(); const el = document.querySelector(`#appTabs [data-apt="${t}"]`); if(el){ el.classList.add('apt-new'); setTimeout(()=>el.classList.remove('apt-new'), 700); }
+  return true; }
+function aptClose(t){ const L = APT.list.filter(x=>APT.cfg.ok(x.t)); if(L.length<=1) return;
+  const i = APT.list.findIndex(x=>x.t===t); if(i<0) return; APT.list.splice(i, 1); aptStore();
+  if(t===APT.cur){ const vis = APT.list.filter(x=>APT.cfg.ok(x.t)); const nx = APT.list.slice(i).find(x=>APT.cfg.ok(x.t)) || vis[vis.length-1]; if(nx){ APT.cfg.go(nx.t); return; } }
+  aptBar(); }
+function aptCloseOthers(){ APT.list = APT.list.filter(x=>x.t===APT.cur); aptStore(); aptBar(); }
+function aptBar(){ const bar = document.getElementById('appTabs'); if(!bar || !APT.cfg) return; const c = APT.cfg;
+  const L = APT.list.filter(x=>x.t===APT.cur || c.ok(x.t)); bar.hidden = false;
+  bar.innerHTML = L.map(x=>{ const ti = c.title(x.t), on = x.t===APT.cur;
+    return `<div class="apt${on?' on':''}" data-apt="${esc(x.t)}" role="tab" aria-selected="${on}" tabindex="0" draggable="true" title="${esc(ti)}${on ? '' : ' — перейти (клік коліщатком закриває)'}"><span>${esc(ti)}</span>${L.length>1 ? `<button type="button" class="apt-x" data-aptx="${esc(x.t)}" title="Закрити вкладку" aria-label="Закрити вкладку">×</button>` : ''}</div>`; }).join('')
+    + (L.length>2 ? `<button type="button" class="apt-all" data-aptall="1" title="Закрити всі вкладки, крім поточної">Закрити інші</button>` : '');
+  const a = bar.querySelector('.apt.on'); if(a && bar.scrollWidth > bar.clientWidth){ const l = a.offsetLeft - bar.offsetLeft; if(l < bar.scrollLeft) bar.scrollLeft = l - 8; else if(l + a.offsetWidth > bar.scrollLeft + bar.clientWidth) bar.scrollLeft = l + a.offsetWidth - bar.clientWidth + 8; } }
+
+/* «Звітність»: вкладка = розділ меню; свій місяць у кожній вкладці; працівнику лише з «Pan BEERhoff» вкладок немає */
+aptInit({key:'grafik-apptabs', get:()=>S.tab, off:()=>panOnly(),
+  go:t=>{ S.tab = t; window.onresize = null; render(); },
+  ok:t=>!!RENDERERS()[t] && !!document.querySelector(`#tabs button[data-tab="${t}"]`),
+  title:t=>{ const b = document.querySelector(`#tabs button[data-tab="${t}"] span`); return b ? b.textContent.trim() : t; },
+  month:v=>{ if(v!==undefined) S.month = v; return S.month; }});
+document.getElementById('tabs').addEventListener('mousedown', ev=>{ if(ev.button===1 && ev.target.closest('button[data-tab]')) ev.preventDefault(); });
+document.getElementById('tabs').addEventListener('auxclick', ev=>{ const b = ev.target.closest('button[data-tab]'); if(ev.button===1 && b){ ev.preventDefault(); aptBg(b.dataset.tab); } });
 /* ============ Доходи: продажі (банк + ПРРО), Книга обліку доходів, ліміт 2 групи ============ */
 /* дані: incOps — надходження на рахунки {id,fopId,date,bank,sum(повна, з комісією),net(зараховано),src:'stmt'|'xlsx'|'manual',text,how,flag,off,file}
    incZ['fop|дата|точка'] = {s: виручка за Z-звітом (уже за мінусом повернень), r: повернення}; incAdj['fop|дата'] = {g5,g6,note}; incLimit[рік] = {mw,k}; incRules — комісії */
@@ -3753,6 +3831,7 @@ function bankApiDialog(){ const on = bankOn(); const own = on && (!ZV_CLOUD.isOw
     box.querySelectorAll('[data-badel]').forEach(b=>{ b.onclick = async ()=>{ if(!b.dataset.armed){ b.dataset.armed = 1; b.textContent = 'Точно?'; return; }
       try{ await ZV_CLOUD.bank.saveKey(b.dataset.badel, '', null); msg('Відключено.'); await load(); }catch(e){ msg('Помилка: ' + err(e)); } }; }); };
   const npBox = document.getElementById('npRows');
+  const npMsg = t => { const m = document.getElementById('npMsg'); if(m) m.textContent = t; else msg(t); };
   const drawNp = st => { if(!npBox) return; if(st && st.nosql){ npBox.innerHTML = ''; return; } const rows = ((st && st.rows) || []).filter(r=>r.bank==='novapay'); const r = rows[0];
     const fid0 = r ? r.fop : ((fops.find(f=>fopTax(f)==='2') || fops[0] || {}).id || ''); const off = bankAccOff();
     const stTxt = !r ? '<span class="hint">не підключено</span>' : r.err ? `<span class="inc-flag">⚠ ${esc(r.err)}</span>` : r.want ? 'забираю операції (до хвилини)…' : r.ok_at ? `✓ ${esc(fmtD(String(r.ok_at).slice(0,10)))} ${esc(new Date(r.ok_at).toTimeString().slice(0,5))}, операцій за 45 днів: ${r.ok_n||0}` : 'чекає першого запиту (до хвилини)';
@@ -3764,16 +3843,17 @@ function bankApiDialog(){ const on = bankOn(); const own = on && (!ZV_CLOUD.isOw
         <label class="hint">Refresh Token<br><input id="npTok" type="password" autocomplete="off" placeholder="${r && r.key ? 'збережено ✓ — вставте новий, щоб замінити' : 'вставте токен'}" style="width:240px"></label>
         <label class="hint">З дати<br><input type="date" id="npDt" value="${esc(r && r.start ? String(r.start).slice(0,10) : def)}" min="${INC_NEW}" style="width:140px"></label></div>
       <label class="hint" style="display:block;margin-top:6px">Згенерований сертифікат<br><textarea id="npCert" rows="3" autocomplete="off" spellcheck="false" placeholder="${r ? 'збережено ✓ — вставте новий разом з новим токеном' : '-----BEGIN RSA PUBLIC KEY----- … -----END RSA PUBLIC KEY-----'}" style="width:100%;font:11px monospace"></textarea></label>
-      <div class="row" style="gap:8px;margin-top:6px;flex-wrap:wrap;align-items:center"><button type="button" class="btn primary" id="npSave" title="Зберегти ключ на сервері (у програмі й копіях його не буде) і забрати операції">Зберегти ключ NovaPay</button>${r ? '<button type="button" class="btn" id="npDel" title="Відключити NovaPay (записи в програмі залишаться)">×</button>' : ''}<span style="min-width:260px">${stTxt}${bal}${accs}</span></div>`;
+      <div class="row" style="gap:8px;margin-top:6px;flex-wrap:wrap;align-items:center"><span id="npMsg" class="hint" style="flex-basis:100%;font-weight:600"></span><button type="button" class="btn primary" id="npSave" title="Зберегти ключ на сервері (у програмі й копіях його не буде) і забрати операції">Зберегти ключ NovaPay</button>${r ? '<button type="button" class="btn" id="npDel" title="Відключити NovaPay (записи в програмі залишаться)">×</button>' : ''}<span style="min-width:260px">${stTxt}${bal}${accs}</span></div>`;
     npBox.querySelectorAll('[data-baacc]').forEach(cb=>cb.onchange = ()=>{ const A = bankAccOff(); if(cb.checked) delete A[cb.dataset.baacc]; else A[cb.dataset.baacc] = 1; bankBalRedo(); save(); msg('Збережено.'); });
     document.getElementById('npSave').onclick = async ev=>{ const b = ev.target; const g = id => document.getElementById(id).value.trim(); const tok = g('npTok'), login = g('npLogin'), cert = g('npCert');
-      if(!r && (!tok || !login || !cert)){ msg('Вставте логін, Refresh Token і сертифікат.'); return; }
-      if(tok && (!login || !cert)){ msg('Разом з новим токеном вставте логін і новий сертифікат.'); return; }
-      if(r && !tok && !login && !cert && (g('npDt') || def) === String(r.start||'').slice(0,10)){ msg('Нічого не змінено. Щоб виправити логін, впишіть його і натисніть «Зберегти ключ NovaPay» (токен вводити не треба).'); return; }
-      if(cert && !/BEGIN[\s\S]*END/.test(cert)){ msg('Сертифікат має бути повністю, від «-----BEGIN» до «-----END RSA PUBLIC KEY-----».'); return; }
-      b.disabled = true; msg('Зберігаю…');
-      try{ await ZV_CLOUD.bank.saveNp(g('npFop'), login, tok || null, cert, g('npDt') || def); msg('Збережено. Сервер звернеться до NovaPay протягом хвилини…'); await load(); const x = await ZV_CLOUD.bank.refresh(); msg(x.err ? 'Помилка: ' + x.err : `Готово${x.applied ? `: оновлено записів (операції й залишок): ${x.applied}` : ''}.`); await load(); render(); }
-      catch(e){ msg('Помилка: ' + err(e)); } finally { b.disabled = false; } };
+      if(!r && (!tok || !login || !cert)){ npMsg('Вставте логін, Refresh Token і сертифікат.'); return; }
+      if(tok && !cert){ npMsg('Разом з новим токеном вставте новий сертифікат.'); return; }
+      if(tok && !login && !r){ npMsg('Вставте логін NovaPay.'); return; }
+      if(r && !tok && !login && !cert && (g('npDt') || def) === String(r.start||'').slice(0,10)){ npMsg('Нічого не змінено. Щоб виправити логін, впишіть його і натисніть «Зберегти ключ NovaPay» (токен вводити не треба).'); return; }
+      if(cert && !/BEGIN[\s\S]*END/.test(cert)){ npMsg('Сертифікат має бути повністю, від «-----BEGIN» до «-----END RSA PUBLIC KEY-----».'); return; }
+      b.disabled = true; npMsg('Зберігаю…');
+      try{ await ZV_CLOUD.bank.saveNp(g('npFop'), login, tok || null, cert, g('npDt') || def); npMsg('Збережено. Сервер звернеться до NovaPay протягом хвилини…'); const x = await ZV_CLOUD.bank.refresh(); await load(); npMsg(x.err ? 'Помилка: ' + x.err : `Готово${x.applied ? `: оновлено записів (операції й залишок): ${x.applied}` : ''}.`); render(); }
+      catch(e){ npMsg('Помилка: ' + err(e)); } finally { b.disabled = false; } };
     const del = document.getElementById('npDel'); if(del) del.onclick = async ()=>{ if(!del.dataset.armed){ del.dataset.armed = 1; del.textContent = 'Точно?'; return; }
       try{ await ZV_CLOUD.bank.saveNp(r.fop, null, '', null, null); msg('NovaPay відключено.'); await load(); }catch(e){ msg('Помилка: ' + err(e)); } }; };
   const load = async () => { try{ const st = await ZV_CLOUD.bank.state(); draw(st); drawNp(st); }catch(e){ box.innerHTML = `<div class="inc-warn lv80">Не вдалося прочитати стан: ${esc(err(e))}</div>`; } };
@@ -4951,12 +5031,14 @@ function renderMain(){
   try{ renameKramnychka(); ensurePoint9119(); (S.data.suppliers||[]).forEach(x=>{ if(x.vatPayer===undefined) x.vatPayer = !!x.vat; }); [...(S.data.invoices||[]), ...(S.data.payments||[])].forEach(x=>{ if(x.payBank===undefined) x.payBank = x.paid ? bankFromText(x.payMethod) : ''; }); }catch(e){ console.warn(e); }
   }
   if(S.ov && S.tab!==S.ov.main){ S.ov.tab = S.tab; S.tab = S.ov.main; } // перехід усередині вікна перегляду
+  try{ aptSync(); }catch(e){ console.warn(e); } // вкладки розділів угорі
   document.getElementById('monthLabel').textContent = monthTitle(S.month);
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('active', b.dataset.tab===S.tab));
   navSync(); try{ panNav(); panBrand(); }catch(e){ console.warn(e); }
   const tb = document.querySelector(`#tabs button[data-tab="${S.tab}"] span`); const sub = PAGE_SUB[S.tab]; document.getElementById('pageTitle').innerHTML = esc(tb ? tb.textContent : '') + (sub ? `<small class="page-sub">${esc(sub)}</small>` : '');
   try{ localStorage.setItem('grafik-tab', S.tab); }catch(e){}
   RENDERERS()[S.tab]();
+  try{ aptAfter(); }catch(e){ console.warn(e); }
   try{ initSortTables(); }catch(e){ console.warn(e); }
   if(S.ov) renderOv();
   evBadge(); arcBadge(); mcBadge(); rcBadge();
@@ -9752,6 +9834,14 @@ const HELP = [
  {id:'start', t:'Початок роботи', h:`
   <ol><li>«Звітність» працює за посиланням у браузері на будь-якому пристрої (комп’ютер, телефон, планшет), встановлювати нічого не треба. Усі дані зберігаються в хмарі й доступні після входу.</li>
   <li>Угорі меню — <b>Календар подій</b>, <b>Закриття місяця</b> і <b>Контрольні звірки</b> (окремі пункти, не згортаються). <b>Журнал змін</b> — у групі «Налаштування». Під ними група <b>Чек-листи та Архів</b> (Чек-листи, Архів документів), а нижче група <b>9119</b> з посиланням <b>«Постачання та замовлення»</b>: воно відкриває окрему програму інтернет-магазину 9119 у новій вкладці (якщо вона вже відкрита, перемикає на неї). Числа біля пунктів: у Календарі подій — невиконані події на найближчі 7 днів, у Закритті місяця — невиконані пункти чек-листа за минулий місяць, в Архіві документів (помаранчеве) — документи, яких ще немає в архіві. Далі меню згруповане за напрямками: <b>Кадри</b> (Працівники, Відпустки й лікарняні, Документи, Журнал наказів), <b>Час і зарплата</b> (Графік, Табель, Виробничий календар, Відомість зарплати, Розрахунок зарплати, Розрахунки виплат), <b>Постачання</b> (Постачальники, Договори, Накладні, Облік товарних запасів), <b>Витрати й оплати</b> (Витрати, Витрати за місяць, План оплат, Архів оплат), <b>Доходи КАІ · 2 група</b> (Продажі, Книга обліку доходів, Ліміт 2 групи, Річна декларація), <b>Доходи КВВ · заг. система</b> (Чеки, Товари, Звіт комісіонера, Звіт з акцизу, Онлайн-замовлення 9119, Книга обліку доходів і витрат), <b>ПДВ КВВ</b> (Податкові накладні, Зареєстровані ПН), <b>Аналітика</b> (Рентабельність ТТ, Обігові кошти, Мотиваційна зарплата), <b>Налаштування</b> (ФОП і точки, Дані, Інструкція). Кожна група розкривається клацанням по її назві (стрілка праворуч). Одночасно розкрита лише одна група: коли розкриваєте іншу, попередня згортається; повторний клік по назві згортає й цю. Програма пам’ятає розкриту групу. У згорнутій групі лишається видимим лише відкритий зараз пункт.</li>
+  <li><b>Вкладки розділів угорі.</b> Кожен розділ, відкритий з меню, з’являється вкладкою над назвою сторінки, як у браузері. Можна тримати відкритими кілька розділів одночасно (наприклад, Табель, Накладні й План оплат) і перемикатися між ними одним кліком.
+   <ol><li>Звичайний клік у меню відкриває розділ у новій вкладці поруч з поточною, а якщо розділ уже відкрито, перемикає на його вкладку (сторінка розділу відкривається з початку, як і раніше).</li>
+   <li><b>Ctrl+клік</b> (на Mac <b>⌘+клік</b>) або клік коліщатком миші на пункті меню відкриває розділ у новій вкладці у фоні: ви лишаєтеся там, де були.</li>
+   <li>Клік на вкладці повертає розділ таким, яким ви його залишили: з тим самим місяцем, місцем прокрутки, відкритим документом чи чек-листом. Місяць у кожній вкладці свій: можна дивитися Табель за листопад, а Накладні за грудень. Якщо перейти в розділ за посиланням з іншої сторінки (наприклад, з «Огляду власника»), відкривається той місяць, який задало посилання.</li>
+   <li>Закрити вкладку: хрестик «×» на ній, клік коліщатком на вкладці або клавіша Delete, коли вкладку вибрано клавішею Tab. Кнопка <b>«Закрити інші»</b> праворуч лишає тільки поточну вкладку. Остання вкладка не закривається.</li>
+   <li>Вкладки можна перетягувати мишею, щоб змінити порядок. Відкритими буває до 12 вкладок: коли відкриваєте 13-ту, закривається та, в яку ви найдовше не заходили.</li>
+   <li>Програма пам’ятає відкриті вкладки та їх порядок окремо на кожному пристрої й у кожному браузері. Після перезавантаження сторінки всі вкладки відкриваються з поточним місяцем.</li>
+   <li>Працівник, якому відкрито лише «Pan BEERhoff», вкладок не бачить.</li></ol></li>
   <li>Перший запуск:
    <ol><li>покладіть файл програми в окрему папку (наприклад, «Звітність»), відкрийте його в Chrome або Edge і натисніть угорі «Підключити папку програми», обравши цю папку; поруч з’являться папки data і backup</li>
    <li>якщо є Excel «графік виходу на роботу ….xlsm», імпортуйте його там же: ФОП, точки, працівники й норми годин заповняться самі;</li>
@@ -10413,7 +10503,7 @@ const HELP_GROUPS = [
 ];
 /* ключові слова розділів: їх не видно, але пошук знаходить розділ і за ними (розмовні назви, скорочення) */
 const HELP_KW = {
- start:'перший запуск, як почати, меню, місяць, навігація, вхід, групи меню',
+ start:'перший запуск, як почати, меню, місяць, навігація, вхід, групи меню, вкладки, кілька розділів, відкрити в новій вкладці, закрити вкладку, перемикання розділів',
  data:'збереження, хмара, синхронізація, копія, zip, резервна копія, бекап, backup, папка, відновлення, пристрій, телефон, доступ',
  trouble:'не відкривається, помилка, біла сторінка, не працює, кеш, оновити, зависла, не завантажується',
  events:'календар, нагадування, строки, дедлайн, податки, день народження, сплатити, події, звітність',
@@ -10835,7 +10925,7 @@ function renderPayCalc(){
 }
 
 /* ============ старт ============ */
-document.getElementById('tabs').onclick = ev=>{ const b=ev.target.closest('button'); if(b){ if(b.dataset.pans){ S.panSec = b.dataset.pans; try{ localStorage.setItem('pan-sec', S.panSec); }catch(e){} } S.tab=b.dataset.tab; S.docEdit=null; S.ckReturn=null; S.ckOpen=null; S.styleEdit=null; S.jrEdit=null; window.onresize=null; render(); } };
+document.getElementById('tabs').onclick = ev=>{ const b=ev.target.closest('button'); if(b && (ev.ctrlKey || ev.metaKey) && b.dataset.tab && aptBg(b.dataset.tab)) return; if(b){ if(b.dataset.pans){ S.panSec = b.dataset.pans; try{ localStorage.setItem('pan-sec', S.panSec); }catch(e){} } S.tab=b.dataset.tab; S.docEdit=null; S.ckReturn=null; S.ckOpen=null; S.styleEdit=null; S.jrEdit=null; window.onresize=null; render(); } };
 const shiftM = dlt=>{ let [y,m]=S.month.split('-').map(Number); m+=dlt; if(m<1){m=12;y--;} if(m>12){m=1;y++;} S.month=mKey(y,m); render(); };
 document.getElementById('prevM').onclick=()=>shiftM(-1);
 document.getElementById('ovPrev').onclick=()=>shiftM(-1); document.getElementById('ovNext').onclick=()=>shiftM(1);
