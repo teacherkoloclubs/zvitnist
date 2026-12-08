@@ -518,7 +518,7 @@ async function boot(session){
   if(panOnly) return; // працівник «Pan BEERhoff»: лише ця сторінка, без сканів, звітів 9119 і лімітів
   recoverFiles().catch(e => console.warn('recover', e)).finally(() => fetchScans().catch(e => console.warn(e)));
   fetchUsage(true).catch(e => console.warn('usage', e));
-  checkInbox().catch(e => console.warn('inbox', e)).finally(() => planSync().catch(e => console.warn('plan', e))); planCheck().catch(e => console.warn('plan', e)); checkDec().catch(e => console.warn('dec', e)); npCheck().catch(e => console.warn('np', e)); bankCheck().catch(e => console.warn('bank', e)); prroCheck().catch(e => console.warn('prro', e)); promCheck().catch(e => console.warn('prom', e)); rzCheck().catch(e => console.warn('rozetka', e)); chatCheck().catch(e => console.warn('chat', e)); cbCheck().then(() => cbrCheck()).catch(e => console.warn('cb', e)); setTimeout(() => mkCheck().catch(e => console.warn('mk', e)), 8000); autoReport().catch(e => console.warn('report', e)); if(S.tab === 'report') safeRender();
+  checkInbox().catch(e => console.warn('inbox', e)).finally(() => planSync().catch(e => console.warn('plan', e))); planCheck().catch(e => console.warn('plan', e)); checkDec().catch(e => console.warn('dec', e)); npCheck().catch(e => console.warn('np', e)); bankCheck().catch(e => console.warn('bank', e)); prroCheck().catch(e => console.warn('prro', e)); promCheck().catch(e => console.warn('prom', e)); rzCheck().catch(e => console.warn('rozetka', e)); epCheck().catch(e => console.warn('epicentr', e)); chatCheck().catch(e => console.warn('chat', e)); cbCheck().then(() => cbrCheck()).catch(e => console.warn('cb', e)); setTimeout(() => mkCheck().catch(e => console.warn('mk', e)), 8000); autoReport().catch(e => console.warn('report', e)); if(S.tab === 'report') safeRender();
 }
 /* Одноразове відновлення переліку сканів і файлів «Архіву документів» (build 195). До build 194 збереження одразу після відкриття сторінки
    (до того, як файли прочитано з браузера) записувало порожній перелік, і хмара роздавала його всім пристроям; самі файли в сховищі лишалися.
@@ -543,7 +543,7 @@ async function recoverFiles(force){
 /* перевірка змін з інших пристроїв */
 async function poll(){ if(!C.ready || st.busy || S.paused || document.visibilityState !== 'visible') return;
   if((Number(S.data._ts) || 0) > (Number(S.data._savedTs) || 0)) return schedulePush(200);
-  try { await pull(); st.offline = false; if(panOnly){ mark(); return; } await checkInbox(); await planSync(); await planCheck(); await checkDec(); await npCheck(); await bankCheck(); await prroCheck(); await promCheck(); await rzCheck(); await chatCheck(); await cbCheck(); await cbrCheck(); await mkCheck(); } catch(e){ if(isNet(e)) st.offline = true; else if(tokMode() && /bad link/i.test(String(e && e.message || ''))){ C.ready = false; return bootPan(); } } mark(); if(!st.offline) fetchUsage().catch(() => {}); }
+  try { await pull(); st.offline = false; if(panOnly){ mark(); return; } await checkInbox(); await planSync(); await planCheck(); await checkDec(); await npCheck(); await bankCheck(); await prroCheck(); await promCheck(); await rzCheck(); await epCheck(); await chatCheck(); await cbCheck(); await cbrCheck(); await mkCheck(); } catch(e){ if(isNet(e)) st.offline = true; else if(tokMode() && /bad link/i.test(String(e && e.message || ''))){ C.ready = false; return bootPan(); } } mark(); if(!st.offline) fetchUsage().catch(() => {}); }
 
 /* ---------- ліміти тарифу Supabase Pro (розмір бази й сховища) ---------- */
 const LIM = { db: 8 * 1024 ** 3, storage: 100 * 1024 ** 3 };
@@ -894,6 +894,30 @@ C.rozetka = {
   refresh: async () => { const r = await npRpc('zv_rz_refresh', { p_owner: own }); if(r.nosql || !r.key || r.bad) return r;
     let err = ''; for(let i = 0; i < 10; i++){ await sleep(2500); const p = await npRpc('zv_rz_pull', { p_owner: own }); err = p.err || ''; if(!p.pending) break; }
     const added = await rzCheck(true); return Object.assign(r, { err, added }); },
+};
+
+/* ---------- Епіцентр (9119): замовлення маркетплейсу в «Онлайн продажі» (build 61) ----------
+   Сервер (tools/supabase-epicentr.sql: pg_cron кожні 10 хв + pg_net) питає Merchant API Епіцентру і пише стислі замовлення
+   в рядок z9119-epicentr 'Епіцентр/замовлення' {items:{№:{…}}, at, err, start}. Тут: прочитати рядок, коли змінився hash,
+   зберегти в meta.ep і віддати програмі z9ApplyEpicentr() (id 'ep-<№>', без дублів). Токен у браузер не повертається (RPC zv_ep_key, лише власник). */
+const EP_APP = 'z9119-epicentr', EP_KEY = 'Епіцентр/замовлення';
+async function epCheck(force){ if(APP !== 'z9119' || !C.ready) return 0;
+  const { data, error } = await sb.from(TABLE).select('key,hash').eq('owner', own).eq('app', EP_APP).in('key', [EP_KEY]); if(error) throw error;
+  const h = ((data || [])[0] || {}).hash; if(!h || (h === meta.epHash && !force)) return 0;
+  const { data: rows, error: e2 } = await sb.from(TABLE).select('key,body,hash').eq('owner', own).eq('app', EP_APP).in('key', [EP_KEY]); if(e2) throw e2;
+  const r = (rows || [])[0]; if(!r) return 0; let B; try { B = JSON.parse(r.body); } catch(e){ return 0; }
+  meta.ep = { items: B.items || {}, at: B.at || '', err: B.err || '', start: B.start || '' }; meta.epHash = r.hash; saveMeta();
+  let n = 0; try { n = typeof z9ApplyEpicentr === 'function' ? z9ApplyEpicentr(meta.ep.items, meta.ep.start) : 0; } catch(e){ console.warn('epicentr', e); }
+  if(n) schedulePush(300); return n; }
+C.epicentr = {
+  data: () => meta.ep || null,
+  state: async () => npRpc('zv_ep_state', { p_owner: own }),
+  saveKey: async (k, start) => { if(!isOwner()) throw new Error('Токен може змінити лише власник даних'); const r = await npRpc('zv_ep_key', { p_token: k, p_start: start || null }); if(r.nosql) throw new Error('спочатку виконайте SQL у Supabase'); return r; },
+  copySql: () => copySqlFile('tools/supabase-epicentr.sql', /zv_ep_tick/),
+  pullSoon: async () => { try { for(let i = 0; i < 6; i++){ await sleep(3000); const p = await npRpc('zv_ep_pull', { p_owner: own }); if(!p.pending) break; } await epCheck(true); } catch(e){ console.warn('epicentr', e); } },
+  refresh: async () => { const r = await npRpc('zv_ep_refresh', { p_owner: own }); if(r.nosql || !r.key) return r;
+    let err = ''; for(let i = 0; i < 8; i++){ await sleep(2500); const p = await npRpc('zv_ep_pull', { p_owner: own }); err = p.err || ''; if(!p.pending) break; }
+    const added = await epCheck(true); return Object.assign(r, { err, added }); },
 };
 
 /* ---------- Чати покупців (9119): Prom і Rozetka ----------
