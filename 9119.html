@@ -288,7 +288,7 @@ th.tf-s[data-sort="▲"]::after,th.tf-s[data-sort="▼"]::after{content:" " attr
 <script src="config.js"></script><script src="supabase.js"></script><script>window.ZV_CLOUD_APP = {app:'z9119', title:'Постачання та замовлення', zipPrefix:'Онлайн 9119 копія', zipDir:'data-9119', other:{href:'index.html', title:'Звітність'}, bkDir:'backup-9119', prevKey:'z9119-data-prev',
    norm:d => normData(d), isEmpty:D => !((D.orders||[]).length || (D.products||[]).length),
    summary:(D, n) => [['замовлень', n('orders')], ['товарів', n('products')], ['покупців', n('customers')], ['надходжень', n('supplies')]].filter(x => x[1]).map(x => x[0]+' '+x[1]).join(', '),
-   help:[{tRe:/Перший запуск і збереження/, t:'Збереження даних у хмарі', h:"<ol><li><b>Хмарна версія.</b> Програма відкривається за посиланням у браузері на будь-якому пристрої (комп’ютер, телефон, планшет). Дані зберігаються в хмарній базі даних, а не в папці на комп’ютері.</li>\n<li><b>Значок на головному екрані.</b> Програму можна додати на головний екран як окремий застосунок: на iPhone/iPad у Safari «Поділитися» → «На екран „Додому“», на Android і в Chrome/Edge меню браузера → «Встановити застосунок». Значок програми бірюзовий з коробкою, у «Звітності» фіолетовий зі стовпчиками.</li>\n  <li><b>Робота з телефону.</b> На телефоні програма сама перебудовується під вузький екран: меню відкривається кнопкою <b>☰</b> угорі ліворуч і ховається після вибору вкладки; стан збереження показує кольорова крапка праворуч (зелена означає «збережено», помаранчева «зберігаю…»); широкі таблиці й таблиця товарів у замовленні чи надходженні гортаються пальцем вбік у своїй рамці; вікна з формами відкриваються на всю ширину, поля стоять одне під одним; поля введення мають більший шрифт, щоб iPhone не збільшував сторінку під час набору.</li>\n  <li><b>Вхід.</b> На кожному пристрої один раз увійдіть своєю поштою й паролем. Власник змінює пароль на вкладці <b>Дані</b>. Працівник пароль не змінює: його задає власник.</li>\n  <li><b>Збереження автоматичне.</b> Кожна зміна сама зберігається в хмару за секунду-дві, нічого натискати не треба. Угорі видно стан «☁ Збережено в хмарі». Зміни з інших пристроїв з’являються протягом 20 секунд.</li>\n  <li><b>Ліміти хмари</b> спільні для всіх програм і показуються лише у «Звітності» (значок «Ліміти» угорі біля «Збережено в хмарі»). Тут їх немає.</li>\n  <li><b>Без інтернету</b> працювати можна далі: зміни надішлються, щойно з’явиться зв’язок. Не закривайте вкладку, доки не побачите «Збережено в хмарі».</li>\n  <li><b>Дані з архіву .zip.</b> Старий архів «Онлайн 9119 копія ….zip» можна завантажити на вкладці <b>Дані</b> → «Відновити з архіву на пристрої…».</li>\n  <li><b>Резервні копії.</b> Щодня програма сама робить копію в хмарі, зберігаються останні 30. На вкладці <b>Дані</b> кожну копію можна завантажити або відновити, а також завантажити копію собі (.zip). Щоденну ZIP-копію собі на пристрій робіть у «Звітності»: її кнопка «Зробити щоденну ZIP копію» завантажує одну копію всіх програм, і дані цієї програми потрапляють туди в папку data-9119. Тут такої кнопки й нагадування немає. Відновити цю програму можна і з такої спільної копії: вона бере з архіву лише свою папку. У хмарі копії лежать під закодованим латинським іменем (сховище не приймає кирилицю), але в переліку й у завантаженому файлі назва українська.</li>\n  <li><b>Звіт для «Звітності»</b> передається сам: після кожної зміни замовлень звіт за всі місяці оновлюється в хмарі й автоматично з’являється у «Звітності» в «Доходи КВВ» → «Онлайн-замовлення 9119». Тому окремої вкладки «Звіт для Книги» в меню немає.</li>\n  <li><b>Підказки.</b> Наведіть мишку на кнопку, і з’явиться коротка підказка, що вона робить.</li>\n  <li><b>Кілька користувачів.</b> Власник «Звітності» може дати іншій людині доступ лише до цієї програми (у «Звітності»: Дані → «Доступ для інших користувачів»). Ця людина бачить і змінює ті самі дані 9119, а «Звітність» їй недоступна. Вкладку <b>Дані</b> (резервні копії, відновлення) бачить лише власник; працівник не може змінити пароль і має внизу лівого меню лише «Вийти з акаунта». Працювати можна одночасно: зміни одне одного з’являються протягом 20 секунд. Якщо двоє одночасно (протягом цих 20 секунд) створять нові замовлення, вони можуть отримати однаковий номер: тоді один номер виправте вручну.</li></ol>"}]};</script><script src="cloud.js?v=1796712376"></script><script src="tips.js?v=1796712376"></script>
+   help:[{tRe:/Перший запуск і збереження/, t:'Збереження даних у хмарі', h:"<ol><li><b>Хмарна версія.</b> Програма відкривається за посиланням у браузері на будь-якому пристрої (комп’ютер, телефон, планшет). Дані зберігаються в хмарній базі даних, а не в папці на комп’ютері.</li>\n<li><b>Значок на головному екрані.</b> Програму можна додати на головний екран як окремий застосунок: на iPhone/iPad у Safari «Поділитися» → «На екран „Додому“», на Android і в Chrome/Edge меню браузера → «Встановити застосунок». Значок програми бірюзовий з коробкою, у «Звітності» фіолетовий зі стовпчиками.</li>\n  <li><b>Робота з телефону.</b> На телефоні програма сама перебудовується під вузький екран: меню відкривається кнопкою <b>☰</b> угорі ліворуч і ховається після вибору вкладки; стан збереження показує кольорова крапка праворуч (зелена означає «збережено», помаранчева «зберігаю…»); широкі таблиці й таблиця товарів у замовленні чи надходженні гортаються пальцем вбік у своїй рамці; вікна з формами відкриваються на всю ширину, поля стоять одне під одним; поля введення мають більший шрифт, щоб iPhone не збільшував сторінку під час набору.</li>\n  <li><b>Вхід.</b> На кожному пристрої один раз увійдіть своєю поштою й паролем. Власник змінює пароль на вкладці <b>Дані</b>. Працівник пароль не змінює: його задає власник.</li>\n  <li><b>Збереження автоматичне.</b> Кожна зміна сама зберігається в хмару за секунду-дві, нічого натискати не треба. Угорі видно стан «☁ Збережено в хмарі». Зміни з інших пристроїв з’являються протягом 20 секунд.</li>\n  <li><b>Ліміти хмари</b> спільні для всіх програм і показуються лише у «Звітності» (значок «Ліміти» угорі біля «Збережено в хмарі»). Тут їх немає.</li>\n  <li><b>Без інтернету</b> працювати можна далі: зміни надішлються, щойно з’явиться зв’язок. Не закривайте вкладку, доки не побачите «Збережено в хмарі».</li>\n  <li><b>Дані з архіву .zip.</b> Старий архів «Онлайн 9119 копія ….zip» можна завантажити на вкладці <b>Дані</b> → «Відновити з архіву на пристрої…».</li>\n  <li><b>Резервні копії.</b> Щодня програма сама робить копію в хмарі, зберігаються останні 30. На вкладці <b>Дані</b> кожну копію можна завантажити або відновити, а також завантажити копію собі (.zip). Щоденну ZIP-копію собі на пристрій робіть у «Звітності»: її кнопка «Зробити щоденну ZIP копію» завантажує одну копію всіх програм, і дані цієї програми потрапляють туди в папку data-9119. Тут такої кнопки й нагадування немає. Відновити цю програму можна і з такої спільної копії: вона бере з архіву лише свою папку. У хмарі копії лежать під закодованим латинським іменем (сховище не приймає кирилицю), але в переліку й у завантаженому файлі назва українська.</li>\n  <li><b>Звіт для «Звітності»</b> передається сам: після кожної зміни замовлень звіт за всі місяці оновлюється в хмарі й автоматично з’являється у «Звітності» в «Доходи КВВ» → «Онлайн-замовлення 9119». Тому окремої вкладки «Звіт для Книги» в меню немає.</li>\n  <li><b>Підказки.</b> Наведіть мишку на кнопку, і з’явиться коротка підказка, що вона робить.</li>\n  <li><b>Кілька користувачів.</b> Власник «Звітності» може дати іншій людині доступ лише до цієї програми (у «Звітності»: Дані → «Доступ для інших користувачів»). Ця людина бачить і змінює ті самі дані 9119, а «Звітність» їй недоступна. Вкладку <b>Дані</b> (резервні копії, відновлення) бачить лише власник; працівник не може змінити пароль і має внизу лівого меню лише «Вийти з акаунта». Працювати можна одночасно: зміни одне одного з’являються протягом 20 секунд. Якщо двоє одночасно (протягом цих 20 секунд) створять нові замовлення, вони можуть отримати однаковий номер: тоді один номер виправте вручну.</li></ol>"}]};</script><script src="cloud.js?v=1796733990"></script><script src="tips.js?v=1796733990"></script>
 </head>
 <body>
 <aside>
@@ -310,7 +310,7 @@ th.tf-s[data-sort="▲"]::after,th.tf-s[data-sort="▼"]::after{content:" " attr
 <script>
 "use strict";
 /* ============ Постачання та замовлення (раніше «Онлайн-замовлення 9119»): облік замовлень з ПДВ (ФОП КВВ) ============ */
-const APP_BUILD = 59;
+const APP_BUILD = 60;
 const APP_NAME = 'Постачання та замовлення';
 const LS_KEY = 'z9119-data', IDB_NAME = 'z9119';
 const DATA_ROOT = 'data-9119', BK_ROOT = 'backup-9119', BK_KEEP = 30;
@@ -738,7 +738,7 @@ function nakladnaHtml(o){ const c = calcItems(o.items);
   return `<div class="pg"><h1>Видаткова накладна № ${esc(o.no)} від ${esc(dLong(nakDateOf(o)))}</h1><div class="hr"></div>
     <div class="rq"><b>Постачальник:</b><div>${sellerBlock(o)}</div><b>Покупець:</b><div>${buyerBlock(o)}</div>
     <b>Підстава:</b><div>Рахунок на оплату № ${esc(o.no)} від ${esc(fmtD(invDateOf(o)))}${o.ttn?` · ЕН ${esc(o.ttn)}`:''}</div></div>
-    ${itemsTable(o, c)}
+    ${itemsTable(o, c)}${subDocNote(o)}
     <div class="sg"><span>Відвантажив(ла): ____________________</span><span>Отримав(ла): ____________________</span></div></div>`; }
 function returnHtml(r){ const s = SEL(), sp = supBy(r.supplierId) || {}; let tot = 0;
   const rows = (r.items||[]).map((i,k)=>{ const sum = r2((Number(i.qty)||0)*(Number(i.price)||0)); tot += sum; const sup = S.data[K('supplies')].find(x=>x.id===i.supplyId);
@@ -2345,7 +2345,7 @@ function renderOrders(){ const D = S.data, f = isN9() ? S.f9 : S.f, n9 = isN9(),
     const first = (o.items||[])[0]; const more = (o.items||[]).length > 1 ? ` <span class="hint">+ ще ${(o.items||[]).length-1}</span>` : '';
     const needPn = !n9 && !o.cancel && pnDateOf(o) && !o.pn; const cr = n9 ? cretOf(o) : 0;
     return `<tr data-id="${o.id}" class="${o.cancel?'cx':''}"><td class="nw"><b>${esc(o.no)}</b></td><td class="nw" data-sv="${esc((o.date||'')+' '+(o.time||''))}">${fmtD(o.date)}${o.time?`<div class="hint">${esc(o.time)}</div>`:''}</td><td>${esc(cu.name||'—')}<div class="hint">${esc([o.platform, o.city].filter(Boolean).join(' · '))}${n9?' '+mkA(o):''}</div></td>
-      <td>${esc(first ? first.name : '')}${more}</td><td class="n">${first && first.price!=='' && first.price!=null ? priceS(first.price) : ''}</td><td class="n">${money(c.total)}</td>
+      <td>${esc(first ? first.name : '')}${more}${subBadge(o)}</td><td class="n">${first && first.price!=='' && first.price!=null ? priceS(first.price) : ''}</td><td class="n">${money(c.total)}</td>
       <td class="nw">${o.payDate?fmtD(o.payDate):'<span class="hint">—</span>'}</td><td class="nw">${o.shipDate?fmtD(o.shipDate):'<span class="hint">—</span>'}${o.ttn?`<div class="hint">${esc(o.ttn)}</div>${npBadge(o)}`:''}</td>
       ${n9?`<td class="n">${cr?`<span class="warn">${money(cr)}</span>`:''}</td>`:`<td class="nw">${o.pn?esc(o.pn.no):needPn?'<span class="w-ic" title="Потрібно скласти податкову накладну">⚑ скласти</span>':''}</td>`}
       <td class="st-cell"><span class="st ${st.k}">${st.t}</span>${o.cancel&&o.reason?`<div class="hint">${esc(o.reason)}</div>`:''}${n9?mkBadge(o)+cbBadge(o):''}</td>
@@ -2462,7 +2462,8 @@ function orderDialog(o, tpl){ const isNew = !o; const D = S.data, n9 = isN9(), O
       <label>Телефон<input id="fPh" data-ph value="${esc(o.phone)}"></label><label>№ ТТН (декларації)<input id="fTtn" value="${esc(o.ttn)}"></label></div>${npDlgHtml(o)}${npTtnBar(o, isNew)}</div>
     <div class="sec"><h4>Товари <span class="hint">ціни з ПДВ</span></h4>
       <table class="items"><thead><tr><th>Товар</th><th>Артикул</th><th>УКТ ЗЕД</th><th>Од.</th><th>К-сть</th><th>Ціна з ПДВ</th><th style="text-align:right">Сума</th><th></th></tr></thead><tbody id="oItems">${(o.items||[]).map(itemRowHtml).join('')}</tbody>
-      <tfoot><tr><td colspan="3"><button type="button" class="btn sm" id="oAdd">+ рядок</button></td><td colspan="5" class="n" id="oTot"></td></tr></tfoot></table></div>
+      <tfoot><tr><td colspan="3"><button type="button" class="btn sm" id="oAdd">+ рядок</button></td><td colspan="5" class="n" id="oTot"></td></tr></tfoot></table><div id="oSubSlot">${isNew?'':subInfoHtml(o)}</div></div>
+    ${isNew?'':subPanelHtml()}
     <div class="sec"><h4>Хід замовлення</h4><div class="fields">
       <label>Рахунок виставлено<input type="date" id="fInv" value="${esc(o.invDate)}"></label><label>Дата оплати<input type="date" id="fPay" value="${esc(o.payDate)}"></label>
       <label>Дата відвантаження<input type="date" id="fShip" value="${esc(o.shipDate)}"></label><label>Дата видаткової накладної<input type="date" id="fNak" value="${esc(o.nakDate||'')}" placeholder="як дата оплати"></label>
@@ -2474,11 +2475,11 @@ function orderDialog(o, tpl){ const isNew = !o; const D = S.data, n9 = isN9(), O
       ${linked.length?`<div class="hint" style="margin-top:4px">Надходження під це замовлення: ${linked.map(s=>`№ ${esc(s.no)} від ${fmtD(s.date)} (${esc(supName(s.supplierId))})`).join('; ')}</div>`:''}
       ${n9 && !isNew ? fifoOrderHtml(o) : ''}</div>
     <div class="actions"><div class="l">${isNew?'':'<button type="button" class="btn danger" id="oDel">Видалити</button>'}
-      <button type="button" class="btn" data-d="inv">Рахунок</button><button type="button" class="btn" data-d="nak">Видаткова</button>${n9?'':'<button type="button" class="btn" data-d="pn">ПН (XML)</button>'}<button type="button" class="btn" id="oSup">+ Надходження під замовлення</button>${n9&&!isNew?'<button type="button" class="btn" id="oCr">+ Повернення від покупця</button>':''}${isNew?'':'<button type="button" class="btn" id="oRep" title="Нове замовлення для цього покупця з тими самими товарами й кількістю; ціни — останні ціни продажу">Повторити</button>'}${n9&&!isNew&&cbOn()&&!o.cancel?`<button type="button" class="btn" id="oCb" title="Фіскальний чек Checkbox (програмний РРО)">${o.cb&&o.cb.st==='done'?'Чек ✓':'Фіскальний чек'}</button>`:''}</div>
+      <button type="button" class="btn" data-d="inv">Рахунок</button><button type="button" class="btn" data-d="nak">Видаткова</button>${n9?'':'<button type="button" class="btn" data-d="pn">ПН (XML)</button>'}<button type="button" class="btn" id="oSup">+ Надходження під замовлення</button>${n9&&!isNew?'<button type="button" class="btn" id="oCr">+ Повернення від покупця</button>':''}${isNew||o.cancel?'':`<button type="button" class="btn" id="oSubBtn" title="Покупець замовив один товар, а відвантажено інший: замінити товар у замовленні й надрукувати рахунок і видаткову на відвантажене"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px">${SUB_IC}</svg>Заміна товару</button>`}${isNew?'':'<button type="button" class="btn" id="oRep" title="Нове замовлення для цього покупця з тими самими товарами й кількістю; ціни — останні ціни продажу">Повторити</button>'}${n9&&!isNew&&cbOn()&&!o.cancel?`<button type="button" class="btn" id="oCb" title="Фіскальний чек Checkbox (програмний РРО)">${o.cb&&o.cb.st==='done'?'Чек ✓':'Фіскальний чек'}</button>`:''}</div>
       <button type="button" class="btn" id="oCancel">Закрити</button><button type="button" class="btn primary" id="oSave">Зберегти</button></div>`, true);
   const tb = $('oItems');
   const showTot = ()=>{ const k = calcItems(readItems(tb)); if(n9){ $('oTot').innerHTML = `Разом з ПДВ <b>${money(k.total)}</b>`; return; } $('oTot').innerHTML = `Без ПДВ <b>${money(k.net)}</b> · ПДВ <b>${money(k.vat)}</b> · Разом <b>${money(k.total)}</b>${Math.abs(k.total-k.paid)>=0.005?` <span class="w-ic" title="Сума з ПДВ у документах після розрахунку ПДВ відрізняється від суми цін на ${money(k.total-k.paid)}">⚑</span>`:''}`; };
-  const it = bindItems(tb, showTot, 'sell'); showTot();
+  const it = bindItems(tb, showTot, 'sell'); showTot(); const subSt = isNew ? null : subWire(o, tb, it, n9);
   $('oAdd').onclick = ()=>it.add({});
   comboSel($('fCu'), 'Почніть вводити ім’я або назву покупця', txt=>{ const sel = $('fCu'); if(sel.value!=='+'){ sel.value = '+'; sel.dispatchEvent(new Event('change')); }
     $('fCuIn').value = '+ Новий покупець…'; if(txt && !/^\+ Новий/.test(txt)) $('ncName').value = txt; setTimeout(()=>{ $('ncName').focus(); }, 0); });
@@ -2502,6 +2503,7 @@ function orderDialog(o, tpl){ const isNew = !o; const D = S.data, n9 = isN9(), O
     if(o.pn && !o.pn.at && o.pn.hist){ const pd = pnDateOf(o); if(pd && pd!==o.pn.date) o.pn = {no:pnNumberFor(o, pd), date:pd, hist:true}; }
     if(o.cancel && o.pn && o.pn.hist) delete o.pn;
     const cu = custBy(cid); if(cu){ ['region','city','courier','branch','phone'].forEach(k=>{ if(o[k] && !cu[k]) cu[k] = o[k]; }); if(!cuFits(cu)) cu.fop = 'both'; }
+    subCommit(o, subSt);
     if(isNew && !OL.includes(o)) OL.push(o);
     return o; };
   $('oSave').onclick = ()=>{ if(!collect()) return; save(); closeDlg(); render(); if(n9) mkSyncSoon(); };
@@ -3167,6 +3169,79 @@ function invDialog(v){ const D = S.data, isNew = !v, L = D.n9inv;
   $('ivP').onclick = ()=>{ if(!ro && !collect()) return; if(!ro) save(); printInv(v); };
   if(!isNew) armDel($('ivDel'), ()=>delRec('n9inv', v), delAsk()); }
 
+/* ============ Заміна товару в замовленні (build 60) ============
+   Покупець замовив один товар, а відвантажили інший. «Заміна товару» в картці замовлення:
+   o.items стає тим, що фактично відвантажено (рахунок, видаткова, залишки, FIFO, чек, аналітика —
+   усе за o.items); o.ordered — знімок замовленого до першої заміни; o.subs — журнал замін
+   [{from:{art,name,unit,qty,price}, to:{…}, at, why}]; o.subNote === false — не писати заміну в накладній. */
+const SUB_IC = '<path d="M4 7h13l-3-3"/><path d="M20 17H7l3 3"/>';
+const subLine = i => `${esc(i.name||i.art||'—')}${i.art&&i.name?` <span class="hint">(${esc(i.art)})</span>`:''} × ${qtyS(i.qty)} по ${priceS(i.price)}`;
+const subTxt = i => `${i.name||i.art||'—'}${i.art&&i.name?' (арт. '+i.art+')':''} × ${qtyS(i.qty)} ${i.unit||'шт'}`;
+const subCopy = i => ({art:i.art||'', name:i.name||'', unit:i.unit||'шт', ukt:i.ukt||'', qty:Number(i.qty)||0, price:i.price===''||i.price==null?'':Number(i.price)});
+/* значок у списку замовлень */
+function subBadge(o){ if(!o || !(o.subs||[]).length) return '';
+  return ` <span class="st" style="font-size:11px;padding:1px 6px" title="${esc('Товар замінено:\n' + o.subs.map(s=>subTxt(s.from) + ' → ' + subTxt(s.to)).join('\n'))}">заміна</span>`; }
+/* блок у картці замовлення: що замовлено → що відвантажено */
+function subInfoHtml(o){ if(!(o.subs||[]).length) return '';
+  return `<div class="hint" id="oSubInfo" style="margin-top:6px;padding:6px 8px;border:1px dashed var(--line);border-radius:8px"><b>Заміна товару.</b> ${o.subs.map(s=>`${fmtD(s.at)}: замовлено ${subLine(s.from)} → відвантажено <b>${subLine(s.to)}</b>${s.why?` (${esc(s.why)})`:''}`).join('<br>')}
+    <div style="margin-top:4px">Рахунок і видаткова накладна — на відвантажений товар.${o.subNote===false?' Заміна в накладній не згадується.':' У видатковій накладній є примітка про заміну.'} <button type="button" class="btn sm" id="oSubUndo" title="Повернути в замовлення товари, які покупець замовив спочатку, і прибрати запис про заміну">Повернути замовлене</button></div></div>`; }
+/* примітка у видатковій накладній */
+function subDocNote(o){ if(!(o.subs||[]).length || o.subNote===false) return '';
+  return `<p class="sm" style="margin-top:8px">Примітка: за згодою покупця замість замовленого товару відвантажено інший: ${o.subs.map(s=>`${esc(subTxt(s.from))} → ${esc(subTxt(s.to))}`).join('; ')}.</p>`; }
+
+/* панель заміни всередині картки замовлення */
+function subPanelHtml(){ return `<div class="sec" id="oSubP" hidden style="border:1px solid var(--line);border-radius:10px;padding:10px"><h4>Заміна товару <span class="hint">що замовлено → що фактично відвантажено</span></h4>
+  <table class="items"><thead><tr><th>Замовлено</th><th>Відвантажено замість нього</th><th>К-сть</th><th>Ціна</th></tr></thead><tbody id="oSubRows"></tbody></table>
+  <div class="fields" style="margin-top:8px"><label class="w2">Причина / домовленість з покупцем<input id="oSubWhy" placeholder="немає в наявності, погоджено телефоном…"></label>
+    <label class="chk" style="align-self:end"><input type="checkbox" id="oSubNote" checked> Вказати заміну у видатковій накладній</label></div>
+  <div class="hint" id="oSubMsg" style="margin-top:6px"></div>
+  <div class="row" style="margin-top:8px;gap:8px;display:flex"><button type="button" class="btn primary sm" id="oSubOk">Застосувати заміну</button><button type="button" class="btn sm" id="oSubX">Скасувати</button></div></div>`; }
+
+/* підключення в orderDialog: st = {orig, pend:[], undo:false}; it — bindItems; повертає st */
+function subWire(o, tb, it, n9){ const st = {orig: JSON.parse(JSON.stringify(o.ordered || o.items || [])), pend:[], undo:false};
+  const P = $('oSubP'), btn = $('oSubBtn'); if(!P || !btn) return st;
+  const stk = new Map(stockRows().map(r=>[r.art, r]));
+  const prodOf = v => { v = String(v||'').trim(); if(!v) return null; return S.data.products.find(p=>p.name===v || p.art===v) || prodBy(artOf(v)) || S.data.products.find(p=>artKey(p.art)===artKey(v)) || null; };
+  const sum = L => r2(L.reduce((a,i)=>a + r2((Number(i.qty)||0)*(Number(i.price)||0)), 0));
+  const rowsNow = () => readItems(tb);
+  const msg = () => { const cur = rowsNow(), nx = cur.map((i,k)=>{ const tr = $('oSubRows').querySelectorAll('tr')[k]; if(!tr) return i; const v = tr.querySelector('[data-sn]').value.trim(); if(!v) return i;
+      return {qty:numIn(tr.querySelector('[data-sq]').value), price:numIn(tr.querySelector('[data-sp]').value)}; });
+    const a = sum(cur), b = sum(nx), w = [];
+    if(Math.abs(a-b) >= 0.005) w.push(`Сума замовлення зміниться: ${money(a)} → <b>${money(b)}</b> (${b>a?'доплата покупця ':'повернути покупцю '}${money(Math.abs(b-a))}).${o.payDate?' <span class="warn">Замовлення вже оплачено.</span>':''}`);
+    if(n9 && o.cb && o.cb.st==='done') w.push('<span class="warn">Фіскальний чек уже створено на замовлений товар.</span> Якщо товар у чеку інший, оформіть чек повернення й новий чек продажу (через «+ Повернення від покупця»).');
+    if(!n9 && o.pn) w.push(`<span class="warn">Податкову накладну № ${esc(o.pn.no)} уже складено.</span> Після заміни складіть ПН заново або розрахунок коригування.`);
+    $('oSubMsg').innerHTML = w.join('<br>'); };
+  const open = () => { const cur = rowsNow(); if(!cur.length){ toast('У замовленні немає товарів для заміни.'); return; }
+    if(!o.ordered && !st.pend.length) st.orig = JSON.parse(JSON.stringify(cur));
+    $('oSubRows').innerHTML = cur.map((i,k)=>`<tr data-i="${k}"><td>${subLine(i)}</td><td><input data-sn list="dlProducts" placeholder="Товар, який відвантажено (порожньо — без заміни)"><div class="hint" data-ss></div></td>
+      <td style="width:74px"><input data-sq class="n" value="${qtyS(i.qty)}"></td><td style="width:96px"><input data-sp class="n" value="${i.price!==''&&i.price!=null?priceS(i.price):''}"></td></tr>`).join('');
+    $('oSubRows').querySelectorAll('tr').forEach(tr=>{ const n = tr.querySelector('[data-sn]');
+      n.onchange = () => { const p = prodOf(n.value), el = tr.querySelector('[data-ss]'); if(p){ n.value = p.name; const r = stk.get(p.art), bal = r ? Math.round(r.bal*1000)/1000 : 0; el.innerHTML = `арт. ${esc(p.art)} · залишок <b class="${bal<=0?'warn':''}">${qtyS(bal)}</b> ${esc(p.unit||'шт')}`; } else el.innerHTML = n.value.trim() ? '<span class="warn">Немає в довіднику «Товари» — буде додано як новий товар</span>' : ''; msg(); };
+      ['data-sq','data-sp'].forEach(a=>tr.querySelector(`[${a}]`).oninput = msg); });
+    $('oSubWhy').value = ''; $('oSubNote').checked = o.subNote!==false; P.hidden = false; btn.disabled = true; msg(); $('oSubRows').querySelector('[data-sn]').focus(); };
+  btn.onclick = open;
+  $('oSubX').onclick = () => { P.hidden = true; btn.disabled = false; };
+  $('oSubOk').onclick = () => { const cur = rowsNow(), trs = [...$('oSubRows').querySelectorAll('tr')], why = $('oSubWhy').value.trim(), pend = [];
+    const nx = cur.map((i,k)=>{ const tr = trs[k], v = tr && tr.querySelector('[data-sn]').value.trim(); if(!v) return i;
+      const p = prodOf(v), qty = numIn(tr.querySelector('[data-sq]').value), price = numIn(tr.querySelector('[data-sp]').value);
+      if(!(qty > 0)) return i;
+      const to = p ? {art:p.art, name:p.name, unit:p.unit||'шт', ukt:p.ukt||'', qty, price} : {art:artOf(v)||'', name:v, unit:i.unit||'шт', ukt:'', qty, price};
+      if(artKey(to.art||to.name)===artKey(i.art||i.name) && to.qty===Number(i.qty) && to.price===Number(i.price)) return i;
+      pend.push({from:subCopy(i), to:subCopy(to), at:todayS(), why}); return to; });
+    if(!pend.length){ $('oSubMsg').innerHTML = '<span class="warn">Вкажіть хоча б один товар, який відвантажено замість замовленого.</span>'; return; }
+    tb.innerHTML = ''; nx.forEach(i=>it.add(i)); st.pend = st.pend.concat(pend); st.undo = false; st.note = $('oSubNote').checked;
+    P.hidden = true; btn.disabled = false;
+    const info = $('oSubInfo'); const html = `<div class="hint" id="oSubInfo" style="margin-top:6px;padding:6px 8px;border:1px dashed var(--line);border-radius:8px"><b>Заміна товару (ще не збережено).</b> ${pend.map(s=>`замовлено ${subLine(s.from)} → відвантажено <b>${subLine(s.to)}</b>`).join('<br>')}<div style="margin-top:4px">Натисніть «Зберегти», потім друкуйте рахунок і видаткову — вони будуть на відвантажений товар.</div></div>`;
+    if(info) info.outerHTML = html; else $('oSubSlot').innerHTML = html; };
+  const undo = $('oSubUndo'); if(undo) undo.onclick = () => { tb.innerHTML = ''; (o.ordered||[]).forEach(i=>it.add(i)); st.undo = true; st.pend = [];
+    $('oSubInfo').innerHTML = '<b>Буде повернуто замовлені товари</b> — натисніть «Зберегти». Рахунок і видаткову після цього надрукуйте заново.'; };
+  return st; }
+/* збереження (з collect): запис журналу заміни */
+function subCommit(o, st){ if(!st) return;
+  if(st.undo){ delete o.ordered; delete o.subs; delete o.subNote; st.undo = false; return; }
+  if(!st.pend.length) return;
+  if(!o.ordered) o.ordered = st.orig.map(subCopy);
+  o.subs = (o.subs||[]).concat(st.pend); if(st.note===false) o.subNote = false; else delete o.subNote; st.pend = []; }
 /* ============ Довідники ============ */
 function renderProducts(){ const D = S.data; const q = (S.prQ||'').toLowerCase(); const list = D.products.slice().sort((a,b)=>a.name.localeCompare(b.name,'uk')).filter(p=>!q || (p.name+' '+p.art+' '+p.ukt).toLowerCase().includes(q));
   const noUkt = D.products.filter(p=>!digits(p.ukt)).length;
@@ -3395,11 +3470,13 @@ const HELP = [
   <li>У блоці «Хід замовлення» ставте дати: рахунок виставлено, оплата, відвантаження. Стан замовлення змінюється сам: «Нове» → «Рахунок виставлено» → «Оплачено · відвантажити» або «Відвантажено · чекає оплати» → «Виконано».</li>
   <li>Якщо замовлення скасовано, позначте «Замовлення скасовано» і вкажіть причину. Скасовані замовлення не потрапляють у звіти й залишки.</li>
   <li><b>Повторне замовлення для постійного покупця.</b> Є три способи: кнопка <b>«Повторити»</b> внизу картки замовлення; пункт <b>«Повторити замовлення»</b> у меню з принтером у кінці рядка; кнопка <b>«Повторити останнє замовлення»</b> у картці покупця (довідник «Покупці»). Відкривається нове замовлення з тим самим покупцем, доставкою, телефоном, товарами й кількістю. Дати, ТТН, чек і примітка не копіюються, номер і час ставляться нові. Ціна кожного товару — <b>остання ціна продажу</b> цього товару в розділі (без скасованих замовлень); якщо вона відрізняється від ціни в тому замовленні, угорі картки написано, що змінилося («було → стало»). Назва товару береться з довідника «Товари». Під кожним рядком видно залишок, тож одразу видно, чого бракує. Кількість і товари можна змінити перед збереженням; поки не натиснуто «Зберегти», замовлення не створюється. Для замовлень з Prom чи Rozetka поле «Платформа» лишається порожнім, бо повторне замовлення зазвичай приходить напряму.</li>
-  <li><b>«Як минулого разу».</b> У новому замовленні, щойно вибрано покупця, який уже купував у цьому розділі, під полем «Покупець» з’являється кнопка «Як минулого разу» з номером, датою й товарами його останнього замовлення. Вона підставляє ті самі товари й кількість за останніми цінами продажу (кнопка видна, поки рядки товарів порожні).</li></ol>
+  <li><b>«Як минулого разу».</b> У новому замовленні, щойно вибрано покупця, який уже купував у цьому розділі, під полем «Покупець» з’являється кнопка «Як минулого разу» з номером, датою й товарами його останнього замовлення. Вона підставляє ті самі товари й кількість за останніми цінами продажу (кнопка видна, поки рядки товарів порожні).</li>
+  <li><b>Заміна товару (покупець замовив один товар, а відвантажено інший).</b> У картці збереженого замовлення натисніть <b>«Заміна товару»</b>. Відкриється таблиця: зліва — що замовлено, справа виберіть товар, який фактично відвантажено замість нього (зі списку товарів із залишками), кількість і ціну (за замовчуванням — як у замовленні). Рядки, які не міняються, лишіть порожніми. Вкажіть причину (наприклад, «немає в наявності, погоджено телефоном») і чи писати про заміну у видатковій накладній. «Застосувати заміну» → «Зберегти». Після цього <b>рахунок і видаткова накладна друкуються на відвантажений товар</b>, а залишки, партії (FIFO), собівартість, фіскальний чек, звіт і аналітика рахуються саме за ним. Що було замовлено спочатку, видно в картці (блок «Заміна товару» з датою й причиною) і в списку (позначка «заміна» біля товару, підказка при наведенні). Якщо сума змінилася, програма пише, скільки доплатити чи повернути покупцю; якщо чек Checkbox чи податкову накладну вже створено на замовлений товар — попереджає, що їх треба оформити заново. Кнопка <b>«Повернути замовлене»</b> скасовує заміну.</li></ol>
   <p>Кнопка з принтером у кінці рядка відкриває меню документів замовлення: «Рахунок на оплату», «Видаткова накладна» і «Податкова накладна (XML)» (остання лише в «Продажі з ПДВ»), а також «Повторити замовлення». Меню закривається клавішею Esc або кліком поза ним. Довгі позначки в колонці «Стан» (Prom, Rozetka, чек) переносяться на новий рядок, тож таблиця вміщується на екрані без прокручування вбік.</p>`},
  {id:'invoice', t:'Рахунок і видаткова накладна', h:`<ul><li><b>Рахунок на оплату</b> має номер замовлення і дату «Рахунок виставлено». Якщо дату ще не вказано, при першому відкритті рахунку ставиться дата замовлення.</li>
   <li><b>Видаткова накладна</b> має той самий номер, а дата береться з поля «Дата видаткової накладної». Якщо це поле порожнє, береться дата оплати, а якщо її немає, то дата відвантаження.</li>
   <li>Ціни без ПДВ розраховуються з цін з ПДВ: сума рядка ділиться на 1,2 і округлюється до копійки, ПДВ = 20% від суми без ПДВ. Якщо через округлення сума з ПДВ відрізняється від суми цін, біля підсумку в замовленні з’являється знак ⚑.</li>
+  <li>Якщо товар у замовленні замінено («Заміна товару» в картці замовлення), рахунок і видаткова накладна містять фактично відвантажений товар. У видатковій під таблицею може бути примітка «за згодою покупця замість замовленого товару відвантажено інший: …» — це вмикається галочкою під час заміни.</li>
   <li>Назва продавця залежить від платформи: для Rozetka друкується «Інтернет-магазин "UseTools"», для інших — «Інтернет-магазин "9119.com.ua"». Це змінюється у «Реквізити ФОП».</li>
   <li>У вікні документа: «Друкувати» (можна вибрати принтер «Зберегти як PDF») або «Завантажити PDF» (потрібен інтернет).</li><li>Таблиці в документах мають тонкі одинарні лінії, однакові під час друку і в PDF (у PDF кожна межа клітинки малюється один раз, без подвійних ліній).</li></ul>`},
  {id:'pn', t:'Податкові накладні', h:`<ol><li>Податкова накладна складається на дату першої події: оплати або відвантаження (що було раніше).</li>
@@ -3601,8 +3678,8 @@ const HELP_KW = {
  chats:'чат, повідомлення, покупець, відповісти, переписка',
  checkbox:'чекбокс, фіскальний чек, прро, каса, зміна, касир',
  anal:'аналітика, статистика, продажі, топ товари, середній чек',
- orders:'замовлення, покупець, оформити, статус, оплата, відвантаження, номер замовлення, повторити, повторне замовлення, як минулого разу, постійний покупець',
- invoice:'рахунок, рахунок-фактура, видаткова накладна, друк, оплата',
+ orders:'замовлення, покупець, оформити, статус, оплата, відвантаження, номер замовлення, повторити, повторне замовлення, як минулого разу, постійний покупець, заміна товару, замінити товар, підмінна накладна, інший товар, відвантажено інший',
+ invoice:'рахунок, рахунок-фактура, видаткова накладна, друк, оплата, підмінна накладна, заміна товару',
  pn:'пн, податкова накладна, xml, електронний кабінет, реєстрація, єрпн',
  supplies:'надходження, прихід, закупівля, постачальник, партія, fifo',
  returns:'повернення постачальнику, накладна на повернення, підстава',
