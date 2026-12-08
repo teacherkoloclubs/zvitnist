@@ -1,4 +1,5 @@
--- Банківські виписки через API для «Звітності»: ПриватБанк «Автоклієнт» (build 244; залишки на рахунках — build 257).
+-- Банківські виписки через API для «Звітності»: ПриватБанк «Автоклієнт» (build 244; залишки на рахунках — build 257),
+-- NovaPay Бізнес (build 264: SOAP business.novapay.ua, метод UserAuthenticationJWT, розширення http).
 -- Вставте весь текст у Supabase → SQL Editor → New query і натисніть Run. Повторний запуск безпечний.
 --
 -- Як працює: розклад pg_cron кожні 30 хвилин питає ПриватБанк (GET https://acp.privatbank.ua/api/statements/transactions)
@@ -8,6 +9,10 @@
 -- додає надходження в «Журнал продаж» / Книгу, а списання ФОП на загальній системі — у гр. 8–9 Книги ОДВ.
 -- Разом з операціями сервер забирає поточні залишки рахунків (GET /statements/balance/interim): програма сама ставить
 -- залишок ПриватБанку в «Плані оплат» → «Залишки на рахунках».
+-- NovaPay: розклад pg_cron щохвилини викликає процедуру zv_bank_np_run(): раз на 30 хвилин (або одразу після «Оновити зараз»)
+-- вона обмінює refresh token на JWT (UserAuthenticationJWT — банк щоразу видає новий refresh token і сертифікат, сервер їх
+-- одразу зберігає, тож ключ не згорає через 30 днів), бере список рахунків, залишок (GetAccountRest) і виписку (GetAccountExtract)
+-- і пише рядок zv_data (app 'zv-bank', key 'Банк/НоваПей'). pg_net уміє лише JSON, а NovaPay — SOAP/XML, тому тут розширення http.
 -- Дані програми сервер не змінює.
 -- Токени лежать у таблиці zv_bank без жодних прав для сайту: прочитати їх через сайт не можна,
 -- записати може лише власник даних (функція zv_bank_key). Токен Автоклієнта, обмежений у Приват24
@@ -15,6 +20,7 @@
 
 create extension if not exists pg_net;
 create extension if not exists pg_cron;
+create extension if not exists http with schema extensions;
 
 create table if not exists public.zv_bank (
   owner uuid not null references auth.users(id) on delete cascade,
@@ -31,6 +37,8 @@ create table if not exists public.zv_bank (
 );
 alter table public.zv_bank add column if not exists bal jsonb;          -- {рахунок: {b: залишок, d: дата банку}}
 alter table public.zv_bank add column if not exists bal_at timestamptz; -- коли залишок востаннє змінився
+alter table public.zv_bank add column if not exists np jsonb;         -- NovaPay: {accs:[{id,iban,cur,cl}], accs_at, auth_at, exp}
+alter table public.zv_bank add column if not exists want boolean not null default false; -- NovaPay: «Оновити зараз»
 alter table public.zv_bank enable row level security;
 revoke all on public.zv_bank from anon, authenticated;
 
@@ -99,23 +107,27 @@ begin
   return rid;
 end $$;
 
--- записати добірку операцій за останні 45 днів (і нещодавно отримані старіші) у рядок 'Банк/Приват'
+-- записати добірку операцій за останні 45 днів (і нещодавно отримані старіші) у рядки 'Банк/Приват' і 'Банк/НоваПей'
 create or replace function public.zv_bank_publish_(p_owner uuid) returns void
 language plpgsql security definer set search_path = '' as $$
-declare ops jsonb; errs jsonb; st jsonb; body text; h text; nowms bigint := (extract(epoch from clock_timestamp()) * 1000)::bigint;
+declare ops jsonb; st jsonb; body text; h text; nowms bigint := (extract(epoch from clock_timestamp()) * 1000)::bigint; b record;
 begin
-  select coalesce(jsonb_object_agg(x.fop, x.l), '{}'::jsonb) into ops from (
-    select t.fop, jsonb_agg(t.j order by t.d, t.id) as l from public.zv_bank_tx t
-    where t.owner = p_owner and t.bank = 'privat' and (t.d >= current_date - 45 or t.seen > now() - interval '3 days')
-    group by t.fop) x;
-  select coalesce(jsonb_object_agg(z.fop, jsonb_strip_nulls(jsonb_build_object('err', z.err, 'ok', to_char(z.ok_at at time zone 'Europe/Kyiv', 'YYYY-MM-DD"T"HH24:MI'), 'start', z.start, 'bal', z.bal, 'balAt', to_char(z.bal_at at time zone 'Europe/Kyiv', 'YYYY-MM-DD"T"HH24:MI:SS')))), '{}'::jsonb)
-    into st from public.zv_bank z where z.owner = p_owner and z.bank = 'privat';
-  h := md5(ops::text || st::text);
-  body := jsonb_build_object('type', 'zv-bank', 'bank', 'privat', 'ts', nowms, 'at', to_char(now() at time zone 'Europe/Kyiv', 'YYYY-MM-DD"T"HH24:MI:SS'), 'st', st, 'ops', ops)::text;
-  insert into public.zv_data(owner, app, key, body, hash, ts, dev)
-    values (p_owner, 'zv-bank', 'Банк/Приват', body, h, nowms, 'ПриватБанк')
-    on conflict (owner, app, key) do update set body = excluded.body, hash = excluded.hash, ts = excluded.ts, dev = excluded.dev
-    where public.zv_data.hash is distinct from excluded.hash;
+  for b in select * from (values ('privat', 'Банк/Приват', 'ПриватБанк'), ('novapay', 'Банк/НоваПей', 'NovaPay')) v(bank, key, dev) loop
+    if b.bank = 'novapay' and not exists (select 1 from public.zv_bank z where z.owner = p_owner and z.bank = 'novapay')
+       and not exists (select 1 from public.zv_data d where d.owner = p_owner and d.app = 'zv-bank' and d.key = b.key) then continue; end if;
+    select coalesce(jsonb_object_agg(x.fop, x.l), '{}'::jsonb) into ops from (
+      select t.fop, jsonb_agg(t.j order by t.d, t.id) as l from public.zv_bank_tx t
+      where t.owner = p_owner and t.bank = b.bank and (t.d >= current_date - 45 or t.seen > now() - interval '3 days')
+      group by t.fop) x;
+    select coalesce(jsonb_object_agg(z.fop, jsonb_strip_nulls(jsonb_build_object('err', z.err, 'ok', to_char(z.ok_at at time zone 'Europe/Kyiv', 'YYYY-MM-DD"T"HH24:MI'), 'start', z.start, 'bal', z.bal, 'balAt', to_char(z.bal_at at time zone 'Europe/Kyiv', 'YYYY-MM-DD"T"HH24:MI:SS')))), '{}'::jsonb)
+      into st from public.zv_bank z where z.owner = p_owner and z.bank = b.bank;
+    h := md5(ops::text || st::text);
+    body := jsonb_build_object('type', 'zv-bank', 'bank', b.bank, 'ts', nowms, 'at', to_char(now() at time zone 'Europe/Kyiv', 'YYYY-MM-DD"T"HH24:MI:SS'), 'st', st, 'ops', ops)::text;
+    insert into public.zv_data(owner, app, key, body, hash, ts, dev)
+      values (p_owner, 'zv-bank', b.key, body, h, nowms, b.dev)
+      on conflict (owner, app, key) do update set body = excluded.body, hash = excluded.hash, ts = excluded.ts, dev = excluded.dev
+      where public.zv_data.hash is distinct from excluded.hash;
+  end loop;
 end $$;
 
 -- забрати відповіді банку
@@ -199,7 +211,7 @@ create or replace function public.zv_bank_send_(p_owner uuid, p_force boolean de
 language plpgsql security definer set search_path = '' as $$
 declare v public.zv_bank; n int := 0; d1 date; today date := (now() at time zone 'Europe/Kyiv')::date;
 begin
-  for v in select * from public.zv_bank z where z.owner = p_owner and coalesce(z.token, '') <> '' for update loop
+  for v in select * from public.zv_bank z where z.owner = p_owner and z.bank = 'privat' and coalesce(z.token, '') <> '' for update loop
     if exists (select 1 from public.zv_bank_req q where q.owner = v.owner and q.fop = v.fop and q.bank = v.bank and q.kind = 'tx') then continue; end if;
     if not p_force and v.sent_at is not null and v.sent_at > now() - interval '25 minutes' then continue; end if;
     d1 := coalesce(v.full_from, greatest(coalesce(v.start, today - 5), today - 5));
@@ -219,7 +231,7 @@ create or replace function public.zv_bank_tick() returns void
 language plpgsql security definer set search_path = '' as $$
 declare o uuid;
 begin
-  for o in select distinct z.owner from public.zv_bank z where coalesce(z.token, '') <> '' loop
+  for o in select distinct z.owner from public.zv_bank z where z.bank = 'privat' and coalesce(z.token, '') <> '' loop
     begin perform public.zv_bank_collect_(o); perform public.zv_bank_send_(o, false);
     exception when others then update public.zv_bank z set err = sqlerrm where z.owner = o; end;
   end loop;
@@ -273,7 +285,10 @@ begin
     'rows', coalesce((select json_agg(json_build_object('fop', z.fop, 'bank', z.bank, 'key', coalesce(z.token, '') <> '', 'start', z.start,
                        'sent_at', z.sent_at, 'ok_at', z.ok_at, 'ok_n', z.ok_n, 'err', z.err,
                        'pending', (select count(*) from public.zv_bank_req q where q.owner = z.owner and q.fop = z.fop and q.bank = z.bank), 'bal', z.bal, 'bal_at', z.bal_at,
-                       'accs', (select json_agg(distinct t.j ->> 'a') from public.zv_bank_tx t where t.owner = z.owner and t.fop = z.fop and t.bank = z.bank and t.j ? 'a')))
+                       'accs', (select json_agg(distinct t.j ->> 'a') from public.zv_bank_tx t where t.owner = z.owner and t.fop = z.fop and t.bank = z.bank and t.j ? 'a'),
+                       'want', z.want, 'login', case when z.bank = 'novapay' then left(coalesce(z.token::jsonb ->> 'login', ''), 3) || '…' end,
+                       'np_accs', case when z.bank = 'novapay' then (select json_agg(a ->> 'iban') from jsonb_array_elements(coalesce(z.np -> 'accs', '[]'::jsonb)) a) end,
+                       'auth_at', z.np ->> 'auth_at'))
                      from public.zv_bank z where z.owner = p_owner), '[]'::json),
     'cron', exists (select 1 from cron.job j where j.jobname = 'zv-bank-send'));
 end $$;
@@ -289,7 +304,9 @@ begin
     return json_build_object('got', got, 'wait', true, 'pending', (select count(*) from public.zv_bank_req q where q.owner = p_owner));
   end if;
   n := public.zv_bank_send_(p_owner, true);
-  return json_build_object('got', got, 'sent', n, 'pending', (select count(*) from public.zv_bank_req q where q.owner = p_owner));
+  update public.zv_bank z set want = true where z.owner = p_owner and z.bank = 'novapay' and coalesce(z.token, '') <> '';
+  return json_build_object('got', got, 'sent', n, 'pending', (select count(*) from public.zv_bank_req q where q.owner = p_owner)
+    + (select count(*) from public.zv_bank z where z.owner = p_owner and z.want));
 end $$;
 
 -- для кнопки: забрати відповіді, що вже надійшли
@@ -299,9 +316,203 @@ declare got int;
 begin
   if not public.zv_can(p_owner::text, 'zv') then raise exception 'no access'; end if;
   got := public.zv_bank_collect_(p_owner);
-  return json_build_object('got', got, 'pending', (select count(*) from public.zv_bank_req q where q.owner = p_owner),
+  return json_build_object('got', got, 'pending', (select count(*) from public.zv_bank_req q where q.owner = p_owner)
+                             + (select count(*) from public.zv_bank z where z.owner = p_owner and z.want),
                            'err', (select string_agg(z.err, '; ') from public.zv_bank z where z.owner = p_owner and z.err is not null));
 end $$;
+
+-- ===================== NovaPay Бізнес (build 264) =====================
+-- XML-екранування значення для SOAP-запиту
+create or replace function public.zv_np_e_(p text) returns text
+language sql immutable set search_path = '' as $$
+  select replace(replace(replace(replace(replace(coalesce(p, ''), '&', '&amp;'), '<', '&lt;'), '>', '&gt;'), '"', '&quot;'), '''', '&apos;')
+$$;
+-- текст першого елемента з такою назвою (без огляду на простір імен), вже розекранований
+create or replace function public.zv_np_x_(p_doc xml, p_name text) returns text
+language plpgsql immutable set search_path = '' as $$
+declare v text;
+begin
+  v := ((xpath('//*[local-name()="' || p_name || '"]/text()', p_doc))[1])::text;
+  if v is null then return null; end if;
+  return replace(replace(replace(replace(replace(v, '&lt;', '<'), '&gt;', '>'), '&quot;', '"'), '&apos;', ''''), '&amp;', '&');
+end $$;
+-- один SOAP-виклик ClientAPIService; повертає тіло відповіді як xml, помилку банку — винятком
+create or replace function public.zv_np_call_(p_action text, p_inner text) returns xml
+language plpgsql security definer set search_path = '' as $$
+declare r extensions.http_response; d xml; res text; e text;
+begin
+  perform extensions.http_set_curlopt('CURLOPT_TIMEOUT', '40');
+  r := extensions.http(row('POST', 'https://business.novapay.ua/Services/ClientAPIService.svc',
+         array[row('SOAPAction', '"http://tempuri.org/IClientAPIService/' || p_action || '"')::extensions.http_header],
+         'text/xml; charset=utf-8',
+         '<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body><' || p_action || ' xmlns="http://tempuri.org/"><request><request_ref>'
+           || md5(random()::text || clock_timestamp()::text) || '</request_ref>' || p_inner || '</request></' || p_action || '></s:Body></s:Envelope>')::extensions.http_request);
+  begin d := xmlparse(document r.content); exception when others then d := null; end;
+  if d is null then raise exception 'NovaPay: HTTP % (%)', r.status, left(coalesce(r.content, ''), 200); end if;
+  e := coalesce(public.zv_np_x_(d, 'faultstring'), public.zv_np_x_(d, 'title'));
+  res := public.zv_np_x_(d, 'result');
+  if r.status <> 200 or (res is not null and lower(res) <> 'ok') or (res is null and e is not null) then
+    raise exception 'NovaPay %: %', p_action, left(coalesce(e, res, 'HTTP ' || r.status), 300);
+  end if;
+  return d;
+end $$;
+
+-- крок 1: обміняти refresh token на JWT і одразу зберегти новий refresh token і сертифікат. Повертає JWT або null (помилка — у err).
+create or replace function public.zv_bank_np_auth_(p_owner uuid, p_fop text) returns text
+language plpgsql security definer set search_path = '' as $$
+declare z public.zv_bank; k jsonb; d xml; jwt text; nrt text; ncert text;
+begin
+  select * into z from public.zv_bank b where b.owner = p_owner and b.fop = p_fop and b.bank = 'novapay' for update;
+  if not found or coalesce(z.token, '') = '' then return null; end if;
+  update public.zv_bank b set sent_at = now(), want = false where b.owner = p_owner and b.fop = p_fop and b.bank = 'novapay';
+  k := z.token::jsonb;
+  begin
+    d := public.zv_np_call_('UserAuthenticationJWT', '<refresh_token>' || public.zv_np_e_(k ->> 'rt')
+           || '</refresh_token><login>' || public.zv_np_e_(k ->> 'login') || '</login><public_certificate>' || public.zv_np_e_(k ->> 'cert') || '</public_certificate>');
+  exception when others then
+    update public.zv_bank b set err = left(case when sqlerrm ilike '%timed out%' or sqlerrm ilike '%timeout%' then 'NovaPay не відповів вчасно' else sqlerrm end, 300)
+      where b.owner = p_owner and b.fop = p_fop and b.bank = 'novapay';
+    return null;
+  end;
+  jwt := public.zv_np_x_(d, 'jwt'); nrt := public.zv_np_x_(d, 'refresh_token'); ncert := public.zv_np_x_(d, 'public_certificate');
+  k := k || jsonb_strip_nulls(jsonb_build_object('rt', nullif(nrt, ''), 'cert', nullif(ncert, ''), 'prev_rt', k ->> 'rt'));
+  update public.zv_bank b set token = k::text,
+      np = coalesce(b.np, '{}'::jsonb) || jsonb_strip_nulls(jsonb_build_object('auth_at', to_char(now() at time zone 'Europe/Kyiv', 'YYYY-MM-DD"T"HH24:MI:SS'), 'exp', public.zv_np_x_(d, 'expiration'))),
+      err = case when coalesce(jwt, '') = '' then 'NovaPay: банк не повернув JWT' else null end
+    where b.owner = p_owner and b.fop = p_fop and b.bank = 'novapay';
+  return nullif(jwt, '');
+end $$;
+
+-- крок 2: рахунки, залишки й виписка з JWT. Помилки не кидає, а пише в err.
+create or replace function public.zv_bank_np_data_(p_owner uuid, p_fop text, p_jwt text) returns int
+language plpgsql security definer set search_path = '' as $$
+declare z public.zv_bank; base text; d xml; ex xml; c xml; a xml; acc jsonb; accs jsonb := '[]'::jsonb; bl jsonb := '{}'::jsonb; doc xml;
+  today date := (now() at time zone 'Europe/Kyiv')::date; d1 date; n int := 0; iban text; amt numeric; dt date; code text; k text; x jsonb; ci text; di text; s text;
+begin
+  select * into z from public.zv_bank b where b.owner = p_owner and b.fop = p_fop and b.bank = 'novapay';
+  base := '<jwt>' || public.zv_np_e_(p_jwt) || '</jwt>';
+  begin
+    -- рахунки: раз на добу або якщо ще немає
+    accs := z.np -> 'accs';
+    if accs is null or jsonb_array_length(accs) = 0 or coalesce((z.np ->> 'accs_at')::timestamptz, 'epoch') < now() - interval '1 day' then
+      accs := '[]'::jsonb;
+      d := public.zv_np_call_('GetClientsList', base);
+      for c in select unnest(xpath('//*[local-name()="Clients"]', d)) loop
+        ci := public.zv_np_x_(c, 'id'); if coalesce(ci, '') = '' then continue; end if;
+        ex := public.zv_np_call_('GetAccountsList', base || '<client_id>' || public.zv_np_e_(ci) || '</client_id>');
+        for a in select unnest(xpath('//*[local-name()="Accounts"]', ex)) loop
+          if coalesce(public.zv_np_x_(a, 'id'), '') = '' then continue; end if;
+          accs := accs || jsonb_build_array(jsonb_strip_nulls(jsonb_build_object('id', public.zv_np_x_(a, 'id'), 'iban', public.zv_np_x_(a, 'IBAN'),
+                    'cur', public.zv_np_x_(a, 'currency'), 'st', public.zv_np_x_(a, 'statuscode'), 'cl', ci)));
+        end loop;
+      end loop;
+      update public.zv_bank b set np = coalesce(b.np, '{}'::jsonb) || jsonb_build_object('accs', accs, 'accs_at', now()) where b.owner = p_owner and b.fop = p_fop and b.bank = 'novapay';
+    end if;
+    d1 := coalesce(z.full_from, greatest(coalesce(z.start, today - 5), today - 5));
+    if z.start is not null and d1 < z.start then d1 := z.start; end if;
+    for acc in select * from jsonb_array_elements(accs) loop
+      if coalesce(nullif(upper(acc ->> 'cur'), ''), 'UAH') not in ('UAH', '980') then continue; end if;
+      iban := coalesce(acc ->> 'iban', acc ->> 'id');
+      -- залишок
+      d := public.zv_np_call_('GetAccountRest', base || '<account_id>' || public.zv_np_e_(acc ->> 'id') || '</account_id>');
+      bl := bl || jsonb_build_object(iban, jsonb_build_object('b', coalesce(nullif(public.zv_np_x_(d, 'available_balance'), '')::numeric, 0),
+                 'c', nullif(public.zv_np_x_(d, 'confirmed_balance'), '')::numeric, 'd', to_char(today, 'YYYY-MM-DD')));
+      -- виписка (рядок XML усередині відповіді)
+      d := public.zv_np_call_('GetAccountExtract', base || '<account_id>' || public.zv_np_e_(acc ->> 'id') || '</account_id><date_from>' || to_char(d1, 'DD.MM.YYYY')
+             || '</date_from><date_to>' || to_char(today, 'DD.MM.YYYY') || '</date_to>');
+      s := public.zv_np_x_(d, 'extract');
+      if coalesce(s, '') = '' then continue; end if;
+      ex := xmlparse(document s);
+      for doc in select unnest(xpath('//*[local-name()="Docs"]', ex)) loop
+        code := trim(coalesce(public.zv_np_x_(doc, 'Code'), ''));
+        amt := nullif(regexp_replace(replace(coalesce(((xpath('/*/@Amount', doc))[1])::text, public.zv_np_x_(doc, 'Amount'), ''), ',', '.'), '[^0-9.-]', '', 'g'), '')::numeric;
+        dt := public.zv_bank_date_(coalesce(nullif(public.zv_np_x_(doc, 'PayDate'), ''), public.zv_np_x_(doc, 'OrgDate'), public.zv_np_x_(doc, 'Changed')));
+        if code = '' or amt is null or amt = 0 or dt is null then continue; end if;
+        if coalesce(nullif(upper(coalesce(((xpath('/*/@CurrencyTag', doc))[1])::text, '')), ''), 'UAH') not in ('UAH', '980') then continue; end if;
+        ci := replace(coalesce(public.zv_np_x_(doc, 'CreditCodeIBAN'), ''), ' ', ''); di := replace(coalesce(public.zv_np_x_(doc, 'DebitCodeIBAN'), ''), ' ', '');
+        k := case when ci <> '' and ci = iban then 'C' when di <> '' and di = iban then 'D'
+                  when lower(coalesce(public.zv_np_x_(doc, 'PaymentType'), '')) like 'credit%' then 'C' when amt < 0 then 'D' else 'D' end;
+        x := jsonb_strip_nulls(jsonb_build_object('id', 'np' || (acc ->> 'id') || '.' || code, 'a', iban, 'd', to_char(dt, 'YYYY-MM-DD'), 's', abs(amt), 'k', k,
+               't', nullif(public.zv_np_x_(doc, 'Purpose'), ''), 'no', nullif(public.zv_np_x_(doc, 'DocNumber'), ''),
+               'cn', nullif(public.zv_np_x_(doc, case when k = 'C' then 'DebitName' else 'CreditName' end), ''),
+               'ce', nullif(public.zv_np_x_(doc, case when k = 'C' then 'DebitStateCode' else 'CreditStateCode' end), ''),
+               'ca', nullif(case when k = 'C' then di else ci end, '')));
+        insert into public.zv_bank_tx(owner, fop, bank, id, d, j, seen) values (p_owner, p_fop, 'novapay', x ->> 'id', dt, x, now())
+          on conflict (owner, fop, bank, id) do update set d = excluded.d, j = excluded.j,
+            seen = case when public.zv_bank_tx.j is distinct from excluded.j then now() else public.zv_bank_tx.seen end;
+        n := n + 1;
+      end loop;
+    end loop;
+    update public.zv_bank b set ok_at = now(), err = null, full_from = null,
+        bal = case when bl = '{}'::jsonb then b.bal else bl end, bal_at = case when bl <> '{}'::jsonb and b.bal is distinct from bl then now() else b.bal_at end,
+        ok_n = (select count(*) from public.zv_bank_tx t where t.owner = b.owner and t.fop = b.fop and t.bank = b.bank and t.d >= current_date - 45)
+      where b.owner = p_owner and b.fop = p_fop and b.bank = 'novapay';
+  exception when others then
+    update public.zv_bank b set err = left(sqlerrm, 300) where b.owner = p_owner and b.fop = p_fop and b.bank = 'novapay';
+  end;
+  perform public.zv_bank_publish_(p_owner);
+  return n;
+end $$;
+
+-- щохвилини з розкладу: ФОП, яким пора (раз на 30 хв або «Оновити зараз»). Процедура (не функція), щоб зберегти новий
+-- refresh token окремою транзакцією ще до запитів виписки: навіть якщо далі щось зламається, ключ не загубиться.
+create or replace procedure public.zv_bank_np_run()
+language plpgsql as $$
+declare v record; jwt text;
+begin
+  if not pg_try_advisory_lock(hashtext('zv-bank-np')) then return; end if;
+  for v in select z.owner, z.fop from public.zv_bank z where z.bank = 'novapay' and coalesce(z.token, '') <> ''
+             and (z.want or z.sent_at is null or z.sent_at < now() - interval '29 minutes') order by z.sent_at nulls first loop
+    jwt := public.zv_bank_np_auth_(v.owner, v.fop);
+    commit;
+    if jwt is not null then perform public.zv_bank_np_data_(v.owner, v.fop, jwt); else perform public.zv_bank_publish_(v.owner); end if;
+    commit;
+  end loop;
+  perform pg_advisory_unlock(hashtext('zv-bank-np'));
+end $$;
+
+-- для програми: зберегти доступ NovaPay для ФОП (лише власник). p_token '' — відключити; null — не змінювати ключ (лише дату).
+create or replace function public.zv_bank_np_key(p_fop text, p_login text, p_token text, p_cert text, p_start date) returns json
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid(); f text := nullif(trim(coalesce(p_fop, '')), ''); old public.zv_bank; k jsonb;
+begin
+  if me is null then raise exception 'not authenticated'; end if;
+  if f is null or length(f) > 40 then raise exception 'bad fop'; end if;
+  if not exists (select 1 from public.zv_data d where d.owner = me and d.app = 'zv') then raise exception 'Ключ може зберегти лише власник даних'; end if;
+  if p_token is not null and trim(p_token) = '' then
+    delete from public.zv_bank z where z.owner = me and z.fop = f and z.bank = 'novapay';
+    delete from public.zv_bank_tx z where z.owner = me and z.fop = f and z.bank = 'novapay';
+    perform public.zv_bank_publish_(me);
+    return json_build_object('ok', true, 'deleted', true);
+  end if;
+  select * into old from public.zv_bank z where z.owner = me and z.fop = f and z.bank = 'novapay';
+  if p_token is not null then
+    if coalesce(trim(p_login), '') = '' or coalesce(trim(p_cert), '') = '' then raise exception 'Потрібні логін, refresh token і сертифікат'; end if;
+    if length(p_token) > 4000 or length(p_cert) > 8000 or length(p_login) > 200 then raise exception 'Задовгі дані'; end if;
+    k := jsonb_build_object('login', trim(p_login), 'rt', trim(p_token), 'cert', trim(replace(p_cert, chr(13), '')));
+  elsif not found then raise exception 'Спершу вставте refresh token';
+  end if;
+  insert into public.zv_bank(owner, fop, bank, token, start, full_from, err, want, np)
+    values (me, f, 'novapay', k::text, coalesce(p_start, date_trunc('month', current_date - interval '1 month')::date), coalesce(p_start, date_trunc('month', current_date - interval '1 month')::date), null, true, null)
+    on conflict (owner, fop, bank) do update set
+      token = coalesce(excluded.token, public.zv_bank.token),
+      start = coalesce(p_start, public.zv_bank.start),
+      full_from = case when (p_start is not null and p_start is distinct from public.zv_bank.start) or k is not null then coalesce(p_start, public.zv_bank.start) else public.zv_bank.full_from end,
+      np = case when k is not null then null else public.zv_bank.np end,
+      err = null, want = true;
+  return json_build_object('ok', true);
+end $$;
+
+revoke all on function public.zv_np_e_(text) from public, anon, authenticated;
+revoke all on function public.zv_np_x_(xml, text) from public, anon, authenticated;
+revoke all on function public.zv_np_call_(text, text) from public, anon, authenticated;
+revoke all on function public.zv_bank_np_auth_(uuid, text) from public, anon, authenticated;
+revoke all on function public.zv_bank_np_data_(uuid, text, text) from public, anon, authenticated;
+revoke all on procedure public.zv_bank_np_run() from public, anon, authenticated;
+revoke all on function public.zv_bank_np_key(text, text, text, text, date) from public, anon;
+grant execute on function public.zv_bank_np_key(text, text, text, text, date) to authenticated;
+select cron.schedule('zv-bank-np', '* * * * *', $$call public.zv_bank_np_run()$$);
+-- ===================== /NovaPay =====================
 
 revoke all on function public.zv_bank_date_(text) from public, anon, authenticated;
 revoke all on function public.zv_bank_get_(uuid, text, text, date, date, int, text) from public, anon, authenticated;
