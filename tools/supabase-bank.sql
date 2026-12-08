@@ -10,8 +10,8 @@
 -- Разом з операціями сервер забирає поточні залишки рахунків (GET /statements/balance/interim): програма сама ставить
 -- залишок ПриватБанку в «Плані оплат» → «Залишки на рахунках».
 -- NovaPay: розклад pg_cron щохвилини викликає процедуру zv_bank_np_run(): раз на 30 хвилин (або одразу після «Оновити зараз»)
--- вона обмінює refresh token на JWT (UserAuthenticationJWT — банк щоразу видає новий refresh token і сертифікат, сервер їх
--- одразу зберігає, тож ключ не згорає через 30 днів), бере список рахунків, залишок (GetAccountRest) і виписку (GetAccountExtract)
+-- вона бере JWT (UserAuthenticationJWT за refresh token, логіном і сертифікатом власника; JWT діє ~2 год і використовується
+-- повторно), бере список рахунків, залишок (GetAccountRest) і виписку (GetAccountExtract)
 -- і пише рядок zv_data (app 'zv-bank', key 'Банк/НоваПей'). pg_net уміє лише JSON, а NovaPay — SOAP/XML, тому тут розширення http.
 -- Дані програми сервер не змінює.
 -- Токени лежать у таблиці zv_bank без жодних прав для сайту: прочитати їх через сайт не можна,
@@ -357,27 +357,41 @@ begin
   return d;
 end $$;
 
--- крок 1: обміняти refresh token на JWT і одразу зберегти новий refresh token і сертифікат. Повертає JWT або null (помилка — у err).
+-- крок 1: отримати JWT. Сертифікат завжди той, що вставив власник (банк у відповіді повертає свій — його не підставляємо).
+-- Refresh token: спершу останній, виданий банком (rt), а якщо банк каже «Access Denied» — первинний, вставлений власником (rt0).
+-- JWT діє ~2 години: поки він чинний, повторно не входимо (zv_bank_np_run бере його з np.jwt). Повертає JWT або null (помилка — у err).
 create or replace function public.zv_bank_np_auth_(p_owner uuid, p_fop text) returns text
 language plpgsql security definer set search_path = '' as $$
-declare z public.zv_bank; k jsonb; d xml; jwt text; nrt text; ncert text;
+declare z public.zv_bank; k jsonb; d xml; jwt text; nrt text; ncert text; cand text; used text; e text; exp text; expt timestamptz;
 begin
   select * into z from public.zv_bank b where b.owner = p_owner and b.fop = p_fop and b.bank = 'novapay' for update;
   if not found or coalesce(z.token, '') = '' then return null; end if;
   update public.zv_bank b set sent_at = now(), want = false where b.owner = p_owner and b.fop = p_fop and b.bank = 'novapay';
   k := z.token::jsonb;
-  begin
-    d := public.zv_np_call_('UserAuthenticationJWT', '<refresh_token>' || public.zv_np_e_(k ->> 'rt')
-           || '</refresh_token><login>' || public.zv_np_e_(k ->> 'login') || '</login><public_certificate>' || public.zv_np_e_(k ->> 'cert') || '</public_certificate>');
-  exception when others then
-    update public.zv_bank b set err = left(case when sqlerrm ilike '%timed out%' or sqlerrm ilike '%timeout%' then 'NovaPay не відповів вчасно' else sqlerrm end, 300)
-      where b.owner = p_owner and b.fop = p_fop and b.bank = 'novapay';
+  foreach cand in array array_remove(array[k ->> 'rt', case when (k ->> 'rt0') is distinct from (k ->> 'rt') then k ->> 'rt0' end], null) loop
+    begin
+      d := public.zv_np_call_('UserAuthenticationJWT', '<refresh_token>' || public.zv_np_e_(cand) || '</refresh_token><login>' || public.zv_np_e_(k ->> 'login')
+             || '</login><public_certificate>' || public.zv_np_e_(k ->> 'cert') || '</public_certificate>');
+      used := cand; e := null; exit;
+    exception when others then
+      e := case when sqlerrm ilike '%timed out%' or sqlerrm ilike '%timeout%' then 'NovaPay не відповів вчасно' else sqlerrm end;
+      d := null;
+      if e not ilike '%denied%' then exit; end if;   -- інша помилка: другий токен не пробуємо
+    end;
+  end loop;
+  if d is null then
+    update public.zv_bank b set err = left(coalesce(e, 'NovaPay: немає токена'), 300) where b.owner = p_owner and b.fop = p_fop and b.bank = 'novapay';
     return null;
-  end;
-  jwt := public.zv_np_x_(d, 'jwt'); nrt := public.zv_np_x_(d, 'refresh_token'); ncert := public.zv_np_x_(d, 'public_certificate');
-  k := k || jsonb_strip_nulls(jsonb_build_object('rt', nullif(nrt, ''), 'cert', nullif(ncert, ''), 'prev_rt', k ->> 'rt'));
+  end if;
+  jwt := public.zv_np_x_(d, 'jwt'); nrt := public.zv_np_x_(d, 'refresh_token'); ncert := public.zv_np_x_(d, 'public_certificate'); exp := public.zv_np_x_(d, 'expiration');
+  begin
+    expt := case when exp ~ '^\d\d\.\d\d\.\d{4} \d\d:\d\d' then (to_timestamp(left(exp, 16), 'DD.MM.YYYY HH24:MI')::timestamp at time zone 'Europe/Kyiv')
+                 when exp ~ '^\d{4}-\d\d-\d\d' then exp::timestamptz end;
+  exception when others then expt := null; end;
+  k := k || jsonb_strip_nulls(jsonb_build_object('rt', coalesce(nullif(nrt, ''), used), 'rt0', coalesce(k ->> 'rt0', used), 'cert_srv', nullif(ncert, ''), 'used0', (used = k ->> 'rt0')));
   update public.zv_bank b set token = k::text,
-      np = coalesce(b.np, '{}'::jsonb) || jsonb_strip_nulls(jsonb_build_object('auth_at', to_char(now() at time zone 'Europe/Kyiv', 'YYYY-MM-DD"T"HH24:MI:SS'), 'exp', public.zv_np_x_(d, 'expiration'))),
+      np = coalesce(b.np, '{}'::jsonb) || jsonb_strip_nulls(jsonb_build_object('auth_at', to_char(now() at time zone 'Europe/Kyiv', 'YYYY-MM-DD"T"HH24:MI:SS'), 'exp', exp,
+             'jwt', nullif(jwt, ''), 'jwt_exp', coalesce(expt, now() + interval '50 minutes'))),
       err = case when coalesce(jwt, '') = '' then 'NovaPay: банк не повернув JWT' else null end
     where b.owner = p_owner and b.fop = p_fop and b.bank = 'novapay';
   return nullif(jwt, '');
@@ -448,7 +462,8 @@ begin
         ok_n = (select count(*) from public.zv_bank_tx t where t.owner = b.owner and t.fop = b.fop and t.bank = b.bank and t.d >= current_date - 45)
       where b.owner = p_owner and b.fop = p_fop and b.bank = 'novapay';
   exception when others then
-    update public.zv_bank b set err = left(sqlerrm, 300) where b.owner = p_owner and b.fop = p_fop and b.bank = 'novapay';
+    update public.zv_bank b set err = left(sqlerrm, 300), np = case when sqlerrm ilike '%denied%' or sqlerrm ilike '%jwt%' or sqlerrm ilike '%token%' then b.np - 'jwt' - 'jwt_exp' else b.np end
+      where b.owner = p_owner and b.fop = p_fop and b.bank = 'novapay';
   end;
   perform public.zv_bank_publish_(p_owner);
   return n;
@@ -463,7 +478,13 @@ begin
   if not pg_try_advisory_lock(hashtext('zv-bank-np')) then return; end if;
   for v in select z.owner, z.fop from public.zv_bank z where z.bank = 'novapay' and coalesce(z.token, '') <> ''
              and (z.want or z.sent_at is null or z.sent_at < now() - interval '29 minutes') order by z.sent_at nulls first loop
-    jwt := public.zv_bank_np_auth_(v.owner, v.fop);
+    select z.np ->> 'jwt' into jwt from public.zv_bank z where z.owner = v.owner and z.fop = v.fop and z.bank = 'novapay'
+      and (z.np ->> 'jwt_exp')::timestamptz > now() + interval '10 minutes';
+    if jwt is null then
+      jwt := public.zv_bank_np_auth_(v.owner, v.fop);
+    else
+      update public.zv_bank z set sent_at = now(), want = false where z.owner = v.owner and z.fop = v.fop and z.bank = 'novapay';
+    end if;
     commit;
     if jwt is not null then perform public.zv_bank_np_data_(v.owner, v.fop, jwt); else perform public.zv_bank_publish_(v.owner); end if;
     commit;
@@ -489,7 +510,7 @@ begin
   if p_token is not null then
     if coalesce(trim(p_login), '') = '' or coalesce(trim(p_cert), '') = '' then raise exception 'Потрібні логін, refresh token і сертифікат'; end if;
     if length(p_token) > 4000 or length(p_cert) > 8000 or length(p_login) > 200 then raise exception 'Задовгі дані'; end if;
-    k := jsonb_build_object('login', trim(p_login), 'rt', trim(p_token), 'cert', trim(replace(p_cert, chr(13), '')));
+    k := jsonb_build_object('login', trim(p_login), 'rt', trim(p_token), 'rt0', trim(p_token), 'cert', trim(replace(p_cert, chr(13), '')));
   elsif not found then raise exception 'Спершу вставте refresh token';
   elsif coalesce(trim(p_login), '') <> '' or coalesce(trim(p_cert), '') <> '' then
     -- лише виправити логін (або сертифікат), не вводячи токен заново
