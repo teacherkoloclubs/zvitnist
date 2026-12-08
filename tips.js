@@ -234,6 +234,15 @@ const T = {
  'Зберегти файл': 'Зберегти файл на пристрій',
  'Зберегти і друкувати': 'Зберегти й одразу відкрити друк',
  'Повернути постачальнику…': 'Оформити повернення товару постачальнику',
+ 'Зберегти реквізити «Онлайн продажі»': 'Зберегти реквізити продавця для розділу «Онлайн продажі»',
+ 'Імпорт з 1С…': 'Завантажити товари, покупців і документи з файлів Excel, вивантажених з 1С',
+ // загальні (build 273)
+ 'Скинути фільтри': 'Прибрати всі фільтри й показати всі рядки',
+ 'Розгорнути всі': 'Розгорнути всі групи',
+ 'Згорнути всі': 'Згорнути всі групи',
+ 'Усі 12 місяців': 'Показати всі місяці року',
+ 'Довідка про період роботи': 'Створити довідку про період роботи працівника',
+ 'Відкрити «Постачання та замовлення» ↗': 'Відкрити програму «Постачання та замовлення» (9119) у новій вкладці',
 };
 const RULES = [
  [/^\+ (Нове|Новий|Нова) (.+)$/i, m => 'Створити: ' + m[2].toLowerCase()],
@@ -244,6 +253,7 @@ const RULES = [
  [/^(Наказ|Заява|Трудовий договір|Анкета|Повідомлення|Опис)/, () => 'Створити або відкрити цей документ'],
  [/^(Відпускні|Лікарняні|Компенсація при звільненні)$/, () => 'Розрахувати'],
  [/^Оновити дані/, () => 'Перенести актуальні дані в документ'],
+ [/^Оновити оплату ПДВ у Плані оплат/, () => 'Записати суму ПДВ до сплати з цього розділу в «План оплат»'],
  [/^База постачальників/, () => 'Відкрити довідник постачальників'],
  [/^Уся база/, () => 'Показати всю базу'],
  [/^Продані за /, () => 'Показати товари, продані за місяць'],
@@ -255,7 +265,7 @@ function norm(t){ return String(t || '').replace(/\s+/g, ' ').trim(); }
 function tipFor(el){ const t = norm(el.innerText || el.textContent || el.getAttribute('aria-label')); if(!t) return '';
   if(T[t]) return T[t]; const base = t.replace(/\s*[·(]\s*\d+\)?$/, '').trim(); if(T[base]) return T[base];
   for(const [re, f] of RULES){ const m = t.match(re); if(m) return f(m); }
-  const par = el.parentElement; if(par && /(^|\s)(seg|tabs|chips|filters?)(\s|$)/.test(par.className || '')) return 'Показати: ' + t; return ''; }
+  const par = el.parentElement; if(par && /(^|\s)(seg|tabs|chips|hk-chips|filters?)(\s|$)/.test(par.className || '')) return /hk-chips/.test(par.className) ? 'Знайти в інструкції: ' + t : 'Показати: ' + t; return ''; }
 const SEL = 'button, label.btn, a.btn, .icon-btn';
 function apply(root){ (root || document).querySelectorAll(SEL).forEach(el => { if(el.title && !el.dataset.zctip) return; const tip = tipFor(el); if(tip){ if(el.title !== tip) el.title = tip; el.dataset.zctip = 1; } }); }
 let tm = null; const run = () => { clearTimeout(tm); tm = setTimeout(() => apply(document), 120); };
