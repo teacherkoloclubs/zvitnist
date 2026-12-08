@@ -136,6 +136,13 @@ http.createServer(async (req, res) => {
         if(fn === 'zv_rz_state') return send(res, 200, { key: RZ.key, api: !!RZ.api, login: RZ.key && !RZ.api, bad: false, token: RZ.key, start: RZ.start, cron: true, sent_at: RZ.sent || null, ok_at: RZ.sent || null, ok_n: 1, err: null, pending: 0 });
         if(fn === 'zv_rz_pull') return send(res, 200, { got: 0, pending: 0, err: null });
         if(fn === 'zv_rz_refresh'){ if(!RZ.key) return send(res, 200, { key: false, got: 0 }); RZ.sent = new Date().toISOString(); return send(res, 200, { key: true, got: 0, sent: 1, pending: 0 }); } }
+      if(fn.startsWith('zv_ep_')){ // Епіцентр (tools/supabase-epicentr.sql): спрощена імітація; рядок z9119-epicentr тест кладе через /__seed
+        global.EP = global.EP || { key: false, start: null };
+        if(fn === 'zv_ep_key'){ if(![...rows.values()].some(r => r.owner === id)) return send(res, 400, { message: 'Токен може зберегти лише власник даних' }); if(j.p_token !== null) EP.key = !!(j.p_token || '').trim(); if(j.p_start) EP.start = j.p_start; return send(res, 200, { ok: true, sent: EP.key ? 1 : 0 }); }
+        const ow = j.p_owner; if(!can(id, ow, 'z9119')) return send(res, 400, { message: 'no access' });
+        if(fn === 'zv_ep_state') return send(res, 200, { v: 1, key: EP.key, start: EP.start, cron: true, sent_at: EP.sent || null, ok_at: EP.sent || null, ok_n: 1, err: null, pending: 0 });
+        if(fn === 'zv_ep_pull') return send(res, 200, { got: 0, pending: 0, err: null });
+        if(fn === 'zv_ep_refresh'){ if(!EP.key) return send(res, 200, { key: false, got: 0 }); EP.sent = new Date().toISOString(); return send(res, 200, { key: true, got: 0, sent: 1, pending: 0 }); } }
       if(fn.startsWith('zv_chat_')){ // чати (tools/supabase-chat.sql): спрощена імітація; рядки z9119-chat '<Джерело>/чати' тест кладе через /__seed, відповідь дописується в рядок
         global.CH = global.CH || { out: [], n: 900, fail: false, read: 0 };
         const ow = j.p_owner; if(!can(id, ow, 'z9119')) return send(res, 400, { message: 'no access' });
