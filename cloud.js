@@ -705,6 +705,7 @@ async function checkInbox(){
   const got = []; let resGot = false;
   for(const r of rows || []){ let R; try { R = JSON.parse(r.body); } catch(e){ meta.inbox[r.key] = r.hash; continue; }
     if(R && R.type === 'z9119-results'){ S.data.z9res = R; meta.inbox[r.key] = r.hash; resGot = true; continue; }
+    if(R && R.type === 'z9119-activity'){ S.data.z9act = R; meta.inbox[r.key] = r.hash; resGot = true; continue; }
     const tin = String((R.seller || {}).tin || '').replace(/\D/g, '');
     const fops = typeof kvvFops === 'function' ? kvvFops() : (S.data.fops || []);
     const f = fops.find(x => String(x.code || '').replace(/\D/g, '') === tin) || (fops.length === 1 ? fops[0] : null);
@@ -1018,6 +1019,7 @@ C.cb = {
 /* 9119: звіт для «Звітності» оновлюється сам після кожного збереження (усі місяці з оплаченими замовленнями) */
 async function autoReport(){
   if(APP === 'z9119' && C.ready && typeof resultsFile === 'function') autoResults().catch(e => console.warn('results', e));
+  if(APP === 'z9119' && C.ready && typeof act9Out === 'function') autoAct().catch(e => console.warn('act', e));
   if(APP !== 'z9119' || !C.ready || typeof reportFile !== 'function' || typeof mKey !== 'function') return;
   const paid = (S.data.orders || []).filter(o => !o.cancel && o.payDate).map(o => mKey(o.payDate)).sort(); if(!paid.length) return;
   const now = mKey(new Date().toISOString().slice(0, 10)); const to = paid[paid.length - 1] > now ? paid[paid.length - 1] : now;
@@ -1032,6 +1034,13 @@ async function autoResults(){ const R = resultsFile(); const sig = hash(JSON.str
   const body = JSON.stringify(R);
   const { error } = await sb.from(TABLE).upsert([{ owner: own, app: OUT_APP, key: 'Результати/усі', body, hash: hash(body), ts: Date.now(), dev: email }], { onConflict: 'owner,app,key' });
   if(error) throw error; meta.resSig = sig; saveMeta(); }
+/* 9119: активність користувачів за днями (з «Журналу змін») для «Звітності» → «Мотиваційна зарплата» (дні й години онлайн-працівника).
+   Окремий маленький рядок, щоб не перезаписувати великі «Результати» після кожної дії. */
+async function autoAct(){ const R = act9Out(); if(!R) return; const sig = hash(JSON.stringify(R.act));
+  if(meta.actSig === sig) return;
+  const body = JSON.stringify(R);
+  const { error } = await sb.from(TABLE).upsert([{ owner: own, app: OUT_APP, key: 'Активність/усі', body, hash: hash(body), ts: Date.now(), dev: email }], { onConflict: 'owner,app,key' });
+  if(error) throw error; meta.actSig = sig; saveMeta(); }
 /* «Звітність» → Доходи КВВ → Онлайн-замовлення 9119: кнопка замість завантаження файлу */
 function kvvOnlineButton(){ const inp = $('konFile'); if(!inp || $('zcKonPull') || !C.ready) return; const lab = inp.closest('label'); if(!lab) return;
   const b = document.createElement('button'); b.className = 'btn primary'; b.id = 'zcKonPull'; b.type = 'button'; b.textContent = 'Отримати з 9119';
