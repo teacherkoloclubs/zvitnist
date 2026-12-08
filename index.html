@@ -283,6 +283,15 @@ header{flex-wrap:wrap;row-gap:10px}
 .apt-all:hover{background:var(--line);color:var(--text)}
 @media (max-width:640px){.apt{flex:none;max-width:170px}.apt-all{margin-left:4px}}
 @media print{.app-tabs{display:none!important}}
+/* вікна не блокують панель вкладок: власне затемнення замість ::backdrop, вікно — під панеллю вкладок */
+dialog.apt-m{position:fixed;inset:var(--apt-top,0px) 0 0 0;margin:auto;max-height:calc(100% - var(--apt-top,0px) - 2em - 6px);overflow:auto}
+.apt-bd{position:fixed;inset:0;background:rgba(22,24,58,.45);backdrop-filter:blur(3px)}
+body.apt-mo header{z-index:3000;background:transparent;backdrop-filter:none;border-bottom-color:transparent;pointer-events:none}
+body.apt-mo header > :not(#appTabs){visibility:hidden}
+body.apt-mo .app-tabs{pointer-events:auto;background:rgba(255,255,255,.92);border-radius:12px;padding:5px 6px;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+.apt-dot{flex:none;width:7px;height:7px;border-radius:50%;background:var(--amber,#c27a0a);margin-right:2px}
+.apt-msg{flex:none;font-size:12px;font-weight:600;color:var(--warn);white-space:nowrap;padding:0 6px}
+@media print{.apt-bd{display:none!important}}
 /* ===== фірмовий стиль ФОП ===== */
 .rep{font:10.5px/1.3 "Inter","Segoe UI",Arial,sans-serif;color:#000}
 .rep table{border-collapse:collapse;width:100%}
@@ -755,7 +764,7 @@ body.pan-only #tabs .nav-pan-sub button.pan-sub{font-size:14px;padding-top:10px;
 <script>
 /* власний код сторінки без вбудованих даних: для «Зберегти файл з даними» */
 /* номер збірки програми: якщо в браузері вже працювала новіша, попереджаємо про стару копію файлу */
-const APP_BUILD = 268;
+const APP_BUILD = 269;
 const APP_OLD = (()=>{ try{ const b = +localStorage.getItem('grafik-build') || 0; if(b > APP_BUILD) return true; localStorage.setItem('grafik-build', String(APP_BUILD)); }catch(e){} return false; })();
 const ZV_TAG = '<scr'+'ipt id="zvData" type="application/json">', ZV_END = '</scr'+'ipt>';
 const APP_SRC = (()=>{ const h = '<!DOCTYPE html>\n' + document.documentElement.outerHTML; const a = h.indexOf(ZV_TAG); if(a<0) return h;
@@ -2534,17 +2543,18 @@ function ensurePoint9119(){ const D = S.data; if(D._pt9119 || !D.fops.length) re
 /* ============ вкладки розділів угорі (як у браузері): кілька розділів відкрито одночасно ============ */
 /* розділ з меню відкривається у своїй вкладці (або перемикає на вже відкриту); Ctrl/⌘+клік чи клік коліщатком у меню — нова вкладка у фоні.
    Список і порядок вкладок пам'ятаються в браузері (на кожному пристрої свій); прокрутка й місяць — свої в кожній вкладці до перезавантаження сторінки. */
-const APT = {cfg:null, list:[], cur:'', lastM:null, sw:false, n:0, max:12, drag:-1};
+const APT = {cfg:null, list:[], cur:'', lastM:null, sw:false, n:0, max:12, drag:-1, z:0, msg:'', msgT:0};
 const aptItem = t => APT.list.find(x=>x.t===t);
 function aptStore(){ try{ localStorage.setItem(APT.cfg.key, JSON.stringify(APT.list.map(x=>x.t))); }catch(e){} }
 function aptInit(cfg){ APT.cfg = cfg;
+  document.querySelectorAll('dialog[id]').forEach(d=>{ if(!(cfg.keep || []).includes(d.id)) APT_PRI[d.id] = [...d.childNodes].map(n=>n.cloneNode(true)); }); /* чистий вміст вікон для інших вкладок */
   try{ const v = JSON.parse(localStorage.getItem(cfg.key)||'[]'); if(Array.isArray(v)) APT.list = v.filter((t,i,a)=>typeof t==='string' && a.indexOf(t)===i).slice(0, APT.max).map(t=>({t, u:0})); }catch(e){}
   const bar = document.getElementById('appTabs'); if(!bar) return;
   const tabOf = ev => ev.target.closest('[data-apt]');
   bar.addEventListener('click', ev=>{ const x = ev.target.closest('[data-aptx]'); if(x){ ev.stopPropagation(); aptClose(x.dataset.aptx); return; }
     if(ev.target.closest('[data-aptall]')){ aptCloseOthers(); return; }
-    const b = tabOf(ev); if(b && b.dataset.apt!==APT.cur) APT.cfg.go(b.dataset.apt); });
-  bar.addEventListener('keydown', ev=>{ const b = tabOf(ev); if(b && ev.target===b && (ev.key==='Enter' || ev.key===' ')){ ev.preventDefault(); if(b.dataset.apt!==APT.cur) APT.cfg.go(b.dataset.apt); }
+    const b = tabOf(ev); if(b && b.dataset.apt!==APT.cur) aptGo(b.dataset.apt); });
+  bar.addEventListener('keydown', ev=>{ const b = tabOf(ev); if(b && ev.target===b && (ev.key==='Enter' || ev.key===' ')){ ev.preventDefault(); if(b.dataset.apt!==APT.cur) aptGo(b.dataset.apt); }
     if(b && ev.target===b && ev.key==='Delete'){ ev.preventDefault(); aptClose(b.dataset.apt); } });
   bar.addEventListener('mousedown', ev=>{ if(ev.button===1 && tabOf(ev)) ev.preventDefault(); });
   bar.addEventListener('auxclick', ev=>{ const b = tabOf(ev); if(ev.button===1 && b){ ev.preventDefault(); aptClose(b.dataset.apt); } });
@@ -2562,35 +2572,85 @@ function aptSync(){ const c = APT.cfg; if(!c) return; const bar = document.getEl
   if(APT.sw){ let it = aptItem(t);
     if(!it){ it = {t, u:0}; const i = APT.list.findIndex(x=>x.t===prev); APT.list.splice(i<0 ? APT.list.length : i+1, 0, it); }
     if(c.month && prev && it.m && c.month()===APT.lastM) c.month(it.m);
-    it.u = ++APT.n; APT.cur = t; aptTrim(); aptStore(); }
+    it.u = ++APT.n; APT.cur = t; aptTrim(); aptStore(); if(it.park) aptUnpark(t); }
   const it = aptItem(t); if(c.month){ it.m = c.month(); APT.lastM = it.m; }
   aptBar(); }
 /* у кінці render(): у щойно відкритій вкладці — її прокрутка (нова вкладка — згори) */
 function aptAfter(){ if(!APT.sw) return; APT.sw = false; const it = aptItem(APT.cur); try{ window.scrollTo(0, it && it.y || 0); }catch(e){} }
-function aptTrim(){ while(APT.list.length > APT.max){ let k = -1; APT.list.forEach((x,i)=>{ if(x.t!==APT.cur && (k<0 || x.u < APT.list[k].u)) k = i; }); if(k<0) break; APT.list.splice(k, 1); } }
+function aptTrim(){ while(APT.list.length > APT.max){ let k = -1; APT.list.forEach((x,i)=>{ if(x.t!==APT.cur && !x.park && (k<0 || x.u < APT.list[k].u)) k = i; }); if(k<0) break; APT.list.splice(k, 1); } }
 /* Ctrl/⌘+клік або коліщатко в меню: вкладка у фоні, поточна лишається */
 function aptBg(t){ const c = APT.cfg; if(!c || (c.off && c.off()) || !c.ok(t)) return false;
   if(t!==APT.cur && !aptItem(t)){ const i = APT.list.findIndex(x=>x.t===APT.cur); APT.list.splice(i<0 ? APT.list.length : i+1, 0, {t, u:++APT.n, m:c.month ? c.month() : undefined}); aptTrim(); aptStore(); }
   aptBar(); const el = document.querySelector(`#appTabs [data-apt="${t}"]`); if(el){ el.classList.add('apt-new'); setTimeout(()=>el.classList.remove('apt-new'), 700); }
   return true; }
 function aptClose(t){ const L = APT.list.filter(x=>APT.cfg.ok(x.t)); if(L.length<=1) return;
-  const i = APT.list.findIndex(x=>x.t===t); if(i<0) return; APT.list.splice(i, 1); aptStore();
+  const i = APT.list.findIndex(x=>x.t===t); if(i<0) return; const it = APT.list[i];
+  /* вкладку з відкритим вікном не закриваємо, щоб не загубити введене: спершу треба закрити вікно */
+  if(it.park || (t===APT.cur && aptHasDlg())){ if(t!==APT.cur) aptGo(t); aptMsg('Спочатку збережіть або закрийте відкрите вікно в цій вкладці'); return; }
+  APT.list.splice(i, 1); aptStore();
   if(t===APT.cur){ const vis = APT.list.filter(x=>APT.cfg.ok(x.t)); const nx = APT.list.slice(i).find(x=>APT.cfg.ok(x.t)) || vis[vis.length-1]; if(nx){ APT.cfg.go(nx.t); return; } }
   aptBar(); }
-function aptCloseOthers(){ APT.list = APT.list.filter(x=>x.t===APT.cur); aptStore(); aptBar(); }
+function aptCloseOthers(){ const kept = APT.list.filter(x=>x.t!==APT.cur && x.park).length; APT.list = APT.list.filter(x=>x.t===APT.cur || x.park); aptStore(); aptBar();
+  if(kept) aptMsg(`Не закрито вкладок з відкритим вікном: ${kept}`); }
 function aptBar(){ const bar = document.getElementById('appTabs'); if(!bar || !APT.cfg) return; const c = APT.cfg;
   const L = APT.list.filter(x=>x.t===APT.cur || c.ok(x.t)); bar.hidden = false;
-  bar.innerHTML = L.map(x=>{ const ti = c.title(x.t), on = x.t===APT.cur;
-    return `<div class="apt${on?' on':''}" data-apt="${esc(x.t)}" role="tab" aria-selected="${on}" tabindex="0" draggable="true" title="${esc(ti)}${on ? '' : ' — перейти (клік коліщатком закриває)'}"><span>${esc(ti)}</span>${L.length>1 ? `<button type="button" class="apt-x" data-aptx="${esc(x.t)}" title="Закрити вкладку" aria-label="Закрити вкладку">×</button>` : ''}</div>`; }).join('')
-    + (L.length>2 ? `<button type="button" class="apt-all" data-aptall="1" title="Закрити всі вкладки, крім поточної">Закрити інші</button>` : '');
+  const curDlg = aptDlgs().map(d=>((d.querySelector('h3') || {}).textContent || '').trim()).filter(Boolean).pop() || (aptHasDlg() ? 'вікно' : '');
+  bar.innerHTML = L.map(x=>{ const ti = c.title(x.t), on = x.t===APT.cur, dt = on ? curDlg : aptParkTitle(x);
+    return `<div class="apt${on?' on':''}${dt?' has-dlg':''}" data-apt="${esc(x.t)}" role="tab" aria-selected="${on}" tabindex="0" draggable="true" title="${esc(ti)}${dt ? ` · відкрито вікно «${esc(dt)}»` : ''}${on ? '' : ' — перейти (клік коліщатком закриває)'}">${dt ? '<i class="apt-dot"></i>' : ''}<span>${esc(ti)}</span>${L.length>1 ? `<button type="button" class="apt-x" data-aptx="${esc(x.t)}" title="Закрити вкладку" aria-label="Закрити вкладку">×</button>` : ''}</div>`; }).join('')
+    + (APT.msg ? `<span class="apt-msg">${esc(APT.msg)}</span>` : '') + (L.length>2 ? `<button type="button" class="apt-all" data-aptall="1" title="Закрити всі вкладки, крім поточної (вкладки з відкритими вікнами лишаються)">Закрити інші</button>` : '');
   const a = bar.querySelector('.apt.on'); if(a && bar.scrollWidth > bar.clientWidth){ const l = a.offsetLeft - bar.offsetLeft; if(l < bar.scrollLeft) bar.scrollLeft = l - 8; else if(l + a.offsetWidth > bar.scrollLeft + bar.clientWidth) bar.scrollLeft = l + a.offsetWidth - bar.clientWidth + 8; } }
+/* ---- вікна (dialog) і вкладки: вікно не блокує панель вкладок і належить своїй вкладці ----
+   showModal замінено на show + власне затемнення: решта сторінки недоступна (inert), а панель вкладок — доступна.
+   При перемиканні вкладки відкриті вікна ховаються разом з усім введеним (вміст, обробники close/cancel), при поверненні — показуються знову. */
+const APT_SHOW = HTMLDialogElement.prototype.show, APT_AEL = EventTarget.prototype.addEventListener, APT_PRI = {};
+HTMLDialogElement.prototype.showModal = function(){ this._aptGen = (this._aptGen||0) + 1; if(!this.open) APT_SHOW.call(this); aptModalOn(this); };
+HTMLDialogElement.prototype.addEventListener = function(ty, fn, o){ if(this.open && (ty==='close' || ty==='cancel')) (this._aptL = this._aptL || []).push([ty, fn, o]); return APT_AEL.call(this, ty, fn, o); };
+const aptDlgs = () => [...document.querySelectorAll('dialog.apt-m[open]')].sort((a,b)=>(+a.style.zIndex||0) - (+b.style.zIndex||0));
+const aptHasDlg = () => aptDlgs().length > 0;
+function aptModalOn(d){ d.classList.add('apt-m'); if(!d._aptBd){ d._aptBd = document.createElement('div'); d._aptBd.className = 'apt-bd'; }
+  if(!d._aptC){ d._aptC = 1; APT_AEL.call(d, 'close', ()=>aptModalOff(d)); }
+  const k = ++APT.z; d._aptBd.style.zIndex = 1000 + 3*k; d.style.zIndex = 1000 + 3*k + 2; document.body.appendChild(d._aptBd);
+  const bar = document.getElementById('appTabs'); const top = bar && !bar.hidden && bar.offsetParent ? Math.max(0, Math.round(bar.getBoundingClientRect().bottom) + 6) : 0;
+  d.style.setProperty('--apt-top', top + 'px'); aptModalRefresh(); }
+function aptModalOff(d){ d.classList.remove('apt-m'); if(d._aptBd) d._aptBd.remove(); d._aptL = []; aptModalRefresh(); }
+function aptModalRefresh(){ const open = aptDlgs(), top = open[open.length-1], on = !!top;
+  document.body.classList.toggle('apt-mo', on); if(!on) APT.z = 0;
+  document.querySelectorAll('body > aside, .wrap > :not(header), header > :not(#appTabs)').forEach(e=>{ e.inert = on; });
+  document.querySelectorAll('dialog').forEach(d=>{ d.inert = on && d.open && d!==top; });
+  aptBar(); }
+/* Esc закриває верхнє вікно, як у звичайного модального вікна (подія cancel) */
+APT_AEL.call(document, 'keydown', ev=>{ if(ev.key!=='Escape' || ev.defaultPrevented) return; const open = aptDlgs(), d = open[open.length-1]; if(!d) return;
+  ev.preventDefault(); if(d.dispatchEvent(new Event('cancel', {cancelable:true}))) d.close(); });
+/* сховати вікна поточної вкладки (перед перемиканням) */
+function aptPark(){ const it = aptItem(APT.cur); if(!it || !APT.cfg) return; const c = APT.cfg, keep = c.keep || [];
+  const recs = aptDlgs().map(d=>{ const r = {d, gen:d._aptGen, cls:d.className, sty:d.getAttribute('style'), onc:d.onclose, onx:d.oncancel, L:d._aptL || [], keep:keep.includes(d.id),
+      focus:d.contains(document.activeElement) ? document.activeElement : null, title:((d.querySelector('h3') || {}).textContent || '').trim() };
+    r.L.forEach(([ty,fn,o])=>d.removeEventListener(ty, fn, o)); d._aptL = []; d.onclose = d.oncancel = null;
+    if(!r.keep){ r.nodes = [...d.childNodes]; d.replaceChildren(...(APT_PRI[d.id] || []).map(n=>n.cloneNode(true))); }
+    d.removeAttribute('open'); d.classList.remove('apt-m'); if(d._aptBd) d._aptBd.remove(); return r; });
+  const st = c.park ? c.park() : null;
+  it.park = recs.length || st ? {recs, st} : null; aptModalRefresh(); }
+/* показати сховані вікна вкладки t (після перемикання на неї) */
+function aptUnpark(t){ const it = aptItem(t), P = it && it.park; if(!P) return; it.park = null; let f = null;
+  P.recs.forEach(r=>{ const d = r.d; if(d.open || (r.keep && d._aptGen!==r.gen)) return;
+    if(!r.keep) d.replaceChildren(...r.nodes); d.className = r.cls; if(r.sty==null) d.removeAttribute('style'); else d.setAttribute('style', r.sty);
+    d.onclose = r.onc; d.oncancel = r.onx; APT_SHOW.call(d); aptModalOn(d); r.L.forEach(([ty,fn,o])=>APT_AEL.call(d, ty, fn, o)); d._aptL = r.L.slice(); if(r.focus) f = r.focus; });
+  if(P.st && APT.cfg.unpark){ try{ APT.cfg.unpark(P.st); }catch(e){ console.warn(e); } }
+  if(f) setTimeout(()=>{ try{ f.focus({preventScroll:true}); }catch(e){} }, 0); aptModalRefresh(); }
+const aptParkTitle = it => { const P = it && it.park; if(!P) return ''; const r = P.recs.find(x=>x.title); return r ? r.title : 'вікно'; };
+function aptGo(t){ try{ aptPark(); }catch(e){ console.warn(e); } APT.cfg.go(t); }
+function aptMsg(txt){ const bar = document.getElementById('appTabs'); if(!bar) return; let m = bar.querySelector('.apt-msg'); if(!m){ m = document.createElement('span'); m.className = 'apt-msg'; bar.appendChild(m); }
+  m.textContent = txt; clearTimeout(APT.msgT); APT.msgT = setTimeout(()=>{ APT.msg = ''; const x = document.querySelector('#appTabs .apt-msg'); if(x) x.remove(); }, 4000); APT.msg = txt; }
 
 /* «Звітність»: вкладка = розділ меню; свій місяць у кожній вкладці; працівнику лише з «Pan BEERhoff» вкладок немає */
 aptInit({key:'grafik-apptabs', get:()=>S.tab, off:()=>panOnly(),
   go:t=>{ S.tab = t; window.onresize = null; render(); },
   ok:t=>!!RENDERERS()[t] && !!document.querySelector(`#tabs button[data-tab="${t}"]`),
   title:t=>{ const b = document.querySelector(`#tabs button[data-tab="${t}"] span`); return b ? b.textContent.trim() : t; },
-  month:v=>{ if(v!==undefined) S.month = v; return S.month; }});
+  month:v=>{ if(v!==undefined) S.month = v; return S.month; },
+  /* вікно перегляду (ovDlg) будується з S.ov: ховаємо його разом з S.ov і показуємо знову при поверненні */
+  keep:['ovDlg'], park:()=>{ if(!S.ov) return null; const ov = S.ov; S.ov = null; return {ov}; },
+  unpark:st=>{ if(!st.ov) return; S.ov = st.ov; const d = document.getElementById('ovDlg'); if(!d.open) d.showModal(); }});
 document.getElementById('tabs').addEventListener('mousedown', ev=>{ if(ev.button===1 && ev.target.closest('button[data-tab]')) ev.preventDefault(); });
 document.getElementById('tabs').addEventListener('auxclick', ev=>{ const b = ev.target.closest('button[data-tab]'); if(ev.button===1 && b){ ev.preventDefault(); aptBg(b.dataset.tab); } });
 /* ============ Доходи: продажі (банк + ПРРО), Книга обліку доходів, ліміт 2 групи ============ */
@@ -9840,6 +9900,7 @@ const HELP = [
    <li><b>Ctrl+клік</b> (на Mac <b>⌘+клік</b>) або клік коліщатком миші на пункті меню відкриває розділ у новій вкладці у фоні: ви лишаєтеся там, де були.</li>
    <li>Клік на вкладці повертає розділ таким, яким ви його залишили: з тим самим місяцем, місцем прокрутки, відкритим документом чи чек-листом. Місяць у кожній вкладці свій: можна дивитися Табель за листопад, а Накладні за грудень. Якщо перейти в розділ за посиланням з іншої сторінки (наприклад, з «Огляду власника»), відкривається той місяць, який задало посилання.</li>
    <li>Закрити вкладку: хрестик «×» на ній, клік коліщатком на вкладці або клавіша Delete, коли вкладку вибрано клавішею Tab. Кнопка <b>«Закрити інші»</b> праворуч лишає тільки поточну вкладку. Остання вкладка не закривається.</li>
+   <li><b>Вкладки й відкриті вікна.</b> Коли відкрито вікно (наприклад, картку нового запису), панель вкладок лишається доступною. Якщо перейти на іншу вкладку, вікно ховається разом з усім, що ви в нього ввели, а коли повернетеся, з’явиться знову на тому самому місці. Так можна почати заповнювати картку, перейти в іншу вкладку щось подивитися чи заповнити інше вікно і повернутися. Вкладку з відкритим вікном позначено оранжевою крапкою. Таку вкладку не можна закрити хрестиком і «Закрити інші»: спершу збережіть або закрийте вікно. Esc, як і раніше, закриває вікно. Після перезавантаження сторінки незбережені вікна не відновлюються.</li>
    <li>Вкладки можна перетягувати мишею, щоб змінити порядок. Відкритими буває до 12 вкладок: коли відкриваєте 13-ту, закривається та, в яку ви найдовше не заходили.</li>
    <li>Програма пам’ятає відкриті вкладки та їх порядок окремо на кожному пристрої й у кожному браузері. Після перезавантаження сторінки всі вкладки відкриваються з поточним місяцем.</li>
    <li>Працівник, якому відкрито лише «Pan BEERhoff», вкладок не бачить.</li></ol></li>
@@ -10504,7 +10565,7 @@ const HELP_GROUPS = [
 ];
 /* ключові слова розділів: їх не видно, але пошук знаходить розділ і за ними (розмовні назви, скорочення) */
 const HELP_KW = {
- start:'перший запуск, як почати, меню, місяць, навігація, вхід, групи меню, вкладки, кілька розділів, відкрити в новій вкладці, закрити вкладку, перемикання розділів',
+ start:'перший запуск, як почати, меню, місяць, навігація, вхід, групи меню, вкладки, кілька розділів, відкрити в новій вкладці, закрити вкладку, перемикання розділів, вікно, картка, недозаповнене, повернутися до вікна',
  data:'збереження, хмара, синхронізація, копія, zip, резервна копія, бекап, backup, папка, відновлення, пристрій, телефон, доступ',
  trouble:'не відкривається, помилка, біла сторінка, не працює, кеш, оновити, зависла, не завантажується',
  events:'календар, нагадування, строки, дедлайн, податки, день народження, сплатити, події, звітність',
