@@ -706,6 +706,8 @@ async function checkInbox(){
   for(const r of rows || []){ let R; try { R = JSON.parse(r.body); } catch(e){ meta.inbox[r.key] = r.hash; continue; }
     if(R && R.type === 'z9119-results'){ S.data.z9res = R; meta.inbox[r.key] = r.hash; resGot = true; continue; }
     if(R && R.type === 'z9119-activity'){ S.data.z9act = R; meta.inbox[r.key] = r.hash; resGot = true; continue; }
+    /* далі лише звіти для Книги: рядки 'План/9119' (months — об’єкт) і 'Рішення/видалення' сюди не належать — раніше на «Плані» checkInbox падав, і новіші рядки (Результати, Активність) не доходили */
+    if(!R || (R.type && R.type !== 'z9119-report') || !Array.isArray(R.months) || !/^Звіт\//.test(r.key)){ meta.inbox[r.key] = r.hash; continue; }
     const tin = String((R.seller || {}).tin || '').replace(/\D/g, '');
     const fops = typeof kvvFops === 'function' ? kvvFops() : (S.data.fops || []);
     const f = fops.find(x => String(x.code || '').replace(/\D/g, '') === tin) || (fops.length === 1 ? fops[0] : null);
