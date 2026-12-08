@@ -1,4 +1,4 @@
--- Банківські виписки через API для «Звітності»: ПриватБанк «Автоклієнт» (build 244).
+-- Банківські виписки через API для «Звітності»: ПриватБанк «Автоклієнт» (build 244; залишки на рахунках — build 257).
 -- Вставте весь текст у Supabase → SQL Editor → New query і натисніть Run. Повторний запуск безпечний.
 --
 -- Як працює: розклад pg_cron кожні 30 хвилин питає ПриватБанк (GET https://acp.privatbank.ua/api/statements/transactions)
@@ -6,6 +6,8 @@
 -- наступні сторінки через followId) складаються в таблицю zv_bank_tx, а стисла добірка за останні 45 днів
 -- записується в окремий рядок zv_data (app 'zv-bank', key 'Банк/Приват'). Програма читає цей рядок і сама
 -- додає надходження в «Журнал продаж» / Книгу, а списання ФОП на загальній системі — у гр. 8–9 Книги ОДВ.
+-- Разом з операціями сервер забирає поточні залишки рахунків (GET /statements/balance/interim): програма сама ставить
+-- залишок ПриватБанку в «Плані оплат» → «Залишки на рахунках».
 -- Дані програми сервер не змінює.
 -- Токени лежать у таблиці zv_bank без жодних прав для сайту: прочитати їх через сайт не можна,
 -- записати може лише власник даних (функція zv_bank_key). Токен Автоклієнта, обмежений у Приват24
@@ -27,6 +29,8 @@ create table if not exists public.zv_bank (
   err text,
   primary key (owner, fop, bank)
 );
+alter table public.zv_bank add column if not exists bal jsonb;          -- {рахунок: {b: залишок, d: дата банку}}
+alter table public.zv_bank add column if not exists bal_at timestamptz; -- коли залишок востаннє змінився
 alter table public.zv_bank enable row level security;
 revoke all on public.zv_bank from anon, authenticated;
 
@@ -38,6 +42,7 @@ create table if not exists public.zv_bank_req (
   d1 date not null, d2 date not null, page int not null default 1, n int not null default 0,
   created_at timestamptz not null default now()
 );
+alter table public.zv_bank_req add column if not exists kind text not null default 'tx';  -- tx | bal
 alter table public.zv_bank_req enable row level security;
 revoke all on public.zv_bank_req from anon, authenticated;
 
@@ -79,6 +84,21 @@ begin
   return rid;
 end $$;
 
+-- надіслати запит поточних залишків рахунків ФОП
+create or replace function public.zv_bank_bal_get_(p_owner uuid, p_fop text, p_bank text) returns bigint
+language plpgsql security definer set search_path = '' as $$
+declare tok text; rid bigint; today date := (now() at time zone 'Europe/Kyiv')::date;
+begin
+  select z.token into tok from public.zv_bank z where z.owner = p_owner and z.fop = p_fop and z.bank = p_bank;
+  if coalesce(tok, '') = '' then return null; end if;
+  rid := net.http_get(
+    url => 'https://acp.privatbank.ua/api/statements/balance/interim?limit=100',
+    headers => jsonb_build_object('token', tok, 'User-Agent', 'Zvitnist', 'Content-Type', 'application/json;charset=utf8', 'Accept', 'application/json'),
+    timeout_milliseconds => 30000);
+  insert into public.zv_bank_req(id, owner, fop, bank, d1, d2, page, kind) values (rid, p_owner, p_fop, p_bank, today, today, 1, 'bal');
+  return rid;
+end $$;
+
 -- записати добірку операцій за останні 45 днів (і нещодавно отримані старіші) у рядок 'Банк/Приват'
 create or replace function public.zv_bank_publish_(p_owner uuid) returns void
 language plpgsql security definer set search_path = '' as $$
@@ -88,7 +108,7 @@ begin
     select t.fop, jsonb_agg(t.j order by t.d, t.id) as l from public.zv_bank_tx t
     where t.owner = p_owner and t.bank = 'privat' and (t.d >= current_date - 45 or t.seen > now() - interval '3 days')
     group by t.fop) x;
-  select coalesce(jsonb_object_agg(z.fop, jsonb_strip_nulls(jsonb_build_object('err', z.err, 'ok', to_char(z.ok_at at time zone 'Europe/Kyiv', 'YYYY-MM-DD"T"HH24:MI'), 'start', z.start))), '{}'::jsonb)
+  select coalesce(jsonb_object_agg(z.fop, jsonb_strip_nulls(jsonb_build_object('err', z.err, 'ok', to_char(z.ok_at at time zone 'Europe/Kyiv', 'YYYY-MM-DD"T"HH24:MI'), 'start', z.start, 'bal', z.bal, 'balAt', to_char(z.bal_at at time zone 'Europe/Kyiv', 'YYYY-MM-DD"T"HH24:MI:SS')))), '{}'::jsonb)
     into st from public.zv_bank z where z.owner = p_owner and z.bank = 'privat';
   h := md5(ops::text || st::text);
   body := jsonb_build_object('type', 'zv-bank', 'bank', 'privat', 'ts', nowms, 'at', to_char(now() at time zone 'Europe/Kyiv', 'YYYY-MM-DD"T"HH24:MI:SS'), 'st', st, 'ops', ops)::text;
@@ -101,7 +121,7 @@ end $$;
 -- забрати відповіді банку
 create or replace function public.zv_bank_collect_(p_owner uuid) returns int
 language plpgsql security definer set search_path = '' as $$
-declare q record; r record; j jsonb; t jsonb; x jsonb; n int := 0; m int; errs text; got boolean := false; d date; tid text;
+declare q record; r record; j jsonb; t jsonb; x jsonb; bl jsonb; n int := 0; m int; errs text; got boolean := false; d date; tid text;
 begin
   for q in select * from public.zv_bank_req z where z.owner = p_owner order by z.id for update skip locked loop
     select h.status_code, h.content, h.timed_out, h.error_msg into r from net._http_response h where h.id = q.id;
@@ -116,6 +136,21 @@ begin
     got := true;
     delete from public.zv_bank_req z where z.id = q.id;
     begin j := r.content::jsonb; exception when others then j := null; end;
+    if q.kind = 'bal' then
+      -- залишки: для кожного гривневого рахунку — запис з найпізнішою датою (balanceOut)
+      if r.status_code = 200 and j is not null and jsonb_typeof(j -> 'balances') = 'array' then
+        select coalesce(jsonb_object_agg(x.acc, jsonb_build_object('b', x.b, 'd', x.d)), '{}'::jsonb) into bl from (
+          select distinct on (e ->> 'acc') e ->> 'acc' as acc,
+                 coalesce(nullif(regexp_replace(replace(coalesce(e ->> 'balanceOut', ''), ',', '.'), '[^0-9.-]', '', 'g'), '')::numeric, 0) as b,
+                 to_char(public.zv_bank_date_(e ->> 'dpd'), 'YYYY-MM-DD') as d
+          from jsonb_array_elements(j -> 'balances') e
+          where coalesce(e ->> 'acc', '') <> '' and coalesce(nullif(e ->> 'currency', ''), 'UAH') = 'UAH'
+          order by e ->> 'acc', public.zv_bank_date_(e ->> 'dpd') desc nulls last) x;
+        update public.zv_bank z set bal = bl, bal_at = case when z.bal is distinct from bl then now() else z.bal_at end
+          where z.owner = q.owner and z.fop = q.fop and z.bank = q.bank;
+      end if;
+      continue;
+    end if;
     if r.status_code is distinct from 200 or j is null or coalesce(j ->> 'status', '') <> 'SUCCESS' then
       errs := case when r.status_code = 401 then 'ПриватБанк: токен недійсний (створіть новий у Приват24 → Інтеграція (Автоклієнт))'
                    when r.status_code = 403 then 'ПриватБанк: рахунок вимкнено в налаштуваннях додатку Автоклієнта'
@@ -165,11 +200,14 @@ language plpgsql security definer set search_path = '' as $$
 declare v public.zv_bank; n int := 0; d1 date; today date := (now() at time zone 'Europe/Kyiv')::date;
 begin
   for v in select * from public.zv_bank z where z.owner = p_owner and coalesce(z.token, '') <> '' for update loop
-    if exists (select 1 from public.zv_bank_req q where q.owner = v.owner and q.fop = v.fop and q.bank = v.bank) then continue; end if;
+    if exists (select 1 from public.zv_bank_req q where q.owner = v.owner and q.fop = v.fop and q.bank = v.bank and q.kind = 'tx') then continue; end if;
     if not p_force and v.sent_at is not null and v.sent_at > now() - interval '25 minutes' then continue; end if;
     d1 := coalesce(v.full_from, greatest(coalesce(v.start, today - 5), today - 5));
     if v.start is not null and d1 < v.start then d1 := v.start; end if;
     perform public.zv_bank_get_(v.owner, v.fop, v.bank, d1, today, 1, null);
+    if not exists (select 1 from public.zv_bank_req q where q.owner = v.owner and q.fop = v.fop and q.bank = v.bank and q.kind = 'bal') then
+      perform public.zv_bank_bal_get_(v.owner, v.fop, v.bank);
+    end if;
     update public.zv_bank z set sent_at = now() where z.owner = v.owner and z.fop = v.fop and z.bank = v.bank;
     n := n + 1;
   end loop;
@@ -234,7 +272,7 @@ begin
   return json_build_object('v', 1,
     'rows', coalesce((select json_agg(json_build_object('fop', z.fop, 'bank', z.bank, 'key', coalesce(z.token, '') <> '', 'start', z.start,
                        'sent_at', z.sent_at, 'ok_at', z.ok_at, 'ok_n', z.ok_n, 'err', z.err,
-                       'pending', (select count(*) from public.zv_bank_req q where q.owner = z.owner and q.fop = z.fop and q.bank = z.bank),
+                       'pending', (select count(*) from public.zv_bank_req q where q.owner = z.owner and q.fop = z.fop and q.bank = z.bank), 'bal', z.bal, 'bal_at', z.bal_at,
                        'accs', (select json_agg(distinct t.j ->> 'a') from public.zv_bank_tx t where t.owner = z.owner and t.fop = z.fop and t.bank = z.bank and t.j ? 'a')))
                      from public.zv_bank z where z.owner = p_owner), '[]'::json),
     'cron', exists (select 1 from cron.job j where j.jobname = 'zv-bank-send'));
@@ -268,6 +306,7 @@ end $$;
 revoke all on function public.zv_bank_date_(text) from public, anon, authenticated;
 revoke all on function public.zv_bank_get_(uuid, text, text, date, date, int, text) from public, anon, authenticated;
 revoke all on function public.zv_bank_publish_(uuid) from public, anon, authenticated;
+revoke all on function public.zv_bank_bal_get_(uuid, text, text) from public, anon, authenticated;
 revoke all on function public.zv_bank_collect_(uuid) from public, anon, authenticated;
 revoke all on function public.zv_bank_send_(uuid, boolean) from public, anon, authenticated;
 revoke all on function public.zv_bank_tick() from public, anon, authenticated;
