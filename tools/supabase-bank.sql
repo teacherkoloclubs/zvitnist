@@ -629,7 +629,7 @@ begin
          'payment_naming', nm, 'payment_amount', to_char(amt, 'FM9999999990.00'), 'payment_destination', pur,
          'payment_ccy', 'UAH', 'document_type', 'cr');
   rid := net.http_post(url => 'https://acp.privatbank.ua/api/proxy/payment/create', body => b,
-    headers => jsonb_build_object('token', z.token, 'User-Agent', 'Zvitnist', 'Content-Type', 'application/json;charset=utf8', 'Accept', 'application/json'),
+    headers => jsonb_build_object('token', z.token, 'User-Agent', 'Zvitnist', 'Content-Type', 'application/json', 'Accept', 'application/json'),
     timeout_milliseconds => 30000);
   insert into public.zv_bank_pay(owner, id, fop, req, no, body, st, ref, err, created_at, done_at)
     values (me, p_id, p_fop, rid, dno, b, 'sent', null, null, now(), null)
