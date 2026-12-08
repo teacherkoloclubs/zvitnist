@@ -603,7 +603,7 @@ $$;
 create or replace function public.zv_bank_pay(p_fop text, p_id text, p_pay json) returns json
 language plpgsql security definer set search_path = '' as $$
 declare me uuid := auth.uid(); z public.zv_bank; old public.zv_bank_pay; pj jsonb := coalesce(p_pay::jsonb, '{}'::jsonb);
-  payer text; iban text; code text; nm text; pur text; amt numeric; dno text; b jsonb; accs text[]; lim int; r extensions.http_response; rf text; j jsonb;
+  payer text; iban text; code text; nm text; pur text; amt numeric; dno text; b jsonb; accs text[]; lim int; r extensions.http_response; rf text; j jsonb; att int;
 begin
   if me is null then raise exception 'not authenticated'; end if;
   if coalesce(p_id, '') = '' or length(p_id) > 200 then raise exception 'bad id'; end if;
@@ -641,18 +641,26 @@ begin
     values (me, p_id, p_fop, null, dno, b, 'sent', null, null, now(), null)
     on conflict (owner, id) do update set fop = excluded.fop, req = null, no = excluded.no, body = excluded.body,
       st = 'sent', ref = null, err = null, created_at = now(), done_at = null;
-  -- одразу (синхронно, розширення http): тіло — ASCII-JSON, Content-Type рівно application/json
-  begin
-    perform extensions.http_set_curlopt('CURLOPT_TIMEOUT', '7');
-    r := extensions.http(row('POST', 'https://acp.privatbank.ua/api/proxy/payment/create',
-           array[row('token', z.token)::extensions.http_header, row('User-Agent', 'Zvitnist')::extensions.http_header, row('Accept', 'application/json')::extensions.http_header],
-           'application/json', public.zv_json_ascii_(b::text))::extensions.http_request);
-  exception when others then
-    update public.zv_bank_pay x set st = 'err', done_at = now(), err = left('ПриватБанк не відповів (' || sqlerrm || '). Перевірте в Приват24, чи платіж створено, перш ніж створювати ще раз', 400)
-      where x.owner = me and x.id = p_id;
-    return json_build_object('id', p_id, 'st', 'err', 'no', dno, 'err', (select x.err from public.zv_bank_pay x where x.owner = me and x.id = p_id));
-  end;
-  begin j := r.content::jsonb; exception when others then j := null; end;
+  -- одразу (синхронно, розширення http): тіло — ASCII-JSON, Content-Type рівно application/json.
+  -- Якщо банк відповів «Uncaught error / ACM…» на рахунок платника в IBAN — ще одна спроба з номером рахунку без IBAN (14 цифр).
+  for att in 1..2 loop
+    begin
+      perform extensions.http_set_curlopt('CURLOPT_TIMEOUT', '7');
+      r := extensions.http(row('POST', 'https://acp.privatbank.ua/api/proxy/payment/create',
+             array[row('token', z.token)::extensions.http_header, row('User-Agent', 'Zvitnist')::extensions.http_header, row('Accept', 'application/json')::extensions.http_header,
+                   row('Expect', '')::extensions.http_header],  -- без «Expect: 100-continue» (curl додає його для тіла понад 1 КБ)
+             'application/json', public.zv_json_ascii_(b::text))::extensions.http_request);
+    exception when others then
+      update public.zv_bank_pay x set st = 'err', done_at = now(), err = left('ПриватБанк не відповів (' || sqlerrm || '). Перевірте в Приват24, чи платіж створено, перш ніж створювати ще раз', 400)
+        where x.owner = me and x.id = p_id;
+      return json_build_object('id', p_id, 'st', 'err', 'no', dno, 'err', (select x.err from public.zv_bank_pay x where x.owner = me and x.id = p_id));
+    end;
+    begin j := r.content::jsonb; exception when others then j := null; end;
+    exit when att = 2 or r.status in (200, 201) or coalesce(r.content, '') !~* '(ACM\d|uncaught)' or substr(payer, 5, 6) <> '305299';
+    dno := lpad(((dno::bigint + 1) % 100000000)::text, 8, '0');
+    b := b || jsonb_build_object('payer_account', ltrim(substr(payer, 11), '0'), 'document_number', dno);
+    update public.zv_bank_pay x set no = dno, body = b where x.owner = me and x.id = p_id;
+  end loop;
   rf := coalesce(j ->> 'payment_ref', jsonb_path_query_first(coalesce(j, '{}'::jsonb), 'lax $.**.payment_ref') #>> '{}');
   if r.status in (200, 201) and coalesce(rf, '') <> '' then
     update public.zv_bank_pay x set st = 'ok', ref = rf, err = null, done_at = now() where x.owner = me and x.id = p_id;
@@ -660,7 +668,7 @@ begin
     update public.zv_bank_pay x set st = 'err', done_at = now(), err = left(case
         when r.status = 401 then 'ПриватБанк: токен недійсний'
         when r.status = 403 then 'ПриватБанк: токену заборонено створювати платежі (Приват24 → Автоклієнт → «Обмеження по сервісам»: увімкніть платежі)'
-        else coalesce(nullif(concat_ws(' · ', j ->> 'message', nullif(j ->> 'serviceCode', '')), ''), 'HTTP ' || coalesce(r.status::text, '?') || ' ' || left(coalesce(r.content, ''), 200)) end, 400)
+        else coalesce(nullif(concat_ws(' · ', j ->> 'message', nullif(j ->> 'serviceCode', ''), 'HTTP ' || r.status, nullif(j ->> 'requestId', '')), ''), 'HTTP ' || coalesce(r.status::text, '?') || ' ' || left(coalesce(r.content, ''), 200)) end, 400)
       where x.owner = me and x.id = p_id;
   end if;
   return (select json_build_object('id', x.id, 'st', x.st, 'ref', x.ref, 'no', x.no, 'err', x.err,
