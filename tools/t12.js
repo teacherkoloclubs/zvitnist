@@ -18,7 +18,7 @@ const A = '11111111-1111-1111-1111-111111111111';
  console.log('after save:', (await p.textContent('#cbSet')).replace(/\s+/g,' ').slice(300, 700));
  await p.screenshot({ path: '/tmp/cbw/cb-settings.png', fullPage: true });
  await p.evaluate(() => { S.tab = 'n9orders'; render(); }); await sleep(500);
- await p.click('tr[data-id="n1"]'); await sleep(500); await p.click('#oCb'); await sleep(500);
+ await p.click('tr[data-id="n1"]'); await sleep(500); await p.click('#oCb'); await sleep(500); if(await p.$('#cbMore')){ console.log('quick:', (await p.textContent('#dlgForm')).replace(/\s+/g,' ').slice(0,160)); await p.click('#cbMore'); await sleep(400); }
  console.log('dlg:', (await p.textContent('#dlgForm')).replace(/\s+/g,' ').slice(0, 400));
  await p.screenshot({ path: '/tmp/cbw/cb-dlg.png' });
  await p.click('#cbGo'); await sleep(300); console.log('confirm text:', await p.textContent('#cbGo')); await p.click('#cbGo'); await sleep(9000);

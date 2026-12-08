@@ -24,7 +24,7 @@ const A = '11111111-1111-1111-1111-111111111111';
  await p.click('tr[data-id="n1"]'); await sleep(400); console.log('card:', (await p.textContent('#dlgForm')).match(/Фіскальний чек продажу[^]*?податковій/)[0]); await p.click('#oCancel');
  // дубль: автоматичний у роботі, а користувач тисне кнопку для n2
  await fetch(BASE + '__cbauto?ref=n2');
- await p.click('tr[data-id="n2"]'); await sleep(400); await p.click('#oCb'); await sleep(400); await p.click('#cbGo'); await p.click('#cbGo'); await sleep(7000);
+ await p.click('tr[data-id="n2"]'); await sleep(400); await p.click('#oCb'); await sleep(400); if(await p.$('#cbMore')){ await p.click('#cbMore'); await sleep(300); } await p.click('#cbGo'); await p.click('#cbGo'); await sleep(7000);
  console.log('toasts:', await p.evaluate(() => [...document.querySelectorAll('.toast')].map(t => t.textContent).join(' | ')));
  console.log('n2 cb:', JSON.stringify(await p.evaluate(() => S.data.n9orders[1].cb)));
  const log = await (await fetch(BASE + '__cblog')).json(); console.log('receipts sent:', log.length);

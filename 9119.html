@@ -132,6 +132,9 @@ table.items input,table.items select{width:100%;font:inherit;font-size:13px;padd
 table.items input.n{text-align:right}
 table.items td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 table.items tfoot td{font-weight:600;border:0;padding-top:6px}
+table.items th.mv,table.items td.mv{width:16px;padding:0 1px 0 0}table.items td.mv button{display:block;border:0;background:none;color:var(--muted);font-size:9px;line-height:12px;padding:1px 2px;cursor:pointer;border-radius:4px}table.items td.mv button:hover{background:var(--accent-soft);color:var(--accent)}table.items tbody tr:last-child td.mv button{visibility:hidden}
+td.st-cell .cbq{display:block;margin-top:4px;padding:2px 8px;font-size:11.5px}
+table.items th .clr{font-size:19px;font-weight:800;color:var(--text);width:auto;min-width:30px;height:26px;white-space:nowrap;padding:0 4px}table.items th .clr.danger{font-size:11px;font-weight:700;color:var(--warn);background:var(--warn-soft)}
 .note{padding:10px 14px;border-radius:10px;background:var(--accent-soft);font-size:13px;margin:8px 0;line-height:1.45}
 .note.w{background:var(--amber-soft);color:#6d4a00}.note.e{background:var(--warn-soft);color:#7a1f2f}
 .empty{color:var(--muted);padding:28px;text-align:center}
@@ -302,11 +305,20 @@ header{flex-wrap:wrap;row-gap:10px}
 .apt-all:hover{background:var(--line);color:var(--text)}
 @media (max-width:640px){.apt{flex:none;max-width:170px}.apt-all{margin-left:4px}}
 @media print{.app-tabs{display:none!important}}
+/* вікна не блокують панель вкладок: власне затемнення замість ::backdrop, вікно — під панеллю вкладок */
+dialog.apt-m{position:fixed;inset:var(--apt-top,0px) 0 0 0;margin:auto;max-height:calc(100% - var(--apt-top,0px) - 2em - 6px);overflow:auto}
+.apt-bd{position:fixed;inset:0;background:rgba(16,40,42,.45);backdrop-filter:blur(3px)}
+body.apt-mo header{z-index:3000;background:transparent;backdrop-filter:none;border-bottom-color:transparent;pointer-events:none}
+body.apt-mo header > :not(#appTabs){visibility:hidden}
+body.apt-mo .app-tabs{pointer-events:auto;background:rgba(255,255,255,.92);border-radius:12px;padding:5px 6px;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+.apt-dot{flex:none;width:7px;height:7px;border-radius:50%;background:var(--amber,#c27a0a);margin-right:2px}
+.apt-msg{flex:none;font-size:12px;font-weight:600;color:var(--warn);white-space:nowrap;padding:0 6px}
+@media print{.apt-bd{display:none!important}}
 </style>
 <script src="config.js"></script><script src="supabase.js"></script><script>window.ZV_CLOUD_APP = {app:'z9119', title:'Постачання та замовлення', zipPrefix:'Онлайн 9119 копія', zipDir:'data-9119', other:{href:'index.html', title:'Звітність'}, bkDir:'backup-9119', prevKey:'z9119-data-prev',
    norm:d => normData(d), isEmpty:D => !((D.orders||[]).length || (D.products||[]).length),
    summary:(D, n) => [['замовлень', n('orders')], ['товарів', n('products')], ['покупців', n('customers')], ['надходжень', n('supplies')]].filter(x => x[1]).map(x => x[0]+' '+x[1]).join(', '),
-   help:[{tRe:/Перший запуск і збереження/, t:'Збереження даних у хмарі', h:"<ol><li><b>Хмарна версія.</b> Програма відкривається за посиланням у браузері на будь-якому пристрої (комп’ютер, телефон, планшет). Дані зберігаються в хмарній базі даних, а не в папці на комп’ютері.</li>\n<li><b>Значок на головному екрані.</b> Програму можна додати на головний екран як окремий застосунок: на iPhone/iPad у Safari «Поділитися» → «На екран „Додому“», на Android і в Chrome/Edge меню браузера → «Встановити застосунок». Значок програми бірюзовий з коробкою, у «Звітності» фіолетовий зі стовпчиками.</li>\n  <li><b>Робота з телефону.</b> На телефоні програма сама перебудовується під вузький екран: меню відкривається кнопкою <b>☰</b> угорі ліворуч і ховається після вибору вкладки; стан збереження показує кольорова крапка праворуч (зелена означає «збережено», помаранчева «зберігаю…»); широкі таблиці й таблиця товарів у замовленні чи надходженні гортаються пальцем вбік у своїй рамці; вікна з формами відкриваються на всю ширину, поля стоять одне під одним; поля введення мають більший шрифт, щоб iPhone не збільшував сторінку під час набору.</li>\n  <li><b>Вхід.</b> На кожному пристрої один раз увійдіть своєю поштою й паролем. Власник змінює пароль на вкладці <b>Дані</b>. Працівник пароль не змінює: його задає власник.</li>\n  <li><b>Збереження автоматичне.</b> Кожна зміна сама зберігається в хмару за секунду-дві, нічого натискати не треба. Угорі видно стан «☁ Збережено в хмарі». Зміни з інших пристроїв з’являються протягом 20 секунд.</li>\n  <li><b>Ліміти хмари</b> спільні для всіх програм і показуються лише у «Звітності» (значок «Ліміти» угорі біля «Збережено в хмарі»). Тут їх немає.</li>\n  <li><b>Без інтернету</b> працювати можна далі: зміни надішлються, щойно з’явиться зв’язок. Не закривайте вкладку, доки не побачите «Збережено в хмарі».</li>\n  <li><b>Дані з архіву .zip.</b> Старий архів «Онлайн 9119 копія ….zip» можна завантажити на вкладці <b>Дані</b> → «Відновити з архіву на пристрої…».</li>\n  <li><b>Резервні копії.</b> Щодня програма сама робить копію в хмарі, зберігаються останні 30. На вкладці <b>Дані</b> кожну копію можна завантажити або відновити, а також завантажити копію собі (.zip). Щоденну ZIP-копію собі на пристрій робіть у «Звітності»: її кнопка «Зробити щоденну ZIP копію» завантажує одну копію всіх програм, і дані цієї програми потрапляють туди в папку data-9119. Тут такої кнопки й нагадування немає. Відновити цю програму можна і з такої спільної копії: вона бере з архіву лише свою папку. У хмарі копії лежать під закодованим латинським іменем (сховище не приймає кирилицю), але в переліку й у завантаженому файлі назва українська.</li>\n  <li><b>Звіт для «Звітності»</b> передається сам: після кожної зміни замовлень звіт за всі місяці оновлюється в хмарі й автоматично з’являється у «Звітності» в «Доходи КВВ» → «Онлайн-замовлення 9119». Тому окремої вкладки «Звіт для Книги» в меню немає.</li>\n  <li><b>Підказки.</b> Наведіть мишку на кнопку, і з’явиться коротка підказка, що вона робить.</li>\n  <li><b>Кілька користувачів.</b> Власник «Звітності» може дати іншій людині доступ лише до цієї програми (у «Звітності»: Дані → «Доступ для інших користувачів»). Ця людина бачить і змінює ті самі дані 9119, а «Звітність» їй недоступна. Вкладку <b>Дані</b> (резервні копії, відновлення) бачить лише власник; працівник не може змінити пароль і має внизу лівого меню лише «Вийти з акаунта». Працювати можна одночасно: зміни одне одного з’являються протягом 20 секунд. Якщо двоє одночасно (протягом цих 20 секунд) створять нові замовлення, вони можуть отримати однаковий номер: тоді один номер виправте вручну.</li></ol>"}]};</script><script src="cloud.js?v=1796739242"></script><script src="tips.js?v=1796739242"></script>
+   help:[{tRe:/Перший запуск і збереження/, t:'Збереження даних у хмарі', h:"<ol><li><b>Хмарна версія.</b> Програма відкривається за посиланням у браузері на будь-якому пристрої (комп’ютер, телефон, планшет). Дані зберігаються в хмарній базі даних, а не в папці на комп’ютері.</li>\n<li><b>Значок на головному екрані.</b> Програму можна додати на головний екран як окремий застосунок: на iPhone/iPad у Safari «Поділитися» → «На екран „Додому“», на Android і в Chrome/Edge меню браузера → «Встановити застосунок». Значок програми бірюзовий з коробкою, у «Звітності» фіолетовий зі стовпчиками.</li>\n  <li><b>Робота з телефону.</b> На телефоні програма сама перебудовується під вузький екран: меню відкривається кнопкою <b>☰</b> угорі ліворуч і ховається після вибору вкладки; стан збереження показує кольорова крапка праворуч (зелена означає «збережено», помаранчева «зберігаю…»); широкі таблиці й таблиця товарів у замовленні чи надходженні гортаються пальцем вбік у своїй рамці; вікна з формами відкриваються на всю ширину, поля стоять одне під одним; поля введення мають більший шрифт, щоб iPhone не збільшував сторінку під час набору.</li>\n  <li><b>Вхід.</b> На кожному пристрої один раз увійдіть своєю поштою й паролем. Власник змінює пароль на вкладці <b>Дані</b>. Працівник пароль не змінює: його задає власник.</li>\n  <li><b>Збереження автоматичне.</b> Кожна зміна сама зберігається в хмару за секунду-дві, нічого натискати не треба. Угорі видно стан «☁ Збережено в хмарі». Зміни з інших пристроїв з’являються протягом 20 секунд.</li>\n  <li><b>Ліміти хмари</b> спільні для всіх програм і показуються лише у «Звітності» (значок «Ліміти» угорі біля «Збережено в хмарі»). Тут їх немає.</li>\n  <li><b>Без інтернету</b> працювати можна далі: зміни надішлються, щойно з’явиться зв’язок. Не закривайте вкладку, доки не побачите «Збережено в хмарі».</li>\n  <li><b>Дані з архіву .zip.</b> Старий архів «Онлайн 9119 копія ….zip» можна завантажити на вкладці <b>Дані</b> → «Відновити з архіву на пристрої…».</li>\n  <li><b>Резервні копії.</b> Щодня програма сама робить копію в хмарі, зберігаються останні 30. На вкладці <b>Дані</b> кожну копію можна завантажити або відновити, а також завантажити копію собі (.zip). Щоденну ZIP-копію собі на пристрій робіть у «Звітності»: її кнопка «Зробити щоденну ZIP копію» завантажує одну копію всіх програм, і дані цієї програми потрапляють туди в папку data-9119. Тут такої кнопки й нагадування немає. Відновити цю програму можна і з такої спільної копії: вона бере з архіву лише свою папку. У хмарі копії лежать під закодованим латинським іменем (сховище не приймає кирилицю), але в переліку й у завантаженому файлі назва українська.</li>\n  <li><b>Звіт для «Звітності»</b> передається сам: після кожної зміни замовлень звіт за всі місяці оновлюється в хмарі й автоматично з’являється у «Звітності» в «Доходи КВВ» → «Онлайн-замовлення 9119». Тому окремої вкладки «Звіт для Книги» в меню немає.</li>\n  <li><b>Підказки.</b> Наведіть мишку на кнопку, і з’явиться коротка підказка, що вона робить.</li>\n  <li><b>Кілька користувачів.</b> Власник «Звітності» може дати іншій людині доступ лише до цієї програми (у «Звітності»: Дані → «Доступ для інших користувачів»). Ця людина бачить і змінює ті самі дані 9119, а «Звітність» їй недоступна. Вкладку <b>Дані</b> (резервні копії, відновлення) бачить лише власник; працівник не може змінити пароль і має внизу лівого меню лише «Вийти з акаунта». Працювати можна одночасно: зміни одне одного з’являються протягом 20 секунд. Якщо двоє одночасно (протягом цих 20 секунд) створять нові замовлення, вони можуть отримати однаковий номер: тоді один номер виправте вручну.</li></ol>"}]};</script><script src="cloud.js?v=1796740677"></script><script src="tips.js?v=1796740677"></script>
 </head>
 <body>
 <aside>
@@ -328,7 +340,7 @@ header{flex-wrap:wrap;row-gap:10px}
 <script>
 "use strict";
 /* ============ Постачання та замовлення (раніше «Онлайн-замовлення 9119»): облік замовлень з ПДВ (ФОП КВВ) ============ */
-const APP_BUILD = 63;
+const APP_BUILD = 64;
 const APP_NAME = 'Постачання та замовлення';
 const LS_KEY = 'z9119-data', IDB_NAME = 'z9119';
 const DATA_ROOT = 'data-9119', BK_ROOT = 'backup-9119', BK_KEEP = 30;
@@ -1248,17 +1260,18 @@ function armDel(btn, fn, ask){ btn.onclick = ev=>{ ev.preventDefault(); if(btn.d
 /* ============ вкладки розділів угорі (як у браузері): кілька розділів відкрито одночасно ============ */
 /* розділ з меню відкривається у своїй вкладці (або перемикає на вже відкриту); Ctrl/⌘+клік чи клік коліщатком у меню — нова вкладка у фоні.
    Список і порядок вкладок пам'ятаються в браузері (на кожному пристрої свій); прокрутка й місяць — свої в кожній вкладці до перезавантаження сторінки. */
-const APT = {cfg:null, list:[], cur:'', lastM:null, sw:false, n:0, max:12, drag:-1};
+const APT = {cfg:null, list:[], cur:'', lastM:null, sw:false, n:0, max:12, drag:-1, z:0, msg:'', msgT:0};
 const aptItem = t => APT.list.find(x=>x.t===t);
 function aptStore(){ try{ localStorage.setItem(APT.cfg.key, JSON.stringify(APT.list.map(x=>x.t))); }catch(e){} }
 function aptInit(cfg){ APT.cfg = cfg;
+  document.querySelectorAll('dialog[id]').forEach(d=>{ if(!(cfg.keep || []).includes(d.id)) APT_PRI[d.id] = [...d.childNodes].map(n=>n.cloneNode(true)); }); /* чистий вміст вікон для інших вкладок */
   try{ const v = JSON.parse(localStorage.getItem(cfg.key)||'[]'); if(Array.isArray(v)) APT.list = v.filter((t,i,a)=>typeof t==='string' && a.indexOf(t)===i).slice(0, APT.max).map(t=>({t, u:0})); }catch(e){}
   const bar = document.getElementById('appTabs'); if(!bar) return;
   const tabOf = ev => ev.target.closest('[data-apt]');
   bar.addEventListener('click', ev=>{ const x = ev.target.closest('[data-aptx]'); if(x){ ev.stopPropagation(); aptClose(x.dataset.aptx); return; }
     if(ev.target.closest('[data-aptall]')){ aptCloseOthers(); return; }
-    const b = tabOf(ev); if(b && b.dataset.apt!==APT.cur) APT.cfg.go(b.dataset.apt); });
-  bar.addEventListener('keydown', ev=>{ const b = tabOf(ev); if(b && ev.target===b && (ev.key==='Enter' || ev.key===' ')){ ev.preventDefault(); if(b.dataset.apt!==APT.cur) APT.cfg.go(b.dataset.apt); }
+    const b = tabOf(ev); if(b && b.dataset.apt!==APT.cur) aptGo(b.dataset.apt); });
+  bar.addEventListener('keydown', ev=>{ const b = tabOf(ev); if(b && ev.target===b && (ev.key==='Enter' || ev.key===' ')){ ev.preventDefault(); if(b.dataset.apt!==APT.cur) aptGo(b.dataset.apt); }
     if(b && ev.target===b && ev.key==='Delete'){ ev.preventDefault(); aptClose(b.dataset.apt); } });
   bar.addEventListener('mousedown', ev=>{ if(ev.button===1 && tabOf(ev)) ev.preventDefault(); });
   bar.addEventListener('auxclick', ev=>{ const b = tabOf(ev); if(ev.button===1 && b){ ev.preventDefault(); aptClose(b.dataset.apt); } });
@@ -1276,28 +1289,75 @@ function aptSync(){ const c = APT.cfg; if(!c) return; const bar = document.getEl
   if(APT.sw){ let it = aptItem(t);
     if(!it){ it = {t, u:0}; const i = APT.list.findIndex(x=>x.t===prev); APT.list.splice(i<0 ? APT.list.length : i+1, 0, it); }
     if(c.month && prev && it.m && c.month()===APT.lastM) c.month(it.m);
-    it.u = ++APT.n; APT.cur = t; aptTrim(); aptStore(); }
+    it.u = ++APT.n; APT.cur = t; aptTrim(); aptStore(); if(it.park) aptUnpark(t); }
   const it = aptItem(t); if(c.month){ it.m = c.month(); APT.lastM = it.m; }
   aptBar(); }
 /* у кінці render(): у щойно відкритій вкладці — її прокрутка (нова вкладка — згори) */
 function aptAfter(){ if(!APT.sw) return; APT.sw = false; const it = aptItem(APT.cur); try{ window.scrollTo(0, it && it.y || 0); }catch(e){} }
-function aptTrim(){ while(APT.list.length > APT.max){ let k = -1; APT.list.forEach((x,i)=>{ if(x.t!==APT.cur && (k<0 || x.u < APT.list[k].u)) k = i; }); if(k<0) break; APT.list.splice(k, 1); } }
+function aptTrim(){ while(APT.list.length > APT.max){ let k = -1; APT.list.forEach((x,i)=>{ if(x.t!==APT.cur && !x.park && (k<0 || x.u < APT.list[k].u)) k = i; }); if(k<0) break; APT.list.splice(k, 1); } }
 /* Ctrl/⌘+клік або коліщатко в меню: вкладка у фоні, поточна лишається */
 function aptBg(t){ const c = APT.cfg; if(!c || (c.off && c.off()) || !c.ok(t)) return false;
   if(t!==APT.cur && !aptItem(t)){ const i = APT.list.findIndex(x=>x.t===APT.cur); APT.list.splice(i<0 ? APT.list.length : i+1, 0, {t, u:++APT.n, m:c.month ? c.month() : undefined}); aptTrim(); aptStore(); }
   aptBar(); const el = document.querySelector(`#appTabs [data-apt="${t}"]`); if(el){ el.classList.add('apt-new'); setTimeout(()=>el.classList.remove('apt-new'), 700); }
   return true; }
 function aptClose(t){ const L = APT.list.filter(x=>APT.cfg.ok(x.t)); if(L.length<=1) return;
-  const i = APT.list.findIndex(x=>x.t===t); if(i<0) return; APT.list.splice(i, 1); aptStore();
+  const i = APT.list.findIndex(x=>x.t===t); if(i<0) return; const it = APT.list[i];
+  /* вкладку з відкритим вікном не закриваємо, щоб не загубити введене: спершу треба закрити вікно */
+  if(it.park || (t===APT.cur && aptHasDlg())){ if(t!==APT.cur) aptGo(t); aptMsg('Спочатку збережіть або закрийте відкрите вікно в цій вкладці'); return; }
+  APT.list.splice(i, 1); aptStore();
   if(t===APT.cur){ const vis = APT.list.filter(x=>APT.cfg.ok(x.t)); const nx = APT.list.slice(i).find(x=>APT.cfg.ok(x.t)) || vis[vis.length-1]; if(nx){ APT.cfg.go(nx.t); return; } }
   aptBar(); }
-function aptCloseOthers(){ APT.list = APT.list.filter(x=>x.t===APT.cur); aptStore(); aptBar(); }
+function aptCloseOthers(){ const kept = APT.list.filter(x=>x.t!==APT.cur && x.park).length; APT.list = APT.list.filter(x=>x.t===APT.cur || x.park); aptStore(); aptBar();
+  if(kept) aptMsg(`Не закрито вкладок з відкритим вікном: ${kept}`); }
 function aptBar(){ const bar = document.getElementById('appTabs'); if(!bar || !APT.cfg) return; const c = APT.cfg;
   const L = APT.list.filter(x=>x.t===APT.cur || c.ok(x.t)); bar.hidden = false;
-  bar.innerHTML = L.map(x=>{ const ti = c.title(x.t), on = x.t===APT.cur;
-    return `<div class="apt${on?' on':''}" data-apt="${esc(x.t)}" role="tab" aria-selected="${on}" tabindex="0" draggable="true" title="${esc(ti)}${on ? '' : ' — перейти (клік коліщатком закриває)'}"><span>${esc(ti)}</span>${L.length>1 ? `<button type="button" class="apt-x" data-aptx="${esc(x.t)}" title="Закрити вкладку" aria-label="Закрити вкладку">×</button>` : ''}</div>`; }).join('')
-    + (L.length>2 ? `<button type="button" class="apt-all" data-aptall="1" title="Закрити всі вкладки, крім поточної">Закрити інші</button>` : '');
+  const curDlg = aptDlgs().map(d=>((d.querySelector('h3') || {}).textContent || '').trim()).filter(Boolean).pop() || (aptHasDlg() ? 'вікно' : '');
+  bar.innerHTML = L.map(x=>{ const ti = c.title(x.t), on = x.t===APT.cur, dt = on ? curDlg : aptParkTitle(x);
+    return `<div class="apt${on?' on':''}${dt?' has-dlg':''}" data-apt="${esc(x.t)}" role="tab" aria-selected="${on}" tabindex="0" draggable="true" title="${esc(ti)}${dt ? ` · відкрито вікно «${esc(dt)}»` : ''}${on ? '' : ' — перейти (клік коліщатком закриває)'}">${dt ? '<i class="apt-dot"></i>' : ''}<span>${esc(ti)}</span>${L.length>1 ? `<button type="button" class="apt-x" data-aptx="${esc(x.t)}" title="Закрити вкладку" aria-label="Закрити вкладку">×</button>` : ''}</div>`; }).join('')
+    + (APT.msg ? `<span class="apt-msg">${esc(APT.msg)}</span>` : '') + (L.length>2 ? `<button type="button" class="apt-all" data-aptall="1" title="Закрити всі вкладки, крім поточної (вкладки з відкритими вікнами лишаються)">Закрити інші</button>` : '');
   const a = bar.querySelector('.apt.on'); if(a && bar.scrollWidth > bar.clientWidth){ const l = a.offsetLeft - bar.offsetLeft; if(l < bar.scrollLeft) bar.scrollLeft = l - 8; else if(l + a.offsetWidth > bar.scrollLeft + bar.clientWidth) bar.scrollLeft = l + a.offsetWidth - bar.clientWidth + 8; } }
+/* ---- вікна (dialog) і вкладки: вікно не блокує панель вкладок і належить своїй вкладці ----
+   showModal замінено на show + власне затемнення: решта сторінки недоступна (inert), а панель вкладок — доступна.
+   При перемиканні вкладки відкриті вікна ховаються разом з усім введеним (вміст, обробники close/cancel), при поверненні — показуються знову. */
+const APT_SHOW = HTMLDialogElement.prototype.show, APT_AEL = EventTarget.prototype.addEventListener, APT_PRI = {};
+HTMLDialogElement.prototype.showModal = function(){ this._aptGen = (this._aptGen||0) + 1; if(!this.open) APT_SHOW.call(this); aptModalOn(this); };
+HTMLDialogElement.prototype.addEventListener = function(ty, fn, o){ if(this.open && (ty==='close' || ty==='cancel')) (this._aptL = this._aptL || []).push([ty, fn, o]); return APT_AEL.call(this, ty, fn, o); };
+const aptDlgs = () => [...document.querySelectorAll('dialog.apt-m[open]')].sort((a,b)=>(+a.style.zIndex||0) - (+b.style.zIndex||0));
+const aptHasDlg = () => aptDlgs().length > 0;
+function aptModalOn(d){ d.classList.add('apt-m'); if(!d._aptBd){ d._aptBd = document.createElement('div'); d._aptBd.className = 'apt-bd'; }
+  if(!d._aptC){ d._aptC = 1; APT_AEL.call(d, 'close', ()=>aptModalOff(d)); }
+  const k = ++APT.z; d._aptBd.style.zIndex = 1000 + 3*k; d.style.zIndex = 1000 + 3*k + 2; document.body.appendChild(d._aptBd);
+  const bar = document.getElementById('appTabs'); const top = bar && !bar.hidden && bar.offsetParent ? Math.max(0, Math.round(bar.getBoundingClientRect().bottom) + 6) : 0;
+  d.style.setProperty('--apt-top', top + 'px'); aptModalRefresh(); }
+function aptModalOff(d){ d.classList.remove('apt-m'); if(d._aptBd) d._aptBd.remove(); d._aptL = []; aptModalRefresh(); }
+function aptModalRefresh(){ const open = aptDlgs(), top = open[open.length-1], on = !!top;
+  document.body.classList.toggle('apt-mo', on); if(!on) APT.z = 0;
+  document.querySelectorAll('body > aside, .wrap > :not(header), header > :not(#appTabs)').forEach(e=>{ e.inert = on; });
+  document.querySelectorAll('dialog').forEach(d=>{ d.inert = on && d.open && d!==top; });
+  aptBar(); }
+/* Esc закриває верхнє вікно, як у звичайного модального вікна (подія cancel) */
+APT_AEL.call(document, 'keydown', ev=>{ if(ev.key!=='Escape' || ev.defaultPrevented) return; const open = aptDlgs(), d = open[open.length-1]; if(!d) return;
+  ev.preventDefault(); if(d.dispatchEvent(new Event('cancel', {cancelable:true}))) d.close(); });
+/* сховати вікна поточної вкладки (перед перемиканням) */
+function aptPark(){ const it = aptItem(APT.cur); if(!it || !APT.cfg) return; const c = APT.cfg, keep = c.keep || [];
+  const recs = aptDlgs().map(d=>{ const r = {d, gen:d._aptGen, cls:d.className, sty:d.getAttribute('style'), onc:d.onclose, onx:d.oncancel, L:d._aptL || [], keep:keep.includes(d.id),
+      focus:d.contains(document.activeElement) ? document.activeElement : null, title:((d.querySelector('h3') || {}).textContent || '').trim() };
+    r.L.forEach(([ty,fn,o])=>d.removeEventListener(ty, fn, o)); d._aptL = []; d.onclose = d.oncancel = null;
+    if(!r.keep){ r.nodes = [...d.childNodes]; d.replaceChildren(...(APT_PRI[d.id] || []).map(n=>n.cloneNode(true))); }
+    d.removeAttribute('open'); d.classList.remove('apt-m'); if(d._aptBd) d._aptBd.remove(); return r; });
+  const st = c.park ? c.park() : null;
+  it.park = recs.length || st ? {recs, st} : null; aptModalRefresh(); }
+/* показати сховані вікна вкладки t (після перемикання на неї) */
+function aptUnpark(t){ const it = aptItem(t), P = it && it.park; if(!P) return; it.park = null; let f = null;
+  P.recs.forEach(r=>{ const d = r.d; if(d.open || (r.keep && d._aptGen!==r.gen)) return;
+    if(!r.keep) d.replaceChildren(...r.nodes); d.className = r.cls; if(r.sty==null) d.removeAttribute('style'); else d.setAttribute('style', r.sty);
+    d.onclose = r.onc; d.oncancel = r.onx; APT_SHOW.call(d); aptModalOn(d); r.L.forEach(([ty,fn,o])=>APT_AEL.call(d, ty, fn, o)); d._aptL = r.L.slice(); if(r.focus) f = r.focus; });
+  if(P.st && APT.cfg.unpark){ try{ APT.cfg.unpark(P.st); }catch(e){ console.warn(e); } }
+  if(f) setTimeout(()=>{ try{ f.focus({preventScroll:true}); }catch(e){} }, 0); aptModalRefresh(); }
+const aptParkTitle = it => { const P = it && it.park; if(!P) return ''; const r = P.recs.find(x=>x.title); return r ? r.title : 'вікно'; };
+function aptGo(t){ try{ aptPark(); }catch(e){ console.warn(e); } APT.cfg.go(t); }
+function aptMsg(txt){ const bar = document.getElementById('appTabs'); if(!bar) return; let m = bar.querySelector('.apt-msg'); if(!m){ m = document.createElement('span'); m.className = 'apt-msg'; bar.appendChild(m); }
+  m.textContent = txt; clearTimeout(APT.msgT); APT.msgT = setTimeout(()=>{ APT.msg = ''; const x = document.querySelector('#appTabs .apt-msg'); if(x) x.remove(); }, 4000); APT.msg = txt; }
 
 /* «9119»: вкладка = розділ меню; однакові назви розділів підписано «ПДВ ·» і «Онлайн ·» */
 const APT_PDV = ['orders','pn','supplies','returns','stock'];
@@ -2245,8 +2305,14 @@ const cbOn = () => npOn() && !!ZV_CLOUD.cb;
 const apiOwn = () => npOn() && typeof ZV_CLOUD.isOwner==='function' && ZV_CLOUD.isOwner();
 const cbData = () => (cbOn() && ZV_CLOUD.cb.data()) || null;
 const cbReady = () => { const d = cbData(); return !!(d && d.cfg && d.cfg.lic); };
-const CB_PAY = {card:'Безготівкова (картка, рахунок)', cod:'Післяплата Нова пошта (накладений платіж, «Контроль оплати»)', cash:'Готівка'};
+const CB_PAY = {card:'Безготівкова (картка, рахунок)', cod:'Безготівкова NovaPay (післяплата Нова пошта, «Контроль оплати»)', cash:'Готівка'};
+/* build 64: підпис післяплати за замовчуванням — «Безготівкова NovaPay» (старий стандартний підпис замінюється) */
+const CB_COD_OLD = 'Післяплата Нова пошта', CB_COD_LAB = 'Безготівкова NovaPay';
+const cbCodLab = l => !l || l===CB_COD_OLD ? CB_COD_LAB : l;
 const cbPayGuess = o => { const it = o && npOf(o); return it && (npNum(it.cod) || npNum(it.ap)) ? 'cod' : 'card'; };
+/* build 64: «Фіскалізувати» як у Rozetka — для оплаченого замовлення (є дата оплати або Нова пошта підтвердила гроші) */
+const cbPaid = o => !!(o && !o.cancel && (o.payDate || npPaid(npOf(o))));
+const cbCanQuick = o => cbOn() && cbReady() && cbPaid(o) && !(o.cb && (o.cb.st==='done' || o.cb.st==='send')) && (o.items||[]).some(i=>(i.name||i.art) && Number(i.qty) > 0);
 const cbKop = x => Math.round((Number(x)||0)*100 + ((Number(x)||0) >= 0 ? 1e-7 : -1e-7));
 const cbUuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c=>{ const r = Math.random()*16|0; return (c==='x'?r:(r&3|8)).toString(16); }));
 /* рядки чеку: ціна в копійках, кількість у тисячних (1 шт = 1000). Щоб сума чеку точно збіглася із сумою замовлення,
@@ -2260,7 +2326,7 @@ function cbGoods(items, ret){ const out = [];
 const cbTotal = goods => goods.reduce((a,g)=>a + Math.round(g.good.price*g.quantity/1000), 0);
 const cbPhone = s => { const d = digits(s); return d.length===9 ? '380'+d : d.length===10 && d[0]==='0' ? '38'+d : d.length===12 && d.startsWith('380') ? d : ''; };
 function cbPayload(items, pay, opt, rel){ const cfg = (cbData()||{}).cfg || {}; const goods = cbGoods(items, !!rel), value = cbTotal(goods);
-  const label = pay==='cash' ? cfg.lab_cash : pay==='cod' ? cfg.lab_cod : cfg.lab_card;
+  const label = pay==='cash' ? cfg.lab_cash : pay==='cod' ? cbCodLab(cfg.lab_cod) : cfg.lab_card;
   const p = {goods, payments:[{type: pay==='cash' ? 'CASH' : 'CASHLESS', value, label: label || CB_PAY[pay].replace(/ \(.*$/, '')}]};
   const d = {}; if(opt && opt.email) d.email = opt.email; if(opt && opt.phone) d.phone = opt.phone; if(Object.keys(d).length) p.delivery = d;
   if(rel) p.related_receipt_id = rel;
@@ -2352,18 +2418,40 @@ function cbDialog(x, kind, noRun){ const ret = kind==='return', o = ret ? orderB
     if($('cbMailOn').checked && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)){ toast('Перевірте e-mail покупця.'); b.disabled = false; b.textContent = 'Створити чек'; return; }
     if($('cbSmsOn').checked && !ph){ toast('Перевірте телефон покупця.'); b.disabled = false; b.textContent = 'Створити чек'; return; }
     if(mail && !cu.email && cu.id){ cu.email = mail; }
-    const payload = cbPayload(items, pay, {email:mail, phone:ph}, ret ? sale.rid : '');
+    await cbSend(x, kind, items, pay, {email:mail, phone:ph}, sale, resBox);
+    finish(); }, `Точно створити чек на ${money(tot)}?`); }
+
+/* надсилання чеку в Checkbox (спільне для вікна «Фіскальний чек» і швидкого «Фіскалізувати») */
+async function cbSend(x, kind, items, pay, opt, sale, onSent){ const ret = kind==='return', cb = x.cb;
+    const payload = cbPayload(items, pay, opt||{}, ret ? sale.rid : '');
     /* новий id — лише якщо попередню спробу Checkbox точно відхилив (st 'err'); інакше повторюємо той самий */
     const rid = cb && cb.st==='send' ? cb.rid : cbUuid();
     x.cb = {rid, st:'send', kind: ret?'return':'sell', pay, sum: payload.payments[0].value, at: new Date().toISOString(), by: whoAmI()}; if(ret) x.cb.rel = sale.rid;
-    save(); resBox();
+    save(); onSent && onSent();
     try { const r = await ZV_CLOUD.cb.send(rid, ret?'return':'sell', x.id, payload); if(r && r.nocfg) throw new Error('nocfg');
       if(r && r.dup){ x.cb.rid = r.dup; x.cb.auto = true; x.cb.pay = 'cod'; save(); toast('Для цього замовлення чек уже створюється (автоматично після оплати через Нову пошту). Другий чек не створено.', 7000); }
       await ZV_CLOUD.cb.run([x.cb.rid]); }
     catch(e){ if(x.cb && x.cb.rid===rid && x.cb.st==='send' && /nocfg|no access|bad receipt|bad kind/.test(String(e && e.message))){ x.cb.st = 'err'; x.cb.err = cbErrText(e); save(); } toast('Checkbox: ' + esc(cbErrText(e)), 7000); }
     if(x.cb && x.cb.st==='done') toast(`Фіскальний чек створено: № ${esc(x.cb.fc||'')}${x.cb.test?' (тестова каса)':''}.`, 6000);
     else if(x.cb && x.cb.st==='send') toast('Checkbox ще не відповів. Програма перевірить чек сама, а сервер доведе його до кінця навіть після закриття програми.', 8000);
-    finish(); }, `Точно створити чек на ${money(tot)}?`); }
+}
+
+/* build 64: швидка фіскалізація оплаченого замовлення, як у Rozetka: одне вікно «Підтвердіть фіскалізацію чека…».
+   Форма оплати сама: післяплата Нової пошти (накладений платіж або «Контроль оплати») — безготівкова NovaPay, інакше безготівкова (картка, рахунок) */
+function cbQuick(o, back){ const items = (o.items||[]).filter(i=>(i.name||i.art) && Number(i.qty) > 0), pay = cbPayGuess(o);
+  const tot = r2(items.reduce((a,i)=>a+r2((Number(i.qty)||0)*(Number(i.price)||0)),0)), cu = custBy(o.customerId) || {};
+  openDlg(`<h3>Замовлення № ${esc(o.no)}</h3>
+    <p style="font-size:15px;margin:4px 0 12px">Підтвердіть фіскалізацію чека по замовленню № ${esc(o.no)}</p>
+    <div class="hint">${esc(cu.name||'Покупець не вказаний')} · сума чеку <b>${money(tot)}</b> · ${esc(CB_PAY[pay].replace(/ \(.*$/, ''))}${pay==='cod'?' (післяплата Нова пошта)':''}</div>
+    <div id="cbRes"></div>
+    <div class="actions"><div class="l"><button type="button" class="btn" id="cbMore" title="Інша форма оплати (готівка), чек на e-mail чи SMS">Інші параметри…</button></div>
+      <button type="button" class="btn" id="cbNo">Скасувати</button><button type="button" class="btn primary" id="cbYes">Підтвердити</button></div>`);
+  const done = () => { closeDlg(); render(); if(back) back(); };
+  $('cbNo').onclick = done;
+  $('cbMore').onclick = ()=>cbDialog(o, 'sell');
+  $('cbYes').onclick = async ()=>{ const b = $('cbYes'); b.disabled = true; $('cbNo').disabled = true; b.textContent = 'Надсилаю в Checkbox…';
+    await cbSend(o, 'sell', items, pay, {}, null, ()=>{ const r = $('cbRes'); if(r) r.innerHTML = cbInfoHtml(o, 'продажу'); });
+    if($('cbYes')) done(); else render(); }; }
 
 async function cbCloseShift(b){ const t = b.textContent; b.disabled = true; b.textContent = 'Закриваю зміну…';
   try { const r = await ZV_CLOUD.cb.close(); toast(r && r.closed ? 'Зміну закрито, Z-звіт сформовано.' : r && r.err ? 'Зміну не закрито: ' + esc(r.err) : 'Запит на закриття зміни надіслано. Стан оновиться за хвилину.', 7000); }
@@ -2383,7 +2471,7 @@ async function cbSettings(){ const box = $('cbSet'); if(!box) return; const own 
       : `<div class="dl"><b>Ключ ліцензії каси</b><span>${c&&c.lic?'збережено (у базі, на сайті його не видно)':'<span class="warn">не вказано</span>'}</span>
         <b>Касир</b><span>${c&&c.pin?'вхід за PIN-кодом':c&&c.login?`логін ${esc(c.login)}${c.pass?', пароль збережено':' — <span class="warn">немає пароля</span>'}`:'<span class="warn">не вказано</span>'}</span>
         <b>Зміна</b><span>${CB_SHIFT[sh.st]||'ще не перевірялась'}${sh.st==='OPENED'&&sh.at?` з ${dtS(sh.at)}`:''}</span>
-        <b>Автоматичні чеки</b><span>${c&&c.auto_np?'увімкнено: чек «Післяплата» створюється сам, коли Нова пошта підтвердила оплату':c&&c.auto_np===undefined?'<span class="warn">запустіть SQL ще раз («Скопіювати SQL» → Run), щоб увімкнути</span>':'вимкнено'}</span>
+        <b>Автоматичні чеки</b><span>${c&&c.auto_np?'увімкнено: чек «Безготівкова NovaPay» (післяплата) створюється сам, коли Нова пошта підтвердила оплату':c&&c.auto_np===undefined?'<span class="warn">запустіть SQL ще раз («Скопіювати SQL» → Run), щоб увімкнути</span>':'вимкнено'}</span>
         <b>Автозакриття</b><span>${c&&c.auto_close?`щодня о ${esc(c.close_at)} (за Києвом), якщо зміна відкрита`:'вимкнено'}${st.cron?'':' · <span class="warn">розклад не знайдено — запустіть SQL ще раз</span>'}</span>
         <b>Чеків за 45 днів</b><span>${okN}${jobs.length>okN?`, з помилкою або в роботі: ${jobs.length-okN}`:''}</span>
         <b>Чеки, створені не з програми</b><span>${st.v>=2?`сервер забирає список чеків каси кожні 10 хв${st.rs&&st.rs.ok?` (востаннє ${dtS(st.rs.ok)})`:''}${st.rs&&st.rs.err?` · <span class="warn">${esc(st.rs.err)}</span>`:''}`:'<span class="warn">запустіть SQL ще раз («Скопіювати SQL» → Run), щоб програма бачила чеки, створені в Checkbox, Prom чи Rozetka</span>'}</span>
@@ -2399,8 +2487,8 @@ async function cbSettings(){ const box = $('cbSet'); if(!box) return; const own 
         <label>або PIN-код касира<input id="cbPin" type="password" autocomplete="off" placeholder="${c&&c.pin?'збережено':'якщо входите за PIN'}"></label>
         <label class="w2">Ключ інтеграції (X-Access-Key), якщо Checkbox його видав<input id="cbAkey" type="password" autocomplete="off" placeholder="${c&&c.akey?'збережено':'необов’язково'}"></label></div>
       <h4 style="margin-top:12px">Підписи форм оплати в чеку</h4><div class="fields">
-        <label>Безготівкова<input id="cbLabCard" value="${esc((c&&c.lab_card)||'Безготівкова оплата')}"></label><label>Післяплата<input id="cbLabCod" value="${esc((c&&c.lab_cod)||'Післяплата Нова пошта')}"></label><label>Готівка<input id="cbLabCash" value="${esc((c&&c.lab_cash)||'Готівка')}"></label></div>
-      <h4 style="margin-top:12px">Автоматичні чеки</h4><div class="fields"><label class="chk wa"><input type="checkbox" id="cbAutoNp" ${c&&c.auto_np?'checked':''} ${c&&c.auto_np===undefined?'disabled':''}> Створювати чек «Післяплата Нова пошта» автоматично, коли Нова пошта підтвердила оплату (накладений платіж або «Контроль оплати»)</label></div>
+        <label>Безготівкова<input id="cbLabCard" value="${esc((c&&c.lab_card)||'Безготівкова оплата')}"></label><label>Післяплата<input id="cbLabCod" value="${esc(cbCodLab(c&&c.lab_cod))}"></label><label>Готівка<input id="cbLabCash" value="${esc((c&&c.lab_cash)||'Готівка')}"></label></div>
+      <h4 style="margin-top:12px">Автоматичні чеки</h4><div class="fields"><label class="chk wa"><input type="checkbox" id="cbAutoNp" ${c&&c.auto_np?'checked':''} ${c&&c.auto_np===undefined?'disabled':''}> Створювати чек «Безготівкова NovaPay» (післяплата Нова пошта) автоматично, коли Нова пошта підтвердила оплату (накладений платіж або «Контроль оплати»)</label></div>
       <p class="hint">Лише для замовлень «Онлайн продажі» без чеку і лише для оплат, які надійдуть після ввімкнення. Працює й тоді, коли програма закрита.</p>
       <h4 style="margin-top:12px">Зміна</h4><div class="fields"><label class="chk"><input type="checkbox" id="cbAuto" ${!c||c.auto_close?'checked':''}> Закривати зміну автоматично</label><label>о (за Києвом)<input type="time" id="cbAt" value="${esc((c&&c.close_at)||'22:00')}"></label></div></div>` : ''}
     ${own?`<div class="actions"><div class="l"><button class="btn" id="cbSql" title="Скопіювати SQL для Supabase → SQL Editor: таблиці Checkbox, запити до каси й розклад">Скопіювати SQL</button>${c&&(c.lic||c.login||c.pin)?'<button class="btn danger" id="cbDel" title="Стерти ключ каси й дані касира з бази">Видалити дані каси</button>':''}</div>${nosql?'':'<button class="btn primary" id="cbSave" title="Зберегти налаштування Checkbox у базі хмари (секрети на сайті не видно)">Зберегти</button>'}</div>`:''}`;
@@ -2626,7 +2714,7 @@ function renderOrders(){ const D = S.data, f = isN9() ? S.f9 : S.f, n9 = isN9(),
       <td>${esc(first ? first.name : '')}${more}${subBadge(o)}</td><td class="n">${first && first.price!=='' && first.price!=null ? priceS(first.price) : ''}</td><td class="n">${money(c.total)}</td>
       <td class="nw">${o.payDate?fmtD(o.payDate):'<span class="hint">—</span>'}</td><td class="nw">${o.shipDate?fmtD(o.shipDate):'<span class="hint">—</span>'}${o.ttn?`<div class="hint">${esc(o.ttn)}</div>${npBadge(o)}`:''}</td>
       ${n9?`<td class="n">${cr?`<span class="warn">${money(cr)}</span>`:''}</td>`:`<td class="nw">${o.pn?esc(o.pn.no):needPn?'<span class="w-ic" title="Потрібно скласти податкову накладну">⚑ скласти</span>':''}</td>`}
-      <td class="st-cell">${ms?`<span class="st ${MK_CLS[ms.k]}" title="Статус замовлення на ${esc(ms.src)} (оновлюється з платформи)">${esc(ms.src)}: ${esc(ms.t)}</span><div class="hint" title="Стан в обліку програми: оплата й відвантаження">облік: ${st.t}</div>`:`<span class="st ${st.k}">${st.t}</span>`}${o.cancel&&o.reason?`<div class="hint">${esc(o.reason)}</div>`:''}${n9?mkBadge(o)+cbBadge(o):''}</td>
+      <td class="st-cell">${ms?`<span class="st ${MK_CLS[ms.k]}" title="Статус замовлення на ${esc(ms.src)} (оновлюється з платформи)">${esc(ms.src)}: ${esc(ms.t)}</span><div class="hint" title="Стан в обліку програми: оплата й відвантаження">облік: ${st.t}</div>`:`<span class="st ${st.k}">${st.t}</span>`}${o.cancel&&o.reason?`<div class="hint">${esc(o.reason)}</div>`:''}${n9?mkBadge(o)+cbBadge(o)+(cbCanQuick(o)?'<button class="btn sm cbq" data-cbq title="Замовлення оплачене: створити фіскальний чек Checkbox після підтвердження">Фіскалізувати</button>':''):''}</td>
       <td class="act"><button class="icon-btn doc-m" data-docm title="Документи: рахунок на оплату, видаткова накладна${n9?'':', податкова накладна'}">${DOC_SVG}</button></td></tr>`; }).join('');
   view().innerHTML = `<div class="panel"><div class="row"><button class="btn primary" id="oNew">+ Нове замовлення</button>${n9 && !has1c()?'<button class="btn" id="oImp" title="Імпорт реалізацій і постачань з 1С (файли Excel)">Імпорт з 1С</button>':''}${npOn()?`<button class="btn" id="oNp" title="Запитати в Нової пошти статуси всіх ТТН зараз (сервер і так перевіряє їх кожні 15 хвилин)">Оновити статуси</button><span class="hint" id="oNpAt">${npAtText()}</span>`:''}
       <div class="chips">${chip('work','У роботі')}${chip('inv','Чекають оплати')}${chip('paid','Відвантажити')}${chip('ship','Відвантажено без оплати')}${chip('done','Виконані')}${chip('cx','Скасовані')}${chip('all','Усі')}</div><span class="sp"></span>
@@ -2648,7 +2736,7 @@ function renderOrders(){ const D = S.data, f = isN9() ? S.f9 : S.f, n9 = isN9(),
   if($('oMkF')) $('oMkF').onchange = ev=>{ f.mk = ev.target.value; renderOrders(); };
   $('oQ').oninput = ev=>{ f.q = ev.target.value; clearTimeout(S.qT); S.qT = setTimeout(()=>{ renderOrders(); const i = $('oQ'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 300); };
   view().querySelectorAll('tr[data-id]').forEach(tr=>tr.onclick = ev=>{ if(ev.target.closest('a.mk-a')) return; const o = orderBy(tr.dataset.id); const m = ev.target.closest('[data-docm]');
-    if(m){ ev.stopPropagation(); return docMenu(m, o, n9); } const b = ev.target.closest('[data-doc]');
+    if(m){ ev.stopPropagation(); return docMenu(m, o, n9); } if(ev.target.closest('[data-cbq]')){ ev.stopPropagation(); return cbQuick(o); } const b = ev.target.closest('[data-doc]');
     if(b){ ev.stopPropagation(); return orderDoc(o, b.dataset.doc); } orderDialog(o); }); }
 /* меню документів у рядку замовлення (одна кнопка замість «Р / ВН / ПН») */
 const DOC_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg>';
@@ -2682,19 +2770,24 @@ function itemRowHtml(i){ i = i || {}; const c = calcItems([Object.assign({qty:0,
 function readItems(tb){ return [...tb.querySelectorAll('tr')].map(tr=>{ const g = k => tr.querySelector(`[data-k="${k}"]`).value.trim();
   return {name:g('name'), art:g('art'), ukt:g('ukt'), unit:g('unit')||'шт', qty:numIn(g('qty')), price:numIn(g('price'))}; }).filter(i=>i.name || i.art); }
 /* прив'язка рядків товарів: вибір товару з довідника підставляє артикул, УКТ ЗЕД, одиницю та останню ціну */
-function bindItems(tb, onCalc, priceKind){
-  /* наявний залишок розділу: у підказках списку товарів і під назвою в кожному рядку */
+function bindItems(tb, onCalc, priceKind, opt){ opt = opt || {};
+  /* наявний залишок розділу: у підказках списку товарів і під назвою в кожному рядку.
+     build 64: товари з однаковою назвою (різні артикули в довіднику) — одна позиція в списку, залишок сумарний */
   const stk = new Map(stockRows().map(r=>[r.art, r])), R3 = x => Math.round((x||0)*1000)/1000;
-  $('dlProducts').innerHTML = S.data.products.slice().sort((a,b)=>a.name.localeCompare(b.name,'uk')).map(p=>{ const r = stk.get(p.art); return `<option value="${esc(p.name)}" label="арт. ${esc(p.art)} · залишок ${qtyS(r ? r.bal : 0)} ${esc(p.unit||'шт')}">`; }).join('');
+  const gk = p => String(p.name||p.art||'').toLowerCase().replace(/\s+/g,' ').trim(), PG = new Map();
+  S.data.products.forEach(p=>{ const k = gk(p); if(!PG.has(k)) PG.set(k, []); PG.get(k).push(p); });
+  const grpOf = p => PG.get(gk(p)) || [p], balOf = p => { const r = stk.get(p.art); return r ? R3(r.bal) : 0; }, resOf = p => { const r = stk.get(p.art); return r ? R3(r.resQ) : 0; };
+  const bestOf = g => g.length < 2 ? g[0] : g.slice().sort((a,b)=>balOf(b)-balOf(a))[0], sumOf = (g, f) => R3(g.reduce((a,x)=>a+f(x),0));
+  $('dlProducts').innerHTML = [...PG.values()].map(g=>({g, p:bestOf(g)})).sort((a,b)=>a.p.name.localeCompare(b.p.name,'uk')).map(({g,p})=>`<option value="${esc(p.name)}" label="арт. ${g.map(x=>esc(x.art)).join(', ')} · залишок ${qtyS(sumOf(g, balOf))} ${esc(p.unit||'шт')}">`).join('');
   const stkShow = tr => { const el = tr.querySelector('[data-stk]'); if(!el) return; const g = k => tr.querySelector(`[data-k="${k}"]`).value.trim();
     const art = g('art'), p = art && (prodBy(art) || S.data.products.find(x=>artKey(x.art)===artKey(art))); if(!p){ el.innerHTML = ''; return; }
-    const r = stk.get(p.art), bal = r ? R3(r.bal) : 0, res = r ? R3(r.resQ) : 0;
-    el.innerHTML = `Залишок: <b class="${bal<=0?'warn':''}">${qtyS(bal)}</b> ${esc(p.unit||'шт')}${res?` · чекає відвантаження ${qtyS(res)}`:''}`; };
+    const G = grpOf(p), bal = sumOf(G, balOf), res = sumOf(G, resOf);
+    el.innerHTML = `Залишок: <b class="${bal<=0?'warn':''}">${qtyS(bal)}</b> ${esc(p.unit||'шт')}${G.length>1?` <span title="У довіднику «Товари» кілька карток з такою назвою (різні артикули): залишок показано сумарно">(${G.map(x=>`арт. ${esc(x.art)}: ${qtyS(balOf(x))}`).join(' · ')})</span>`:''}${res?` · чекає відвантаження ${qtyS(res)}`:''}`; };
   const lastPrice = art => { if(priceKind==='cost'){ const s = S.data.n9supplies.slice().sort((a,b)=>b.date.localeCompare(a.date)).find(s=>(s.items||[]).some(i=>i.art===art)); return s ? sp9(s, s.items.find(i=>i.art===art)) : ''; }
     if(priceKind==='buy'){ const s = S.data[K('supplies')].slice().sort((a,b)=>b.date.localeCompare(a.date)).find(s=>(s.items||[]).some(i=>i.art===art)); return s ? s.items.find(i=>i.art===art).price : ''; }
     const o = S.data[K('orders')].slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')).find(o=>(o.items||[]).some(i=>i.art===art)); return o ? o.items.find(i=>i.art===art).price : ''; };
   const wire = tr=>{ const q = k => tr.querySelector(`[data-k="${k}"]`);
-    q('name').onchange = ()=>{ const v = q('name').value.trim(); const p = S.data.products.find(p=>p.name===v || p.art===v) || prodBy(artOf(v));
+    q('name').onchange = ()=>{ const v = q('name').value.trim(); const p0 = S.data.products.find(p=>p.name===v || p.art===v) || prodBy(artOf(v)), p = p0 && (p0.art===v ? p0 : bestOf(grpOf(p0)));
       if(p){ q('name').value = p.name; q('art').value = p.art; if(!q('ukt').value) q('ukt').value = p.ukt||''; q('unit').value = p.unit||'шт'; if(!q('price').value){ const lp = lastPrice(p.art); if(lp!=='') q('price').value = priceS(lp); } }
       else if(!q('art').value) q('art').value = artOf(v); stkShow(tr); calc(); };
     q('art').addEventListener('change', ()=>stkShow(tr)); stkShow(tr);
@@ -2714,10 +2807,27 @@ function bindItems(tb, onCalc, priceKind){
       const ukt = q('ukt').value.trim(); const p = {id:uid(), art, name: name||art, unit: q('unit').value.trim()||'шт', ukt, imp: digits(ukt).length===10, supplierId: sup, note:''};
       S.data.products.push(p); q('art').value = art; if(!name) q('name').value = p.name; save(); fillLists(); npShow(); toast(`Товар «${esc(p.name)}» (арт. ${esc(art)}) додано в довідник «Товари».`); };
     npShow();
-    tr.querySelector('[data-rm]').onclick = ()=>{ tr.remove(); calc(); }; };
+    tr.querySelector('[data-rm]').onclick = ()=>{ tr.remove(); ensure(false); calc(); };
+    if(opt.auto){ tr.insertAdjacentHTML('afterbegin', '<td class="mv"><button type="button" data-up title="Перемістити рядок вище">▲</button><button type="button" data-dn title="Перемістити рядок нижче">▼</button></td>');
+      tr.querySelector('[data-up]').onclick = ()=>{ const pv = tr.previousElementSibling; if(pv && !blank(tr)){ tb.insertBefore(tr, pv); calc(); } };
+      tr.querySelector('[data-dn]').onclick = ()=>{ const nx = tr.nextElementSibling; if(nx && !blank(nx) && !blank(tr)){ nx.after(tr); calc(); } };
+      tr.addEventListener('input', ()=>{ if(tr===tb.lastElementChild && !blank(tr)) ensure(true); }); } };
+  /* build 64 (opt.auto): унизу завжди один порожній рядок для нового товару — без кнопки «+ рядок»; порожній рядок не зберігається (readItems його пропускає) */
+  const blank = tr => !['name','art','qty','price'].some(k=>{ const x = tr.querySelector(`[data-k="${k}"]`); return x && x.value.trim(); });
+  const ensure = scroll => { if(!opt.auto) return; const L = tb.lastElementChild; if(L && blank(L)) return;
+    tb.insertAdjacentHTML('beforeend', itemRowHtml({})); const tr = tb.lastElementChild; wire(tr);
+    if(scroll) setTimeout(()=>{ if(tr.isConnected) tr.scrollIntoView({block:'nearest', behavior:'smooth'}); }, 0); };
   const calc = ()=>{ tb.querySelectorAll('tr').forEach(tr=>{ const q = k => tr.querySelector(`[data-k="${k}"]`); q('lt').textContent = money(r2(numIn(q('qty').value)*numIn(q('price').value))); }); onCalc && onCalc(); };
-  tb.querySelectorAll('tr').forEach(wire);
-  return { add(i){ tb.insertAdjacentHTML('beforeend', itemRowHtml(i)); wire(tb.lastElementChild); calc(); }, calc }; }
+  if(opt.auto){ const tbl = tb.closest('table'), hr = tbl && tbl.tHead && tbl.tHead.rows[0];
+    if(hr && !hr.querySelector('th.mv')){ hr.insertAdjacentHTML('afterbegin', '<th class="mv"></th>'); const lc = hr.cells[hr.cells.length-1];
+      lc.innerHTML = '<button type="button" class="icon-btn del clr" data-clr title="Прибрати всі товари одразу (натиснути двічі)">×</button>';
+      armDel(lc.querySelector('[data-clr]'), ()=>{ tb.innerHTML = ''; ensure(false); calc(); const n = tb.querySelector('[data-k="name"]'); if(n) n.focus(); }, 'Прибрати всі?'); }
+    const fc = tbl && tbl.tFoot && tbl.tFoot.rows[0] && tbl.tFoot.rows[0].cells[0]; if(fc && !tbl.dataset.mv){ fc.colSpan += 1; tbl.dataset.mv = '1'; } }
+  tb.querySelectorAll('tr').forEach(wire); ensure(false);
+  return { add(i){ const L = tb.lastElementChild, has = i && ['name','art','qty','price'].some(k=>i[k]!=null && i[k]!=='');
+      if(opt.auto && L && blank(L) && !has) return L;
+      const before = opt.auto && L && blank(L); if(before) L.insertAdjacentHTML('beforebegin', itemRowHtml(i)); else tb.insertAdjacentHTML('beforeend', itemRowHtml(i));
+      const tr = before ? L.previousElementSibling : tb.lastElementChild; wire(tr); ensure(false); calc(); return tr; }, calc }; }
 /* нові товари з рядків замовлення/надходження потрапляють у довідник */
 function learnProducts(items, supplierId){ items.forEach(i=>{ let art = i.art || artOf(i.name) || i.name; let p = prodBy(art) || S.data.products.find(x=>artKey(x.art)===artKey(art)); if(p) art = p.art;
   if(!p){ S.data.products.push({id:uid(), art, name:i.name||art, unit:i.unit||'шт', ukt:i.ukt||'', imp:digits(i.ukt).length===10, supplierId:supplierId||'', note:''}); }
@@ -2743,7 +2853,7 @@ function orderDialog(o, tpl){ const isNew = !o; const D = S.data, n9 = isN9(), O
       <label>Телефон<input id="fPh" data-ph value="${esc(o.phone)}"></label><label>№ ТТН (декларації)<input id="fTtn" value="${esc(o.ttn)}"></label></div>${npDlgHtml(o)}${npTtnBar(o, isNew)}</div>
     <div class="sec"><h4>Товари <span class="hint">ціни з ПДВ</span></h4>
       <table class="items"><thead><tr><th>Товар</th><th>Артикул</th><th>УКТ ЗЕД</th><th>Од.</th><th>К-сть</th><th>Ціна з ПДВ</th><th style="text-align:right">Сума</th><th></th></tr></thead><tbody id="oItems">${(o.items||[]).map(itemRowHtml).join('')}</tbody>
-      <tfoot><tr><td colspan="3"><button type="button" class="btn sm" id="oAdd">+ рядок</button></td><td colspan="5" class="n" id="oTot"></td></tr></tfoot></table><div id="oSubSlot">${isNew?'':subInfoHtml(o)}</div></div>
+      <tfoot><tr><td colspan="3"><span class="hint">Новий товар — у порожньому рядку внизу</span></td><td colspan="5" class="n" id="oTot"></td></tr></tfoot></table><div id="oSubSlot">${isNew?'':subInfoHtml(o)}</div></div>
     ${isNew?'':subPanelHtml()}
     <div class="sec"><h4>Хід замовлення</h4><div class="fields">
       <label>Рахунок виставлено<input type="date" id="fInv" value="${esc(o.invDate)}"></label><label>Дата оплати<input type="date" id="fPay" value="${esc(o.payDate)}"></label>
@@ -2756,12 +2866,11 @@ function orderDialog(o, tpl){ const isNew = !o; const D = S.data, n9 = isN9(), O
       ${linked.length?`<div class="hint" style="margin-top:4px">Надходження під це замовлення: ${linked.map(s=>`№ ${esc(s.no)} від ${fmtD(s.date)} (${esc(supName(s.supplierId))})`).join('; ')}</div>`:''}
       ${n9 && !isNew ? fifoOrderHtml(o) : ''}</div>
     <div class="actions"><div class="l">${isNew?'':'<button type="button" class="btn danger" id="oDel">Видалити</button>'}
-      <button type="button" class="btn" data-d="inv">Рахунок</button><button type="button" class="btn" data-d="nak">Видаткова</button>${n9?'':'<button type="button" class="btn" data-d="pn">ПН (XML)</button>'}<button type="button" class="btn" id="oSup">+ Надходження під замовлення</button>${n9&&!isNew?'<button type="button" class="btn" id="oCr">+ Повернення від покупця</button>':''}${isNew||o.cancel?'':`<button type="button" class="btn" id="oSubBtn" title="Покупець замовив один товар, а відвантажено інший: замінити товар у замовленні й надрукувати рахунок і видаткову на відвантажене"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px">${SUB_IC}</svg>Заміна товару</button>`}${isNew?'':'<button type="button" class="btn" id="oRep" title="Нове замовлення для цього покупця з тими самими товарами й кількістю; ціни — останні ціни продажу">Повторити</button>'}${n9&&!isNew&&cbOn()&&!o.cancel?`<button type="button" class="btn" id="oCb" title="Фіскальний чек Checkbox (програмний РРО)">${o.cb&&o.cb.st==='done'?'Чек ✓':'Фіскальний чек'}</button>`:''}</div>
+      <button type="button" class="btn" data-d="inv">Рахунок</button><button type="button" class="btn" data-d="nak">Видаткова</button>${n9?'':'<button type="button" class="btn" data-d="pn">ПН (XML)</button>'}<button type="button" class="btn" id="oSup">+ Надходження під замовлення</button>${n9&&!isNew?'<button type="button" class="btn" id="oCr">+ Повернення від покупця</button>':''}${isNew||o.cancel?'':`<button type="button" class="btn" id="oSubBtn" title="Покупець замовив один товар, а відвантажено інший: замінити товар у замовленні й надрукувати рахунок і видаткову на відвантажене"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px">${SUB_IC}</svg>Заміна товару</button>`}${isNew?'':'<button type="button" class="btn" id="oRep" title="Нове замовлення для цього покупця з тими самими товарами й кількістю; ціни — останні ціни продажу">Повторити</button>'}${n9&&!isNew&&cbOn()&&!o.cancel?(cbCanQuick(o)?`<button type="button" class="btn primary" id="oCb" title="Замовлення оплачене: створити фіскальний чек Checkbox після підтвердження (форма оплати безготівкова; післяплата Нової пошти — NovaPay)">Фіскалізувати</button>`:`<button type="button" class="btn" id="oCb" title="Фіскальний чек Checkbox (програмний РРО)">${o.cb&&o.cb.st==='done'?'Чек ✓':'Фіскальний чек'}</button>`):''}</div>
       <button type="button" class="btn" id="oCancel">Закрити</button><button type="button" class="btn primary" id="oSave">Зберегти</button></div>`, true);
   const tb = $('oItems');
   const showTot = ()=>{ const k = calcItems(readItems(tb)); if(n9){ $('oTot').innerHTML = `Разом з ПДВ <b>${money(k.total)}</b>`; return; } $('oTot').innerHTML = `Без ПДВ <b>${money(k.net)}</b> · ПДВ <b>${money(k.vat)}</b> · Разом <b>${money(k.total)}</b>${Math.abs(k.total-k.paid)>=0.005?` <span class="w-ic" title="Сума з ПДВ у документах після розрахунку ПДВ відрізняється від суми цін на ${money(k.total-k.paid)}">⚑</span>`:''}`; };
-  const it = bindItems(tb, showTot, 'sell'); showTot(); const subSt = isNew ? null : subWire(o, tb, it, n9); if(n9 && !isNew) mkChgWire(o);
-  $('oAdd').onclick = ()=>it.add({});
+  const it = bindItems(tb, showTot, 'sell', {auto:true}); showTot(); const subSt = isNew ? null : subWire(o, tb, it, n9); if(n9 && !isNew) mkChgWire(o);
   comboSel($('fCu'), 'Почніть вводити ім’я або назву покупця', txt=>{ const sel = $('fCu'); if(sel.value!=='+'){ sel.value = '+'; sel.dispatchEvent(new Event('change')); }
     $('fCuIn').value = '+ Новий покупець…'; if(txt && !/^\+ Новий/.test(txt)) $('ncName').value = txt; setTimeout(()=>{ $('ncName').focus(); }, 0); });
   const repBar = ()=>{ const bar = $('oRepBar'); if(!bar || (tpl && tpl.from)) return; const last = lastOrderOf($('fCu').value, OL); const empty = !readItems(tb).length;
@@ -2793,7 +2902,7 @@ function orderDialog(o, tpl){ const isNew = !o; const D = S.data, n9 = isN9(), O
   $('dlgForm').querySelectorAll('[data-d]').forEach(b=>b.onclick = ()=>{ if(!collect()) return; save(); closeDlg(); render(); orderDoc(o, b.dataset.d); });
   $('oSup').onclick = ()=>{ if(!collect()) return; save(); closeDlg(); render(); supplyDialog(null, o); };
   if($('oCr')) $('oCr').onclick = ()=>{ if(!collect()) return; save(); closeDlg(); render(); cretDialog(null, o); };
-  if($('oCb')) $('oCb').onclick = ()=>{ if(!collect()) return; save(); cbDialog(o, 'sell'); };
+  if($('oCb')) $('oCb').onclick = ()=>{ if(!collect()) return; save(); if(cbCanQuick(o)) cbQuick(o, ()=>orderDialog(o)); else cbDialog(o, 'sell'); };
   npTtnWire(o, collect);
   const un = $('dlgForm').querySelector('[data-cbun]'); if(un) armDel(un, ()=>{ if(!o.cb || !o.cb.ext) return; const D = S.data; D.cbNo = (D.cbNo||[]).concat(o.cb.rid + '|' + o.id).slice(-500); delete o.cb; save(); toast('Чек відв’язано. Його можна прив’язати до іншого замовлення в «Налаштування» → «Checkbox».', 6000); closeDlg(); render(); orderDialog(o); }, 'Відв’язати чек?');
   if(!isNew) armDel($('oDel'), ()=>delRec(K('orders'), o, real=>{ if(real) SL.forEach(s=>{ if(s.orderId===o.id) s.orderId = ''; }); }), delAsk()); }
@@ -2880,10 +2989,12 @@ function renderSupplies(){ const D = S.data, n9 = isN9(); const q = (S.supQ||'')
   view().innerHTML = `<div class="panel"><div class="row"><button class="btn primary" id="sNew">+ Надходження</button>${n9 && !has1c()?'<button class="btn" id="sImp" title="Імпорт реалізацій і постачань з 1С (файли Excel)">Імпорт з 1С</button>':''}<span class="hint">Прихідні накладні постачальників${n9?' розділу «Онлайн продажі»':' (ціни з ПДВ)'}.</span><span class="sp"></span><input class="inp" id="sQ" placeholder="Пошук: №, постачальник, товар" value="${esc(S.supQ||'')}" style="width:240px"></div></div>
     <div class="panel" style="padding:0"><div class="scroll">${list.length?`<table class="list"><thead><tr><th>Дата</th><th>№ накладної</th><th>Постачальник</th><th>Товари</th><th class="n">Ціна${n9?'':' з ПДВ'}</th><th class="n">Сума з ПДВ</th><th>Замовлення</th><th>Повернення</th></tr></thead><tbody>
     ${list.map(s=>{ const sum = (s.items||[]).reduce((a,i)=>a+r2((Number(i.qty)||0)*(Number(i.price)||0)),0); const o = orderBy(s.orderId); const rq = retQ(s.id);
-      return `<tr data-id="${s.id}"><td class="nw">${fmtD(s.date)}</td><td class="nw"><b>${esc(s.no)}</b></td><td>${esc(supName(s.supplierId))}</td><td>${esc((s.items||[])[0]?s.items[0].name:'')}${(s.items||[]).length>1?` <span class="hint">+ ще ${s.items.length-1}</span>`:''}</td><td class="n">${(s.items||[])[0] ? priceS((s.items[0].price===''||s.items[0].price==null) ? 0 : s.items[0].price)+(n9 && s.net ? ' <span class="hint">без ПДВ</span>' : '') : ''}</td><td class="n">${money(n9 ? supSum9(s) : sum)}</td><td class="nw">${o?'№ '+esc(o.no)+' · '+esc(custName(o.customerId)):'<span class="hint">—</span>'}</td><td>${rq?`<span class="warn">${qtyS(rq)} од.</span>`:''}</td></tr>`; }).join('')}</tbody></table>`:'<div class="empty">Надходжень ще немає.</div>'}</div></div>`;
+      return `<tr data-id="${s.id}"><td class="nw">${fmtD(s.date)}</td><td class="nw"><b>${esc(s.no)}</b></td><td>${esc(supName(s.supplierId))}</td><td>${esc((s.items||[])[0]?s.items[0].name:'')}${(s.items||[]).length>1?` <span class="hint">+ ще ${s.items.length-1}</span>`:''}</td><td class="n">${(s.items||[])[0] ? priceS((s.items[0].price===''||s.items[0].price==null) ? 0 : s.items[0].price)+(n9 && s.net ? ' <span class="hint">без ПДВ</span>' : '') : ''}</td><td class="n">${money(n9 ? supSum9(s) : sum)}</td><td class="nw">${o?'№ '+esc(o.no)+' · '+esc(custName(o.customerId)):'<span class="hint">—</span>'}<button class="btn sm" data-dup style="margin-left:10px" title="Нове надходження з тим самим постачальником, товарами, кількістю й цінами (дата — сьогодні, номер новий). Перевірте й збережіть">Дублювати</button></td><td>${rq?`<span class="warn">${qtyS(rq)} од.</span>`:''}</td></tr>`; }).join('')}</tbody></table>`:'<div class="empty">Надходжень ще немає.</div>'}</div></div>`;
   $('sNew').onclick = ()=>supplyDialog(null); if($('sImp')) $('sImp').onclick = imp1cDialog;
   $('sQ').oninput = ev=>{ S.supQ = ev.target.value; clearTimeout(S.qT); S.qT = setTimeout(()=>{ renderSupplies(); const i = $('sQ'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 300); };
-  view().querySelectorAll('tr[data-id]').forEach(tr=>tr.onclick = ()=>supplyDialog(D[K('supplies')].find(s=>s.id===tr.dataset.id))); }
+  view().querySelectorAll('tr[data-id]').forEach(tr=>tr.onclick = ev=>{ const s = D[K('supplies')].find(s=>s.id===tr.dataset.id); if(ev.target.closest('[data-dup]')){ ev.stopPropagation(); return supDup(s); } supplyDialog(s); }); }
+/* build 64: «Дублювати» — нове надходження з тими самими постачальником, товарами, кількістю й цінами; дата сьогодні, номер новий, без прив’язки до замовлення */
+function supDup(src){ if(!src) return; supplyDialog(null, null, {dup:src, title:`Нове надходження — копія № ${src.no} від ${fmtD(src.date)}`, hint:'Скопійовано постачальника, товари, кількість і ціни. Дата — сьогодні, номер поставиться сам (або впишіть номер накладної). Перевірте й натисніть «Зберегти».', supplierId:src.supplierId, note:src.note||'', items:(src.items||[]).filter(i=>i.name||i.art).map(i=>({art:i.art, name:i.name, unit:i.unit, qty:i.qty, price:i.price}))}); }
 function supOptions(sel){ return S.data.suppliers.slice().sort((a,b)=>a.name.localeCompare(b.name,'uk')).map(s=>`<option value="${s.id}" ${s.id===sel?'selected':''}>${esc(s.name)}${s.code?' · '+esc(s.code):''}</option>`).join(''); }
 /* поле вибору з пошуком: замість списку — поле, яке під час введення підбирає варіанти (будь-яка частина тексту).
    Вибране значення записується в схований <select>, тож решта коду працює як раніше */
@@ -2907,7 +3018,7 @@ function supplyDialog(s, fromOrder, preset){ const D = S.data, isNew = !s, SL = 
   if(isNew){ const last = SL.slice().sort((a,b)=>b.date.localeCompare(a.date))[0];
     s = {id:uid(), date:todayS(), no:'', supplierId: last ? last.supplierId : '', orderId: fromOrder ? fromOrder.id : '', note:'', items: fromOrder ? fromOrder.items.map(i=>({art:i.art, name:i.name, unit:i.unit, qty:i.qty, price:''})) : [{}]};
     if(fromOrder) s.items.forEach(i=>{ const p = SL.slice().sort((a,b)=>b.date.localeCompare(a.date)).find(x=>(x.items||[]).some(y=>y.art===i.art)); if(p) i.price = p.items.find(y=>y.art===i.art).price; });
-    if(preset){ Object.assign(s, {date: preset.date || s.date, note: preset.note || '', items: preset.items}); if(!preset.onSave) s.corr = true; if(preset.supplierId) s.supplierId = preset.supplierId; } }
+    if(preset){ Object.assign(s, {date: preset.date || s.date, note: preset.note || '', items: preset.items}); if(!preset.onSave && !preset.dup) s.corr = true; if(preset.supplierId) s.supplierId = preset.supplierId; if(preset.dup){ s.bg = !!preset.dup.bg; s.net = !!preset.dup.net; } } }
   const ordOpts = D[K('orders')].filter(o=>!o.cancel).sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(o=>`<option value="${o.id}" ${o.id===s.orderId?'selected':''}>№ ${esc(o.no)} від ${fmtD(o.date)} · ${esc(custName(o.customerId))}</option>`).join('');
   const row = i => itemRowHtml(Object.assign({}, i, {ukt: (prodBy(i && i.art)||{}).ukt || ''}));
   openDlg(`<h3>${isNew?(preset && preset.title || (s.corr?'Нове надходження для корекції залишків':'Нове надходження')):'Надходження № '+esc(s.no)}${s.corr?' <span class="tag">корекція</span>':''}${s.inv || (preset && preset.tag)?' <span class="tag">інвентаризація</span>':''}</h3>${isNew && preset && preset.hint?`<p class="hint" style="margin:-4px 0 10px">${esc(preset.hint)}</p>`:''}${isNew && s.corr?`<p class="hint" style="margin:-4px 0 10px">Кількість = скільки бракує до нуля, ціна — остання ціна закупівлі (з ПДВ). Дата — день, коли залишок уперше став від’ємним, щоб товар потрапив у партії FIFO до відвантажень. Перевірте постачальника, кількість і ціну, тоді натисніть «Зберегти».</p>`:''}
@@ -2916,12 +3027,11 @@ function supplyDialog(s, fromOrder, preset){ const D = S.data, isNew = !s, SL = 
       <label class="w2">Під замовлення<select id="sOrd"><option value="">— без прив’язки —</option>${ordOpts}</select></label><label class="w2">Примітка<input id="sNote" value="${esc(s.note)}"></label>${isN9()?`<label class="chk" title="Товар оплачено безготівково (на рахунок постачальника)"><input type="checkbox" id="sBg" ${s.bg?'checked':''}> Б/г (безготівкова оплата)</label>`:''}</div>
     <div class="fields" id="newSup" hidden style="margin-top:10px"><label class="w2">Назва постачальника<input id="nsName" placeholder='ТОВ "Назва"'></label><label>ЄДРПОУ<input id="nsCode"></label></div>
     <div class="sec"><h4>Товари <span class="hint">${isN9()?'ціни закупівлі':'ціни з ПДВ'}</span></h4><table class="items"><thead><tr><th>Товар</th><th>Артикул</th><th>УКТ ЗЕД</th><th>Од.</th><th>К-сть</th><th>Ціна${isN9()?` <label class="chk" style="display:inline-flex;gap:4px;font-weight:500;margin-left:6px" title="Позначте, якщо в накладній постачальника ціни без ПДВ: введіть їх як є, програма рахуватиме з ПДВ (× 1,2)"><input type="checkbox" id="sPv" ${s.net?'checked':''}> без ПДВ</label>`:VT(' з ПДВ')}</th><th style="text-align:right">Сума</th><th></th></tr></thead>
-      <tbody id="sItems">${s.items.map(row).join('')}</tbody><tfoot><tr><td colspan="3"><button type="button" class="btn sm" id="sAdd">+ рядок</button> <button type="button" class="btn sm" id="sFromO">Заповнити з замовлення</button></td><td colspan="5" class="n" id="sTot"></td></tr></tfoot></table></div>
+      <tbody id="sItems">${s.items.map(row).join('')}</tbody><tfoot><tr><td colspan="3"><button type="button" class="btn sm" id="sFromO">Заповнити з замовлення</button></td><td colspan="5" class="n" id="sTot"></td></tr></tfoot></table></div>
     <div class="actions"><div class="l">${isNew?'':'<button type="button" class="btn danger" id="sDel">Видалити</button><button type="button" class="btn" id="sRet">Повернути постачальнику…</button>'}</div><button type="button" class="btn" id="sC">Закрити</button><button type="button" class="btn primary" id="sS">Зберегти</button></div>`, true);
   const tb = $('sItems');
   const tot = ()=>{ const it = readItems(tb); const sum = it.reduce((a,i)=>a+r2(i.qty*i.price),0); $('sTot').innerHTML = isN9() ? ($('sPv').checked ? `Разом без ПДВ ${money(sum)} · ПДВ ${money(r2(sum*1.2)-sum)} · з ПДВ <b>${money(sum*1.2)}</b>` : `Разом з ПДВ <b>${money(sum)}</b>`) : `Разом з ПДВ <b>${money(sum)}</b> · у т.ч. ПДВ ${money(sum/6)}`; };
-  const it = bindItems(tb, tot, 'buy'); if($('sPv')) $('sPv').onchange = tot; tot();
-  $('sAdd').onclick = ()=>it.add({});
+  const it = bindItems(tb, tot, 'buy', {auto:true}); if($('sPv')) $('sPv').onchange = tot; tot();
   $('sFromO').onclick = ()=>{ const o = orderBy($('sOrd').value); if(!o){ alert('Спершу виберіть замовлення'); return; } tb.innerHTML = ''; o.items.forEach(i=>it.add({art:i.art, name:i.name, unit:i.unit, ukt:i.ukt, qty:i.qty, price:''})); };
   $('sSup').onchange = ev=>{ $('newSup').hidden = ev.target.value!=='+'; };
   comboSel($('sSup'), 'Почніть вводити назву постачальника', txt=>{ const sel = $('sSup'); if(sel.value!=='+'){ sel.value = '+'; sel.dispatchEvent(new Event('change')); }
@@ -3334,7 +3444,7 @@ function woDialog(w){ const D = S.data, isNew = !w;
       <label>Причина<input id="woRs" list="dlWoR" value="${esc(w.reason)}" placeholder="брак, пошкодження…"></label><label class="w2">Примітка<input id="woNote" value="${esc(w.note)}"></label></div>
     <datalist id="dlWoR">${WO_REASONS.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
     <div class="sec"><h4>Товари до списання <span class="hint">ціна — остання ціна закупівлі</span></h4><table class="items"><thead><tr><th>Товар</th><th>Артикул</th><th>УКТ ЗЕД</th><th>Од.</th><th>К-сть</th><th>Ціна</th><th style="text-align:right">Сума</th><th></th></tr></thead>
-      <tbody id="woItems">${(w.items||[]).map(i=>itemRowHtml(Object.assign({}, i, {ukt:(prodBy(i && i.art)||{}).ukt || ''}))).join('')}</tbody><tfoot><tr><td colspan="3"><button type="button" class="btn sm" id="woAdd">+ рядок</button></td><td colspan="5" class="n" id="woTot"></td></tr></tfoot></table>
+      <tbody id="woItems">${(w.items||[]).map(i=>itemRowHtml(Object.assign({}, i, {ukt:(prodBy(i && i.art)||{}).ukt || ''}))).join('')}</tbody><tfoot><tr><td colspan="3"></td><td colspan="5" class="n" id="woTot"></td></tr></tfoot></table>
       <div class="hint" id="woBal" style="margin-top:6px"></div></div>
     <div class="actions"><div class="l">${isNew?'':'<button type="button" class="btn danger" id="woDel">Видалити</button>'}</div><button type="button" class="btn" id="woC">Закрити</button><button type="button" class="btn" id="woP">Зберегти і друкувати акт</button><button type="button" class="btn primary" id="woS">Зберегти</button></div>`, true);
   const tb = $('woItems');
@@ -3342,8 +3452,7 @@ function woDialog(w){ const D = S.data, isNew = !w;
     const own = new Map(); if(!isNew) (w.items||[]).forEach(i=>own.set(i.art, (own.get(i.art)||0) + (Number(i.qty)||0)));
     const over = its.filter(i=>{ const b = bal.get(i.art); const have = (b ? b.bal : 0) + (own.get(i.art)||0); return i.qty > have + 1e-9; });
     $('woBal').innerHTML = over.length ? `<span class="warn">Більше, ніж є в залишку: ${over.map(i=>esc(i.name)+' (є '+qtyS(((bal.get(i.art)||{}).bal||0) + (own.get(i.art)||0))+')').join(', ')}</span>` : ''; };
-  const it = bindItems(tb, tot, isN9() ? 'cost' : 'buy'); tot();
-  $('woAdd').onclick = ()=>it.add({});
+  const it = bindItems(tb, tot, isN9() ? 'cost' : 'buy', {auto:true}); tot();
   $('woC').onclick = closeDlg;
   const collect = ()=>{ const items = readItems(tb); if(!items.length){ alert('Додайте товари до списання'); return null; } learnProducts(items, '');
     items.forEach(i=>{ const p = prodBy(i.art); if(p && i.ukt && !p.ukt) p.ukt = i.ukt; delete i.ukt; });
@@ -3670,6 +3779,7 @@ const HELP = [
    <li><b>Ctrl+клік</b> (на Mac <b>⌘+клік</b>) або клік коліщатком миші на пункті меню відкриває розділ у новій вкладці у фоні: ви лишаєтеся там, де були.</li>
    <li>Клік на вкладці повертає розділ на те саме місце прокрутки, де ви його залишили.</li>
    <li>Закрити вкладку: хрестик «×» на ній, клік коліщатком на вкладці або клавіша Delete, коли вкладку вибрано клавішею Tab. Кнопка <b>«Закрити інші»</b> праворуч лишає тільки поточну вкладку. Остання вкладка не закривається.</li>
+   <li><b>Вкладки й відкриті вікна.</b> Коли відкрито вікно (наприклад, картку нового запису), панель вкладок лишається доступною. Якщо перейти на іншу вкладку, вікно ховається разом з усім, що ви в нього ввели, а коли повернетеся, з’явиться знову на тому самому місці. Так можна почати заповнювати картку, перейти в іншу вкладку щось подивитися чи заповнити інше вікно і повернутися. Вкладку з відкритим вікном позначено оранжевою крапкою. Таку вкладку не можна закрити хрестиком і «Закрити інші»: спершу збережіть або закрийте вікно. Esc, як і раніше, закриває вікно. Після перезавантаження сторінки незбережені вікна не відновлюються.</li>
    <li>Вкладки можна перетягувати мишею, щоб змінити порядок. Відкритими буває до 12 вкладок: коли відкриваєте 13-ту, закривається та, в яку ви найдовше не заходили.</li>
    <li>Програма пам’ятає відкриті вкладки та їх порядок окремо на кожному пристрої й у кожному браузері.</li></ol></li>
   <li>Під назвою програми вгорі меню написано «Інтернет-магазин 9119». У «Звітності» цю програму відкриває пункт меню «Постачання та замовлення» в групі <b>9119</b>.</li>
@@ -3753,9 +3863,10 @@ const HELP = [
   <li><b>Підключення (один раз, робить власник).</b> Потрібні вже підключені «Prom» і/або «Rozetka» (розділи вище). У Prom токену потрібне право «Чат: Читання та запис» (кабінет Prom: «Налаштування» → «Керування API-токенами»), у Rozetka менеджеру — права «Перегляд переписки» і «Відповідь на повідомлення». Потім «Налаштування» → «Реквізити ФОП» → блок «Чати Prom і Rozetka» → «Скопіювати SQL», вставити в Supabase → SQL Editor → New query і натиснути Run. Окремих токенів не потрібно, і на сайт вони не потрапляють. Блок налаштувань бачить лише власник; працювати з чатами можуть усі користувачі програми.</li>
   <li>У програмі-файлі на комп’ютері (без хмари) вкладки «Чати» немає.</li></ol>`},
  {id:'checkbox', t:'Checkbox: фіскальні чеки', h:`<p>У хмарній версії розділ «Онлайн продажі» створює фіскальні чеки через програмний РРО <b>Checkbox</b> на касі ФОП, який продає онлайн. Чек іде в податкову відразу (якщо каса робоча, а не тестова).</p>
-  <ol><li><b>Чек продажу.</b> Відкрийте замовлення і натисніть «Фіскальний чек». У вікні видно товари й суму чеку. Виберіть форму оплати: «Безготівкова» (картка, оплата на рахунок), «Післяплата Нова пошта» (накладений платіж або «Контроль оплати») чи «Готівка». Програма сама пропонує післяплату, якщо в посилці Нової пошти є накладений платіж. За бажанням поставте «Надіслати чек на e-mail» (адреса береться з картки покупця; нова адреса запишеться в картку) або «SMS покупцю» (це платна послуга Checkbox). Натисніть «Створити фіскальний чек» і ще раз для підтвердження.</li>
+  <ol><li><b>Фіскалізувати оплачене замовлення (як у Rozetka).</b> Коли замовлення оплачене (є дата оплати або Нова пошта підтвердила, що гроші отримано) і чеку ще немає, у списку замовлень у стовпці «Стан» з’являється кнопка <b>«Фіскалізувати»</b>, а в картці замовлення — синя кнопка «Фіскалізувати» замість «Фіскальний чек». Натисніть її: відкриється вікно «Підтвердіть фіскалізацію чека по замовленню № …» із сумою чеку і формою оплати. Натисніть «Підтвердити» — чек створюється. Форма оплати ставиться сама: якщо в посилці Нової пошти є накладений платіж або «Контроль оплати» — <b>безготівкова NovaPay</b>, інакше — <b>безготівкова</b> (картка, оплата на рахунок). Щоб вибрати готівку чи надіслати чек на e-mail або SMS, натисніть у цьому вікні «Інші параметри…».</li>
+  <li><b>Чек продажу з вибором параметрів.</b> Для неоплаченого замовлення відкрийте його і натисніть «Фіскальний чек». У вікні видно товари й суму чеку. Виберіть форму оплати: «Безготівкова» (картка, оплата на рахунок), «Безготівкова NovaPay» (післяплата Нової пошти: накладений платіж або «Контроль оплати») чи «Готівка». Програма сама пропонує післяплату, якщо в посилці Нової пошти є накладений платіж. За бажанням поставте «Надіслати чек на e-mail» (адреса береться з картки покупця; нова адреса запишеться в картку) або «SMS покупцю» (це платна послуга Checkbox). Натисніть «Створити фіскальний чек» і ще раз для підтвердження.</li>
   <li><b>Що буде далі.</b> За кілька секунд у картці замовлення з’явиться рядок «Фіскальний чек продажу: № … від …» з посиланнями «відкрити чек» (чек Checkbox) і «у податковій». У списку замовлень у стовпці «Стан» стоїть позначка «Чек ✓» (зелена), «Чек: надсилається» (жовта) або «Чек: помилка» (червона, причина видна при наведенні й у картці). Якщо чек не створено через помилку, виправте її і натисніть «Створити чек ще раз». Якщо Checkbox не встиг відповісти, нічого не робіть: програма сама перевірить чек, а сервер хмари доведе його до кінця, навіть коли програму закрито. Двічі той самий чек не створиться.</li>
-  <li><b>Автоматичний чек після оплати через Нову пошту.</b> Якщо в «Налаштування» → «Checkbox» увімкнено «Створювати чек „Післяплата Нова пошта“ автоматично», сервер хмари сам створює чек, щойно Нова пошта підтвердила, що гроші накладеного платежу чи «Контролю оплати» отримано (ті самі статуси, за якими програма ставить дату оплати; перевірка кожні 15 хвилин). Працює навіть тоді, коли програма ніде не відкрита. Чек створюється лише для замовлень «Онлайн продажі» з ТТН, які не скасовано і для яких чеку ще немає, і лише для оплат, що надійшли після ввімкнення (за старими оплатами чеки не створюються). Двох чеків на одне замовлення не буде: якщо чек уже створено вручну, автоматичного не буде, а кнопка «Фіскальний чек» не створить другого, якщо автоматичний уже в роботі. У картці такого замовлення біля чеку написано «створено автоматично після оплати через Нову пошту». Позначка «Чек ✓» у списку з’являється протягом кількох хвилин.</li>
+  <li><b>Автоматичний чек після оплати через Нову пошту.</b> Якщо в «Налаштування» → «Checkbox» увімкнено «Створювати чек „Безготівкова NovaPay“ (післяплата Нова пошта) автоматично», сервер хмари сам створює чек, щойно Нова пошта підтвердила, що гроші накладеного платежу чи «Контролю оплати» отримано (ті самі статуси, за якими програма ставить дату оплати; перевірка кожні 15 хвилин). Працює навіть тоді, коли програма ніде не відкрита. Чек створюється лише для замовлень «Онлайн продажі» з ТТН, які не скасовано і для яких чеку ще немає, і лише для оплат, що надійшли після ввімкнення (за старими оплатами чеки не створюються). Двох чеків на одне замовлення не буде: якщо чек уже створено вручну, автоматичного не буде, а кнопка «Фіскальний чек» не створить другого, якщо автоматичний уже в роботі. У картці такого замовлення біля чеку написано «створено автоматично після оплати через Нову пошту». Позначка «Чек ✓» у списку з’являється протягом кількох хвилин.</li>
   <li><b>Чек повернення.</b> Коли покупець повертає товар, оформіть «Повернення від покупця» (підстава: замовлення з фіскальним чеком), збережіть його і натисніть у картці повернення «Чек повернення». Чек повернення посилається на чек продажу. Форма оплати має бути та сама, що в чеку продажу. Видалити чи змінити створений чек не можна: продаж скасовується лише чеком повернення.</li>
   <li><b>Зміна.</b> Окремо відкривати зміну не треба: вона відкривається сама перед першим чеком дня. Закривається сама щодня у вказаний час (типово о 22:00 за Києвом), якщо цього дня були чеки. Закрити раніше можна кнопкою «Закрити зміну» на вкладці «Замовлення» розділу «Онлайн продажі» або в «Налаштування» → «Checkbox». Поруч видно, чи відкрита зміна.</li>
   <li><b>Чеки, створені не з програми.</b> Сервер хмари кожні 10 хвилин забирає з Checkbox список усіх чеків цієї каси за останні 3 дні, і ті, що створено в кабінеті Checkbox, через Prom, Rozetka чи інший сервіс. Програма сама прив’язує такий чек до замовлення «Онлайн продажі» без чеку: за № замовлення Prom чи Rozetka в тексті чеку, а якщо його немає — за тією самою сумою (дата чеку від дати замовлення до +30 днів, і лише коли таке замовлення одне або одне найкраще збігається за товарами). У картці замовлення біля чеку написано «створено не з програми… прив’язано автоматично за сумою» і є кнопка «Відв’язати» (натиснути двічі), якщо програма помилилась. Чеки, для яких замовлення не знайдено, видно в «Налаштування» → «Checkbox» → «Чеки без замовлення»: впишіть № замовлення і натисніть «Прив’язати». Чеки там згруповано по днях: у рядку дня видно дату, суму і кількість чеків; натисніть на рядок дня, щоб розгорнути або згорнути його чеки (спочатку розгорнуто лише найновіший день), або кнопки «Розгорнути все» / «Згорнути все». Чеки повернення сюди не потрапляють.</li>
@@ -3768,7 +3879,8 @@ const HELP = [
   <ol><li>Натисніть «+ Нове замовлення». Номер ставиться наступний по порядку. Якщо двоє на різних пристроях майже одночасно створили замовлення з однаковим номером, після обміну з хмарою (до 20 секунд) номер лишається за раніше створеним, а пізніше отримує наступний вільний номер; так само на всіх пристроях. Номери замовлень, старших за 3 дні, не змінюються.</li>
   <li><b>Час замовлення</b> стоїть поруч із датою (у списку — під датою), список і сортування за колонкою «Дата» враховують час. Для нового замовлення ставиться поточний час, його можна змінити. У замовленнях з Prom і Rozetka — час, коли покупець оформив замовлення (уже створеним замовленням він допишеться сам під час наступної перевірки маркетплейсу, якщо замовлення ще в переліку останніх 45 днів), у реалізаціях з 1С — час документа 1С (для вже імпортованих раніше реалізацій час з’явиться, якщо імпортувати той самий файл ще раз: нових замовлень не додасться, програма лише допише час).</li>
   <li><b>Покупець</b> — поле з пошуком: почніть вводити перші літери прізвища чи назви (або ЄДРПОУ), і програма покаже відповідних покупців; виберіть потрібного зі списку. Якщо введеному тексту відповідає один покупець, він вибирається сам, коли переходите до наступного поля. <b>Новий покупець</b>: якщо такого імені немає в довіднику, після виходу з поля відкриваються поля «Назва покупця» (уже з введеним текстом) і «ЄДРПОУ / РНОКПП»; те саме роблять кнопка «+ Новий» під полем і пункт «+ Новий покупець…» у списку. Під час збереження замовлення покупець додається в довідник. Якщо в покупця вже є місто й відділення, вони підставляються самі.</li>
-  <li>У рядку товару почніть вводити назву або артикул: зі списку підставляються артикул, код УКТ ЗЕД, одиниця й остання ціна продажу. У списку біля кожного товару видно артикул і <b>наявний залишок</b>, а після вибору під назвою в рядку написано «Залишок: N» (червоним, якщо товару немає) і скільки товару чекає відвантаження в інших замовленнях. Залишок рахується в межах розділу («Продажі з ПДВ» або «Онлайн продажі»); те саме видно в рядках надходжень і списань. Ціни вводяться <b>з ПДВ</b>. Новий товар сам потрапляє в довідник «Товари».</li>
+  <li>У рядку товару почніть вводити назву або артикул: зі списку підставляються артикул, код УКТ ЗЕД, одиниця й остання ціна продажу. У списку біля кожного товару видно артикул і <b>наявний залишок</b>, а після вибору під назвою в рядку написано «Залишок: N» (червоним, якщо товару немає) і скільки товару чекає відвантаження в інших замовленнях. Залишок рахується в межах розділу («Продажі з ПДВ» або «Онлайн продажі»); те саме видно в рядках надходжень і списань. Якщо в довіднику «Товари» кілька карток з однаковою назвою (різні артикули), у списку це <b>одна позиція із сумарним залишком</b> (біля неї перелічено всі артикули), під назвою в рядку теж сумарний залишок, а в дужках — скільки за кожним артикулом; вибирається картка, де залишок найбільший. Ціни вводяться <b>з ПДВ</b>. Новий товар сам потрапляє в довідник «Товари».</li>
+  <li><b>Рядки товарів</b> (у замовленні, надходженні й списанні). Унизу таблиці завжди є порожній рядок для нового товару: щойно ви почали його заповнювати, нижче сам з’являється наступний порожній рядок, а вікно за потреби прокручується вниз. Кнопка «+ рядок» більше не потрібна. Порожній рядок, який ви не заповнили, не зберігається. Стрілки <b>▲ ▼</b> ліворуч від рядка переміщують товар вище чи нижче (у такому порядку товари будуть у рахунку й накладній). Жирний хрестик <b>×</b> у заголовку таблиці (над хрестиками рядків) прибирає <b>всі товари одразу</b>: натисніть його, а потім ще раз, коли з’явиться «Прибрати всі?». Хрестик у рядку прибирає лише цей рядок. Зміни записуються після «Зберегти».</li>
   <li>У блоці «Хід замовлення» ставте дати: рахунок виставлено, оплата, відвантаження. Стан замовлення змінюється сам: «Нове» → «Рахунок виставлено» → «Оплачено · відвантажити» або «Відвантажено · чекає оплати» → «Виконано».</li>
   <li>Якщо замовлення скасовано, позначте «Замовлення скасовано» і вкажіть причину. Скасовані замовлення не потрапляють у звіти й залишки.</li>
   <li><b>Повторне замовлення для постійного покупця.</b> Є три способи: кнопка <b>«Повторити»</b> внизу картки замовлення; пункт <b>«Повторити замовлення»</b> у меню з принтером у кінці рядка; кнопка <b>«Повторити останнє замовлення»</b> у картці покупця (довідник «Покупці»). Відкривається нове замовлення з тим самим покупцем, доставкою, телефоном, товарами й кількістю. Дати, ТТН, чек і примітка не копіюються, номер і час ставляться нові. Ціна кожного товару — <b>остання ціна продажу</b> цього товару в розділі (без скасованих замовлень); якщо вона відрізняється від ціни в тому замовленні, угорі картки написано, що змінилося («було → стало»). Назва товару береться з довідника «Товари». Під кожним рядком видно залишок, тож одразу видно, чого бракує. Кількість і товари можна змінити перед збереженням; поки не натиснуто «Зберегти», замовлення не створюється. Для замовлень з Prom чи Rozetka поле «Платформа» лишається порожнім, бо повторне замовлення зазвичай приходить напряму.</li>
@@ -3790,7 +3902,8 @@ const HELP = [
   <li>Для замовлень, перенесених з Excel, номер ПН відновлено за датою оплати (позначка «з Excel»).</li></ol>`},
  {id:'supplies', t:'Надходження', h:`<ol><li>Вкладка «Надходження» — прихідні накладні постачальників. Натисніть «+ Надходження», вкажіть дату, номер, постачальника і товари з цінами <b>з ПДВ</b>.</li>
   <li>Поле «Під замовлення» прив’язує надходження до замовлення покупця: тоді в звіті собівартість цього замовлення береться саме з цієї накладної. Кнопка «Заповнити з замовлення» переносить товари замовлення.</li>
-  <li>З вікна замовлення можна одразу створити надходження кнопкою «+ Надходження під замовлення».</li></ol>`},
+  <li>З вікна замовлення можна одразу створити надходження кнопкою «+ Надходження під замовлення».</li>
+  <li><b>Дублювати.</b> У списку надходжень у стовпці «Замовлення» кожен рядок має кнопку «Дублювати»: вона відкриває нове надходження з тим самим постачальником, товарами, кількістю й цінами (і позначками «Б/г» та «без ПДВ»). Дата — сьогодні, номер поставиться сам (або впишіть номер накладної), прив’язки до замовлення немає. Перевірте й натисніть «Зберегти».</li></ol>`},
  {id:'returns', t:'Повернення постачальнику', h:`<ol><li>Вкладка «Повернення постачальнику» → «+ Повернення», або у вікні надходження кнопка «Повернути постачальнику…».</li>
   <li>Виберіть постачальника, потім <b>підставу</b> — надходження (накладну), за яким товар отримано. Підстава обов’язкова: без неї повернення не збережеться. Список товарів показує лише товари цієї накладної і скільки ще можна повернути; виберіть товар і натисніть «+ Додати». Кількість і ціну можна змінити, але повернути більше, ніж отримано за накладною (з урахуванням інших повернень за нею), програма не дасть. У списку повернень є колонка «Підстава». Старим поверненням і поверненням з 1С без підстави програма сама підставила останнє надходження того самого товару від того самого постачальника до дати повернення.</li>
   <li>Надходження, яке є підставою повернення, не можна видалити, поки є це повернення.</li>
@@ -3970,7 +4083,7 @@ const HELP_GROUPS = [
 ];
 const HELP_KW = {
  about:'призначення, що вміє, огляд, загальна система, пдв',
- menu:'навігація, розділи, план виручки, меню, лічильники, групи, вкладки, кілька розділів, відкрити в новій вкладці, закрити вкладку, перемикання розділів',
+ menu:'навігація, розділи, план виручки, меню, лічильники, групи, вкладки, кілька розділів, відкрити в новій вкладці, закрити вкладку, перемикання розділів, вікно, картка, недозаповнене, повернутися до вікна',
  data:'збереження, хмара, синхронізація, копія, zip, бекап, перший запуск, вхід, телефон',
  np:'нова пошта, статус посилки, відстеження, доставка, оплачено, відвантажено, бізнес-кабінет, ключ api',
  ttn:'створити ттн, наклейка, етикетка, відправлення, посилка, накладна нової пошти',
