@@ -285,11 +285,28 @@ th.tf-s[data-sort="▲"]::after,th.tf-s[data-sort="▼"]::after{content:" " attr
 /* build 43: у формах друку й PDF таблиці мають тонкі границі (0,5 pt) */
 .dp table,.dp th,.dp td{border-width:.5pt!important}
 .dp table{border-collapse:collapse}
+
+/* ===== вкладки розділів угорі (як у браузері) ===== */
+header{flex-wrap:wrap;row-gap:10px}
+.app-tabs{order:-1;flex:0 0 100%;display:flex;align-items:center;gap:5px;min-width:0;overflow-x:auto;scrollbar-width:thin;margin:-6px 0 -2px;padding:1px 0 3px}
+.app-tabs[hidden]{display:none}
+.apt{display:flex;align-items:center;gap:3px;flex:0 1 auto;min-width:64px;max-width:230px;padding:4px 4px 4px 11px;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.55);color:var(--muted);font-size:12.5px;font-weight:600;cursor:pointer;user-select:none;white-space:nowrap;transition:background .15s,box-shadow .3s}
+.apt span{overflow:hidden;text-overflow:ellipsis;padding:1px 0}
+.apt:hover{background:#fff;color:var(--text)}
+.apt.on{background:#fff;color:var(--accent);border-color:var(--accent);box-shadow:0 1px 4px rgba(0,0,0,.08);cursor:default}
+.apt:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.apt.apt-new{box-shadow:0 0 0 3px var(--accent-soft)}
+.apt-x{flex:none;border:0;background:none;color:inherit;font-size:16px;line-height:1;width:20px;height:20px;border-radius:6px;padding:0;cursor:pointer;opacity:.55}
+.apt-x:hover{background:var(--line);opacity:1}
+.apt-all{flex:none;margin-left:auto;border:0;background:none;color:var(--muted);font-size:12px;cursor:pointer;padding:4px 8px;border-radius:7px;white-space:nowrap}
+.apt-all:hover{background:var(--line);color:var(--text)}
+@media (max-width:640px){.apt{flex:none;max-width:170px}.apt-all{margin-left:4px}}
+@media print{.app-tabs{display:none!important}}
 </style>
 <script src="config.js"></script><script src="supabase.js"></script><script>window.ZV_CLOUD_APP = {app:'z9119', title:'Постачання та замовлення', zipPrefix:'Онлайн 9119 копія', zipDir:'data-9119', other:{href:'index.html', title:'Звітність'}, bkDir:'backup-9119', prevKey:'z9119-data-prev',
    norm:d => normData(d), isEmpty:D => !((D.orders||[]).length || (D.products||[]).length),
    summary:(D, n) => [['замовлень', n('orders')], ['товарів', n('products')], ['покупців', n('customers')], ['надходжень', n('supplies')]].filter(x => x[1]).map(x => x[0]+' '+x[1]).join(', '),
-   help:[{tRe:/Перший запуск і збереження/, t:'Збереження даних у хмарі', h:"<ol><li><b>Хмарна версія.</b> Програма відкривається за посиланням у браузері на будь-якому пристрої (комп’ютер, телефон, планшет). Дані зберігаються в хмарній базі даних, а не в папці на комп’ютері.</li>\n<li><b>Значок на головному екрані.</b> Програму можна додати на головний екран як окремий застосунок: на iPhone/iPad у Safari «Поділитися» → «На екран „Додому“», на Android і в Chrome/Edge меню браузера → «Встановити застосунок». Значок програми бірюзовий з коробкою, у «Звітності» фіолетовий зі стовпчиками.</li>\n  <li><b>Робота з телефону.</b> На телефоні програма сама перебудовується під вузький екран: меню відкривається кнопкою <b>☰</b> угорі ліворуч і ховається після вибору вкладки; стан збереження показує кольорова крапка праворуч (зелена означає «збережено», помаранчева «зберігаю…»); широкі таблиці й таблиця товарів у замовленні чи надходженні гортаються пальцем вбік у своїй рамці; вікна з формами відкриваються на всю ширину, поля стоять одне під одним; поля введення мають більший шрифт, щоб iPhone не збільшував сторінку під час набору.</li>\n  <li><b>Вхід.</b> На кожному пристрої один раз увійдіть своєю поштою й паролем. Власник змінює пароль на вкладці <b>Дані</b>. Працівник пароль не змінює: його задає власник.</li>\n  <li><b>Збереження автоматичне.</b> Кожна зміна сама зберігається в хмару за секунду-дві, нічого натискати не треба. Угорі видно стан «☁ Збережено в хмарі». Зміни з інших пристроїв з’являються протягом 20 секунд.</li>\n  <li><b>Ліміти хмари</b> спільні для всіх програм і показуються лише у «Звітності» (значок «Ліміти» угорі біля «Збережено в хмарі»). Тут їх немає.</li>\n  <li><b>Без інтернету</b> працювати можна далі: зміни надішлються, щойно з’явиться зв’язок. Не закривайте вкладку, доки не побачите «Збережено в хмарі».</li>\n  <li><b>Дані з архіву .zip.</b> Старий архів «Онлайн 9119 копія ….zip» можна завантажити на вкладці <b>Дані</b> → «Відновити з архіву на пристрої…».</li>\n  <li><b>Резервні копії.</b> Щодня програма сама робить копію в хмарі, зберігаються останні 30. На вкладці <b>Дані</b> кожну копію можна завантажити або відновити, а також завантажити копію собі (.zip). Щоденну ZIP-копію собі на пристрій робіть у «Звітності»: її кнопка «Зробити щоденну ZIP копію» завантажує одну копію всіх програм, і дані цієї програми потрапляють туди в папку data-9119. Тут такої кнопки й нагадування немає. Відновити цю програму можна і з такої спільної копії: вона бере з архіву лише свою папку. У хмарі копії лежать під закодованим латинським іменем (сховище не приймає кирилицю), але в переліку й у завантаженому файлі назва українська.</li>\n  <li><b>Звіт для «Звітності»</b> передається сам: після кожної зміни замовлень звіт за всі місяці оновлюється в хмарі й автоматично з’являється у «Звітності» в «Доходи КВВ» → «Онлайн-замовлення 9119». Тому окремої вкладки «Звіт для Книги» в меню немає.</li>\n  <li><b>Підказки.</b> Наведіть мишку на кнопку, і з’явиться коротка підказка, що вона робить.</li>\n  <li><b>Кілька користувачів.</b> Власник «Звітності» може дати іншій людині доступ лише до цієї програми (у «Звітності»: Дані → «Доступ для інших користувачів»). Ця людина бачить і змінює ті самі дані 9119, а «Звітність» їй недоступна. Вкладку <b>Дані</b> (резервні копії, відновлення) бачить лише власник; працівник не може змінити пароль і має внизу лівого меню лише «Вийти з акаунта». Працювати можна одночасно: зміни одне одного з’являються протягом 20 секунд. Якщо двоє одночасно (протягом цих 20 секунд) створять нові замовлення, вони можуть отримати однаковий номер: тоді один номер виправте вручну.</li></ol>"}]};</script><script src="cloud.js?v=1796737865"></script><script src="tips.js?v=1796737865"></script>
+   help:[{tRe:/Перший запуск і збереження/, t:'Збереження даних у хмарі', h:"<ol><li><b>Хмарна версія.</b> Програма відкривається за посиланням у браузері на будь-якому пристрої (комп’ютер, телефон, планшет). Дані зберігаються в хмарній базі даних, а не в папці на комп’ютері.</li>\n<li><b>Значок на головному екрані.</b> Програму можна додати на головний екран як окремий застосунок: на iPhone/iPad у Safari «Поділитися» → «На екран „Додому“», на Android і в Chrome/Edge меню браузера → «Встановити застосунок». Значок програми бірюзовий з коробкою, у «Звітності» фіолетовий зі стовпчиками.</li>\n  <li><b>Робота з телефону.</b> На телефоні програма сама перебудовується під вузький екран: меню відкривається кнопкою <b>☰</b> угорі ліворуч і ховається після вибору вкладки; стан збереження показує кольорова крапка праворуч (зелена означає «збережено», помаранчева «зберігаю…»); широкі таблиці й таблиця товарів у замовленні чи надходженні гортаються пальцем вбік у своїй рамці; вікна з формами відкриваються на всю ширину, поля стоять одне під одним; поля введення мають більший шрифт, щоб iPhone не збільшував сторінку під час набору.</li>\n  <li><b>Вхід.</b> На кожному пристрої один раз увійдіть своєю поштою й паролем. Власник змінює пароль на вкладці <b>Дані</b>. Працівник пароль не змінює: його задає власник.</li>\n  <li><b>Збереження автоматичне.</b> Кожна зміна сама зберігається в хмару за секунду-дві, нічого натискати не треба. Угорі видно стан «☁ Збережено в хмарі». Зміни з інших пристроїв з’являються протягом 20 секунд.</li>\n  <li><b>Ліміти хмари</b> спільні для всіх програм і показуються лише у «Звітності» (значок «Ліміти» угорі біля «Збережено в хмарі»). Тут їх немає.</li>\n  <li><b>Без інтернету</b> працювати можна далі: зміни надішлються, щойно з’явиться зв’язок. Не закривайте вкладку, доки не побачите «Збережено в хмарі».</li>\n  <li><b>Дані з архіву .zip.</b> Старий архів «Онлайн 9119 копія ….zip» можна завантажити на вкладці <b>Дані</b> → «Відновити з архіву на пристрої…».</li>\n  <li><b>Резервні копії.</b> Щодня програма сама робить копію в хмарі, зберігаються останні 30. На вкладці <b>Дані</b> кожну копію можна завантажити або відновити, а також завантажити копію собі (.zip). Щоденну ZIP-копію собі на пристрій робіть у «Звітності»: її кнопка «Зробити щоденну ZIP копію» завантажує одну копію всіх програм, і дані цієї програми потрапляють туди в папку data-9119. Тут такої кнопки й нагадування немає. Відновити цю програму можна і з такої спільної копії: вона бере з архіву лише свою папку. У хмарі копії лежать під закодованим латинським іменем (сховище не приймає кирилицю), але в переліку й у завантаженому файлі назва українська.</li>\n  <li><b>Звіт для «Звітності»</b> передається сам: після кожної зміни замовлень звіт за всі місяці оновлюється в хмарі й автоматично з’являється у «Звітності» в «Доходи КВВ» → «Онлайн-замовлення 9119». Тому окремої вкладки «Звіт для Книги» в меню немає.</li>\n  <li><b>Підказки.</b> Наведіть мишку на кнопку, і з’явиться коротка підказка, що вона робить.</li>\n  <li><b>Кілька користувачів.</b> Власник «Звітності» може дати іншій людині доступ лише до цієї програми (у «Звітності»: Дані → «Доступ для інших користувачів»). Ця людина бачить і змінює ті самі дані 9119, а «Звітність» їй недоступна. Вкладку <b>Дані</b> (резервні копії, відновлення) бачить лише власник; працівник не може змінити пароль і має внизу лівого меню лише «Вийти з акаунта». Працювати можна одночасно: зміни одне одного з’являються протягом 20 секунд. Якщо двоє одночасно (протягом цих 20 секунд) створять нові замовлення, вони можуть отримати однаковий номер: тоді один номер виправте вручну.</li></ol>"}]};</script><script src="cloud.js?v=1796739242"></script><script src="tips.js?v=1796739242"></script>
 </head>
 <body>
 <aside>
@@ -299,7 +316,7 @@ th.tf-s[data-sort="▲"]::after,th.tf-s[data-sort="▼"]::after{content:" " attr
   <div class="side-ver" id="sideVer"></div>
 </aside>
 <div class="wrap">
-<header><h1 id="pageTitle">Замовлення</h1><div id="saveState" class="save-st"></div></header>
+<header><div id="appTabs" class="app-tabs" role="tablist" aria-label="Відкриті розділи" title="Відкриті розділи. Ctrl+клік (⌘+клік) або клік коліщатком у меню — відкрити розділ у новій вкладці" hidden></div><h1 id="pageTitle">Замовлення</h1><div id="saveState" class="save-st"></div></header>
 <div id="planBar"></div>
 <div id="fileBanner"></div>
 <main id="view"></main>
@@ -311,7 +328,7 @@ th.tf-s[data-sort="▲"]::after,th.tf-s[data-sort="▼"]::after{content:" " attr
 <script>
 "use strict";
 /* ============ Постачання та замовлення (раніше «Онлайн-замовлення 9119»): облік замовлень з ПДВ (ФОП КВВ) ============ */
-const APP_BUILD = 62;
+const APP_BUILD = 63;
 const APP_NAME = 'Постачання та замовлення';
 const LS_KEY = 'z9119-data', IDB_NAME = 'z9119';
 const DATA_ROOT = 'data-9119', BK_ROOT = 'backup-9119', BK_KEEP = 30;
@@ -939,7 +956,8 @@ function renderNav(){ const work = S.data.orders.filter(o=>!o.cancel && orderSta
       if(!sg) return items.map(btn).join('');
       const sc = !!st.sub[sg], act = items.some(x=>x[0]===S.tab);
       return `<div class="nav-sub${sc?' closed':''}${act?' has-active':''}" data-s="${esc(sg)}"><div class="nav-sh" role="button" tabindex="0" title="Згорнути / розгорнути"><span>${sg}</span>${sc?hidBadge(items):''}${NAV_CH}</div><div class="nav-si">${items.map(btn).join('')}</div></div>`; }).join('')}</div></div>`; }).join('');
-  $('tabs').querySelectorAll('button[data-tab]').forEach(b=>b.onclick = ()=>{ S.tab = b.dataset.tab; try{ localStorage.setItem('z9119-tab', S.tab); }catch(e){} render(); }); }
+  $('tabs').querySelectorAll('button[data-tab]').forEach(b=>{ b.onauxclick = ev=>{ if(ev.button===1){ ev.preventDefault(); aptBg(b.dataset.tab); } }; b.onmousedown = ev=>{ if(ev.button===1) ev.preventDefault(); }; }); /* Ctrl/⌘+клік чи коліщатко — у новій вкладці у фоні */
+  $('tabs').querySelectorAll('button[data-tab]').forEach(b=>b.onclick = ev=>{ if(ev && (ev.ctrlKey || ev.metaKey) && aptBg(b.dataset.tab)) return; S.tab = b.dataset.tab; try{ localStorage.setItem('z9119-tab', S.tab); }catch(e){} render(); }); }
 function navToggle(h){ const st = navState();
   if(h.classList.contains('nav-g')){ const sec = h.parentElement; st.open = sec.classList.contains('closed') ? sec.dataset.g : ''; }
   else { const sub = h.parentElement, k = sub.dataset.s; if(sub.classList.contains('closed')) delete st.sub[k]; else st.sub[k] = 1; }
@@ -1213,10 +1231,10 @@ function z9PlanBar(){ const el = $('planBar'); if(!el) return; let I = null; try
     <div class="pb-bar" aria-label="Виконання плану"><i style="width:${Math.min(100, I.pct*100).toFixed(1)}%"></i><em style="left:${(I.expPct*100).toFixed(1)}%"></em></div>
     <div class="pb-i"><span>Прогноз на кінець місяця</span><b class="${cls(I.fpct)}">${m0(I.fc)} · ${p1(I.fpct)}</b></div>
     <div class="pb-i"><span>${I.left > 0 ? 'Лишилось до плану' : 'План виконано'}</span><b>${I.left > 0 ? `${m0(I.left)} <small>· по ${m0(I.perDay)}/день</small>` : '✓'}</b></div>`; }
-function render(){ try{ if(dedupeOrderNos()) save(); }catch(e){ console.warn(e); } if(OWN_TABS.includes(S.tab) && !isOwn9() && own9Ready()) S.tab = 'n9orders'; renderNav(); fillLists(); $('pageTitle').textContent = (isN9() ? 'Онлайн продажі · ' : '') + (TITLES[S.tab] || 'Замовлення');
+function render(){ try{ if(dedupeOrderNos()) save(); }catch(e){ console.warn(e); } if(OWN_TABS.includes(S.tab) && !isOwn9() && own9Ready()) S.tab = 'n9orders'; try{ aptSync(); }catch(e){ console.warn(e); } renderNav(); fillLists(); $('pageTitle').textContent = (isN9() ? 'Онлайн продажі · ' : '') + (TITLES[S.tab] || 'Замовлення');
   const fn = {chlog:renderChLog9, n9anal:renderN9Anal, n9orders:renderOrders, n9np:renderNpu, n9cret:renderCret, n9supplies:renderSupplies, n9returns:renderReturns, n9wo:renderWo, n9stock:renderStock, n9move:renderMove, n9inv:renderInv, chats:renderChats, orders:renderOrders, pn:renderPn, report:renderReport, supplies:renderSupplies, returns:renderReturns, stock:renderStock,
     products:renderProducts, customers:renderCustomers, suppliers:renderSuppliers, settings:renderSettings, data:renderData, trash:renderTrash, help:renderHelp}[S.tab] || renderOrders;
-  if(OWN_TABS.includes(S.tab) && !isOwn9()) view().innerHTML = '<div class="panel"><p class="hint">Завантаження…</p></div>'; else fn(); markSave(); z9PlanBar(); }
+  if(OWN_TABS.includes(S.tab) && !isOwn9()) view().innerHTML = '<div class="panel"><p class="hint">Завантаження…</p></div>'; else fn(); try{ aptAfter(); }catch(e){ console.warn(e); } markSave(); z9PlanBar(); }
 function openDlg(html, wide){ const d = $('dlg'); d.className = wide ? 'wide' : ''; $('dlgForm').innerHTML = html; d.querySelectorAll('input[data-ph]').forEach(phMark); d.showModal(); if(typeof kbdSave==='function') kbdSave(); setTimeout(listHints, 0); return d; }
 /* поля з підбором зі списку: підказка, що список відкривається Alt+↓ (у полях форми — значок біля назви поля) */
 function listHints(){ $('dlgForm').querySelectorAll('input[list]').forEach(inp=>{ if(inp.dataset.lh) return; inp.dataset.lh = '1';
@@ -1227,6 +1245,66 @@ const closeDlg = () => $('dlg').close();
 function armDel(btn, fn, ask){ btn.onclick = ev=>{ ev.preventDefault(); if(btn.dataset.armed){ fn(); return; } btn.dataset.armed = '1'; const t = btn.textContent; btn.textContent = ask || 'Точно видалити?'; btn.classList.add('danger');
   setTimeout(()=>{ if(btn.isConnected){ delete btn.dataset.armed; btn.textContent = t; } }, 3500); }; }
 
+/* ============ вкладки розділів угорі (як у браузері): кілька розділів відкрито одночасно ============ */
+/* розділ з меню відкривається у своїй вкладці (або перемикає на вже відкриту); Ctrl/⌘+клік чи клік коліщатком у меню — нова вкладка у фоні.
+   Список і порядок вкладок пам'ятаються в браузері (на кожному пристрої свій); прокрутка й місяць — свої в кожній вкладці до перезавантаження сторінки. */
+const APT = {cfg:null, list:[], cur:'', lastM:null, sw:false, n:0, max:12, drag:-1};
+const aptItem = t => APT.list.find(x=>x.t===t);
+function aptStore(){ try{ localStorage.setItem(APT.cfg.key, JSON.stringify(APT.list.map(x=>x.t))); }catch(e){} }
+function aptInit(cfg){ APT.cfg = cfg;
+  try{ const v = JSON.parse(localStorage.getItem(cfg.key)||'[]'); if(Array.isArray(v)) APT.list = v.filter((t,i,a)=>typeof t==='string' && a.indexOf(t)===i).slice(0, APT.max).map(t=>({t, u:0})); }catch(e){}
+  const bar = document.getElementById('appTabs'); if(!bar) return;
+  const tabOf = ev => ev.target.closest('[data-apt]');
+  bar.addEventListener('click', ev=>{ const x = ev.target.closest('[data-aptx]'); if(x){ ev.stopPropagation(); aptClose(x.dataset.aptx); return; }
+    if(ev.target.closest('[data-aptall]')){ aptCloseOthers(); return; }
+    const b = tabOf(ev); if(b && b.dataset.apt!==APT.cur) APT.cfg.go(b.dataset.apt); });
+  bar.addEventListener('keydown', ev=>{ const b = tabOf(ev); if(b && ev.target===b && (ev.key==='Enter' || ev.key===' ')){ ev.preventDefault(); if(b.dataset.apt!==APT.cur) APT.cfg.go(b.dataset.apt); }
+    if(b && ev.target===b && ev.key==='Delete'){ ev.preventDefault(); aptClose(b.dataset.apt); } });
+  bar.addEventListener('mousedown', ev=>{ if(ev.button===1 && tabOf(ev)) ev.preventDefault(); });
+  bar.addEventListener('auxclick', ev=>{ const b = tabOf(ev); if(ev.button===1 && b){ ev.preventDefault(); aptClose(b.dataset.apt); } });
+  bar.addEventListener('dragstart', ev=>{ const b = tabOf(ev); if(!b) return; APT.drag = APT.list.findIndex(x=>x.t===b.dataset.apt); try{ ev.dataTransfer.effectAllowed = 'move'; ev.dataTransfer.setData('text/plain', b.dataset.apt); }catch(e){} });
+  bar.addEventListener('dragover', ev=>{ if(APT.drag>=0 && tabOf(ev)) ev.preventDefault(); });
+  bar.addEventListener('drop', ev=>{ const b = tabOf(ev); if(APT.drag<0 || !b) return; ev.preventDefault();
+    const to = APT.list.findIndex(x=>x.t===b.dataset.apt); if(to>=0 && to!==APT.drag){ const [it] = APT.list.splice(APT.drag, 1); APT.list.splice(to, 0, it); aptStore(); }
+    APT.drag = -1; aptBar(); });
+  bar.addEventListener('dragend', ()=>{ APT.drag = -1; });
+  window.addEventListener('scroll', ()=>{ const it = aptItem(APT.cur); if(it && !APT.sw) it.y = window.scrollY; }, {passive:true}); }
+/* на початку кожного render(): вкладка для поточного розділу; при перемиканні — місяць цієї вкладки (якщо перехід сам не задав інший місяць) */
+function aptSync(){ const c = APT.cfg; if(!c) return; const bar = document.getElementById('appTabs');
+  if(c.off && c.off()){ if(bar){ bar.hidden = true; bar.innerHTML = ''; } APT.sw = false; return; }
+  const t = c.get(), prev = APT.cur; APT.sw = t!==prev;
+  if(APT.sw){ let it = aptItem(t);
+    if(!it){ it = {t, u:0}; const i = APT.list.findIndex(x=>x.t===prev); APT.list.splice(i<0 ? APT.list.length : i+1, 0, it); }
+    if(c.month && prev && it.m && c.month()===APT.lastM) c.month(it.m);
+    it.u = ++APT.n; APT.cur = t; aptTrim(); aptStore(); }
+  const it = aptItem(t); if(c.month){ it.m = c.month(); APT.lastM = it.m; }
+  aptBar(); }
+/* у кінці render(): у щойно відкритій вкладці — її прокрутка (нова вкладка — згори) */
+function aptAfter(){ if(!APT.sw) return; APT.sw = false; const it = aptItem(APT.cur); try{ window.scrollTo(0, it && it.y || 0); }catch(e){} }
+function aptTrim(){ while(APT.list.length > APT.max){ let k = -1; APT.list.forEach((x,i)=>{ if(x.t!==APT.cur && (k<0 || x.u < APT.list[k].u)) k = i; }); if(k<0) break; APT.list.splice(k, 1); } }
+/* Ctrl/⌘+клік або коліщатко в меню: вкладка у фоні, поточна лишається */
+function aptBg(t){ const c = APT.cfg; if(!c || (c.off && c.off()) || !c.ok(t)) return false;
+  if(t!==APT.cur && !aptItem(t)){ const i = APT.list.findIndex(x=>x.t===APT.cur); APT.list.splice(i<0 ? APT.list.length : i+1, 0, {t, u:++APT.n, m:c.month ? c.month() : undefined}); aptTrim(); aptStore(); }
+  aptBar(); const el = document.querySelector(`#appTabs [data-apt="${t}"]`); if(el){ el.classList.add('apt-new'); setTimeout(()=>el.classList.remove('apt-new'), 700); }
+  return true; }
+function aptClose(t){ const L = APT.list.filter(x=>APT.cfg.ok(x.t)); if(L.length<=1) return;
+  const i = APT.list.findIndex(x=>x.t===t); if(i<0) return; APT.list.splice(i, 1); aptStore();
+  if(t===APT.cur){ const vis = APT.list.filter(x=>APT.cfg.ok(x.t)); const nx = APT.list.slice(i).find(x=>APT.cfg.ok(x.t)) || vis[vis.length-1]; if(nx){ APT.cfg.go(nx.t); return; } }
+  aptBar(); }
+function aptCloseOthers(){ APT.list = APT.list.filter(x=>x.t===APT.cur); aptStore(); aptBar(); }
+function aptBar(){ const bar = document.getElementById('appTabs'); if(!bar || !APT.cfg) return; const c = APT.cfg;
+  const L = APT.list.filter(x=>x.t===APT.cur || c.ok(x.t)); bar.hidden = false;
+  bar.innerHTML = L.map(x=>{ const ti = c.title(x.t), on = x.t===APT.cur;
+    return `<div class="apt${on?' on':''}" data-apt="${esc(x.t)}" role="tab" aria-selected="${on}" tabindex="0" draggable="true" title="${esc(ti)}${on ? '' : ' — перейти (клік коліщатком закриває)'}"><span>${esc(ti)}</span>${L.length>1 ? `<button type="button" class="apt-x" data-aptx="${esc(x.t)}" title="Закрити вкладку" aria-label="Закрити вкладку">×</button>` : ''}</div>`; }).join('')
+    + (L.length>2 ? `<button type="button" class="apt-all" data-aptall="1" title="Закрити всі вкладки, крім поточної">Закрити інші</button>` : '');
+  const a = bar.querySelector('.apt.on'); if(a && bar.scrollWidth > bar.clientWidth){ const l = a.offsetLeft - bar.offsetLeft; if(l < bar.scrollLeft) bar.scrollLeft = l - 8; else if(l + a.offsetWidth > bar.scrollLeft + bar.clientWidth) bar.scrollLeft = l + a.offsetWidth - bar.clientWidth + 8; } }
+
+/* «9119»: вкладка = розділ меню; однакові назви розділів підписано «ПДВ ·» і «Онлайн ·» */
+const APT_PDV = ['orders','pn','supplies','returns','stock'];
+aptInit({key:'z9119-apptabs', get:()=>S.tab,
+  go:t=>{ S.tab = t; try{ localStorage.setItem('z9119-tab', S.tab); }catch(e){} render(); },
+  ok:t=>!!TITLES[t] && (!OWN_TABS.includes(t) || isOwn9()) && (t!=='chats' || chatOn()) && (t!=='n9np' || npuOn()),
+  title:t=>(N9_TABS.includes(t) ? 'Онлайн · ' : APT_PDV.includes(t) ? 'ПДВ · ' : '') + (TITLES[t] || t)});
 /* ============ Нова пошта: статуси ТТН (лише в хмарній версії) ============
    Сервер Supabase кожні 15 хвилин питає НП про всі ТТН і кладе відповідь в окремий рядок хмари; cloud.js приносить її сюди (ZV_CLOUD.np.data()).
    z9ApplyNp() ставить порожні дати: відвантаження — коли НП прийняла посилку, оплати — коли отримано гроші накладеного платежу / «Контролю оплати».
@@ -3587,6 +3665,13 @@ const HELP = [
   <p>У програмі можна: оформити замовлення, виставити рахунок на оплату, зробити видаткову накладну й податкову накладну (XML для Електронного кабінету), внести надходження від постачальника, повернути товар постачальнику з накладною на повернення і сформувати звіт за місяць для Книги обліку доходів і витрат у програмі «Звітність».</p>`},
  {id:'menu', t:'Меню програми', h:`<ol><li><b>План виручки вгорі сторінки.</b> Під назвою вкладки на кожній сторінці видно план виручки інтернет-магазину на поточний місяць: <b>план</b> (приходить сам із «Звітності» → «Мотиваційна зарплата» → «Інтернет-магазин 9119», зокрема вписаний там вручну), <b>виконано</b> (сума й відсоток; зелений, якщо ви йдете не гірше за план на сьогодні), смужка з рискою там, де треба бути сьогодні, <b>прогноз на кінець місяця</b> за поточним темпом (зелений від 100%, помаранчевий 90–99%, червоний нижче 90%) і скільки <b>лишилось до плану</b> та скільки для цього треба продавати щодня до кінця місяця. Виконання рахується так само, як виручка в мотиваційній зарплаті: оплачені замовлення «Онлайн продажів» за датою оплати мінус повернення від покупців плюс оплачені замовлення з ПДВ без ПДВ. Власник, навівши мишку на рядок, бачить підказку, з чого він складається (суми онлайн-продажів і замовлень з ПДВ, як рахується прогноз); працівникам ця підказка не показується. Рядок є лише в хмарній версії і лише коли в «Звітності» обрано план виручки; власник у «Звітності» вирішує, чи бачать його працівники (картка «План у 9119»).</li><li>Розділи «Аналітика», «Журнал змін» і «На видалення» бачить лише власник; іншим користувачам їх у меню не видно.</li><li>Розділ <b>«Онлайн продажі»</b> — окремий облік замовлень без ПДВ: Замовлення, Невикуплені посилки (посилки Нової пошти, які чекають покупця у відділенні або від яких відмовились, лише в хмарній версії), Чати (повідомлення покупців з Prom і Rozetka, лише в хмарній версії), Повернення від покупців, Надходження, Повернення постачальнику, Списання, Залишки, Інвентаризація, Рух товару. Покупців, постачальників, товари, замовлення й надходження можна завантажити зі звітів 1С кнопкою «Імпорт з 1С». Докладно в розділі інструкції «Онлайн продажі (без ПДВ)».</li><li>У розділі <b>«Налаштування»</b> є вкладка <b>«На видалення»</b>: записи, які користувачі (не власник) позначили на видалення (див. розділ інструкції «Видалення і «На видалення»»).</li><li>Меню зліва поділено на великі розділи. Зараз їх три: <b>«Продажі з ПДВ»</b> (усе для замовлень інтернет-магазину 9119 з ПДВ), <b>«Довідники»</b> (Товари, Покупці, Постачальники) і <b>«Налаштування»</b> (Реквізити ФОП, Дані, Інструкція). Пізніше сюди додаватимуться нові розділи.</li>
   <li>Розділ «Продажі з ПДВ» містить вкладки: <b>Замовлення</b>, <b>Податкові накладні</b>, <b>Надходження</b>, <b>Повернення постачальнику</b> і <b>Залишки</b>. Вкладки «Звіт для Книги» в меню немає: звіт для «Звітності» складається й передається сам (див. розділ «Звіт для Книги обліку доходів і витрат»).</li>
+  <li><b>Вкладки розділів угорі.</b> Кожен розділ, відкритий з меню, з’являється вкладкою над назвою сторінки, як у браузері. Можна тримати відкритими кілька розділів одночасно (наприклад, «Онлайн · Замовлення», «Онлайн · Залишки» і «Товари») і перемикатися між ними одним кліком. Розділи з однаковими назвами підписано: «ПДВ · Замовлення» і «Онлайн · Замовлення».
+   <ol><li>Звичайний клік у меню відкриває розділ у новій вкладці поруч з поточною, а якщо розділ уже відкрито, перемикає на його вкладку.</li>
+   <li><b>Ctrl+клік</b> (на Mac <b>⌘+клік</b>) або клік коліщатком миші на пункті меню відкриває розділ у новій вкладці у фоні: ви лишаєтеся там, де були.</li>
+   <li>Клік на вкладці повертає розділ на те саме місце прокрутки, де ви його залишили.</li>
+   <li>Закрити вкладку: хрестик «×» на ній, клік коліщатком на вкладці або клавіша Delete, коли вкладку вибрано клавішею Tab. Кнопка <b>«Закрити інші»</b> праворуч лишає тільки поточну вкладку. Остання вкладка не закривається.</li>
+   <li>Вкладки можна перетягувати мишею, щоб змінити порядок. Відкритими буває до 12 вкладок: коли відкриваєте 13-ту, закривається та, в яку ви найдовше не заходили.</li>
+   <li>Програма пам’ятає відкриті вкладки та їх порядок окремо на кожному пристрої й у кожному браузері.</li></ol></li>
   <li>Під назвою програми вгорі меню написано «Інтернет-магазин 9119». У «Звітності» цю програму відкриває пункт меню «Постачання та замовлення» в групі <b>9119</b>.</li>
   <li>Натисніть на назву розділу, щоб розгорнути або згорнути його, як у «Звітності». Розгорнутим буває один розділ: коли відкриваєте інший, попередній згортається. Якщо згорнути розділ, у ньому залишається видно лише відкриту зараз вкладку.</li>
   <li>Число на згорнутому розділі показує, скільки замовлень у роботі й скільки ПН треба скласти у схованих вкладках.</li>
@@ -3885,7 +3970,7 @@ const HELP_GROUPS = [
 ];
 const HELP_KW = {
  about:'призначення, що вміє, огляд, загальна система, пдв',
- menu:'навігація, розділи, план виручки, меню, лічильники, групи',
+ menu:'навігація, розділи, план виручки, меню, лічильники, групи, вкладки, кілька розділів, відкрити в новій вкладці, закрити вкладку, перемикання розділів',
  data:'збереження, хмара, синхронізація, копія, zip, бекап, перший запуск, вхід, телефон',
  np:'нова пошта, статус посилки, відстеження, доставка, оплачено, відвантажено, бізнес-кабінет, ключ api',
  ttn:'створити ттн, наклейка, етикетка, відправлення, посилка, накладна нової пошти',
