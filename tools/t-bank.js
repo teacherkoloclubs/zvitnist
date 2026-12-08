@@ -17,6 +17,7 @@ const A = '11111111-1111-1111-1111-111111111111';
  await p.fill('[data-batok="f1"]', 'TOKEN'); await p.click('[data-basave="f1"]'); await sleep(9000);
  console.log('msg:', await p.textContent('#baMsg'));
  console.log('ops:', JSON.stringify(await p.evaluate(() => incOps().map(o => [o.id, o.date, o.sum, o.net, o.src]))));
+ console.log('balance:', JSON.stringify(await p.evaluate(() => S.data.balances)));
  await p.screenshot({ path: '/tmp/wt/cloud-dlg.png' });
  await p.click('#dCancel'); await p.evaluate(() => { S.tab = 'npcod'; render(); }); await sleep(2500);
  console.log('npcod:', (await p.evaluate(() => document.getElementById('view') ? document.getElementById('view').innerText : document.querySelector('main').innerText)).replace(/\s+/g, ' ').slice(0, 400));
