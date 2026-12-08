@@ -340,7 +340,7 @@ body.apt-mo .app-tabs{pointer-events:auto;background:rgba(255,255,255,.92);borde
 <script>
 "use strict";
 /* ============ Постачання та замовлення (раніше «Онлайн-замовлення 9119»): облік замовлень з ПДВ (ФОП КВВ) ============ */
-const APP_BUILD = 65;
+const APP_BUILD = 66;
 const APP_NAME = 'Постачання та замовлення';
 const LS_KEY = 'z9119-data', IDB_NAME = 'z9119';
 const DATA_ROOT = 'data-9119', BK_ROOT = 'backup-9119', BK_KEEP = 30;
@@ -1216,7 +1216,7 @@ function act9Add(who, iso){ who = String(who||'').trim().toLowerCase(); if(!/@/.
   if(x.f==null || t.m < x.f) x.f = t.m; if(x.l==null || t.m > x.l) x.l = t.m;
   if(t.m >= 480 && t.m <= 1140){ if(x.wf==null || t.m < x.wf) x.wf = t.m; if(x.wl==null || t.m > x.wl) x.wl = t.m; } }
 function act9Seed(){ if(S.data.act9) return; S.data.act9 = {}; (S.data.chLog||[]).forEach(e=>{ if(e && !e.auto && e.a!=='block') act9Add(e.who, e.at); }); }
-function act9Out(){ const A = S.data.act9; if(!A || typeof A!=='object') return null; return {type:'z9119-activity', ver:1, app:APP_NAME, build:APP_BUILD, createdAt:new Date().toISOString(), act:A}; }
+function act9Out(){ try{ act9Seed(); }catch(e){} const A = S.data.act9; if(!A || typeof A!=='object') return null; return {type:'z9119-activity', ver:1, app:APP_NAME, build:APP_BUILD, createdAt:new Date().toISOString(), act:A}; }
 A9.ui = 0; ['pointerdown', 'keydown'].forEach(ev=>document.addEventListener(ev, ()=>{ A9.ui = Date.now(); }, true));
 { const _r9 = render; render = function(){ A9.inRender++; try{ return _r9.apply(this, arguments); } finally { A9.inRender--; } }; }
 function renderChLog9(){ const F = S.cl9 = S.cl9 || {q:'', k:'', auto:false}; const L = (S.data.chLog || []).slice().reverse();
