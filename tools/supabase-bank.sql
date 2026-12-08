@@ -507,6 +507,7 @@ begin
     return json_build_object('ok', true, 'deleted', true);
   end if;
   select * into old from public.zv_bank z where z.owner = me and z.fop = f and z.bank = 'novapay';
+  if p_token is not null and coalesce(trim(p_login), '') = '' and found then p_login := old.token::jsonb ->> 'login'; end if;  -- новий токен без логіна: логін лишається збережений
   if p_token is not null then
     if coalesce(trim(p_login), '') = '' or coalesce(trim(p_cert), '') = '' then raise exception 'Потрібні логін, refresh token і сертифікат'; end if;
     if length(p_token) > 4000 or length(p_cert) > 8000 or length(p_login) > 200 then raise exception 'Задовгі дані'; end if;
