@@ -807,14 +807,17 @@ C.np = {
    Тут: прочитати рядок, коли змінився hash, і віддати програмі bankApply() (надходження → Журнал продаж/Книга, списання КВВ → Книга ОДВ).
    Токени в браузер не потрапляють: записує лише RPC zv_bank_key (власник), читає тільки сервер.
    Звірка післяплати НП: C.bank.np() приносить статуси НП (z9119-np 'НП/статуси') і замовлення 9119 з хмари. */
-const BANK_APP = 'zv-bank', BANK_KEY = 'Банк/Приват';
+/* build 264: ще й NovaPay — рядок 'Банк/НоваПей' (tools/supabase-bank.sql, процедура zv_bank_np_run щохвилини, SOAP через розширення http) */
+const BANK_APP = 'zv-bank', BANK_KEYS = ['Банк/Приват', 'Банк/НоваПей'];
 async function bankCheck(force){ if(APP !== 'zv' || !C.ready || !isOwner()) return 0;
-  const { data, error } = await sb.from(TABLE).select('key,hash').eq('owner', own).eq('app', BANK_APP).in('key', [BANK_KEY]); if(error) throw error;
-  const h = ((data || [])[0] || {}).hash; if(!h || (h === meta.bankHash && !force)) return 0;
-  const { data: rows, error: e2 } = await sb.from(TABLE).select('key,body,hash').eq('owner', own).eq('app', BANK_APP).in('key', [BANK_KEY]); if(e2) throw e2;
-  const r = (rows || [])[0]; if(!r) return 0; let B; try { B = JSON.parse(r.body); } catch(e){ return 0; }
-  meta.bank = { st: B.st || {}, at: B.at || '' }; meta.bankHash = r.hash; saveMeta();
-  let n = 0; try { n = typeof bankApply === 'function' ? bankApply(B) : 0; } catch(e){ console.warn('bank', e); }
+  const { data, error } = await sb.from(TABLE).select('key,hash').eq('owner', own).eq('app', BANK_APP).in('key', BANK_KEYS); if(error) throw error;
+  const h = (data || []).map(r => r.key + ':' + r.hash).sort().join('|'); if(!h || (h === meta.bankHash && !force)) return 0;
+  const { data: rows, error: e2 } = await sb.from(TABLE).select('key,body,hash').eq('owner', own).eq('app', BANK_APP).in('key', BANK_KEYS); if(e2) throw e2;
+  const D = { st: {}, stN: {}, at: '' }; const Bs = [];
+  for(const r of rows || []){ let B; try { B = JSON.parse(r.body); } catch(e){ continue; } B.bank = B.bank || (r.key === 'Банк/НоваПей' ? 'novapay' : 'privat'); Bs.push(B);
+    if(B.bank === 'novapay') D.stN = B.st || {}; else { D.st = B.st || {}; D.at = B.at || ''; } }
+  meta.bank = D; meta.bankHash = h; saveMeta();
+  let n = 0; for(const B of Bs){ try { n += typeof bankApply === 'function' ? bankApply(B) : 0; } catch(e){ console.warn('bank', e); } }
   if(n){ schedulePush(300); safeRender(); } return n; }
 let npzCache = null;
 async function npzLoad(){ if(npzCache && Date.now() - npzCache.t < 60000) return npzCache.v;
@@ -828,9 +831,10 @@ C.bank = {
   data: () => meta.bank || null,
   state: async () => npRpc('zv_bank_state', { p_owner: own }),
   saveKey: async (fop, token, start) => { if(!isOwner()) throw new Error('Токен може змінити лише власник даних'); const r = await npRpc('zv_bank_key', { p_fop: fop, p_token: token, p_start: start || null }); if(r.nosql) throw new Error('спочатку виконайте SQL у Supabase (кнопка «Скопіювати SQL»)'); return r; },
-  copySql: () => copySqlFile('tools/supabase-bank.sql', /zv_bank_tick/),
+  saveNp: async (fop, login, token, cert, start) => { if(!isOwner()) throw new Error('Ключ може змінити лише власник даних'); const r = await npRpc('zv_bank_np_key', { p_fop: fop, p_login: login || null, p_token: token, p_cert: cert || null, p_start: start || null }); if(r.nosql) throw new Error('спочатку ще раз виконайте SQL банків у Supabase (кнопка «Скопіювати SQL»)'); return r; },
+  copySql: () => copySqlFile('tools/supabase-bank.sql', /zv_bank_np_run/),
   refresh: async () => { const r = await npRpc('zv_bank_refresh', { p_owner: own }); if(r.nosql) return r;
-    let err = ''; for(let i = 0; i < 12; i++){ await sleep(2500); const p = await npRpc('zv_bank_pull', { p_owner: own }); err = p.err || ''; if(!p.pending) break; }
+    let err = ''; for(let i = 0; i < 30; i++){ await sleep(2500); const p = await npRpc('zv_bank_pull', { p_owner: own }); err = p.err || ''; if(!p.pending) break; }
     const applied = await bankCheck(true); return Object.assign(r, { err, applied }); },
   check: f => bankCheck(f),
   np: () => npzLoad(),
