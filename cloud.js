@@ -838,6 +838,13 @@ C.bank = {
     const applied = await bankCheck(true); return Object.assign(r, { err, applied }); },
   check: f => bankCheck(f),
   np: () => npzLoad(),
+  /* build 270: створити платіж у Приват24 (непідписаний; підписує власник у банку). pay = {payer, iban, code, name, sum, purpose, again} */
+  pay: async (fop, id, pay, onWait) => { if(!isOwner()) throw new Error('Платіж може створити лише власник даних');
+    const r = await npRpc('zv_bank_pay', { p_fop: fop, p_id: id, p_pay: pay }); if(r.nosql) throw new Error('спершу ще раз виконайте SQL банків у Supabase («Банки (API)» → «Скопіювати SQL»)');
+    let row = r; for(let i = 0; i < 40 && row.st === 'sent'; i++){ if(onWait) onWait(i); await sleep(i < 5 ? 1500 : 3000);
+      const s = await npRpc('zv_bank_pay_st', { p_ids: [id] }); row = (s.rows || [])[0] || row; }
+    return row; },
+  payState: async ids => { const s = await npRpc('zv_bank_pay_st', { p_ids: ids }); return s.rows || []; },
 };
 
 /* ---------- Prom.ua (9119): нові замовлення в «Онлайн продажі» ----------

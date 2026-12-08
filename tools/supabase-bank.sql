@@ -16,7 +16,8 @@
 -- Дані програми сервер не змінює.
 -- Токени лежать у таблиці zv_bank без жодних прав для сайту: прочитати їх через сайт не можна,
 -- записати може лише власник даних (функція zv_bank_key). Токен Автоклієнта, обмежений у Приват24
--- («Обмеження по сервісам») лише виписками й балансами, не може створювати платежі.
+-- («Обмеження по сервісам») лише виписками й балансами, не може створювати платежі; з build 270 кнопка «Приват24»
+-- у «Плані оплат» створює непідписаний платіж (zv_bank_pay) — для неї в токені треба увімкнути платежі.
 
 create extension if not exists pg_net;
 create extension if not exists pg_cron;
@@ -538,6 +539,122 @@ revoke all on function public.zv_bank_np_key(text, text, text, text, date) from 
 grant execute on function public.zv_bank_np_key(text, text, text, text, date) to authenticated;
 select cron.schedule('zv-bank-np', '* * * * *', $$call public.zv_bank_np_run()$$);
 -- ===================== /NovaPay =====================
+
+-- ===================== Платежі в ПриватБанк (build 270) =====================
+-- Кнопка «Приват24» у «Плані оплат»: програма передає реквізити (рахунок платника, IBAN і код отримувача, суму, призначення),
+-- сервер з токеном Автоклієнта створює платіж (POST https://acp.privatbank.ua/api/proxy/payment/create).
+-- Платіж з'являється в Приват24 для бізнесу непідписаним — підписує його власник своїм КЕП у банку.
+-- Токен має дозволяти сервіс платежів (Приват24 → Автоклієнт → «Обмеження по сервісам»: увімкнути створення платежів).
+create table if not exists public.zv_bank_pay (
+  owner uuid not null references auth.users(id) on delete cascade,
+  id text not null,                  -- id з програми (один і той самий рядок плану не створюється двічі)
+  fop text not null,
+  req bigint,                        -- id запиту pg_net
+  no text,                           -- номер документа
+  body jsonb,
+  st text not null default 'sent',   -- sent | ok | err
+  ref text, err text,
+  created_at timestamptz not null default now(),
+  done_at timestamptz,
+  primary key (owner, id)
+);
+alter table public.zv_bank_pay enable row level security;
+revoke all on public.zv_bank_pay from anon, authenticated;
+
+-- забрати відповіді банку на створені платежі
+create or replace function public.zv_bank_pay_collect_(p_owner uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare q record; r record; j jsonb; rf text;
+begin
+  for q in select * from public.zv_bank_pay z where z.owner = p_owner and z.st = 'sent' for update skip locked loop
+    select h.status_code, h.content, h.timed_out, h.error_msg into r from net._http_response h where h.id = q.req;
+    if not found then
+      if q.created_at < now() - interval '3 minutes' then
+        update public.zv_bank_pay z set st = 'err', done_at = now(), err = 'ПриватБанк не відповів. Перевірте в Приват24, чи платіж створено, перш ніж створювати ще раз'
+          where z.owner = q.owner and z.id = q.id;
+      end if;
+      continue;
+    end if;
+    begin j := r.content::jsonb; exception when others then j := null; end;
+    rf := coalesce(j ->> 'payment_ref', jsonb_path_query_first(coalesce(j, '{}'::jsonb), 'lax $.**.payment_ref') #>> '{}');
+    if r.status_code in (200, 201) and coalesce(rf, '') <> '' then
+      update public.zv_bank_pay z set st = 'ok', ref = rf, err = null, done_at = now() where z.owner = q.owner and z.id = q.id;
+    else
+      update public.zv_bank_pay z set st = 'err', done_at = now(), err = left(case
+          when r.status_code = 401 then 'ПриватБанк: токен недійсний'
+          when r.status_code = 403 then 'ПриватБанк: токену заборонено створювати платежі (Приват24 → Автоклієнт → «Обмеження по сервісам»: увімкніть платежі)'
+          else coalesce(nullif(concat_ws(' · ', j ->> 'message', nullif(j ->> 'serviceCode', '')), ''), r.error_msg,
+                        case when r.timed_out then 'ПриватБанк не відповів вчасно' else 'HTTP ' || coalesce(r.status_code::text, '?') end) end, 400)
+        where z.owner = q.owner and z.id = q.id;
+    end if;
+  end loop;
+end $$;
+
+-- для програми: створити платіж (лише власник даних). p_pay: {payer, iban, code, name, sum, purpose}
+create or replace function public.zv_bank_pay(p_fop text, p_id text, p_pay json) returns json
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid(); z public.zv_bank; old public.zv_bank_pay; j jsonb := coalesce(p_pay::jsonb, '{}'::jsonb);
+  payer text; iban text; code text; nm text; pur text; amt numeric; dno text; b jsonb; rid bigint; accs text[]; lim int;
+begin
+  if me is null then raise exception 'not authenticated'; end if;
+  if coalesce(p_id, '') = '' or length(p_id) > 200 then raise exception 'bad id'; end if;
+  if not exists (select 1 from public.zv_data d where d.owner = me and d.app = 'zv') then raise exception 'Платіж може створити лише власник даних'; end if;
+  select * into z from public.zv_bank x where x.owner = me and x.fop = p_fop and x.bank = 'privat';
+  if not found or coalesce(z.token, '') = '' then raise exception 'Для цього ФОП не підключено ПриватБанк («Банки (API)»)'; end if;
+  select * into old from public.zv_bank_pay x where x.owner = me and x.id = p_id;
+  if found and old.st in ('sent', 'ok') and not coalesce((j ->> 'again')::boolean, false) then
+    return json_build_object('id', old.id, 'st', old.st, 'ref', old.ref, 'no', old.no, 'err', old.err, 'dup', true);
+  end if;
+  payer := upper(regexp_replace(coalesce(j ->> 'payer', ''), '\s', '', 'g'));
+  iban := upper(regexp_replace(coalesce(j ->> 'iban', ''), '\s', '', 'g'));
+  code := regexp_replace(coalesce(j ->> 'code', ''), '\D', '', 'g');
+  nm := left(btrim(coalesce(j ->> 'name', '')), 140);
+  pur := btrim(regexp_replace(coalesce(j ->> 'purpose', ''), '\s+', ' ', 'g'));
+  begin amt := round((j ->> 'sum')::numeric, 2); exception when others then amt := null; end;
+  select array_agg(distinct a) into accs from (
+    select jsonb_object_keys(coalesce(z.bal, '{}'::jsonb)) a
+    union select t.j ->> 'a' from public.zv_bank_tx t where t.owner = me and t.fop = p_fop and t.bank = 'privat' and t.j ? 'a') s;
+  if payer = '' or not (payer = any(coalesce(accs, '{}'))) then raise exception 'Рахунок платника не з цього підключення ПриватБанку'; end if;
+  if iban !~ '^UA\d{27}$' then raise exception 'IBAN отримувача має бути UA і 27 цифр'; end if;
+  if code !~ '^(\d{8}|\d{10})$' then raise exception 'Код отримувача: 8 цифр (ЄДРПОУ) або 10 (РНОКПП)'; end if;
+  if nm = '' then raise exception 'Не вказано назву отримувача'; end if;
+  if amt is null or amt <= 0 or amt > 10000000 then raise exception 'Неправильна сума'; end if;
+  lim := case when substr(iban, 5, 6) = '899998' then 140 else 420 end;  -- до бюджету (МФО 899998) — 140 символів
+  if length(pur) < 5 or length(pur) > lim then raise exception 'Призначення: від 5 до % символів (зараз %)', lim, length(pur); end if;
+  dno := to_char(now() at time zone 'Europe/Kyiv', 'DDHH24MISS');  -- номер документа: день+час, без повторів
+  while exists (select 1 from public.zv_bank_pay x where x.owner = me and x.no = dno and x.created_at > now() - interval '40 days') loop
+    dno := lpad(((dno::bigint + 1) % 100000000)::text, 8, '0');
+  end loop;
+  b := jsonb_build_object('document_number', dno, 'payer_account', payer, 'recipient_account', iban, 'recipient_nceo', code,
+         'payment_naming', nm, 'payment_amount', to_char(amt, 'FM9999999990.00'), 'payment_destination', pur,
+         'payment_ccy', 'UAH', 'document_type', 'cr');
+  rid := net.http_post(url => 'https://acp.privatbank.ua/api/proxy/payment/create', body => b,
+    headers => jsonb_build_object('token', z.token, 'User-Agent', 'Zvitnist', 'Content-Type', 'application/json;charset=utf8', 'Accept', 'application/json'),
+    timeout_milliseconds => 30000);
+  insert into public.zv_bank_pay(owner, id, fop, req, no, body, st, ref, err, created_at, done_at)
+    values (me, p_id, p_fop, rid, dno, b, 'sent', null, null, now(), null)
+    on conflict (owner, id) do update set fop = excluded.fop, req = excluded.req, no = excluded.no, body = excluded.body,
+      st = 'sent', ref = null, err = null, created_at = now(), done_at = null;
+  return json_build_object('id', p_id, 'st', 'sent', 'no', dno);
+end $$;
+
+-- для програми: стан створених платежів
+create or replace function public.zv_bank_pay_st(p_ids text[]) returns json
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid();
+begin
+  if me is null then raise exception 'not authenticated'; end if;
+  perform public.zv_bank_pay_collect_(me);
+  return json_build_object('rows', coalesce((select json_agg(json_build_object('id', z.id, 'st', z.st, 'ref', z.ref, 'no', z.no, 'err', z.err,
+      'at', to_char(coalesce(z.done_at, z.created_at) at time zone 'Europe/Kyiv', 'YYYY-MM-DD"T"HH24:MI')))
+    from public.zv_bank_pay z where z.owner = me and z.id = any(coalesce(p_ids, '{}'))), '[]'::json));
+end $$;
+revoke all on function public.zv_bank_pay_collect_(uuid) from public, anon, authenticated;
+revoke all on function public.zv_bank_pay(text, text, json) from public, anon;
+revoke all on function public.zv_bank_pay_st(text[]) from public, anon;
+grant execute on function public.zv_bank_pay(text, text, json) to authenticated;
+grant execute on function public.zv_bank_pay_st(text[]) to authenticated;
+-- ===================== /Платежі =====================
 
 revoke all on function public.zv_bank_date_(text) from public, anon, authenticated;
 revoke all on function public.zv_bank_get_(uuid, text, text, date, date, int, text) from public, anon, authenticated;
