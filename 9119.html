@@ -318,7 +318,7 @@ body.apt-mo .app-tabs{pointer-events:auto;background:rgba(255,255,255,.92);borde
 <script src="config.js"></script><script src="supabase.js"></script><script>window.ZV_CLOUD_APP = {app:'z9119', title:'Постачання та замовлення', zipPrefix:'Онлайн 9119 копія', zipDir:'data-9119', other:{href:'index.html', title:'Звітність'}, bkDir:'backup-9119', prevKey:'z9119-data-prev',
    norm:d => normData(d), isEmpty:D => !((D.orders||[]).length || (D.products||[]).length),
    summary:(D, n) => [['замовлень', n('orders')], ['товарів', n('products')], ['покупців', n('customers')], ['надходжень', n('supplies')]].filter(x => x[1]).map(x => x[0]+' '+x[1]).join(', '),
-   help:[{tRe:/Перший запуск і збереження/, t:'Збереження даних у хмарі', h:"<ol><li><b>Хмарна версія.</b> Програма відкривається за посиланням у браузері на будь-якому пристрої (комп’ютер, телефон, планшет). Дані зберігаються в хмарній базі даних, а не в папці на комп’ютері.</li>\n<li><b>Значок на головному екрані.</b> Програму можна додати на головний екран як окремий застосунок: на iPhone/iPad у Safari «Поділитися» → «На екран „Додому“», на Android і в Chrome/Edge меню браузера → «Встановити застосунок». Значок програми бірюзовий з коробкою, у «Звітності» фіолетовий зі стовпчиками.</li>\n  <li><b>Робота з телефону.</b> На телефоні програма сама перебудовується під вузький екран: меню відкривається кнопкою <b>☰</b> угорі ліворуч і ховається після вибору вкладки; стан збереження показує кольорова крапка праворуч (зелена означає «збережено», помаранчева «зберігаю…»); широкі таблиці й таблиця товарів у замовленні чи надходженні гортаються пальцем вбік у своїй рамці; вікна з формами відкриваються на всю ширину, поля стоять одне під одним; поля введення мають більший шрифт, щоб iPhone не збільшував сторінку під час набору.</li>\n  <li><b>Вхід.</b> На кожному пристрої один раз увійдіть своєю поштою й паролем. Власник змінює пароль на вкладці <b>Дані</b>. Працівник пароль не змінює: його задає власник.</li>\n  <li><b>Збереження автоматичне.</b> Кожна зміна сама зберігається в хмару за секунду-дві, нічого натискати не треба. Угорі видно стан «☁ Збережено в хмарі». Зміни з інших пристроїв з’являються протягом 20 секунд.</li>\n  <li><b>Ліміти хмари</b> спільні для всіх програм і показуються лише у «Звітності» (значок «Ліміти» угорі біля «Збережено в хмарі»). Тут їх немає.</li>\n  <li><b>Без інтернету</b> працювати можна далі: зміни надішлються, щойно з’явиться зв’язок. Не закривайте вкладку, доки не побачите «Збережено в хмарі».</li>\n  <li><b>Дані з архіву .zip.</b> Старий архів «Онлайн 9119 копія ….zip» можна завантажити на вкладці <b>Дані</b> → «Відновити з архіву на пристрої…».</li>\n  <li><b>Резервні копії.</b> Щодня програма сама робить копію в хмарі, зберігаються останні 30. На вкладці <b>Дані</b> кожну копію можна завантажити або відновити, а також завантажити копію собі (.zip). Щоденну ZIP-копію собі на пристрій робіть у «Звітності»: її кнопка «Зробити щоденну ZIP копію» завантажує одну копію всіх програм, і дані цієї програми потрапляють туди в папку data-9119. Тут такої кнопки й нагадування немає. Відновити цю програму можна і з такої спільної копії: вона бере з архіву лише свою папку. У хмарі копії лежать під закодованим латинським іменем (сховище не приймає кирилицю), але в переліку й у завантаженому файлі назва українська.</li>\n  <li><b>Звіт для «Звітності»</b> передається сам: після кожної зміни замовлень звіт за всі місяці оновлюється в хмарі й автоматично з’являється у «Звітності» в «Доходи КВВ» → «Онлайн-замовлення 9119». Тому окремої вкладки «Звіт для Книги» в меню немає.</li>\n  <li><b>Підказки.</b> Наведіть мишку на кнопку, і з’явиться коротка підказка, що вона робить.</li>\n  <li><b>Кілька користувачів.</b> Власник «Звітності» може дати іншій людині доступ лише до цієї програми (у «Звітності»: Дані → «Доступ для інших користувачів»). Ця людина бачить і змінює ті самі дані 9119, а «Звітність» їй недоступна. Вкладку <b>Дані</b> (резервні копії, відновлення) бачить лише власник; працівник не може змінити пароль і має внизу лівого меню лише «Вийти з акаунта». Працювати можна одночасно: зміни одне одного з’являються протягом 20 секунд. Якщо двоє одночасно (протягом цих 20 секунд) створять нові замовлення, вони можуть отримати однаковий номер: тоді один номер виправте вручну.</li></ol>"}]};</script><script src="cloud.js?v=1796756695"></script><script src="tips.js?v=1796827577"></script>
+   help:[{tRe:/Перший запуск і збереження/, t:'Збереження даних у хмарі', h:"<ol><li><b>Хмарна версія.</b> Програма відкривається за посиланням у браузері на будь-якому пристрої (комп’ютер, телефон, планшет). Дані зберігаються в хмарній базі даних, а не в папці на комп’ютері.</li>\n<li><b>Значок на головному екрані.</b> Програму можна додати на головний екран як окремий застосунок: на iPhone/iPad у Safari «Поділитися» → «На екран „Додому“», на Android і в Chrome/Edge меню браузера → «Встановити застосунок». Значок програми бірюзовий з коробкою, у «Звітності» фіолетовий зі стовпчиками.</li>\n  <li><b>Робота з телефону.</b> На телефоні програма сама перебудовується під вузький екран: меню відкривається кнопкою <b>☰</b> угорі ліворуч і ховається після вибору вкладки; стан збереження показує кольорова крапка праворуч (зелена означає «збережено», помаранчева «зберігаю…»); широкі таблиці й таблиця товарів у замовленні чи надходженні гортаються пальцем вбік у своїй рамці; вікна з формами відкриваються на всю ширину, поля стоять одне під одним; поля введення мають більший шрифт, щоб iPhone не збільшував сторінку під час набору.</li>\n  <li><b>Вхід.</b> На кожному пристрої один раз увійдіть своєю поштою й паролем. Власник змінює пароль на вкладці <b>Дані</b>. Працівник пароль не змінює: його задає власник.</li>\n  <li><b>Збереження автоматичне.</b> Кожна зміна сама зберігається в хмару за секунду-дві, нічого натискати не треба. Угорі видно стан «☁ Збережено в хмарі». Зміни з інших пристроїв з’являються протягом 20 секунд.</li>\n  <li><b>Ліміти хмари</b> спільні для всіх програм і показуються лише у «Звітності» (значок «Ліміти» угорі біля «Збережено в хмарі»). Тут їх немає.</li>\n  <li><b>Без інтернету</b> працювати можна далі: зміни надішлються, щойно з’явиться зв’язок. Не закривайте вкладку, доки не побачите «Збережено в хмарі».</li>\n  <li><b>Дані з архіву .zip.</b> Старий архів «Онлайн 9119 копія ….zip» можна завантажити на вкладці <b>Дані</b> → «Відновити з архіву на пристрої…».</li>\n  <li><b>Резервні копії.</b> Щодня програма сама робить копію в хмарі, зберігаються останні 30. На вкладці <b>Дані</b> кожну копію можна завантажити або відновити, а також завантажити копію собі (.zip). Щоденну ZIP-копію собі на пристрій робіть у «Звітності»: її кнопка «Зробити щоденну ZIP копію» завантажує одну копію всіх програм, і дані цієї програми потрапляють туди в папку data-9119. Тут такої кнопки й нагадування немає. Відновити цю програму можна і з такої спільної копії: вона бере з архіву лише свою папку. У хмарі копії лежать під закодованим латинським іменем (сховище не приймає кирилицю), але в переліку й у завантаженому файлі назва українська.</li>\n  <li><b>Звіт для «Звітності»</b> передається сам: після кожної зміни замовлень звіт за всі місяці оновлюється в хмарі й автоматично з’являється у «Звітності» в «Доходи КВВ» → «Онлайн-замовлення 9119». Тому окремої вкладки «Звіт для Книги» в меню немає.</li>\n  <li><b>Підказки.</b> Наведіть мишку на кнопку, і з’явиться коротка підказка, що вона робить.</li>\n  <li><b>Кілька користувачів.</b> Власник «Звітності» може дати іншій людині доступ лише до цієї програми (у «Звітності»: Дані → «Доступ для інших користувачів»). Ця людина бачить і змінює ті самі дані 9119, а «Звітність» їй недоступна. Вкладку <b>Дані</b> (резервні копії, відновлення) бачить лише власник; працівник не може змінити пароль і має внизу лівого меню лише «Вийти з акаунта». Працювати можна одночасно: зміни одне одного з’являються протягом 20 секунд. Якщо двоє одночасно (протягом цих 20 секунд) створять нові замовлення, вони можуть отримати однаковий номер: тоді один номер виправте вручну.</li></ol>"}]};</script><script src="cloud.js?v=1796756695"></script><script src="tips.js?v=1796828616"></script>
 </head>
 <body>
 <aside>
@@ -340,7 +340,7 @@ body.apt-mo .app-tabs{pointer-events:auto;background:rgba(255,255,255,.92);borde
 <script>
 "use strict";
 /* ============ Постачання та замовлення (раніше «Онлайн-замовлення 9119»): облік замовлень з ПДВ (ФОП КВВ) ============ */
-const APP_BUILD = 67;
+const APP_BUILD = 68;
 const APP_NAME = 'Постачання та замовлення';
 const LS_KEY = 'z9119-data', IDB_NAME = 'z9119';
 const DATA_ROOT = 'data-9119', BK_ROOT = 'backup-9119', BK_KEEP = 30;
@@ -907,6 +907,13 @@ function pdfThinBorders(root){ if(!root) return; const W = (root.ownerDocument |
         plan.push([c, dropT, dropL]); }); });
     t.style.borderCollapse = 'separate'; t.style.borderSpacing = '0';
     plan.forEach(([c, dT, dL])=>{ if(dT) c.style.setProperty('border-top-width', '0', 'important'); if(dL) c.style.setProperty('border-left-width', '0', 'important'); }); }); }
+/* PDF (build 68): html2pdf ставить контейнер по центру екрана, а html2canvas вирізає знімок за місцем оригіналу.
+   У Windows зі звичайною смугою прокрутки копія для знімка ширша на смугу (≈17 px), тож документ у ній зсувався праворуч на ≈8 px,
+   і правий край (колонка «Сума») обрізався. Копію ставимо точно туди, де оригінал (як у «Звітності»). */
+function pdfAlign9(doc){ const cont = [...doc.querySelectorAll('.html2pdf__container')].pop(), orig = [...document.querySelectorAll('.html2pdf__container')].pop();
+  if(!cont || !orig) return; const L = orig.getBoundingClientRect().left;
+  cont.style.margin = '0'; cont.style.right = 'auto'; cont.style.left = L+'px';
+  const d = cont.getBoundingClientRect().left - L; if(Math.abs(d) > 0.5) cont.style.left = (L - d)+'px'; }
 async function makePdf(html, orient, filename){ if(!window.html2pdf) await loadScript(H2P);
   const m = orient==='portrait' ? [12,18,12,10] : [10,10,10,10]; // [верх, ліво, низ, право]
   const pw = (orient==='portrait' ? 210 : 297) - m[1] - m[3];
@@ -914,7 +921,7 @@ async function makePdf(html, orient, filename){ if(!window.html2pdf) await loadS
   const sy = window.scrollY; window.scrollTo(0,0);
   try { const el = host.firstChild;
     await html2pdf().set({ margin:m, filename: fileSafe(filename)+'.pdf', image:{type:'jpeg', quality:0.95},
-      html2canvas:{scale:2, backgroundColor:'#ffffff', logging:false, scrollX:0, scrollY:0, onclone:doc=>{ pdfThinBorders([...doc.querySelectorAll('.dp')].pop()); }},
+      html2canvas:{scale:2, backgroundColor:'#ffffff', logging:false, scrollX:0, scrollY:0, onclone:doc=>{ pdfAlign9(doc); pdfThinBorders([...doc.querySelectorAll('.dp')].pop()); }},
       jsPDF:{unit:'mm', format:'a4', orientation:orient}, pagebreak:{mode:['css'], avoid:['tr','.sg','.tot','.sum']} }).from(el).save();
   } finally { host.remove(); window.scrollTo(0, sy); } }
 
@@ -1878,7 +1885,7 @@ function promUpdate(o, it){ const a = o.promAuto || {}; let n = 0;
   if(it.st==='canceled') n += mkCancel(o, a, 'скасовано в Prom');
   const pd = promPaid(it); if(pd && !o.payDate && !a.pay && !o.cancel){ o.payDate = pd; a.pay = pd; n++; }
   if(it.st==='delivered' && !o.cancel && !o.shipDate && !a.ship && !o.ttn){ o.shipDate = String(it.m||'').slice(0,10) || todayS(); a.ship = o.shipDate; n++; }
-  n += mkItemsSync(o, it, 'Prom');
+  n += mkItemsSync(o, it, 'Prom'); n += mkFiscUpd(o, it, 'Prom');
   if(n) o.promAuto = a; return n; }
 function z9ApplyProm(items, start){ if(!items) return 0; const D = S.data; D.n9orders = D.n9orders || []; D.products = D.products || [];
   if(!Array.isArray(D.promSeen)) D.promSeen = [];
@@ -1907,7 +1914,7 @@ function z9ApplyProm(items, start){ if(!items) return 0; const D = S.data; D.n9o
     if(o.ttn) o.promAuto = Object.assign(o.promAuto || {}, {ttn:o.ttn});
     mkStSet(o, it.st, it.stn || PROM_ST[it.st] || it.st); o.mkLines = mkPlatSig(it, 'Prom');
     const x1 = dupFind1c(D, o); if(x1){ dupAttachMarket(x1, o); D.promSeen.push(pid); seen.add(pid); upd++; return; } // уже є з 1С — без дубля
-    D.n9orders.push(o); D.promSeen.push(pid); seen.add(pid); n++; added.push(o.no); });
+    mkFiscUpd(o, it, 'Prom'); D.n9orders.push(o); D.promSeen.push(pid); seen.add(pid); n++; added.push(o.no); });
   if(D.promSeen.length > 3000) D.promSeen = D.promSeen.slice(-2000);
   if(n && D.lists && Array.isArray(D.lists.platforms) && !D.lists.platforms.some(x=>String(x).toLowerCase()==='prom')) D.lists.platforms.push('Prom');
   if(n || upd) save();
@@ -1932,7 +1939,7 @@ async function promSettings(){ const box = $('promSet'); if(!box) return; const 
   const when = v => v ? dtS(v) : '—';
   box.innerHTML = `<h2>Prom</h2>
     <p class="hint">Сервер хмари кожні 10 хвилин забирає з Prom нові замовлення (навіть коли програма закрита), а програма створює їх у «Онлайн продажі» як «Нове» з платформою «Prom»: покупець, телефон, місто, відділення, ТТН (якщо вже є) і товари. Товар шукається в довіднику за артикулом (як у перевірці дублікатів), потім за назвою; якщо його немає, програма створює новий товар і пише про це в примітці замовлення. Кожне замовлення Prom створюється лише один раз. Другим запитом сервер забирає замовлення, змінені за останні 3 дні, тож стан, ТТН, оплата, скасування і склад товарів (якщо товари змінили на платформі) оновлюються і для старіших замовлень. З програми в Prom передаються статус («Прийнято», «Виконано», «Скасовано») і номер ТТН, вписаний у замовлення.</p>
-    ${st && !st.nosql && !(st.v>=2) ? `<p class="warn">${own?'Сервер Prom застарів: натисніть «Скопіювати SQL» і запустіть його в Supabase ще раз, щоб оновлювались старіші замовлення і статуси передавались у Prom.':'Сервер Prom застарів: власник має ще раз запустити SQL Prom.'}</p>` : ''}
+    ${st && !st.nosql && !(st.v>=3) ? `<p class="warn">${own?'Сервер Prom застарів: натисніть «Скопіювати SQL» і запустіть його в Supabase ще раз, щоб оновлювались старіші замовлення, статуси передавались у Prom, а фіскальні чеки, створені на Prom, підтягувались у замовлення.':'Сервер Prom застарів: власник має ще раз запустити SQL Prom.'}</p>` : ''}
     ${nosql?`<p><b class="warn">Ще не підключено.</b> ${own?'Натисніть «Скопіювати SQL», відкрийте Supabase → SQL Editor → New query, вставте текст і натисніть Run. Потім оновіть цю сторінку і вставте токен.':'Підключення робить власник даних.'}</p>`
       : err?`<p class="warn">Не вдалося отримати стан: ${esc(err)}</p>`
       : `<div class="dl"><b>API-токен</b><span>${st.key?'збережено (у базі, на сайті його не видно)':'<span class="warn">не вказано</span>'}</span>
@@ -1981,7 +1988,7 @@ function rzUpdate(o, it){ const a = o.rzAuto || {}; let n = 0;
   if(String(it.sg)==='3') n += mkCancel(o, a, 'скасовано в Rozetka' + (it.stn ? ' (' + it.stn + ')' : ''));
   if(it.paid && !o.payDate && !a.pay && !o.cancel){ o.payDate = todayS(); a.pay = o.payDate; n++; }
   if(String(it.sg)==='2' && !o.cancel && !o.shipDate && !a.ship && !o.ttn){ o.shipDate = String(it.m||'').slice(0,10) || todayS(); a.ship = o.shipDate; n++; }
-  n += mkItemsSync(o, it, 'Rozetka');
+  n += mkItemsSync(o, it, 'Rozetka'); n += mkFiscUpd(o, it, 'Rozetka');
   if(n) o.rzAuto = a; return n; }
 function z9ApplyRozetka(items, start){ if(!items) return 0; const D = S.data; D.n9orders = D.n9orders || []; D.products = D.products || [];
   if(!Array.isArray(D.rzSeen)) D.rzSeen = [];
@@ -2010,7 +2017,7 @@ function z9ApplyRozetka(items, start){ if(!items) return 0; const D = S.data; D.
     if(o.ttn) o.rzAuto = Object.assign(o.rzAuto || {}, {ttn:o.ttn});
     rzStSet(o, it); o.mkLines = mkPlatSig(it, 'Rozetka');
     const x1 = dupFind1c(D, o); if(x1){ dupAttachMarket(x1, o); D.rzSeen.push(rid); seen.add(rid); upd++; return; } // уже є з 1С — без дубля
-    D.n9orders.push(o); D.rzSeen.push(rid); seen.add(rid); n++; added.push(o.no); });
+    mkFiscUpd(o, it, 'Rozetka'); D.n9orders.push(o); D.rzSeen.push(rid); seen.add(rid); n++; added.push(o.no); });
   if(D.rzSeen.length > 3000) D.rzSeen = D.rzSeen.slice(-2000);
   if(n && D.lists && Array.isArray(D.lists.platforms) && !D.lists.platforms.some(x=>String(x).toLowerCase()==='rozetka')) D.lists.platforms.push('Rozetka');
   if(n || upd) save();
@@ -2036,6 +2043,7 @@ async function rzSettings(){ const box = $('rzSet'); if(!box) return; const own 
   const when = v => v ? dtS(v) : '—';
   box.innerHTML = `<h2>Rozetka</h2>
     <p class="hint">Сервер хмари кожні 10 хвилин звертається до API Rozetka (API-токеном менеджера або логіном і паролем кабінету), забирає нові замовлення (навіть коли програма закрита), а програма створює їх у «Онлайн продажі» як «Нове» з платформою «Rozetka»: одержувач, телефон, місто, область, відділення, ТТН (якщо вже є) і товари. Товар шукається в довіднику за артикулом (як у перевірці дублікатів), потім за кодом пропозиції з прайсу і за назвою; якщо його немає, програма створює новий товар і пише про це в примітці замовлення. Кожне замовлення Rozetka створюється лише один раз. Другим запитом сервер забирає замовлення, змінені за останні 3 дні, тож стан, ТТН, оплата, скасування і склад товарів (якщо товари змінили на платформі) оновлюються і для старіших замовлень. У Rozetka програма передає лише номер ТТН, вписаний у замовлення (статус «Передано в службу доставки» Rozetka ставить сама); скасовують замовлення Rozetka в її кабінеті (кнопка ↗ у картці), бо там треба вибрати причину.</p>
+    ${st && !st.nosql && !(st.v>=3) ? `<p class="warn">${own?'Сервер Rozetka застарів: натисніть «Скопіювати SQL» і запустіть його в Supabase ще раз, щоб фіскальні чеки, створені на Rozetka, підтягувались у замовлення.':'Сервер Rozetka застарів: власник має ще раз запустити SQL Rozetka.'}</p>` : ''}
     ${nosql?`<p><b class="warn">Ще не підключено.</b> ${own?'Натисніть «Скопіювати SQL», відкрийте Supabase → SQL Editor → New query, вставте текст і натисніть Run. Потім оновіть цю сторінку і вставте API-токен (або логін і пароль).':'Підключення робить власник даних.'}</p>`
       : err?`<p class="warn">Не вдалося отримати стан: ${esc(err)}</p>`
       : `<div class="dl"><b>Доступ до API</b><span>${st.key?(st.bad?`<span class="warn">Rozetka не приймає ${st.api?'токен — створіть і вставте новий':'логін або пароль — введіть їх ще раз'}</span>`:(st.api?'API-токен збережено (у базі, на сайті його не видно)':'логін і пароль збережено (у базі, на сайті їх не видно)')):'<span class="warn">не вказано</span>'}</span>
@@ -2335,7 +2343,7 @@ const cbCodLab = l => !l || l===CB_COD_OLD ? CB_COD_LAB : l;
 const cbPayGuess = o => { const it = o && npOf(o); return it && (npNum(it.cod) || npNum(it.ap)) ? 'cod' : 'card'; };
 /* build 64: «Фіскалізувати» як у Rozetka — для оплаченого замовлення (є дата оплати або Нова пошта підтвердила гроші) */
 const cbPaid = o => !!(o && !o.cancel && (o.payDate || npPaid(npOf(o))));
-const cbCanQuick = o => cbOn() && cbReady() && cbPaid(o) && !(o.cb && (o.cb.st==='done' || o.cb.st==='send')) && (o.items||[]).some(i=>(i.name||i.art) && Number(i.qty) > 0);
+const cbCanQuick = o => cbOn() && cbReady() && cbPaid(o) && !o.mkFc && !(o.cb && (o.cb.st==='done' || o.cb.st==='send')) && (o.items||[]).some(i=>(i.name||i.art) && Number(i.qty) > 0);
 const cbKop = x => Math.round((Number(x)||0)*100 + ((Number(x)||0) >= 0 ? 1e-7 : -1e-7));
 const cbUuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c=>{ const r = Math.random()*16|0; return (c==='x'?r:(r&3|8)).toString(16); }));
 /* рядки чеку: ціна в копійках, кількість у тисячних (1 шт = 1000). Щоб сума чеку точно збіглася із сумою замовлення,
@@ -2361,7 +2369,7 @@ function cbBadge(x){ const cb = x && x.cb; if(!cb) return '';
   if(cb.st==='err') return `<div class="np-b bad" title="${esc('Чек не створено: '+(cb.err||''))}">Чек: помилка</div>`;
   return '<div class="np-b wait" title="Чек надіслано в Checkbox, чекаємо відповіді">Чек: надсилається</div>'; }
 function cbInfoHtml(x, what){ const cb = x && x.cb; if(!cbOn()) return '';
-  if(!cb) return `<div class="hint" style="margin-top:4px">Фіскальний чек ${what} ще не створено.</div>`;
+  if(!cb) return x && x.mkFc ? '' : `<div class="hint" style="margin-top:4px">Фіскальний чек ${what} ще не створено.</div>`;
   if(cb.st==='done') return `<div class="hint" style="margin-top:4px">Фіскальний чек ${what}: <b>№ ${esc(cb.fc||'—')}</b>${cb.serial!=null?` (чек ${esc(cb.serial)} у зміні)`:''} від ${esc(cbDT(cb))} на ${money((cb.sum||0)/100)}, ${esc(CB_PAY[cb.pay]||'').replace(/ \(.*$/, '')}${cb.test?' · <b>тестова каса</b>':''}${cb.auto?' · створено автоматично після оплати через Нову пошту':''}${cb.ext?` · створено не з програми (у Checkbox, Prom чи Rozetka), прив’язано ${cb.ext==='hand'?'вручну':'автоматично за сумою'} <button type="button" class="btn sm" data-cbun title="Це чек не цього замовлення: відв’язати (натиснути двічі)">Відв’язати</button>`:''} · <a href="${esc(cbLink(cb))}" target="_blank" rel="noopener">відкрити чек</a>${cb.url?` · <a href="${esc(cb.url)}" target="_blank" rel="noopener">у податковій</a>`:''}</div>`;
   if(cb.st==='err') return `<div class="hint warn" style="margin-top:4px">Фіскальний чек ${what} не створено: ${esc(cb.err||'')}</div>`;
   return `<div class="hint" style="margin-top:4px">Фіскальний чек ${what} надіслано в Checkbox ${cb.at?dtS(cb.at):''}${cb.auto?' (автоматично після оплати через Нову пошту)':''}, чекаємо відповіді.</div>`; }
@@ -2552,7 +2560,7 @@ function epUpdate(o, it){ const a = o.epAuto || {}; let n = 0;
   if(EP_CX(it.st)) n += mkCancel(o, a, 'скасовано в Епіцентрі' + (it.cxr ? ' (' + it.cxr + ')' : ''));
   if(it.paid && !o.payDate && !a.pay && !o.cancel){ o.payDate = todayS(); a.pay = o.payDate; n++; }
   if(['received','completed','closed'].includes(String(it.st)) && !o.cancel && !o.shipDate && !a.ship && !o.ttn){ o.shipDate = String(it.m||'').slice(0,10) || todayS(); a.ship = o.shipDate; n++; }
-  n += mkItemsSync(o, it, 'Епіцентр');
+  n += mkItemsSync(o, it, 'Епіцентр'); n += mkFiscUpd(o, it, 'Епіцентр');
   if(it.id && o.epUuid!==it.id){ o.epUuid = it.id; n++; }
   if(n) o.epAuto = a; return n; }
 function z9ApplyEpicentr(items, start){ if(!items) return 0; const D = S.data; D.n9orders = D.n9orders || []; D.products = D.products || [];
@@ -2582,7 +2590,7 @@ function z9ApplyEpicentr(items, start){ if(!items) return 0; const D = S.data; D
     if(o.ttn) o.epAuto = Object.assign(o.epAuto || {}, {ttn:o.ttn});
     epStSet(o, it); o.mkLines = mkPlatSig(it, 'Епіцентр');
     const x1 = dupFind1c(D, o); if(x1){ dupAttachMarket(x1, o); D.epSeen.push(eid); seen.add(eid); upd++; return; } // уже є з 1С — без дубля
-    D.n9orders.push(o); D.epSeen.push(eid); seen.add(eid); n++; added.push(o.no); });
+    mkFiscUpd(o, it, 'Епіцентр'); D.n9orders.push(o); D.epSeen.push(eid); seen.add(eid); n++; added.push(o.no); });
   if(D.epSeen.length > 3000) D.epSeen = D.epSeen.slice(-2000);
   if(n && D.lists && Array.isArray(D.lists.platforms) && !D.lists.platforms.some(x=>/^(епіцентр|epicentr)/i.test(String(x)))) D.lists.platforms.push('Епіцентр');
   if(n || upd) save();
@@ -2608,6 +2616,7 @@ async function epSettings(){ const box = $('epSet'); if(!box) return; const own 
   const when = v => v ? dtS(v) : '—';
   box.innerHTML = `<h2>Епіцентр</h2>
     <p class="hint">Сервер хмари кожні 10 хвилин забирає з маркетплейсу Епіцентр (Merchant API) нові замовлення і замовлення, змінені за 3 дні (навіть коли програма закрита). Програма створює їх у «Онлайн продажі» як «Нове» з платформою «Епіцентр»: покупець, телефон, спосіб доставки, ТТН (якщо вже є) і товари; далі оновлює статус (так, як він називається в кабінеті Епіцентру), ТТН, оплату, скасування і склад замовлення, якщо товари змінили в кабінеті. Місто й відділення Епіцентр у списку замовлень не передає — їх видно в кабінеті. Токен береться в кабінеті продавця: «Налаштування компанії» → вкладка «API» (вкладку вмикає ваш категорійний менеджер; API Епіцентру поки в закритому бета-тесті).</p>
+    ${st && !st.nosql && !(st.v>=2) ? `<p class="warn">${own?'Сервер Епіцентр застарів: натисніть «Скопіювати SQL» і запустіть його в Supabase ще раз, щоб фіскальні чеки, створені на Епіцентр, підтягувались у замовлення.':'Сервер Епіцентр застарів: власник має ще раз запустити SQL Епіцентр.'}</p>` : ''}
     ${nosql?`<p><b class="warn">Ще не підключено.</b> ${own?'Натисніть «Скопіювати SQL», відкрийте Supabase → SQL Editor → New query, вставте текст і натисніть Run. Потім оновіть цю сторінку і вставте токен.':'Підключення робить власник даних.'}</p>`
       : err?`<p class="warn">Не вдалося отримати стан: ${esc(err)}</p>`
       : `<div class="dl"><b>API-токен</b><span>${st.key?'збережено (у базі, на сайті його не видно)':'<span class="warn">не вказано</span>'}</span>
@@ -2714,6 +2723,38 @@ function mkFilterHtml(all, f){ const by = new Map(), ks = new Map(); all.forEach
   return `<select class="inp" id="oMkF" title="Відбір за статусом замовлення на Prom, Rozetka, Епіцентрі (як на самій платформі)"><option value="">Статус на платформі: усі</option>
     <optgroup label="Група статусів">${Object.keys(MK_CAT_T).filter(k=>ks.has(k)).map(k=>opt('k:' + k, `${MK_CAT_T[k]} (${ks.get(k)})`)).join('')}</optgroup>
     <optgroup label="Статус на платформі">${[...by.keys()].sort((a,b)=>a.localeCompare(b,'uk')).map(t=>opt(t, `${t} (${by.get(t)})`)).join('')}</optgroup></select>`; }
+/* ============ build 68: фіскальний чек, створений на самій платформі (Prom / Rozetka / Епіцентр) ============
+   Сервер (SQL Prom, Rozetka, Епіцентр, функція zv_mk_fisc_) кладе в стисле замовлення поле fz — усі прості значення з полів платформи,
+   у назві яких є fiscal / receipt / cheque / prro / check_url тощо (назви в API платформ різні й не скрізь описані).
+   Програма шукає там посилання на чек, фіскальний номер або позначку «фіскалізовано» і ставить у замовленні o.mkFc
+   {src, auto:1, fc, url, at, fz}. Галочку «Чек фіскалізовано на …» в картці можна поставити й вручну (o.mkFc.hand); якщо зняти автоматичну —
+   o.mkFcNo, і сервер її вже не повертає. Із o.mkFc програма не пропонує «Фіскалізувати» в Checkbox, а сервер не робить авточек після оплати НП. */
+const MK_FC_PLAT = [[/prom/i, 'Prom'], [/rozetka|розетк/i, 'Rozetka'], [/еп[іi]центр|epicentr|epicentrm/i, 'Епіцентр']];
+function mkFcSrc(o){ const s = mkSrcOf(o); if(s) return s; const p = String((o && o.platform) || ''); for(const [re, n] of MK_FC_PLAT) if(re.test(p)) return n; return ''; }
+/* що означають знайдені поля: є чек чи ні */
+function mkFiscParse(fz){ if(!fz || typeof fz!=='object') return null; let url = '', fc = '', yes = false, no = false;
+  for(const [k0, v0] of Object.entries(fz)){ const k = String(k0).toLowerCase(), v = String(v0==null ? '' : v0).trim(); if(!v) continue;
+    if(/(requir|need|enabl|allow|availab|possib|can_|must|setting|type$)/.test(k)) continue; // «чи потрібен чек», налаштування — це ще не чек
+    if(/^https?:\/\//i.test(v)){ if(!url) url = v; yes = true; continue; }
+    if(/^(true|1|yes|y)$/i.test(v)){ yes = true; continue; }
+    if(/(status|state)$/.test(k)){ if(/(not|error|fail|pend|wait|new|cancel|absent|none|нема|не )/i.test(v)) no = true; else if(/(done|success|fiscali[sz]ed|created|issued|sent|complete|ok|фіскал)/i.test(v)) yes = true; continue; }
+    if(/(fiscal|fisc|fn|number|num|no|code|serial|id)$|fiscal_?(number|code|id)|receipt_?(number|no|id)$/.test(k) && /[0-9A-Za-zА-Яа-я]/.test(v) && v.length <= 80){ if(!fc) fc = v; yes = true; } }
+  if(!yes || (no && !url && !fc)) return null;
+  return {url, fc}; }
+function mkFiscUpd(o, it, src){ if(!o || !it || !it.fz || o.mkFcNo) return 0; const p = mkFiscParse(it.fz); if(!p) return 0; const c = o.mkFc;
+  if(c && c.auto && (c.url||'')===p.url && (c.fc||'')===p.fc) return 0;
+  if(c && c.hand && !p.url && !p.fc) return 0; // ручна галочка лишається, якщо платформа не дала ні номера, ні посилання
+  o.mkFc = {src, auto:1, fc:p.fc, url:p.url, at:(c && c.at) || new Date().toISOString(), fz:it.fz}; return 1; }
+function mkFcBadge(o){ const c = o && o.mkFc; if(!c) return '';
+  return `<div class="np-b ok" title="${esc(`Фіскальний чек створено на ${c.src||'платформі'}${c.fc?' № '+c.fc:''}${c.hand?' (позначено вручну)':''}`)}">Чек ✓ ${esc(c.src||'')}</div>`; }
+/* картка замовлення: галочка і що відомо про чек */
+function mkFcFieldHtml(o, isNew){ const src = mkFcSrc(o); if(!src && !(o && o.mkFc)) return ''; const c = o.mkFc, nm = (c && c.src) || src;
+  return `<label class="chk w2" style="align-self:end" title="Ставиться сама, коли Prom / Rozetka / Епіцентр повідомляє про фіскальний чек замовлення. Можна поставити й вручну, якщо чек створено на платформі."><input type="checkbox" id="fFc" ${c?'checked':''}> Чек фіскалізовано на ${esc(nm)}</label>`; }
+function mkFcInfoHtml(o){ const c = o && o.mkFc; if(!c) return '';
+  return `<div class="hint" style="margin-top:4px">Фіскальний чек створено на ${esc(c.src||'платформі')}${c.fc?`: <b>№ ${esc(c.fc)}</b>`:''}${c.url?` · <a href="${esc(c.url)}" target="_blank" rel="noopener">відкрити чек</a>`:''}${c.hand?' · позначено вручну':` · дані з ${esc(c.src||'платформи')} ${c.at?dtS(c.at):''}`}. Чек Checkbox для цього замовлення не потрібен.</div>`; }
+function mkFcCollect(o){ const b = $('fFc'); if(!b) return; const src = (o.mkFc && o.mkFc.src) || mkFcSrc(o) || o.platform || 'платформі';
+  if(b.checked && !o.mkFc){ o.mkFc = {src, hand:1, at:new Date().toISOString()}; delete o.mkFcNo; }
+  else if(!b.checked && o.mkFc){ if(o.mkFc.auto) o.mkFcNo = 1; delete o.mkFc; } }
 /* ============ Замовлення ============ */
 function renderOrders(){ const D = S.data, f = isN9() ? S.f9 : S.f, n9 = isN9(), OL = D[K('orders')];
   const years = [...new Set(OL.map(o=>String(o.date||'').slice(0,4)).filter(Boolean))].sort().reverse();
@@ -2737,7 +2778,7 @@ function renderOrders(){ const D = S.data, f = isN9() ? S.f9 : S.f, n9 = isN9(),
       <td>${esc(first ? first.name : '')}${more}${subBadge(o)}</td><td class="n">${first && first.price!=='' && first.price!=null ? priceS(first.price) : ''}</td><td class="n">${money(c.total)}</td>
       <td class="nw">${o.payDate?fmtD(o.payDate):'<span class="hint">—</span>'}</td><td class="nw">${o.shipDate?fmtD(o.shipDate):'<span class="hint">—</span>'}${o.ttn?`<div class="hint">${esc(o.ttn)}</div>${npBadge(o)}`:''}</td>
       ${n9?`<td class="n">${cr?`<span class="warn">${money(cr)}</span>`:''}</td>`:`<td class="nw">${o.pn?esc(o.pn.no):needPn?'<span class="w-ic" title="Потрібно скласти податкову накладну">⚑ скласти</span>':''}</td>`}
-      <td class="st-cell">${ms?`<span class="st ${MK_CLS[ms.k]}" title="Статус замовлення на ${esc(ms.src)} (оновлюється з платформи)">${esc(ms.src)}: ${esc(ms.t)}</span><div class="hint" title="Стан в обліку програми: оплата й відвантаження">облік: ${st.t}</div>`:`<span class="st ${st.k}">${st.t}</span>`}${o.cancel&&o.reason?`<div class="hint">${esc(o.reason)}</div>`:''}${n9?mkBadge(o)+cbBadge(o)+(cbCanQuick(o)?'<button class="btn sm cbq" data-cbq title="Замовлення оплачене: створити фіскальний чек Checkbox після підтвердження">Фіскалізувати</button>':''):''}</td>
+      <td class="st-cell">${ms?`<span class="st ${MK_CLS[ms.k]}" title="Статус замовлення на ${esc(ms.src)} (оновлюється з платформи)">${esc(ms.src)}: ${esc(ms.t)}</span><div class="hint" title="Стан в обліку програми: оплата й відвантаження">облік: ${st.t}</div>`:`<span class="st ${st.k}">${st.t}</span>`}${o.cancel&&o.reason?`<div class="hint">${esc(o.reason)}</div>`:''}${n9?mkBadge(o)+cbBadge(o)+mkFcBadge(o)+(cbCanQuick(o)?'<button class="btn sm cbq" data-cbq title="Замовлення оплачене: створити фіскальний чек Checkbox після підтвердження">Фіскалізувати</button>':''):''}</td>
       <td class="act"><button class="icon-btn doc-m" data-docm title="Документи: рахунок на оплату, видаткова накладна${n9?'':', податкова накладна'}">${DOC_SVG}</button></td></tr>`; }).join('');
   view().innerHTML = `<div class="panel"><div class="row"><button class="btn primary" id="oNew">+ Нове замовлення</button>${n9 && !has1c()?'<button class="btn" id="oImp" title="Імпорт реалізацій і постачань з 1С (файли Excel)">Імпорт з 1С</button>':''}${npOn()?`<button class="btn" id="oNp" title="Запитати в Нової пошти статуси всіх ТТН зараз (сервер і так перевіряє їх кожні 15 хвилин)">Оновити статуси</button><span class="hint" id="oNpAt">${npAtText()}</span>`:''}
       <div class="chips">${chip('work','У роботі')}${chip('inv','Чекають оплати')}${chip('paid','Відвантажити')}${chip('ship','Відвантажено без оплати')}${chip('done','Виконані')}${chip('cx','Скасовані')}${chip('all','Усі')}</div><span class="sp"></span>
@@ -2883,10 +2924,10 @@ function orderDialog(o, tpl){ const isNew = !o; const D = S.data, n9 = isN9(), O
     <div class="sec"><h4>Хід замовлення</h4><div class="fields">
       <label>Рахунок виставлено<input type="date" id="fInv" value="${esc(o.invDate)}"></label><label>Дата оплати<input type="date" id="fPay" value="${esc(o.payDate)}"></label>
       <label>Дата відвантаження<input type="date" id="fShip" value="${esc(o.shipDate)}"></label><label>Дата видаткової накладної<input type="date" id="fNak" value="${esc(o.nakDate||'')}" placeholder="як дата оплати"></label>
-      <label class="chk" style="align-self:end"><input type="checkbox" id="fCx" ${o.cancel?'checked':''}> Замовлення скасовано</label><label>Причина скасування<input id="fRs" list="dlReasons" value="${esc(o.reason)}"></label>
+      <label class="chk" style="align-self:end"><input type="checkbox" id="fCx" ${o.cancel?'checked':''}> Замовлення скасовано</label><label>Причина скасування<input id="fRs" list="dlReasons" value="${esc(o.reason)}"></label>${n9?mkFcFieldHtml(o, isNew):''}
       <label class="w2">Примітка<input id="fNote" value="${esc(o.note)}"></label></div>
       ${n9?'':`<div class="hint" style="margin-top:6px">Податкова накладна складається на дату першої події: оплати або відвантаження. ${o.pn?`Складено ПН № <b>${esc(o.pn.no)}</b> від ${fmtD(o.pn.date)}${o.pn.hist?' (номер з Excel за датою оплати)':''}.`:''}</div>`}
-      ${n9 && !isNew ? mkInfoHtml(o) + mkChgHtml(o) + cbInfoHtml(o, 'продажу') : ''}
+      ${n9 && !isNew ? mkInfoHtml(o) + mkChgHtml(o) + mkFcInfoHtml(o) + cbInfoHtml(o, 'продажу') : ''}
       ${crs.length?`<div class="hint" style="margin-top:4px">Повернення від покупця: ${crs.map(r=>`№ ${esc(r.no)} від ${fmtD(r.date)} на ${money(cretSum(r))}`).join('; ')}</div>`:''}
       ${linked.length?`<div class="hint" style="margin-top:4px">Надходження під це замовлення: ${linked.map(s=>`№ ${esc(s.no)} від ${fmtD(s.date)} (${esc(supName(s.supplierId))})`).join('; ')}</div>`:''}
       ${n9 && !isNew ? fifoOrderHtml(o) : ''}</div>
@@ -2918,7 +2959,7 @@ function orderDialog(o, tpl){ const isNew = !o; const D = S.data, n9 = isN9(), O
     if(o.pn && !o.pn.at && o.pn.hist){ const pd = pnDateOf(o); if(pd && pd!==o.pn.date) o.pn = {no:pnNumberFor(o, pd), date:pd, hist:true}; }
     if(o.cancel && o.pn && o.pn.hist) delete o.pn;
     const cu = custBy(cid); if(cu){ ['region','city','courier','branch','phone'].forEach(k=>{ if(o[k] && !cu[k]) cu[k] = o[k]; }); if(!cuFits(cu)) cu.fop = 'both'; }
-    subCommit(o, subSt);
+    subCommit(o, subSt); if(n9) mkFcCollect(o);
     if(isNew && !OL.includes(o)) OL.push(o);
     return o; };
   $('oSave').onclick = ()=>{ if(!collect()) return; save(); closeDlg(); render(); if(n9) mkSyncSoon(); };
@@ -2927,7 +2968,7 @@ function orderDialog(o, tpl){ const isNew = !o; const D = S.data, n9 = isN9(), O
   $('dlgForm').querySelectorAll('[data-d]').forEach(b=>b.onclick = ()=>{ if(!collect()) return; save(); closeDlg(); render(); orderDoc(o, b.dataset.d); });
   $('oSup').onclick = ()=>{ if(!collect()) return; save(); closeDlg(); render(); supplyDialog(null, o); };
   if($('oCr')) $('oCr').onclick = ()=>{ if(!collect()) return; save(); closeDlg(); render(); cretDialog(null, o); };
-  if($('oCb')) $('oCb').onclick = ()=>{ if(!collect()) return; save(); if(cbCanQuick(o)) cbQuick(o, ()=>orderDialog(o)); else cbDialog(o, 'sell'); };
+  if($('oCb')) $('oCb').onclick = ()=>{ if(!collect()) return; if(o.mkFc && !(o.cb && o.cb.st==='done') && !confirm(`Чек цього замовлення вже фіскалізовано на ${o.mkFc.src||'платформі'}. Створити ще один чек Checkbox?`)) return; save(); if(cbCanQuick(o)) cbQuick(o, ()=>orderDialog(o)); else cbDialog(o, 'sell'); };
   npTtnWire(o, collect);
   const un = $('dlgForm').querySelector('[data-cbun]'); if(un) armDel(un, ()=>{ if(!o.cb || !o.cb.ext) return; const D = S.data; D.cbNo = (D.cbNo||[]).concat(o.cb.rid + '|' + o.id).slice(-500); delete o.cb; save(); toast('Чек відв’язано. Його можна прив’язати до іншого замовлення в «Налаштування» → «Checkbox».', 6000); closeDlg(); render(); orderDialog(o); }, 'Відв’язати чек?');
   if(!isNew) armDel($('oDel'), ()=>delRec(K('orders'), o, real=>{ if(real) SL.forEach(s=>{ if(s.orderId===o.id) s.orderId = ''; }); }), delAsk()); }
@@ -3793,7 +3834,7 @@ async function renderData(){ const D = S.data;
     el.querySelectorAll('[data-bk]').forEach(b=>armDel(b, async ()=>{ const f = await bl[+b.dataset.bk].h.getFile(); await restoreZip(await f.arrayBuffer()); toast('Дані відновлено з архіву. Натисніть «Зберегти дані».'); }, 'Точно відновити?')); } }
 
 /* ============ Інструкція ============ */
-const HELP_VER = '08.12.2026';
+const HELP_VER = '09.12.2026';
 const HELP = [
  {id:'about', t:'Для чого ця програма', h:`<p>«Постачання та замовлення» (раніше називалася «Онлайн-замовлення 9119») веде продажі інтернет-магазину 9119 з ПДВ (ФОП Коробка В.В., загальна система, платник ПДВ). Вона замінює Excel-файл замовлень з ПДВ (файл «_Заказы ПДВ.xlsm»). Згодом у програмі з’являться й інші розділи постачання та замовлень.</p>
   <p>У програмі можна: оформити замовлення, виставити рахунок на оплату, зробити видаткову накладну й податкову накладну (XML для Електронного кабінету), внести надходження від постачальника, повернути товар постачальнику з накладною на повернення і сформувати звіт за місяць для Книги обліку доходів і витрат у програмі «Звітність».</p>`},
@@ -3895,6 +3936,7 @@ const HELP = [
   <li><b>Чек повернення.</b> Коли покупець повертає товар, оформіть «Повернення від покупця» (підстава: замовлення з фіскальним чеком), збережіть його і натисніть у картці повернення «Чек повернення». Чек повернення посилається на чек продажу. Форма оплати має бути та сама, що в чеку продажу. Видалити чи змінити створений чек не можна: продаж скасовується лише чеком повернення.</li>
   <li><b>Зміна.</b> Окремо відкривати зміну не треба: вона відкривається сама перед першим чеком дня. Закривається сама щодня у вказаний час (типово о 22:00 за Києвом), якщо цього дня були чеки. Закрити раніше можна кнопкою «Закрити зміну» на вкладці «Замовлення» розділу «Онлайн продажі» або в «Налаштування» → «Checkbox». Поруч видно, чи відкрита зміна.</li>
   <li><b>Чеки, створені не з програми.</b> Сервер хмари кожні 10 хвилин забирає з Checkbox список усіх чеків цієї каси за останні 3 дні, і ті, що створено в кабінеті Checkbox, через Prom, Rozetka чи інший сервіс. Програма сама прив’язує такий чек до замовлення «Онлайн продажі» без чеку: за № замовлення Prom чи Rozetka в тексті чеку, а якщо його немає — за тією самою сумою (дата чеку від дати замовлення до +30 днів, і лише коли таке замовлення одне або одне найкраще збігається за товарами). У картці замовлення біля чеку написано «створено не з програми… прив’язано автоматично за сумою» і є кнопка «Відв’язати» (натиснути двічі), якщо програма помилилась. Чеки, для яких замовлення не знайдено, видно в «Налаштування» → «Checkbox» → «Чеки без замовлення»: впишіть № замовлення і натисніть «Прив’язати». Чеки там згруповано по днях: у рядку дня видно дату, суму і кількість чеків; натисніть на рядок дня, щоб розгорнути або згорнути його чеки (спочатку розгорнуто лише найновіший день), або кнопки «Розгорнути все» / «Згорнути все». Чеки повернення сюди не потрапляють.</li>
+  <li><b>Чек, створений на самій платформі (Prom, Rozetka, Епіцентр).</b> Якщо чек замовлення фіскалізовано в кабінеті Prom, Rozetka чи Епіцентру, програма бере його з даних замовлення платформи (кожні 10 хвилин разом із замовленнями): у картці замовлення в «Ході замовлення» сама ставиться галочка <b>«Чек фіскалізовано на Prom / Rozetka / Епіцентр»</b>, під нею — № чеку і посилання «відкрити чек», якщо платформа їх дає, а в колонці «Стан» списку — позначка «Чек ✓ Prom» (Rozetka, Епіцентр). Галочку можна поставити й вручну, коли чек точно створено на платформі, або зняти, якщо вона стала помилково (знята вручну автоматично вже не повертається). Для такого замовлення програма не пропонує «Фіскалізувати» в Checkbox, сервер не робить автоматичний чек після оплати через Нову пошту, а кнопка «Фіскальний чек» спершу питає, чи справді потрібен ще один чек. Щоб це працювало, власник має один раз ще раз запустити SQL Prom, Rozetka, Епіцентру і Checkbox («Налаштування» → кожен блок → «Скопіювати SQL» → Supabase → Run); поки SQL старий, у блоці видно попередження «Сервер … застарів». Чеки, які платформа створює через вашу ж касу Checkbox, і далі прив’язуються до замовлення як «Чеки, створені не з програми» (попередній пункт).</li>
   <li><b>Налаштування (один раз, робить власник).</b> Потрібні ключ ліцензії каси (кабінет my.checkbox.ua → «Каси») і касир з підключеним КЕП: його логін і пароль або PIN-код. У «Налаштування» → блок «Checkbox»: 1) «Скопіювати SQL», відкрити Supabase → SQL Editor → New query, вставити, натиснути Run; 2) оновити сторінку, внести ключ каси й дані касира, за потреби змінити підписи форм оплати в чеку і час автозакриття зміни, натиснути «Зберегти». Для першої перевірки можна внести тестову касу й тестового касира з кабінету Checkbox: такі чеки позначаються «тест» і в податкову не йдуть. Потім замініть ключ і касира на робочі. «Видалити дані каси» стирає ключ і дані касира з бази. Якщо в рядку «Чеки, створені не з програми» написано «запустіть SQL ще раз», скопіюйте SQL і запустіть його в Supabase ще раз (повторний запуск безпечний).</li>
   <li><b>Безпека.</b> Ключ каси, пароль і PIN касира зберігаються в базі хмари в таблиці, до якої сайт не має доступу: їх не видно ні на сторінці, ні іншим користувачам. Змінити їх може лише власник. Працівники з доступом до програми можуть створювати чеки й закривати зміну, але панелі «Checkbox» у «Налаштуваннях» не бачать.</li>
   <li>У програмі на комп’ютері (файл з папкою data-9119) чеків Checkbox немає: вони працюють лише в хмарній версії.</li></ol>`},
@@ -3917,7 +3959,7 @@ const HELP = [
   <li>Ціни без ПДВ розраховуються з цін з ПДВ: сума рядка ділиться на 1,2 і округлюється до копійки, ПДВ = 20% від суми без ПДВ. Якщо через округлення сума з ПДВ відрізняється від суми цін, біля підсумку в замовленні з’являється знак ⚑.</li>
   <li>Якщо товар у замовленні замінено («Заміна товару» в картці замовлення), рахунок і видаткова накладна містять фактично відвантажений товар. У видатковій під таблицею може бути примітка «за згодою покупця замість замовленого товару відвантажено інший: …» — це вмикається галочкою під час заміни.</li>
   <li>Назва продавця залежить від платформи: для Rozetka друкується «Інтернет-магазин "UseTools"», для інших — «Інтернет-магазин "9119.com.ua"». Це змінюється у «Реквізити ФОП».</li>
-  <li>У вікні документа: «Друкувати» (можна вибрати принтер «Зберегти як PDF») або «Завантажити PDF» (потрібен інтернет). PDF рахунку, видаткової та інших документів містить сам документ (раніше файл міг вийти порожнім, тепер це виправлено).</li><li>Закрити вікно документа: кнопка «Закрити» або клавіша <b>Esc</b>. Esc працює і тоді, коли ви клікнули чи прокручували сам документ.</li><li>Таблиці в документах мають тонкі одинарні лінії, однакові під час друку і в PDF (у PDF кожна межа клітинки малюється один раз, без подвійних ліній).</li></ul>`},
+  <li>У вікні документа: «Друкувати» (можна вибрати принтер «Зберегти як PDF») або «Завантажити PDF» (потрібен інтернет). PDF рахунку, видаткової та інших документів містить сам документ повністю, з правим краєм таблиці (колонкою «Сума»): у Windows зі звичайною смугою прокрутки PDF раніше зсувався праворуч і обрізав кінець рядків, тепер документ стоїть на аркуші так само, як під час друку.</li><li>Закрити вікно документа: кнопка «Закрити» або клавіша <b>Esc</b>. Esc працює і тоді, коли ви клікнули чи прокручували сам документ.</li><li>Таблиці в документах мають тонкі одинарні лінії, однакові під час друку і в PDF (у PDF кожна межа клітинки малюється один раз, без подвійних ліній).</li></ul>`},
  {id:'pn', t:'Податкові накладні', h:`<ol><li>Податкова накладна складається на дату першої події: оплати або відвантаження (що було раніше).</li>
   <li>Номер має 7 знаків: рік, місяць і день цієї дати + цифра магазину 4, наприклад 2611244. Якщо цього дня вже є ПН з цифрою 4, наступна отримує 5, потім 6, 7, 8 (2611245, 2611246…). Цифри 1, 2, 3 і 9 зарезервовано для ПН роздрібу у «Звітності» (Г, Б, А, АА), а 8 в останній день місяця — для ПН на комісійну винагороду. Якщо всі цифри дня зайняті, номер береться з дати на день раніше (дата самої ПН не змінюється): номер лише має бути унікальним у межах ФОП.</li>
   <li>Натисніть «ПН» у рядку замовлення, «ПН (XML)» у вікні замовлення або «XML» у вкладці «Податкові накладні». Файл F1201016 у кодуванні windows-1251 збережеться в «Завантаження». Відкрийте Електронний кабінет (або M.E.Doc) і імпортуйте цей файл.</li>
@@ -4117,10 +4159,10 @@ const HELP_KW = {
  rozetka:'розетка, маркетплейс, замовлення, токен, логін, статус, зміна товару, заміна, ттн з маркетплейсу, декларація',
  epicentr:'епіцентр, epicentr, маркетплейс, замовлення, токен, mp_, статус, зміна товару, ттн з маркетплейсу, декларація',
  chats:'чат, повідомлення, покупець, відповісти, переписка',
- checkbox:'чекбокс, фіскальний чек, прро, каса, зміна, касир',
+ checkbox:'чекбокс, фіскальний чек, прро, каса, зміна, касир, чек на платформі, чек prom, чек rozetka, чек епіцентр, фіскалізовано',
  anal:'аналітика, статистика, продажі, топ товари, середній чек',
  orders:'замовлення, покупець, оформити, статус, оплата, відвантаження, номер замовлення, повторити, повторне замовлення, як минулого разу, постійний покупець, заміна товару, замінити товар, підмінна накладна, інший товар, відвантажено інший',
- invoice:'рахунок, рахунок-фактура, видаткова накладна, друк, оплата, підмінна накладна, заміна товару',
+ invoice:'рахунок, рахунок-фактура, видаткова накладна, друк, оплата, підмінна накладна, заміна товару, pdf, обрізає, правий край',
  pn:'пн, податкова накладна, xml, електронний кабінет, реєстрація, єрпн',
  supplies:'надходження, прихід, закупівля, постачальник, партія, fifo',
  returns:'повернення постачальнику, накладна на повернення, підстава',

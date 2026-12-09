@@ -41,6 +41,30 @@ exception when others then return left(p, 16);
 end $$;
 
 -- стисле замовлення для програми (u — коли сервер востаннє бачив замовлення, за ним рядок чиститься)
+-- build 68: фіскальний чек, створений на самій платформі (Prom / Rozetka / Епіцентр). Назви полів у відповідях платформ не описані однаково,
+-- тож беремо всі прості значення з полів, у назві яких є fiscal / receipt / cheque / prro / check_url тощо (до 12 штук, кожне до 300 символів).
+create or replace function public.zv_mk_fisc_(o jsonb) returns jsonb
+language sql immutable set search_path = '' as $$
+  with recursive t(k, v, hit, lv) as (
+    select e.key, e.value, e.key ~* '(fiscal|receipt|cheque|prro|(^|_)rro($|_)|check_?(url|link|id|number|no|num)|^checks?$|чек)', 1
+      from jsonb_each(case when jsonb_typeof(o) = 'object' then o else '{}'::jsonb end) e
+    union all
+    select t.k || '.' || c.key, c.value, t.hit or c.key ~* '(fiscal|receipt|cheque|prro|(^|_)rro($|_)|check_?(url|link|id|number|no|num)|^checks?$|чек)', t.lv + 1
+      from t cross join lateral (
+        select key, value from jsonb_each(case when jsonb_typeof(t.v) = 'object' then t.v else '{}'::jsonb end)
+        union all
+        select (i - 1)::text, a.v from jsonb_array_elements(case when jsonb_typeof(t.v) = 'array' then t.v else '[]'::jsonb end) with ordinality a(v, i)
+      ) c
+      where t.lv < 6 and jsonb_typeof(t.v) in ('object', 'array')
+  )
+  select jsonb_object_agg(k, val) from (
+    select k, left(v #>> '{}', 300) val from t
+     where hit and jsonb_typeof(v) in ('string', 'number', 'boolean')
+       and coalesce(nullif(trim(v #>> '{}'), ''), 'false') not in ('false', '0', 'null')
+     order by k limit 12) q;
+$$;
+revoke all on function public.zv_mk_fisc_(jsonb) from public, anon, authenticated;
+
 create or replace function public.zv_ep_item_(o jsonb) returns jsonb
 language plpgsql stable set search_path = '' as $$
 declare a jsonb; sh jsonb; rc jsonb; alt boolean;
@@ -62,7 +86,7 @@ begin
         'pay', nullif(sh ->> 'paymentProvider', ''), 'pst', nullif(sh ->> 'paymentStatus', ''),
         'paid', case when (o ->> 'payed') = 'true' then 1 end,
         'sum', nullif(public.zv_ep_num_(o ->> 'subtotal'), 0),
-        'note', nullif(o ->> 'comment', ''),
+        'note', nullif(o ->> 'comment', ''), 'fz', public.zv_mk_fisc_(o),
         'cxr', case when jsonb_typeof(o -> 'cancel') = 'object' then nullif(coalesce(nullif(o -> 'cancel' ->> 'comment', ''), o -> 'cancel' ->> 'reasonCode'), '') end,
         'p', (select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
                  's', nullif(trim(coalesce(p ->> 'productExternalId', '')), ''), 'e', nullif(trim(coalesce(p ->> 'sku', '')), ''),
@@ -196,7 +220,7 @@ declare v public.zv_epic;
 begin
   if not public.zv_can(p_owner::text, 'z9119') then raise exception 'no access'; end if;
   select * into v from public.zv_epic z where z.owner = p_owner;
-  return json_build_object('v', 1, 'key', coalesce(v.token, '') <> '', 'start', v.start, 'sent_at', v.sent_at, 'ok_at', v.ok_at, 'ok_n', v.ok_n, 'err', v.err,
+  return json_build_object('v', 2, 'key', coalesce(v.token, '') <> '', 'start', v.start, 'sent_at', v.sent_at, 'ok_at', v.ok_at, 'ok_n', v.ok_n, 'err', v.err,
     'pending', coalesce(cardinality(v.req), 0), 'cron', exists (select 1 from cron.job j where j.jobname = 'zv-ep-send'));
 end $$;
 
