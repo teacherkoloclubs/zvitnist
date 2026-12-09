@@ -78,7 +78,7 @@ begin
         'rcp', case when jsonb_typeof(o -> 'delivery_recipient') = 'object' then o -> 'delivery_recipient' end,
         'adr', nullif(o ->> 'delivery_address', ''),
         'dlv', nullif(o -> 'delivery_option' ->> 'name', ''),
-        'pv', nullif(dp ->> 'provider', ''), 'ttn', nullif(dp ->> 'declaration_number', ''), 'wh', nullif(dp ->> 'recipient_warehouse_id', ''),
+        'pv', nullif(dp ->> 'provider', ''), 'ttn', coalesce(nullif(dp ->> 'declaration_number', ''), nullif(o ->> 'declaration_number', ''), nullif(o -> 'delivery_data' ->> 'declaration_number', ''), nullif(o ->> 'ttn', '')), 'wh', nullif(dp ->> 'recipient_warehouse_id', ''),
         'pay', nullif(o -> 'payment_option' ->> 'name', ''),
         'pt', nullif(o -> 'payment_data' ->> 'type', ''), 'pst', nullif(o -> 'payment_data' ->> 'status', ''),
         'psd', public.zv_prom_dt_(o -> 'payment_data' ->> 'status_modified'),
