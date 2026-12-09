@@ -120,7 +120,8 @@ begin
     it := nb -> t;
     if not public.zv_cb_np_paid_(it) then continue; end if;
     if exists (select 1 from public.zv_cb_np c where c.owner = p_owner and c.ttn = t) then continue; end if;
-    if p_base or coalesce(o -> 'cb' ->> 'st', '') in ('done', 'send')
+    -- build 68: чек уже фіскалізовано на самій платформі (Prom / Rozetka / Епіцентр) — другий чек не робимо
+    if p_base or coalesce(o -> 'cb' ->> 'st', '') in ('done', 'send') or jsonb_typeof(o -> 'mkFc') = 'object'
        or exists (select 1 from public.zv_cb_job j where j.owner = p_owner and j.kind = 'sell' and j.ref = o ->> 'id' and j.st <> 'error') then
       insert into public.zv_cb_np(owner, ttn, st) values (p_owner, t, 'skip') on conflict do nothing; continue;
     end if;
@@ -420,7 +421,7 @@ language sql stable security definer set search_path = '' as $$
     'err', (select z.err from public.zv_cb z where z.owner = p_owner),
     'err_at', (select z.err_at from public.zv_cb z where z.owner = p_owner),
     'cron', exists (select 1 from cron.job c where c.jobname = 'zv-cb-tick'),
-    'v', 2,
+    'v', 3,
     'rs', (select json_build_object('at', z.rs_at, 'ok', z.rs_ok, 'err', z.rs_err) from public.zv_cb z where z.owner = p_owner),
     'jobs', coalesce((select json_agg(json_build_object('id', x.id, 'kind', x.kind, 'ref', x.ref, 'st', x.st, 'res', x.res, 'err', x.err, 'at', x.updated_at, 'auto', x.auto) order by x.created_at)
               from public.zv_cb_job x where x.owner = p_owner and (case when p_ids is null then x.updated_at > now() - interval '45 days' else x.id = any(p_ids) end)), '[]'::json))

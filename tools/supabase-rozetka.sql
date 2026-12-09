@@ -91,6 +91,30 @@ begin
 end $$;
 
 -- забрати відповіді Rozetka (вхід і сторінки замовлень) і записати замовлення в рядок 'Rozetka/замовлення'
+-- build 68: фіскальний чек, створений на самій платформі (Prom / Rozetka / Епіцентр). Назви полів у відповідях платформ не описані однаково,
+-- тож беремо всі прості значення з полів, у назві яких є fiscal / receipt / cheque / prro / check_url тощо (до 12 штук, кожне до 300 символів).
+create or replace function public.zv_mk_fisc_(o jsonb) returns jsonb
+language sql immutable set search_path = '' as $$
+  with recursive t(k, v, hit, lv) as (
+    select e.key, e.value, e.key ~* '(fiscal|receipt|cheque|prro|(^|_)rro($|_)|check_?(url|link|id|number|no|num)|^checks?$|чек)', 1
+      from jsonb_each(case when jsonb_typeof(o) = 'object' then o else '{}'::jsonb end) e
+    union all
+    select t.k || '.' || c.key, c.value, t.hit or c.key ~* '(fiscal|receipt|cheque|prro|(^|_)rro($|_)|check_?(url|link|id|number|no|num)|^checks?$|чек)', t.lv + 1
+      from t cross join lateral (
+        select key, value from jsonb_each(case when jsonb_typeof(t.v) = 'object' then t.v else '{}'::jsonb end)
+        union all
+        select (i - 1)::text, a.v from jsonb_array_elements(case when jsonb_typeof(t.v) = 'array' then t.v else '[]'::jsonb end) with ordinality a(v, i)
+      ) c
+      where t.lv < 6 and jsonb_typeof(t.v) in ('object', 'array')
+  )
+  select jsonb_object_agg(k, val) from (
+    select k, left(v #>> '{}', 300) val from t
+     where hit and jsonb_typeof(v) in ('string', 'number', 'boolean')
+       and coalesce(nullif(trim(v #>> '{}'), ''), 'false') not in ('false', '0', 'null')
+     order by k limit 12) q;
+$$;
+revoke all on function public.zv_mk_fisc_(jsonb) from public, anon, authenticated;
+
 create or replace function public.zv_rz_collect_(p_owner uuid) returns int
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -176,7 +200,7 @@ begin
         'pay', nullif(coalesce(o ->> 'payment_type_name', o ->> 'payment_type_title'), ''), 'pt', nullif(o ->> 'payment_type', ''),
         'paid', case when (o ->> 'is_payed') = 'true' then 1 end,
         'sum', nullif(public.zv_rz_num_(coalesce(o ->> 'cost_with_discount', o ->> 'amount_with_discount', o ->> 'amount')), 0),
-        'note', nullif(o ->> 'comment', ''),
+        'note', nullif(o ->> 'comment', ''), 'fz', public.zv_mk_fisc_(o),
         'p', (select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
                  's', nullif(trim(coalesce(p -> 'item' ->> 'article', '')), ''), 'e', nullif(trim(coalesce(p -> 'item' ->> 'price_offer_id', '')), ''),
                  'n', nullif(coalesce(p -> 'item' ->> 'name_ua', p ->> 'item_name', p -> 'item' ->> 'name'), ''),
@@ -282,7 +306,7 @@ declare v public.zv_rozetka;
 begin
   if not public.zv_can(p_owner::text, 'z9119') then raise exception 'no access'; end if;
   select * into v from public.zv_rozetka z where z.owner = p_owner;
-  return json_build_object('v', 2, 'key', coalesce(v.api, '') <> '' or (coalesce(v.login, '') <> '' and coalesce(v.pass, '') <> ''),
+  return json_build_object('v', 3, 'key', coalesce(v.api, '') <> '' or (coalesce(v.login, '') <> '' and coalesce(v.pass, '') <> ''),
     'api', coalesce(v.api, '') <> '', 'login', coalesce(v.login, '') <> '' and coalesce(v.pass, '') <> '', 'bad', coalesce(v.bad, false),
     'token', coalesce(v.token, '') <> '', 'start', v.start, 'sent_at', v.sent_at, 'ok_at', v.ok_at, 'ok_n', v.ok_n, 'err', v.err,
     'pending', coalesce(cardinality(v.req), 0) + case when v.login_req is null then 0 else 1 end,
