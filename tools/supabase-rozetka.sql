@@ -172,7 +172,7 @@ begin
         'dsv', nullif(dl ->> 'delivery_service_name', ''), 'dsi', nullif(dl ->> 'delivery_service_id', ''),
         'br', nullif(dl ->> 'place_number', ''), 'str', nullif(dl ->> 'place_street', ''), 'hs', nullif(dl ->> 'place_house', ''), 'fl', nullif(dl ->> 'place_flat', ''),
         'pkt', nullif(dl ->> 'pickup_type', ''),
-        'ttn', nullif(o ->> 'ttn', ''),
+        'ttn', coalesce(nullif(o ->> 'ttn', ''), nullif(dl ->> 'ttn', '')),
         'pay', nullif(coalesce(o ->> 'payment_type_name', o ->> 'payment_type_title'), ''), 'pt', nullif(o ->> 'payment_type', ''),
         'paid', case when (o ->> 'is_payed') = 'true' then 1 end,
         'sum', nullif(public.zv_rz_num_(coalesce(o ->> 'cost_with_discount', o ->> 'amount_with_discount', o ->> 'amount')), 0),

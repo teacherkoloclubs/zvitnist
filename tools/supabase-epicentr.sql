@@ -58,7 +58,7 @@ begin
         'ln', nullif(coalesce(case when alt then rc ->> 'lastName' end, a ->> 'lastName'), ''),
         'sn', nullif(coalesce(case when alt then rc ->> 'patronymic' end, a ->> 'patronymic'), ''),
         'ph', nullif(coalesce(case when alt then rc ->> 'phone' end, a ->> 'phone'), ''), 'em', nullif(a ->> 'email', ''),
-        'pv', nullif(sh ->> 'provider', ''), 'ttn', nullif(sh ->> 'number', ''),
+        'pv', nullif(sh ->> 'provider', ''), 'ttn', coalesce(nullif(sh ->> 'number', ''), nullif(sh ->> 'ttn', ''), nullif(sh ->> 'trackingNumber', ''), nullif(sh ->> 'declarationNumber', ''), nullif(o ->> 'ttn', '')),
         'pay', nullif(sh ->> 'paymentProvider', ''), 'pst', nullif(sh ->> 'paymentStatus', ''),
         'paid', case when (o ->> 'payed') = 'true' then 1 end,
         'sum', nullif(public.zv_ep_num_(o ->> 'subtotal'), 0),
