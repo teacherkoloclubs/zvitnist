@@ -1,0 +1,22 @@
+// фото чаю (build 277): власник додає фото (файл у рядку, кілька файлів за кодом), працівник за посиланням лише бачить
+const { chromium } = require('playwright'); const sleep = ms => new Promise(r => setTimeout(r, ms)); const BASE = 'http://localhost:8787/'; const IMG = process.argv[2] || '/tmp/w';
+(async()=>{ await fetch(BASE + '__seed', { method:'POST', body: JSON.stringify([{owner:'11111111-1111-1111-1111-111111111111', app:'zv', key:'Працівники/працівники.json', body: JSON.stringify({employees:[]}), hash:'s1', ts:1}]) }); const br = await chromium.launch(); const err = [];
+ const oc = await br.newContext({ viewport: { width: 1400, height: 900 } }); const o = await oc.newPage(); o.on('pageerror', e => err.push('owner ' + e.message)); const al = []; o.on('dialog', d => { al.push(d.message()); d.accept(); });
+ await o.goto(BASE + 'index.html'); await o.fill('#zcEmail', 'a@test.ua'); await o.fill('#zcPass', 'secret123'); await o.click('#zcGo');
+ await o.waitForFunction(() => ZV_CLOUD.ready && !document.getElementById('zcOv'), null, { timeout: 60000 }); await sleep(1000);
+ await o.click('#tabs button[data-tab="pan"]'); await sleep(300); await o.click('button[data-pans="tea"]'); await sleep(300);
+ await o.setInputFiles('#panImgM', [IMG + '/pr200.jpg', IMG + '/zzz-unknown.png']); await sleep(1500); console.log('alert:', JSON.stringify(al));
+ console.log('card imgs:', await o.$$eval('.pan-timg', x => x.length));
+ await o.click('#panEd'); await sleep(300); const id2 = await o.$eval('tr[data-pd] >> nth=1', tr => tr.dataset.pd);
+ await o.setInputFiles(`tr[data-pd="${id2}"] [data-imgf]`, IMG + '/one.png'); await sleep(1000);
+ console.log('row imgs:', await o.$$eval('.pan-imgc img', x => x.length), 'sizes:', await o.evaluate(() => S.data.panImg.map(r => r.src.length)));
+ await o.screenshot({ path: '/tmp/t26-edit.png' }); await o.click('#panEd'); await sleep(300); await o.screenshot({ path: '/tmp/t26-cards.png' });
+ await o.click('.pan-timg >> nth=0'); await sleep(200); console.log('zoom:', !!(await o.$('.pan-zoom'))); await o.screenshot({ path: '/tmp/t26-zoom.png' }); await o.keyboard.press('Escape'); await sleep(100); console.log('zoom closed:', !(await o.$('.pan-zoom')));
+ await sleep(2500); const r = await fetch(BASE + '__body?k=' + encodeURIComponent('11111111-1111-1111-1111-111111111111|pan|Pan BEERhoff/описи-фото.json')); const w = await r.text();
+ console.log('on server (app pan):', r.status, (JSON.parse(w).panImg || []).length);
+ await o.click('#panLinkB'); await sleep(500); await o.click('#panLinkNew'); await sleep(800); const url = await o.inputValue('#panLinkU');
+ const ec = await br.newContext({ viewport: { width: 1400, height: 900 } }); const e = await ec.newPage(); e.on('pageerror', x => err.push('link ' + x.message)); e.on('dialog', d => d.accept());
+ await e.goto(url); await e.waitForFunction(() => window.ZV_CLOUD && ZV_CLOUD.ready && !document.getElementById('zcOv'), null, { timeout: 30000 }); await sleep(800);
+ await e.click('button[data-pans="tea"]'); await sleep(300);
+ console.log('link imgs:', await e.$$eval('.pan-timg', x => x.length), 'edit controls:', await e.$$eval('#panImgM, #panEd, [data-imgf]', x => x.length));
+ console.log('ERR', err); await br.close(); })();
