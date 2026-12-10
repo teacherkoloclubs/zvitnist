@@ -335,11 +335,26 @@ body.apt-mo .app-tabs{pointer-events:auto;background:rgba(255,255,255,.92);borde
 .to-top svg{width:15px;height:15px}
 body:has(#hkTb) .to-top{display:none}
 @media print{.to-top{display:none!important}}
+/* приховування бічного меню (кнопка .side-tg; стан body.side-off; лише на широкому екрані) */
+.side-tg{display:none}
+@media (min-width:901px){
+  aside{position:sticky}
+  .side-tg{display:grid;place-items:center;position:absolute;top:8px;right:8px;z-index:2;width:26px;height:26px;padding:0;border:0;border-radius:8px;background:rgba(255,255,255,.06);color:var(--side-text);cursor:pointer;transition:background .15s,color .15s}
+  .side-tg:hover,.side-tg:focus-visible{background:rgba(255,255,255,.16);color:#fff;outline:none}
+  .side-tg svg{width:16px;height:16px;transition:transform .15s}
+  aside .brand{padding-right:30px}
+  body.side-off aside{width:46px;padding:10px 0;box-sizing:border-box;align-items:center;cursor:pointer;overflow:hidden}
+  body.side-off aside>*:not(.side-tg){display:none!important}
+  body.side-off .side-tg{position:static;width:32px;height:32px}
+  body.side-off .side-tg svg{transform:rotate(180deg)}
+  body.side-off aside:hover{background:color-mix(in srgb,var(--side) 88%,#fff)}
+}
+@media print{.side-tg{display:none!important}}
 </style>
 <script src="config.js"></script><script src="supabase.js"></script><script>window.ZV_CLOUD_APP = {app:'z9119', title:'Постачання та замовлення', zipPrefix:'Онлайн 9119 копія', zipDir:'data-9119', other:{href:'index.html', title:'Звітність'}, bkDir:'backup-9119', prevKey:'z9119-data-prev',
    norm:d => normData(d), isEmpty:D => !((D.orders||[]).length || (D.products||[]).length),
    summary:(D, n) => [['замовлень', n('orders')], ['товарів', n('products')], ['покупців', n('customers')], ['надходжень', n('supplies')]].filter(x => x[1]).map(x => x[0]+' '+x[1]).join(', '),
-   help:[{tRe:/Перший запуск і збереження/, t:'Збереження даних у хмарі', h:"<ol><li><b>Хмарна версія.</b> Програма відкривається за посиланням у браузері на будь-якому пристрої (комп’ютер, телефон, планшет). Дані зберігаються в хмарній базі даних, а не в папці на комп’ютері.</li>\n<li><b>Значок на головному екрані.</b> Програму можна додати на головний екран як окремий застосунок: на iPhone/iPad у Safari «Поділитися» → «На екран „Додому“», на Android і в Chrome/Edge меню браузера → «Встановити застосунок». Значок програми бірюзовий з коробкою, у «Звітності» фіолетовий зі стовпчиками.</li>\n  <li><b>Робота з телефону.</b> На телефоні програма сама перебудовується під вузький екран: меню відкривається кнопкою <b>☰</b> угорі ліворуч і ховається після вибору вкладки; стан збереження показує кольорова крапка праворуч (зелена означає «збережено», помаранчева «зберігаю…»); широкі таблиці й таблиця товарів у замовленні чи надходженні гортаються пальцем вбік у своїй рамці; вікна з формами відкриваються на всю ширину, поля стоять одне під одним; поля введення мають більший шрифт, щоб iPhone не збільшував сторінку під час набору.</li>\n  <li><b>Вхід.</b> На кожному пристрої один раз увійдіть своєю поштою й паролем. Власник змінює пароль на вкладці <b>Дані</b>. Працівник пароль не змінює: його задає власник.</li>\n  <li><b>Збереження автоматичне.</b> Кожна зміна сама зберігається в хмару за секунду-дві, нічого натискати не треба. Угорі видно стан «☁ Збережено в хмарі». Зміни з інших пристроїв з’являються протягом 20 секунд.</li>\n  <li><b>Ліміти хмари</b> спільні для всіх програм і показуються лише у «Звітності» (значок «Ліміти» угорі біля «Збережено в хмарі»). Тут їх немає.</li>\n  <li><b>Без інтернету</b> працювати можна далі: зміни надішлються, щойно з’явиться зв’язок. Не закривайте вкладку, доки не побачите «Збережено в хмарі».</li>\n  <li><b>Дані з архіву .zip.</b> Старий архів «Онлайн 9119 копія ….zip» можна завантажити на вкладці <b>Дані</b> → «Відновити з архіву на пристрої…».</li>\n  <li><b>Резервні копії.</b> Щодня програма сама робить копію в хмарі, зберігаються останні 30. На вкладці <b>Дані</b> кожну копію можна завантажити або відновити, а також завантажити копію собі (.zip). Щоденну ZIP-копію собі на пристрій робіть у «Звітності»: її кнопка «Зробити щоденну ZIP копію» завантажує одну копію всіх програм, і дані цієї програми потрапляють туди в папку data-9119. Тут такої кнопки й нагадування немає. Відновити цю програму можна і з такої спільної копії: вона бере з архіву лише свою папку. У хмарі копії лежать під закодованим латинським іменем (сховище не приймає кирилицю), але в переліку й у завантаженому файлі назва українська.</li>\n  <li><b>Звіт для «Звітності»</b> передається сам: після кожної зміни замовлень звіт за всі місяці оновлюється в хмарі й автоматично з’являється у «Звітності» в «Доходи КВВ» → «Онлайн-замовлення 9119». Тому окремої вкладки «Звіт для Книги» в меню немає.</li>\n  <li><b>Підказки.</b> Наведіть мишку на кнопку, і з’явиться коротка підказка, що вона робить.</li>\n  <li><b>Кілька користувачів.</b> Власник «Звітності» може дати іншій людині доступ лише до цієї програми (у «Звітності»: Дані → «Доступ для інших користувачів»). Ця людина бачить і змінює ті самі дані 9119, а «Звітність» їй недоступна. Вкладку <b>Дані</b> (резервні копії, відновлення) бачить лише власник; працівник не може змінити пароль і має внизу лівого меню лише «Вийти з акаунта». Працювати можна одночасно: зміни одне одного з’являються протягом 20 секунд. Якщо двоє одночасно (протягом цих 20 секунд) створять нові замовлення, вони можуть отримати однаковий номер: тоді один номер виправте вручну.</li></ol>"}]};</script><script src="cloud.js?v=1796756695"></script><script src="tips.js?v=1796911208"></script>
+   help:[{tRe:/Перший запуск і збереження/, t:'Збереження даних у хмарі', h:"<ol><li><b>Хмарна версія.</b> Програма відкривається за посиланням у браузері на будь-якому пристрої (комп’ютер, телефон, планшет). Дані зберігаються в хмарній базі даних, а не в папці на комп’ютері.</li>\n<li><b>Значок на головному екрані.</b> Програму можна додати на головний екран як окремий застосунок: на iPhone/iPad у Safari «Поділитися» → «На екран „Додому“», на Android і в Chrome/Edge меню браузера → «Встановити застосунок». Значок програми бірюзовий з коробкою, у «Звітності» фіолетовий зі стовпчиками.</li>\n  <li><b>Робота з телефону.</b> На телефоні програма сама перебудовується під вузький екран: меню відкривається кнопкою <b>☰</b> угорі ліворуч і ховається після вибору вкладки; стан збереження показує кольорова крапка праворуч (зелена означає «збережено», помаранчева «зберігаю…»); широкі таблиці й таблиця товарів у замовленні чи надходженні гортаються пальцем вбік у своїй рамці; вікна з формами відкриваються на всю ширину, поля стоять одне під одним; поля введення мають більший шрифт, щоб iPhone не збільшував сторінку під час набору.</li>\n  <li><b>Вхід.</b> На кожному пристрої один раз увійдіть своєю поштою й паролем. Власник змінює пароль на вкладці <b>Дані</b>. Працівник пароль не змінює: його задає власник.</li>\n  <li><b>Збереження автоматичне.</b> Кожна зміна сама зберігається в хмару за секунду-дві, нічого натискати не треба. Угорі видно стан «☁ Збережено в хмарі». Зміни з інших пристроїв з’являються протягом 20 секунд.</li>\n  <li><b>Ліміти хмари</b> спільні для всіх програм і показуються лише у «Звітності» (значок «Ліміти» угорі біля «Збережено в хмарі»). Тут їх немає.</li>\n  <li><b>Без інтернету</b> працювати можна далі: зміни надішлються, щойно з’явиться зв’язок. Не закривайте вкладку, доки не побачите «Збережено в хмарі».</li>\n  <li><b>Дані з архіву .zip.</b> Старий архів «Онлайн 9119 копія ….zip» можна завантажити на вкладці <b>Дані</b> → «Відновити з архіву на пристрої…».</li>\n  <li><b>Резервні копії.</b> Щодня програма сама робить копію в хмарі, зберігаються останні 30. На вкладці <b>Дані</b> кожну копію можна завантажити або відновити, а також завантажити копію собі (.zip). Щоденну ZIP-копію собі на пристрій робіть у «Звітності»: її кнопка «Зробити щоденну ZIP копію» завантажує одну копію всіх програм, і дані цієї програми потрапляють туди в папку data-9119. Тут такої кнопки й нагадування немає. Відновити цю програму можна і з такої спільної копії: вона бере з архіву лише свою папку. У хмарі копії лежать під закодованим латинським іменем (сховище не приймає кирилицю), але в переліку й у завантаженому файлі назва українська.</li>\n  <li><b>Звіт для «Звітності»</b> передається сам: після кожної зміни замовлень звіт за всі місяці оновлюється в хмарі й автоматично з’являється у «Звітності» в «Доходи КВВ» → «Онлайн-замовлення 9119». Тому окремої вкладки «Звіт для Книги» в меню немає.</li>\n  <li><b>Підказки.</b> Наведіть мишку на кнопку, і з’явиться коротка підказка, що вона робить.</li>\n  <li><b>Кілька користувачів.</b> Власник «Звітності» може дати іншій людині доступ лише до цієї програми (у «Звітності»: Дані → «Доступ для інших користувачів»). Ця людина бачить і змінює ті самі дані 9119, а «Звітність» їй недоступна. Вкладку <b>Дані</b> (резервні копії, відновлення) бачить лише власник; працівник не може змінити пароль і має внизу лівого меню лише «Вийти з акаунта». Працювати можна одночасно: зміни одне одного з’являються протягом 20 секунд. Якщо двоє одночасно (протягом цих 20 секунд) створять нові замовлення, вони можуть отримати однаковий номер: тоді один номер виправте вручну.</li></ol>"}]};</script><script src="cloud.js?v=1796756695"></script><script src="tips.js?v=1796913532"></script>
 </head>
 <body>
 <aside>
@@ -361,7 +376,7 @@ body:has(#hkTb) .to-top{display:none}
 <script>
 "use strict";
 /* ============ Постачання та замовлення (раніше «Онлайн-замовлення 9119»): облік замовлень з ПДВ (ФОП КВВ) ============ */
-const APP_BUILD = 71;
+const APP_BUILD = 72;
 const APP_NAME = 'Постачання та замовлення';
 const LS_KEY = 'z9119-data', IDB_NAME = 'z9119';
 const DATA_ROOT = 'data-9119', BK_ROOT = 'backup-9119', BK_KEEP = 30;
@@ -764,10 +779,14 @@ function sellerBlock(o){ const s = SEL();
     <div>П/р ${esc(s.iban)} у банку ${esc(s.bank)}, МФО ${esc(s.mfo)}, ЄДРПОУ ${esc(s.tin)},</div>
     <div>${s.ipn?`ІПН ${esc(s.ipn)}, `:''}тел. ${esc(s.phones)}${s.email?', e-mail: '+esc(s.email):''}</div>
     <div>${esc(s.tax)}</div>`; }
-function buyerBlock(o){ const c = custBy(o.customerId) || {};
+/* build 72: додаткова інформація покупця (o.bInfo — знімок на час збереження замовлення, інакше з картки покупця c.info) друкується під назвою покупця;
+   «Без відправлення» (o.noShip) — перевізник і відділення в документи не потрапляють */
+const buyerInfo = o => String(o.bInfo!=null ? o.bInfo : ((custBy(o.customerId)||{}).info||'')).trim();
+function buyerBlock(o){ const c = custBy(o.customerId) || {}; const info = buyerInfo(o);
   return `<div class="nm">${esc(custFull(c) || '—')}${o.city?` {${esc(o.city)}}`:''}</div>
-    ${o.courier||o.branch?`<div>${esc(o.courier||'')}${o.branch?` (${esc(o.branch)})`:''}</div>`:''}
-    ${(o.phone||c.phone)?`<div>тел. ${esc(o.phone||c.phone)}</div>`:''}`; }
+    ${!o.noShip && (o.courier||o.branch)?`<div>${esc(o.courier||'')}${o.branch?` (${esc(o.branch)})`:''}</div>`:''}
+    ${(o.phone||c.phone)?`<div>тел. ${esc(o.phone||c.phone)}</div>`:''}
+    ${info?info.split(/\n/).map(l=>l.trim()).filter(Boolean).map(l=>`<div>${esc(l)}</div>`).join(''):''}`; }
 function itemsTable(o, calc){ if(isN9()) return itemsTable9(o, calc);
   const rows = calc.rows.map((r,i)=>`<tr><td class="c">${i+1}</td><td class="c">${esc(r.art||'')}</td><td>${esc(r.name)}</td><td class="c">${esc(r.ukt||(prodBy(r.art)||{}).ukt||'')}</td><td class="n">${qtyS(r.qty)}</td><td class="c">${esc(r.unit||'шт')}</td><td class="n">${priceS(r2(r.pn))}</td><td class="n">${money(r.ln)}</td></tr>`).join('');
   return `<table class="t"><thead><tr><th style="width:26px">№</th><th style="width:70px">Артикул</th><th>Товар</th><th style="width:84px">Код УКТ ЗЕД</th><th style="width:52px">Кількість</th><th style="width:36px">Од.</th><th style="width:72px">Ціна без ПДВ</th><th style="width:82px">Сума без ПДВ</th></tr></thead><tbody>${rows}</tbody></table>
@@ -783,8 +802,7 @@ function invoiceHtml(o){ const c = calcItems(o.items);
   return `<div class="pg"><h1>Рахунок на оплату № ${esc(o.no)} від ${esc(dLong(invDateOf(o)))}</h1><div class="hr"></div>
     <div class="rq"><b>Постачальник:</b><div>${sellerBlock(o)}</div><b>Покупець:</b><div>${buyerBlock(o)}</div></div>
     ${itemsTable(o, c)}
-    <div class="sg"><span></span><span>Виписав(ла): ____________________ ${esc(SEL().short)}</span></div>
-    <p class="sm" style="margin-top:18px">Рахунок дійсний до сплати протягом 3 банківських днів. У призначенні платежу вкажіть номер рахунку.</p></div>`; }
+    <div class="sg"><span></span><span>Виписав(ла): ____________________ ${esc(SEL().short)}</span></div></div>`; }
 function nakladnaHtml(o){ const c = calcItems(o.items);
   return `<div class="pg"><h1>Видаткова накладна № ${esc(o.no)} від ${esc(dLong(nakDateOf(o)))}</h1><div class="hr"></div>
     <div class="rq"><b>Постачальник:</b><div>${sellerBlock(o)}</div><b>Покупець:</b><div>${buyerBlock(o)}</div>
@@ -910,8 +928,8 @@ function openDoc(job){ const d = $('pfDlg'); const orient = job.orient || 'portr
   $('pfPrint').onclick = ()=>{ try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch(e){ alert(e.message); } };
   $('pfClose').onclick = ()=>d.close();
   (job.extra||[]).forEach((b,i)=>{ $('pfEx'+i).onclick = ()=>b.fn(); });
-  $('pfPdf').onclick = async ()=>{ const b = $('pfPdf'); b.disabled = true; b.textContent = 'Формую PDF…';
-    try { await makePdf(html, orient, job.filename || job.title); } catch(e){ alert('Не вдалося зробити PDF: '+(e.message||e)+'\nМожна натиснути «Друкувати» і вибрати принтер «Зберегти як PDF».'); }
+  $('pfPdf').onclick = async ()=>{ const b = $('pfPdf'); const fh = await pdfPickFile(job.filename || job.title); if(fh===false) return; b.disabled = true; b.textContent = 'Формую PDF…';
+    try { await makePdf(html, orient, job.filename || job.title, fh); } catch(e){ alert('Не вдалося зробити PDF: '+(e.message||e)+'\nМожна натиснути «Друкувати» і вибрати принтер «Зберегти як PDF».'); }
     finally { b.disabled = false; b.textContent = 'Завантажити PDF'; } };
   d.showModal(); }
 /* PDF (build 67): копію для знімка більше не зсуваємо вбік — html2canvas вирізає область за місцем оригіналу, тож зсув давав порожній аркуш.
@@ -935,15 +953,23 @@ function pdfAlign9(doc){ const cont = [...doc.querySelectorAll('.html2pdf__conta
   if(!cont || !orig) return; const L = orig.getBoundingClientRect().left;
   cont.style.margin = '0'; cont.style.right = 'auto'; cont.style.left = L+'px';
   const d = cont.getBoundingClientRect().left - L; if(Math.abs(d) > 0.5) cont.style.left = (L - d)+'px'; }
-async function makePdf(html, orient, filename){ if(!window.html2pdf) await loadScript(H2P);
+/* build 72: «Завантажити PDF» відкриває вікно «Зберегти як» (провідник), щоб вибрати папку й назву файлу.
+   Вікно треба відкрити одразу після натискання (браузер не дозволяє це пізніше), тому файл вибираємо до створення PDF.
+   id запам’ятовує останню папку. Браузер без такого вікна (Firefox, Safari, телефон) — звичайне завантаження. false — користувач скасував. */
+async function pdfPickFile(filename){ if(!window.showSaveFilePicker) return null;
+  try { return await window.showSaveFilePicker({id:'pdf9119', suggestedName: fileSafe(filename)+'.pdf', types:[{description:'Документ PDF', accept:{'application/pdf':['.pdf']}}]}); }
+  catch(e){ return e && e.name==='AbortError' ? false : null; } }
+async function makePdf(html, orient, filename, fh){ if(!window.html2pdf) await loadScript(H2P);
   const m = orient==='portrait' ? [12,18,12,10] : [10,10,10,10]; // [верх, ліво, низ, право]
   const pw = (orient==='portrait' ? 210 : 297) - m[1] - m[3];
   const host = document.createElement('div'); host.className = 'pdf-host'; host.innerHTML = `<div class="dp" style="width:${pw}mm;background:#fff">${html}</div>`; document.body.appendChild(host);
   const sy = window.scrollY; window.scrollTo(0,0);
   try { const el = host.firstChild;
-    await html2pdf().set({ margin:m, filename: fileSafe(filename)+'.pdf', image:{type:'jpeg', quality:0.95},
+    const wk = html2pdf().set({ margin:m, filename: fileSafe(filename)+'.pdf', image:{type:'jpeg', quality:0.95},
       html2canvas:{scale:2, backgroundColor:'#ffffff', logging:false, scrollX:0, scrollY:0, onclone:doc=>{ pdfAlign9(doc); pdfThinBorders([...doc.querySelectorAll('.dp')].pop()); }},
-      jsPDF:{unit:'mm', format:'a4', orientation:orient}, pagebreak:{mode:['css'], avoid:['tr','.sg','.tot','.sum']} }).from(el).save();
+      jsPDF:{unit:'mm', format:'a4', orientation:orient}, pagebreak:{mode:['css'], avoid:['tr','.sg','.tot','.sum']} }).from(el);
+    if(!fh){ await wk.save(); return; }
+    const blob = await wk.outputPdf('blob'); const w = await fh.createWritable(); await w.write(blob); await w.close(); toast(`PDF збережено: ${esc(fh.name)}`);
   } finally { host.remove(); window.scrollTo(0, sy); } }
 
 /* ============ меню і вкладки ============ */
@@ -1583,7 +1609,7 @@ function z9ApplyNpMade(items){ if(!items) return 0; let n = 0;
   return n; }
 window.z9ApplyNpMade = z9ApplyNpMade;
 const npTtnOn = () => npOn() && typeof ZV_CLOUD.np.call==='function';
-const npIsNp = o => !o.courier || /нов\S*\s*п(о|ош)ш?т|nova\s*po/i.test(o.courier);
+const npIsNp = o => !!o && !o.noShip && (!o.courier || /нов\S*\s*п(о|ош)ш?т|nova\s*po/i.test(o.courier));
 const npPh = v => { const d = digits(v); return d.length >= 9 ? '380' + d.slice(-9) : ''; };
 const npDt = s => { const m = String(s||'').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}.${m[2]}.${m[1]}` : ''; };
 const npErr = e => String((e && e.message) || e || 'помилка').replace(/^Error:\s*/, '');
@@ -2965,18 +2991,19 @@ function ttnOfCard(o){ const f = $('fTtn'); const v = f.value.trim(); if(!v && !
 function orderDialog(o, tpl){ const isNew = !o; const D = S.data, n9 = isN9(), OL = D[K('orders')], SL = D[K('supplies')];
   if(isNew) o = {id:uid(), no: n9 ? nextNoY(OL, todayS()) : nextNo(OL,'no'), date:todayS(), time:new Date().toTimeString().slice(0,5), customerId:'', platform:'', region:'', city:'', courier:'Нова Пошта', branch:'', ttn:'', phone:'', items:[{}], invDate:'', payDate:'', shipDate:'', cancel:false, reason:'', note:''};
   if(isNew && tpl) ['customerId','platform','region','city','courier','branch','phone','items'].forEach(k=>{ if(tpl[k]!=null && tpl[k]!=='') o[k] = tpl[k]; });
-  const c = custBy(o.customerId);
+  const c = custBy(o.customerId); if(isNew && c && c.noShip) o.noShip = true;
   const custOpts = D.customers.filter(x=>x.id===o.customerId || cuFits(x)).sort((a,b)=>a.name.localeCompare(b.name,'uk')).map(x=>`<option value="${x.id}" ${x.id===o.customerId?'selected':''}>${esc(x.name)}${x.edrpou?' · '+esc(x.edrpou):''}</option>`).join('');
   const linked = SL.filter(s=>s.orderId===o.id); const crs = n9 ? (D.n9cret||[]).filter(r=>r.orderId===o.id) : [];
   openDlg(`<h3>${isNew?'Нове замовлення'+(tpl&&tpl.from?` <span class="hint" style="font-size:13px;font-weight:500">повтор замовлення № ${esc(tpl.from.no)} від ${fmtD(tpl.from.date)}</span>`:''):'Замовлення № '+esc(o.no)} <span class="st ${orderState(o).k}" id="oSt">${orderState(o).t}</span>${!isNew && n9 && mkStage(o) ? ` <span class="st ${MK_CLS[mkStage(o).k]}" title="Статус замовлення на платформі">${esc(mkStageTxt(o))}</span>` : ''}${!isNew && n9 && mkLink(o)?` <span style="font-size:13px;font-weight:500">${mkA(o, 'Відкрити в ' + mkLink(o).t + ' ↗')}</span>`:''}</h3>
     <div class="fields">
       <label>№ замовлення<input id="fNo" value="${esc(o.no)}"></label><label>Дата і час замовлення<span style="display:flex;flex-direction:column;gap:4px"><input type="date" id="fDate" value="${esc(o.date)}"><input type="time" id="fTime" value="${esc(o.time||'')}" title="Час замовлення (з Prom і Rozetka — час оформлення покупцем, з 1С — час реалізації)"></span></label>
       <label>Платформа<input id="fPl" list="dlPlatforms" value="${esc(o.platform)}" placeholder="телефон, Rozetka, Prom…"></label>
-      <label class="w2">Покупець<select id="fCu"><option value="">— виберіть —</option><option value="+">+ Новий покупець…</option>${custOpts}</select></label><div class="cu-stat" id="fCuStat"></div></div>
+      <label class="w2">Покупець<select id="fCu"><option value="">— виберіть —</option><option value="+">+ Новий покупець…</option>${custOpts}</select></label><div class="cu-stat" id="fCuStat"></div>
+      <label class="wa">Додаткова інформація покупця <span class="hint">друкується в рахунку й видатковій під назвою покупця; запам’ятовується для цього покупця</span><textarea id="fBInfo" rows="2" placeholder="напр. контактна особа, адреса доставки, № договору">${esc(buyerInfo(o))}</textarea></label></div>
     ${isNew?`<div id="oRepBar" class="hint" style="margin-top:6px">${tpl&&tpl.chg&&tpl.chg.length?repChgHtml(tpl.chg):''}</div>`:''}
     <div class="fields" id="newCu" hidden style="margin-top:10px;padding:10px;border:1px dashed var(--line);border-radius:10px">
       <label class="w2">Назва покупця<input id="ncName" placeholder="ТОВ «Назва»"></label><label>ЄДРПОУ / РНОКПП<input id="ncEd"></label>${n9?'':'<label>ІПН платника ПДВ<input id="ncIpn" placeholder="12 цифр; порожньо — неплатник"></label>'}</div>
-    <div class="sec"><h4>Доставка</h4><div class="fields">
+    <div class="sec"><h4>Доставка <label style="display:inline-flex;align-items:center;gap:6px;margin-left:14px;font-weight:500;font-size:13px;cursor:pointer;color:var(--text)" title="Покупець забирає товар сам: перевізник і відділення не друкуються в рахунку й видатковій, ТТН не потрібна. Запам’ятовується для цього покупця."><input type="checkbox" id="fNoShip" ${o.noShip?'checked':''}> Без відправлення (забирає сам)</label></h4><div class="fields">
       <label>Область<input id="fReg" list="dlRegions" value="${esc(o.region)}"></label><label>Населений пункт<input id="fCity" value="${esc(o.city)}"></label>
       <label>Перевізник<input id="fCour" list="dlCouriers" value="${esc(o.courier)}"></label><label>№ відділення / адреса<input id="fBr" value="${esc(o.branch)}"></label>
       <label>Телефон<input id="fPh" data-ph value="${esc(o.phone)}"></label><label>№ ТТН (декларації)<input id="fTtn" data-oid="${esc(o.id)}" data-ttn0="${esc(o.ttn||'')}" value="${esc(o.ttn)}"></label></div>${npDlgHtml(o)}${npTtnBar(o, isNew)}</div>
@@ -3007,12 +3034,16 @@ function orderDialog(o, tpl){ const isNew = !o; const D = S.data, n9 = isN9(), O
     if($('oRepLast')) $('oRepLast').onclick = ()=>{ const t = repeatTpl(last, OL); tb.innerHTML = ''; t.items.forEach(i=>it.add(i)); if(!$('fPl').value && t.platform) $('fPl').value = t.platform;
       ['fReg','fCity','fCour','fBr','fPh'].forEach((id,k)=>{ const v = [t.region, t.city, t.courier, t.branch, t.phone][k]; if(v && !$(id).value){ $(id).value = v; if(id==='fPh') phMark($(id)); } });
       bar.innerHTML = `Товари взято із замовлення № ${esc(last.no)} від ${fmtD(last.date)}. ${t.chg.length?repChgHtml(t.chg):'Ціни не змінилися.'}`; }; };
+  const shipUi = ()=>{ const off = $('fNoShip').checked; ['fCour','fBr'].forEach(id=>{ $(id).disabled = off; $(id).title = off ? 'Без відправлення: не друкується' : ''; });
+    $('fNoShip').closest('.sec').querySelectorAll('.np-bar').forEach(b=>{ b.hidden = off; }); };
+  $('fNoShip').onchange = shipUi; shipUi();
   const cuStat = ()=>{ $('fCuStat').innerHTML = cuStatHtml($('fCu').value, OL, n9); };
   $('fCu').addEventListener('change', ()=>setTimeout(()=>{ repBar(); cuStat(); })); repBar(); cuStat();
   if($('oUtil')) $('oUtil').onclick = ()=>{ if(!collect()) return; save(); closeDlg(); render(); utilDlg(o, ()=>orderDialog(o)); };
   if(n9 && !isNew) utilWire(o);
   if($('oRep')) $('oRep').onclick = ()=>{ if(!collect()) return; save(); closeDlg(); render(); repeatOrder(o); };
   $('fCu').onchange = ev=>{ $('newCu').hidden = ev.target.value!=='+'; const cu = custBy(ev.target.value);
+    $('fBInfo').value = cu ? (cu.info||'') : ''; if(cu){ $('fNoShip').checked = !!cu.noShip; shipUi(); }
     if(cu){ ['fReg','fCity','fCour','fBr','fPh'].forEach((id,k)=>{ const v = [cu.region, cu.city, cu.courier, cu.branch, cu.phone][k]; if(v && !$(id).value){ $(id).value = v; if(id==='fPh') phMark($(id)); } }); } };
   $('oCancel').onclick = closeDlg;
   const collect = ()=>{ let cid = $('fCu').value;
@@ -3021,10 +3052,13 @@ function orderDialog(o, tpl){ const isNew = !o; const D = S.data, n9 = isN9(), O
     const items = readItems(tb); learnProducts(items, '');
     Object.assign(o, {no:Number($('fNo').value)||$('fNo').value.trim() || (n9 ? nextNoY(OL.filter(x=>x!==o), $('fDate').value) : nextNo(OL.filter(x=>x!==o),'no')), date:$('fDate').value, time:$('fTime').value, platform:$('fPl').value.trim(), customerId:cid, region:$('fReg').value.trim(), city:$('fCity').value.trim(),
       courier:$('fCour').value.trim(), branch:$('fBr').value.trim(), phone:phFmt($('fPh').value), ttn:ttnOfCard(o), items, invDate:$('fInv').value, payDate:$('fPay').value,
-      shipDate:$('fShip').value, nakDate:$('fNak').value, cancel:$('fCx').checked, reason:$('fRs').value.trim(), note:$('fNote').value.trim()});
+      shipDate:$('fShip').value, nakDate:$('fNak').value, cancel:$('fCx').checked, reason:$('fRs').value.trim(), note:$('fNote').value.trim(),
+      noShip:$('fNoShip').checked, bInfo:$('fBInfo').value.trim()});
+    if(!o.noShip) delete o.noShip;
     if(o.pn && !o.pn.at && o.pn.hist){ const pd = pnDateOf(o); if(pd && pd!==o.pn.date) o.pn = {no:pnNumberFor(o, pd), date:pd, hist:true}; }
     if(o.cancel && o.pn && o.pn.hist) delete o.pn;
-    const cu = custBy(cid); if(cu){ ['region','city','courier','branch','phone'].forEach(k=>{ if(o[k] && !cu[k]) cu[k] = o[k]; }); if(!cuFits(cu)) cu.fop = 'both'; }
+    const cu = custBy(cid); if(cu){ ['region','city','courier','branch','phone'].forEach(k=>{ if(o[k] && !cu[k]) cu[k] = o[k]; }); if(!cuFits(cu)) cu.fop = 'both';
+      if((cu.info||'')!==o.bInfo) cu.info = o.bInfo; if(!!cu.noShip!==!!o.noShip){ if(o.noShip) cu.noShip = true; else delete cu.noShip; } }
     subCommit(o, subSt); if(n9) mkFcCollect(o);
     if(isNew && !OL.includes(o)) OL.push(o);
     return o; };
@@ -3841,11 +3875,14 @@ function customerDialog(c){ const isNew = !c; c = c || {id:uid(), name:'', edrpo
     <label class="w2">ФОП<select id="cF">${Object.entries(CU_FOP).map(([k,t])=>`<option value="${k}" ${k===cf?'selected':''}>${esc(t)}</option>`).join('')}</select></label>
     <label>ЄДРПОУ / РНОКПП<input id="cE" value="${esc(c.edrpou)}"></label><label>ІПН платника ПДВ<input id="cI" value="${esc(c.ipn)}"></label><label>Телефон<input id="cP" data-ph value="${esc(c.phone)}"></label><label>E-mail<input id="cM" value="${esc(c.email||'')}"></label>
     <label>Область<input id="cR" list="dlRegions" value="${esc(c.region)}"></label><label>Населений пункт<input id="cC" value="${esc(c.city)}"></label><label>Перевізник<input id="cK" list="dlCouriers" value="${esc(c.courier)}"></label><label>Відділення<input id="cB" value="${esc(c.branch)}"></label>
-    <label class="wa">Юридична адреса<input id="cA" value="${esc(c.addr||'')}"></label></div>
+    <label class="wa">Юридична адреса<input id="cA" value="${esc(c.addr||'')}"></label>
+    <label class="wa">Додаткова інформація <span class="hint">друкується в рахунку й видатковій під назвою покупця</span><textarea id="cInfo" rows="2">${esc(c.info||'')}</textarea></label>
+    <label class="chk wa"><input type="checkbox" id="cNoShip" ${c.noShip?'checked':''}> Забирає сам, без відправлення (нові замовлення — без перевізника в документах)</label></div>
     <div class="actions"><div class="l">${isNew||used?'':'<button type="button" class="btn danger" id="cD">Видалити</button>'}${cuLast?`<button type="button" class="btn" id="cRep" title="Нове замовлення з товарами й кількістю останнього замовлення № ${esc(cuLast.no)} від ${fmtD(cuLast.date)}; ціни — останні ціни продажу">Повторити останнє замовлення</button>`:''}</div><button type="button" class="btn" id="cX">Закрити</button><button type="button" class="btn primary" id="cS">Зберегти</button></div>`);
   $('cX').onclick = closeDlg;
   $('cS').onclick = ()=>{ if(!$('cN').value.trim()){ alert('Вкажіть назву'); return; }
-    Object.assign(c, {fop:$('cF').value, name:$('cN').value.trim(), edrpou:digits($('cE').value), ipn:digits($('cI').value), phone:phFmt($('cP').value), email:$('cM').value.trim(), region:$('cR').value.trim(), city:$('cC').value.trim(), courier:$('cK').value.trim(), branch:$('cB').value.trim(), addr:$('cA').value.trim()});
+    Object.assign(c, {fop:$('cF').value, name:$('cN').value.trim(), edrpou:digits($('cE').value), ipn:digits($('cI').value), phone:phFmt($('cP').value), email:$('cM').value.trim(), region:$('cR').value.trim(), city:$('cC').value.trim(), courier:$('cK').value.trim(), branch:$('cB').value.trim(), addr:$('cA').value.trim(), info:$('cInfo').value.trim()});
+    if($('cNoShip').checked) c.noShip = true; else delete c.noShip;
     if(isNew) S.data.customers.push(c); save(); closeDlg(); render(); };
   if($('cRep')) $('cRep').onclick = ()=>{ closeDlg(); repeatOrder(cuLast); };
   if($('cD')) armDel($('cD'), ()=>delRec('customers', c), delAsk()); }
@@ -4026,6 +4063,8 @@ const HELP = [
   <li><b>Покупець</b> — поле з пошуком: почніть вводити перші літери прізвища чи назви (або ЄДРПОУ), і програма покаже відповідних покупців; виберіть потрібного зі списку. Якщо введеному тексту відповідає один покупець, він вибирається сам, коли переходите до наступного поля. <b>Новий покупець</b>: якщо такого імені немає в довіднику, після виходу з поля відкриваються поля «Назва покупця» (уже з введеним текстом) і «ЄДРПОУ / РНОКПП»; те саме роблять кнопка «+ Новий» під полем і пункт «+ Новий покупець…» у списку. Під час збереження замовлення покупець додається в довідник. Якщо в покупця вже є місто й відділення, вони підставляються самі.</li>
   <li>У рядку товару почніть вводити назву або артикул: зі списку підставляються артикул, код УКТ ЗЕД, одиниця й остання ціна продажу. У списку біля кожного товару видно артикул і <b>наявний залишок</b>, а після вибору під назвою в рядку написано «Залишок: N» (червоним, якщо товару немає) і скільки товару чекає відвантаження в інших замовленнях. Залишок рахується в межах розділу («Продажі з ПДВ» або «Онлайн продажі»); те саме видно в рядках надходжень і списань. Якщо в довіднику «Товари» кілька карток з однаковою назвою (різні артикули), у списку це <b>одна позиція із сумарним залишком</b> (біля неї перелічено всі артикули), під назвою в рядку теж сумарний залишок, а в дужках — скільки за кожним артикулом; вибирається картка, де залишок найбільший. Ціни вводяться <b>з ПДВ</b>. Новий товар сам потрапляє в довідник «Товари».</li>
   <li><b>Рядки товарів</b> (у замовленні, надходженні й списанні). Унизу таблиці завжди є порожній рядок для нового товару: щойно ви почали його заповнювати, нижче сам з’являється наступний порожній рядок, а вікно за потреби прокручується вниз. Кнопка «+ рядок» більше не потрібна. Порожній рядок, який ви не заповнили, не зберігається. Стрілки <b>▲ ▼</b> ліворуч від рядка переміщують товар вище чи нижче (у такому порядку товари будуть у рахунку й накладній). Жирний хрестик <b>×</b> у заголовку таблиці (над хрестиками рядків) прибирає <b>всі товари одразу</b>: натисніть його, а потім ще раз, коли з’явиться «Прибрати всі?». Хрестик у рядку прибирає лише цей рядок. Зміни записуються після «Зберегти».</li>
+  <li><b>Додаткова інформація покупця.</b> Під полем «Покупець» є поле «Додаткова інформація покупця» (кілька рядків: контактна особа, адреса доставки, № договору тощо). Текст друкується в <b>рахунку й видатковій накладній</b> у блоці «Покупець», під назвою, перевізником і телефоном, кожен рядок окремо. Він запам’ятовується в картці покупця: у наступних замовленнях цього покупця поле заповнюється само, а змінити його можна і в замовленні, і в довіднику «Покупці» (поле «Додаткова інформація»). Уже збережене замовлення друкує той текст, який був у ньому під час збереження.</li>
+  <li><b>Без відправлення (забирає сам).</b> Біля заголовка «Доставка» є галочка «Без відправлення (забирає сам)». Коли її поставлено, поля «Перевізник» і «№ відділення» стають сірими, а в рахунку й видатковій накладній <b>не друкується</b> «Нова Пошта» і відділення; ТТН, статуси Нової пошти й нагадування про невикуплені посилки для такого замовлення не потрібні. Галочка запам’ятовується для покупця: його нові замовлення відкриваються вже «без відправлення» (у довіднику «Покупці» — галочка «Забирає сам, без відправлення»). Зніміть галочку, якщо цього разу товар відправляють.</li>
   <li>У блоці «Хід замовлення» ставте дати: рахунок виставлено, оплата, відвантаження. Стан замовлення змінюється сам: «Нове» → «Рахунок виставлено» → «Оплачено · відвантажити» або «Відвантажено · чекає оплати» → «Виконано».</li>
   <li>Якщо замовлення скасовано, позначте «Замовлення скасовано» і вкажіть причину. Скасовані замовлення не потрапляють у звіти й залишки.</li>
   <li><b>Повторне замовлення для постійного покупця.</b> Є три способи: кнопка <b>«Повторити»</b> внизу картки замовлення; пункт <b>«Повторити замовлення»</b> у меню з принтером у кінці рядка; кнопка <b>«Повторити останнє замовлення»</b> у картці покупця (довідник «Покупці»). Відкривається нове замовлення з тим самим покупцем, доставкою, телефоном, товарами й кількістю. Дати, ТТН, чек і примітка не копіюються, номер і час ставляться нові. Ціна кожного товару — <b>остання ціна продажу</b> цього товару в розділі (без скасованих замовлень); якщо вона відрізняється від ціни в тому замовленні, угорі картки написано, що змінилося («було → стало»). Назва товару береться з довідника «Товари». Під кожним рядком видно залишок, тож одразу видно, чого бракує. Кількість і товари можна змінити перед збереженням; поки не натиснуто «Зберегти», замовлення не створюється. Для замовлень з Prom чи Rozetka поле «Платформа» лишається порожнім, бо повторне замовлення зазвичай приходить напряму.</li>
@@ -4037,8 +4076,9 @@ const HELP = [
   <li><b>Видаткова накладна</b> має той самий номер, а дата береться з поля «Дата видаткової накладної». Якщо це поле порожнє, береться дата оплати, а якщо її немає, то дата відвантаження.</li>
   <li>Ціни без ПДВ розраховуються з цін з ПДВ: сума рядка ділиться на 1,2 і округлюється до копійки, ПДВ = 20% від суми без ПДВ. Якщо через округлення сума з ПДВ відрізняється від суми цін, біля підсумку в замовленні з’являється знак ⚑.</li>
   <li>Якщо товар у замовленні замінено («Заміна товару» в картці замовлення), рахунок і видаткова накладна містять фактично відвантажений товар. У видатковій під таблицею може бути примітка «за згодою покупця замість замовленого товару відвантажено інший: …» — це вмикається галочкою під час заміни.</li>
+  <li>У блоці «Покупець» рахунку й видаткової: назва, перевізник з відділенням (якщо не позначено «Без відправлення»), телефон і рядки «Додаткова інформація покупця» з картки замовлення. Під рахунком немає напису про строк дії рахунку.</li>
   <li>Назва продавця залежить від платформи: для Rozetka друкується «Інтернет-магазин "UseTools"», для інших — «Інтернет-магазин "9119.com.ua"». Це змінюється у «Реквізити ФОП».</li>
-  <li>У вікні документа: «Друкувати» (можна вибрати принтер «Зберегти як PDF») або «Завантажити PDF» (потрібен інтернет). PDF рахунку, видаткової та інших документів містить сам документ повністю, з правим краєм таблиці (колонкою «Сума»): у Windows зі звичайною смугою прокрутки PDF раніше зсувався праворуч і обрізав кінець рядків, тепер документ стоїть на аркуші так само, як під час друку.</li><li>Закрити вікно документа: кнопка «Закрити» або клавіша <b>Esc</b>. Esc працює і тоді, коли ви клікнули чи прокручували сам документ.</li><li>Таблиці в документах мають тонкі одинарні лінії, однакові під час друку і в PDF (у PDF кожна межа клітинки малюється один раз, без подвійних ліній).</li></ul>`},
+  <li>У вікні документа: «Друкувати» (можна вибрати принтер «Зберегти як PDF») або «Завантажити PDF» (потрібен інтернет). У Chrome і Edge кнопка «Завантажити PDF» відкриває вікно «Зберегти як» (провідник Windows): виберіть папку, за потреби змініть назву файлу і натисніть «Зберегти»; наступного разу вікно відкриється в тій самій папці. «Скасувати» у вікні — PDF не створюється. У браузерах без такого вікна (Firefox, Safari, телефон) PDF, як і раніше, потрапляє в «Завантаження». PDF рахунку, видаткової та інших документів містить сам документ повністю, з правим краєм таблиці (колонкою «Сума»): у Windows зі звичайною смугою прокрутки PDF раніше зсувався праворуч і обрізав кінець рядків, тепер документ стоїть на аркуші так само, як під час друку.</li><li>Закрити вікно документа: кнопка «Закрити» або клавіша <b>Esc</b>. Esc працює і тоді, коли ви клікнули чи прокручували сам документ.</li><li>Таблиці в документах мають тонкі одинарні лінії, однакові під час друку і в PDF (у PDF кожна межа клітинки малюється один раз, без подвійних ліній).</li></ul>`},
  {id:'pn', t:'Податкові накладні', h:`<ol><li>Податкова накладна складається на дату першої події: оплати або відвантаження (що було раніше).</li>
   <li>Номер має 7 знаків: рік, місяць і день цієї дати + цифра магазину 4, наприклад 2611244. Якщо цього дня вже є ПН з цифрою 4, наступна отримує 5, потім 6, 7, 8 (2611245, 2611246…). Цифри 1, 2, 3 і 9 зарезервовано для ПН роздрібу у «Звітності» (Г, Б, А, АА), а 8 в останній день місяця — для ПН на комісійну винагороду. Якщо всі цифри дня зайняті, номер береться з дати на день раніше (дата самої ПН не змінюється): номер лише має бути унікальним у межах ФОП.</li>
   <li>Натисніть «ПН» у рядку замовлення, «ПН (XML)» у вікні замовлення або «XML» у вкладці «Податкові накладні». Файл F1201016 у кодуванні windows-1251 збережеться в «Завантаження». Відкрийте Електронний кабінет (або M.E.Doc) і імпортуйте цей файл.</li>
@@ -4240,8 +4280,8 @@ const HELP_KW = {
  chats:'чат, повідомлення, покупець, відповісти, переписка',
  checkbox:'чекбокс, фіскальний чек, прро, каса, зміна, касир, чек на платформі, чек prom, чек rozetka, чек епіцентр, фіскалізовано',
  anal:'аналітика, статистика, продажі, топ товари, середній чек',
- orders:'замовлення, панель над списком, отримати з prom, отримати з rozetka, отримати з епіцентру, перевірено, покупець, оформити, статус, оплата, відвантаження, номер замовлення, повторити, повторне замовлення, як минулого разу, постійний покупець, заміна товару, замінити товар, підмінна накладна, інший товар, відвантажено інший, лічильник покупця, скільки замовлень, скасовані замовлення, сума покупця, історія покупця',
- invoice:'рахунок, рахунок-фактура, видаткова накладна, друк, оплата, підмінна накладна, заміна товару, pdf, обрізає, правий край',
+ orders:'замовлення, додаткова інформація покупця, без відправлення, забирає сам, самовивіз, панель над списком, отримати з prom, отримати з rozetka, отримати з епіцентру, перевірено, покупець, оформити, статус, оплата, відвантаження, номер замовлення, повторити, повторне замовлення, як минулого разу, постійний покупець, заміна товару, замінити товар, підмінна накладна, інший товар, відвантажено інший, лічильник покупця, скільки замовлень, скасовані замовлення, сума покупця, історія покупця',
+ invoice:'рахунок, рахунок-фактура, видаткова накладна, друк, оплата, підмінна накладна, заміна товару, pdf, обрізає, правий край, зберегти як, папка, провідник, строк дії, дійсний, додаткова інформація, самовивіз, без відправлення, нова пошта',
  pn:'пн, податкова накладна, xml, електронний кабінет, реєстрація, єрпн',
  supplies:'надходження, прихід, закупівля, постачальник, партія, fifo',
  returns:'повернення постачальнику, накладна на повернення, підстава',
@@ -4276,6 +4316,21 @@ if(S.seededNow) setTimeout(()=>toast(`Дані з Excel-файлу замовл�
   b.onclick = ()=>{ window.scrollTo({top:0, behavior:'smooth'}); b.blur(); }; document.body.appendChild(b);
   let t = 0; const upd = ()=>{ t = 0; b.classList.toggle('show', window.scrollY > Math.max(400, window.innerHeight * .6)); };
   window.addEventListener('scroll', ()=>{ if(!t) t = requestAnimationFrame(upd); }, {passive:true}); window.addEventListener('resize', upd); upd(); })();
+
+/* приховування бічного меню: кнопка «‹» у правому верхньому куті меню, у згорнутому вигляді лишається вузька смужка «›»;
+   клік по смужці або Ctrl+B (⌘+B) — показати знову; стан пам’ятає браузер (localStorage 'z9-side-off') */
+(function(){ const as = document.querySelector('body > aside'); if(!as) return; const K = 'z9-side-off';
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'side-tg'; b.id = 'sideTg';
+  b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>';
+  const isOff = ()=>document.body.classList.contains('side-off');
+  const set = (off, keep)=>{ document.body.classList.toggle('side-off', off);
+    b.title = off ? 'Показати бічне меню (Ctrl+B)' : 'Приховати бічне меню, щоб звільнити місце (Ctrl+B)'; b.setAttribute('aria-label', b.title); b.setAttribute('aria-expanded', String(!off));
+    if(keep !== false){ try{ localStorage.setItem(K, off ? '1' : ''); }catch(e){} window.dispatchEvent(new Event('resize')); } };
+  b.onclick = ev=>{ ev.stopPropagation(); set(!isOff()); b.blur(); };
+  as.addEventListener('click', ev=>{ if(isOff() && !ev.target.closest('.side-tg')){ ev.preventDefault(); ev.stopPropagation(); set(false); } }, true);
+  as.insertBefore(b, as.firstChild);
+  document.addEventListener('keydown', ev=>{ if((ev.ctrlKey || ev.metaKey) && !ev.shiftKey && !ev.altKey && ev.code === 'KeyB' && !(ev.target.closest && ev.target.closest('input,textarea,select,[contenteditable="true"]')) && !document.querySelector('dialog[open]')){ ev.preventDefault(); set(!isOff()); } });
+  let off = false; try{ off = localStorage.getItem(K) === '1'; }catch(e){} set(off, false); })();
 </script>
 </body>
 </html>
