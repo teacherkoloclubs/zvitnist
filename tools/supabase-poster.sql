@@ -76,7 +76,8 @@ declare me uuid := auth.uid(); tok text; n int; i bigint; rid bigint; prm jsonb;
 begin
   if not public.zv_can(p_owner::text, 'zv') then raise exception 'no access'; end if;
   if p_method not in ('access.getSpots', 'access.getEmployees', 'menu.getProducts', 'dash.getTransactions',
-                      'finance.getCashShifts', 'storage.getStorages', 'storage.getWastes') then
+                      'finance.getCashShifts', 'storage.getStorages', 'storage.getWastes',
+                      'finance.getTransactions', 'finance.getCategories') then
     raise exception 'method not allowed';
   end if;
   if a !~ '^[a-z0-9]{0,12}$' then raise exception 'bad account'; end if;

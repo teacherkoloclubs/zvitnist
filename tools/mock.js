@@ -16,7 +16,13 @@ const PO = { nosql: false, key: '', toks: {}, n: 0, calls: new Map(), log: [], f
   'dash.getTransactions': P => { const all = []; let id = 1; const k = String(P.dateFrom || '20261201').slice(0, 6); const sps = /9999|8888/.test(P._tok) ? [1] : [1, 2], pid = sp => /9999/.test(P._tok) ? 10 : /8888/.test(P._tok) ? 11 : sp === 1 ? 11 : 10; for(let d = 1; d <= 5; d++) for(const sp of sps) for(let i = 0; i < 4; i++)
       all.push({ transaction_id: id++, spot_id: sp, user_id: i % 2 ? 5 : 6, date_close: `${k.slice(0, 4)}-${k.slice(4)}-0${d} 12:00:00`, payed_cash: 5000, payed_card: 5000, products: [{ product_id: pid(sp), num: 2, payed_sum: 10000, product_cost: 6000 }] });
     const pg = +(P.page || 1), pp = +(P.per_page || 1000); return { count: all.length, data: all.slice((pg - 1) * pp, pg * pp) }; },
-  'finance.getCashShifts': [], 'storage.getStorages': [], 'storage.getWastes': [] } };
+  'finance.getCashShifts': [], 'storage.getStorages': [], 'storage.getWastes': [],
+  // build 301: фінансові транзакції (господарські витрати); суми в копійках, витрати від’ємні
+  'finance.getCategories': [{ category_id: 3, category_name: 'Господарські витрати' }, { category_id: 4, category_name: 'Постачання' }, { category_id: 5, category_name: 'Касові зміни' }, { category_id: 6, category_name: 'Перекази' }, { category_id: 7, category_name: 'Реклама' }],
+  'finance.getTransactions': P => { const k = String(P.dateFrom || '20261201'), d = `${k.slice(0, 4)}-${k.slice(4, 6)}`; const sl = /9999/.test(P._tok);
+    return [{ transaction_id: 1, category_id: 3, type: '0', amount: sl ? '-2000' : '-5000', date: d + '-10 12:00:00', comment: sl ? 'миючі' : 'лампочки' }, { transaction_id: 2, category_id: 4, type: '0', amount: '-259246', date: d + '-09 10:00:00', comment: 'Постачання №410' },
+      { transaction_id: 3, category_id: 5, type: '1', amount: '191700', date: d + '-10 22:00:00', comment: 'Закриття готівкової каси' }, { transaction_id: 4, category_id: 6, type: '2', amount: '200000', date: d + '-10 22:05:00' },
+      { transaction_id: 5, category_id: 7, type: '0', amount: '-30000', date: d + '-11 09:00:00', comment: 'листівки' }, { transaction_id: 6, category_id: 3, type: '0', amount: '-1000', date: d + '-12 09:00:00', delete: '1' }]; } } };
 const NP = { key: false, sent: null, n: 0, fake: [{ c: 11, s: 'Відправлення отримано. Грошовий переказ видано одержувачу', cod: 1200, gmd: '05.12.2026 15:10:00', rd: '04.12.2026 12:00:00' }, { c: 7, s: 'Прибув у відділення', ap: 530, sd: '07-12-2026 13:00:00' }, { c: 9, s: 'Відправлення отримано', rd: '03.12.2026 11:00:00' }, { c: 103, s: 'Відмова одержувача', ur: 'Відмова від отримання' }] };
 const b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url');
 function jwt(uid){ return b64({ alg: 'HS256', typ: 'JWT' }) + '.' + b64({ sub: uid, exp: Math.floor(Date.now()/1000) + 3600, role: 'authenticated' }) + '.sig'; }
