@@ -7,7 +7,12 @@
 -- програма за секунду-дві забирає відповідь (zv_po_res).
 -- Токен Poster лежить у таблиці zv_po без жодних прав для сайту; записати його може лише власник даних
 -- (програма передає токен, який власник вставив у вікні Poster). Дозволено лише читання: точки, працівники,
--- товари меню, чеки, зміни каси, склади й списання.
+-- товари меню, чеки, зміни каси, склади, списання, фінансові транзакції та їх категорії.
+--
+-- build 304: розклад (pg_cron). Кожні 3 години сервер сам питає Poster для кожного збереженого токена:
+-- чеки поточного місяця (у перші 3 дні — і минулого), списання та фінансові транзакції за минулий і поточний місяць,
+-- точки, працівників, товари, склади й категорії. Відповіді лежать у zv_po_cache; програма при відкритті (на будь-якій
+-- сторінці, у будь-кого з доступом) бере їх звідти одразу, без очікування Poster.
 
 create extension if not exists pg_net;
 
@@ -149,3 +154,109 @@ grant execute on function public.zv_po_state(uuid) to authenticated;
 grant execute on function public.zv_po_key(text) to authenticated;
 grant execute on function public.zv_po_ask(uuid, text, jsonb, text, text) to authenticated;
 grant execute on function public.zv_po_res(uuid, bigint[]) to authenticated;
+
+
+-- ============ build 304: розклад — дані Poster без відкритої програми ============
+create extension if not exists pg_cron;
+
+create table if not exists public.zv_po_cache (
+  owner uuid not null references auth.users(id) on delete cascade,
+  acc text not null default '',
+  method text not null,
+  prm jsonb not null default '{}'::jsonb,
+  req bigint, res text, err text,
+  at timestamptz, asked_at timestamptz,
+  primary key (owner, acc, method, prm)
+);
+alter table public.zv_po_cache enable row level security;
+revoke all on public.zv_po_cache from anon, authenticated;
+
+-- поставити один запит розкладу в чергу pg_net
+create or replace function public.zv_po_q_(p_owner uuid, p_acc text, p_tok text, p_method text, p_prm jsonb) returns void
+language plpgsql security definer set search_path = '' as $$
+declare rid bigint;
+begin
+  rid := net.http_get(url => 'https://joinposter.com/api/' || p_method, params => p_prm || jsonb_build_object('token', p_tok), timeout_milliseconds => 60000);
+  insert into public.zv_po_cache(owner, acc, method, prm, req, asked_at) values (p_owner, p_acc, p_method, p_prm, rid, now())
+    on conflict (owner, acc, method, prm) do update set req = excluded.req, asked_at = now();
+end $$;
+
+-- кожні 3 години: усі токени, усі потрібні запити (параметри такі самі, як у програми, — тоді програма знаходить відповідь у кеші)
+create or replace function public.zv_po_tick() returns void
+language plpgsql security definer set search_path = '' as $$
+declare t record; d date := (now() at time zone 'Europe/Kyiv')::date; m0 date; mk date; f text; td text; n int; pg int; cnt numeric; base jsonb;
+begin
+  m0 := date_trunc('month', d)::date; f := to_char((m0 - interval '1 month')::date, 'YYYYMMDD'); td := to_char(d, 'YYYYMMDD');
+  for t in select x.owner, x.acc, x.token from public.zv_po_tok x where coalesce(x.token, '') <> ''
+           union select z.owner, '', z.token from public.zv_po z where coalesce(z.token, '') <> ''
+             and not exists (select 1 from public.zv_po_tok y where y.owner = z.owner and y.acc = '' and coalesce(y.token, '') <> '') loop
+    perform public.zv_po_q_(t.owner, t.acc, t.token, 'access.getSpots', '{}'::jsonb);
+    perform public.zv_po_q_(t.owner, t.acc, t.token, 'access.getEmployees', '{}'::jsonb);
+    perform public.zv_po_q_(t.owner, t.acc, t.token, 'menu.getProducts', '{}'::jsonb);
+    perform public.zv_po_q_(t.owner, t.acc, t.token, 'storage.getStorages', '{}'::jsonb);
+    perform public.zv_po_q_(t.owner, t.acc, t.token, 'finance.getCategories', '{}'::jsonb);
+    perform public.zv_po_q_(t.owner, t.acc, t.token, 'storage.getWastes', jsonb_build_object('dateFrom', f, 'dateTo', td));
+    perform public.zv_po_q_(t.owner, t.acc, t.token, 'finance.getTransactions', jsonb_build_object('dateFrom', f, 'dateTo', td));
+    foreach mk in array case when extract(day from d) <= 3 then array[m0, (m0 - interval '1 month')::date] else array[m0] end loop
+      base := jsonb_build_object('dateFrom', to_char(mk, 'YYYYMMDD'), 'dateTo', to_char((mk + interval '1 month' - interval '1 day')::date, 'YYYYMMDD'),
+                                 'include_products', 'true', 'status', '2', 'per_page', '1000');
+      -- скільки сторінок по 1000 чеків: за кількістю з минулої відповіді (+1 про запас, якщо майже повна)
+      select (c.res::jsonb -> 'response' ->> 'count')::numeric into cnt from public.zv_po_cache c
+        where c.owner = t.owner and c.acc = t.acc and c.method = 'dash.getTransactions' and c.prm = base || jsonb_build_object('page', '1') and c.res is not null and c.res like '{%';
+      n := least(20, greatest(1, ceil(coalesce(cnt, 0) / 1000.0)::int + case when coalesce(cnt, 0) % 1000 > 800 then 1 else 0 end));
+      for pg in 1..n loop perform public.zv_po_q_(t.owner, t.acc, t.token, 'dash.getTransactions', base || jsonb_build_object('page', pg::text)); end loop;
+    end loop;
+  end loop;
+exception when others then raise warning 'zv_po_tick: %', sqlerrm;
+end $$;
+
+-- забрати відповіді, що прийшли (токен із тексту прибирається; стара відповідь лишається, доки не прийде нова)
+create or replace function public.zv_po_cache_collect() returns void
+language plpgsql security definer set search_path = '' as $$
+declare c record; r record; tok text; body text;
+begin
+  for c in select * from public.zv_po_cache x where x.req is not null loop
+    select h.status_code, h.content, h.timed_out, h.error_msg into r from net._http_response h where h.id = c.req;
+    if not found then
+      if c.asked_at < now() - interval '10 minutes' then update public.zv_po_cache x set req = null, err = 'Poster не відповів вчасно' where x.owner = c.owner and x.acc = c.acc and x.method = c.method and x.prm = c.prm; end if;
+      continue;
+    end if;
+    if r.status_code between 200 and 299 and r.content is not null and r.content not like '%"error"%' then
+      body := r.content;
+      for tok in select t.token from public.zv_po_tok t where t.owner = c.owner and coalesce(t.token, '') <> ''
+                 union select z.token from public.zv_po z where z.owner = c.owner and coalesce(z.token, '') <> '' loop
+        body := replace(body, tok, '');
+      end loop;
+      update public.zv_po_cache x set req = null, res = body, err = null, at = now() where x.owner = c.owner and x.acc = c.acc and x.method = c.method and x.prm = c.prm;
+    else
+      update public.zv_po_cache x set req = null, err = coalesce(nullif(r.error_msg, ''), left(r.content, 300), 'HTTP ' || coalesce(r.status_code::text, '?'))
+        where x.owner = c.owner and x.acc = c.acc and x.method = c.method and x.prm = c.prm;
+    end if;
+  end loop;
+  delete from public.zv_po_cache x where x.at < now() - interval '40 days' and x.req is null;
+end $$;
+
+-- для програми: готова відповідь розкладу для такого самого запиту ({} — немає)
+create or replace function public.zv_po_cached(p_owner uuid, p_acc text, p_method text, p_params jsonb default '{}'::jsonb) returns json
+language plpgsql stable security definer set search_path = '' as $$
+declare v_prm jsonb; c record;
+begin
+  if not public.zv_can(p_owner::text, 'zv') then raise exception 'no access'; end if;
+  select coalesce(jsonb_object_agg(e.key, e.value #>> '{}'), '{}'::jsonb) into v_prm
+    from jsonb_each(case when jsonb_typeof(p_params) = 'object' then p_params else '{}'::jsonb end) e
+    where e.key ~ '^[a-z_A-Z]{1,40}$' and e.key <> 'token' and jsonb_typeof(e.value) in ('string', 'number', 'boolean');
+  select x.res, x.at into c from public.zv_po_cache x where x.owner = p_owner and x.acc = coalesce(p_acc, '') and x.method = p_method and x.prm = v_prm and x.res is not null;
+  if not found then return '{}'::json; end if;
+  return json_build_object('res', c.res, 'at', c.at);
+end $$;
+
+revoke all on function public.zv_po_q_(uuid, text, text, text, jsonb) from public, anon, authenticated;
+revoke all on function public.zv_po_tick() from public, anon, authenticated;
+revoke all on function public.zv_po_cache_collect() from public, anon, authenticated;
+revoke all on function public.zv_po_cached(uuid, text, text, jsonb) from public, anon;
+grant execute on function public.zv_po_cached(uuid, text, text, jsonb) to authenticated;
+
+-- розклад: о 15-й хвилині кожної 3-ї години запити, забирати відповіді — кожні 5 хвилин
+select cron.schedule('zv-po-tick', '15 */3 * * *', $$select public.zv_po_tick()$$);
+select cron.schedule('zv-po-collect', '*/5 * * * *', $$select public.zv_po_cache_collect()$$);
+select public.zv_po_tick();

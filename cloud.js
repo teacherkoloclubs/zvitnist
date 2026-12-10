@@ -1013,6 +1013,9 @@ async function poCall(method, params, token, acc, wait){ const prm = {}; Object.
   throw new Error('Poster не відповів за ' + Math.round(lim / 1000) + ' секунд. Спробуйте ще раз за хвилину.'); }
 C.poster = {
   get: (method, params, token, acc) => poCall(method, params, token, acc),
+  /* build 304: готова відповідь розкладу сервера (zv_po_cache) для такого самого запиту; null — немає або SQL ще старий */
+  cached: async (method, params, acc) => { const prm = {}; Object.entries(params || {}).forEach(([k, v]) => { if(v != null) prm[k] = String(v); });
+    try { const r = await npRpc('zv_po_cached', { p_owner: own, p_acc: acc || '', p_method: method, p_params: prm }); return r && r.res ? r : null; } catch(e){ return null; } },
   state: async () => npRpc('zv_po_state', { p_owner: own }),
   saveKey: async k => { if(!isOwner()) throw new Error('Токен може змінити лише власник даних'); const r = await npRpc('zv_po_key', { p_token: k }); if(r.nosql) throw new Error('спочатку виконайте SQL Poster у Supabase'); return r; },
   copySql: () => copySqlFile('tools/supabase-poster.sql', /zv_po_ask/)
