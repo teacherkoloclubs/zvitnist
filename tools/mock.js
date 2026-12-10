@@ -9,12 +9,12 @@ const objs = new Map(); // bucket/path -> {buf, type, at}
 const tokens = new Map();
 let failNext = 0, usageFn = true;
 const CB = { cfg: null, shift: 'CLOSED', shiftAt: null, err: null, jobs: new Map(), log: [], n: 0 };
-const PO = { nosql: false, key: '', n: 0, calls: new Map(), log: [], fake: {
-  'access.getSpots': [{ spot_id: 1, spot_name: 'Pan Beerhoff' }, { spot_id: 2, spot_name: 'Sloyka' }],
+const PO = { nosql: false, key: '', toks: {}, n: 0, calls: new Map(), log: [], fake: {
+  'access.getSpots': P => /9999/.test(P._tok) ? [{ spot_id: 1, spot_name: 'Sloyka' }] : /8888/.test(P._tok) ? [{ spot_id: 1, spot_name: 'Pan Beerhoff' }] : [{ spot_id: 1, spot_name: 'Pan Beerhoff' }, { spot_id: 2, spot_name: 'Sloyka' }],
   'access.getEmployees': [{ user_id: 5, name: 'Олена' }, { user_id: 6, name: 'Ігор' }],
   'menu.getProducts': [{ product_id: 10, product_name: 'Круасан', category_name: 'Випічка' }, { product_id: 11, product_name: 'Пиво світле', category_name: 'Пиво' }],
-  'dash.getTransactions': P => { const all = []; let id = 1; const k = String(P.dateFrom || '20261201').slice(0, 6); for(let d = 1; d <= 5; d++) for(const sp of [1, 2]) for(let i = 0; i < 4; i++)
-      all.push({ transaction_id: id++, spot_id: sp, user_id: i % 2 ? 5 : 6, date_close: `${k.slice(0, 4)}-${k.slice(4)}-0${d} 12:00:00`, payed_cash: 5000, payed_card: 5000, products: [{ product_id: sp === 1 ? 11 : 10, num: 2, payed_sum: 10000, product_cost: 6000 }] });
+  'dash.getTransactions': P => { const all = []; let id = 1; const k = String(P.dateFrom || '20261201').slice(0, 6); const sps = /9999|8888/.test(P._tok) ? [1] : [1, 2], pid = sp => /9999/.test(P._tok) ? 10 : /8888/.test(P._tok) ? 11 : sp === 1 ? 11 : 10; for(let d = 1; d <= 5; d++) for(const sp of sps) for(let i = 0; i < 4; i++)
+      all.push({ transaction_id: id++, spot_id: sp, user_id: i % 2 ? 5 : 6, date_close: `${k.slice(0, 4)}-${k.slice(4)}-0${d} 12:00:00`, payed_cash: 5000, payed_card: 5000, products: [{ product_id: pid(sp), num: 2, payed_sum: 10000, product_cost: 6000 }] });
     const pg = +(P.page || 1), pp = +(P.per_page || 1000); return { count: all.length, data: all.slice((pg - 1) * pp, pg * pp) }; },
   'finance.getCashShifts': [], 'storage.getStorages': [], 'storage.getWastes': [] } };
 const NP = { key: false, sent: null, n: 0, fake: [{ c: 11, s: 'Відправлення отримано. Грошовий переказ видано одержувачу', cod: 1200, gmd: '05.12.2026 15:10:00', rd: '04.12.2026 12:00:00' }, { c: 7, s: 'Прибув у відділення', ap: 530, sd: '07-12-2026 13:00:00' }, { c: 9, s: 'Відправлення отримано', rd: '03.12.2026 11:00:00' }, { c: 103, s: 'Відмова одержувача', ur: 'Відмова від отримання' }] };
@@ -75,7 +75,8 @@ http.createServer(async (req, res) => {
         if(fn === 'zv_po_state') return send(res, 200, { key: !!PO.key });
         if(fn === 'zv_po_key'){ PO.key = j.p_token || ''; return send(res, 200, { ok: true }); }
         if(fn === 'zv_po_ask'){ if(j.p_token && id === ow) PO.key = j.p_token; if(!PO.key) return send(res, 200, { nokey: true });
-          PO.log.push({ m: j.p_method, P: j.p_params }); const cid = ++PO.n; PO.calls.set(cid, { m: j.p_method, P: j.p_params || {} }); return send(res, 200, { id: cid }); }
+          const acc = j.p_acc || ''; if(j.p_token && id === ow) PO.toks[acc] = j.p_token; const tk = j.p_token || PO.toks[acc] || PO.key;
+          PO.log.push({ m: j.p_method, P: j.p_params, acc }); const cid = ++PO.n; PO.calls.set(cid, { m: j.p_method, P: Object.assign({}, j.p_params || {}, { _tok: tk }) }); return send(res, 200, { id: cid }); }
         if(fn === 'zv_po_res') return send(res, 200, (j.p_ids || []).map(i => { const c = PO.calls.get(i); if(!c) return null; const f = PO.fake[c.m]; const r = typeof f === 'function' ? f(c.P) : f;
           return r === undefined ? { id: i, st: 'error', err: 'HTTP 404' } : { id: i, st: 'done', res: JSON.stringify({ response: r }), err: null }; }).filter(Boolean));
       }
