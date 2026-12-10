@@ -32,6 +32,9 @@ if(!app){ console.log('usage: node tools/calc-test.js app.html [data.zip golden.
     if(typeof prevWorkday === 'function') eq('prevWorkday 2026-12-20 (неділя) → п’ятниця', prevWorkday('2026-12-20'), '2026-12-18');
     eq('kvvPrroTax: оборот і податок мінус повернення', kvvPrroTax(['Ставка податку', 'Назва', 'Податок', 'Оборот', 'Податок пов.', 'Оборот пов.'], [20, 'ПДВ', 100, 600, 10, 60]), { aa: 540, g: 0, b: 0 });
     eq('payTaxPeriod з id tx-', payTaxPeriod({ id: 'tx-f1-2026-10-pdfo' }), '2026-10');
+    if(typeof licSum === 'function'){ const A = { lic: true, licK: 1.5 }, T = { lic: true, licK: 0.35 };
+      eq('ліцензія: 1,5 / 0,35 × мін. з/п на 01.01 / 4 (2025, 2027)', [licSum(A, '2025-01'), licSum(T, '2025-04'), licSum(A, '2027-01'), licSum(T, '2027-10'), licSum({ lic: true }, '2027-01')], [3000, 700, 3579.75, 835.28, 0]);
+      eq('ліцензія: період і коефіцієнт за назвою', [licPeriod('2026-10'), licPeriod('2027-01'), licKDef('Ліцензія (алкоголь)'), licKDef('Ліцензія (тютюн)')], ['07/11/2026 - 06/02/2027', '07/02/2027 - 06/05/2027', 1.5, 0.35]); }
     return R; });
   let bad = 0; unit.forEach(u => { if(!u.ok){ bad++; console.log('✗', u.nm, 'отримано', JSON.stringify(u.a), 'очікувалось', JSON.stringify(u.e)); } });
   console.log(`Синтетичні: ${unit.length - bad} з ${unit.length} OK`);
