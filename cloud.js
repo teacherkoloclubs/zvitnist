@@ -999,6 +999,24 @@ async function prroCheck(force){ if(APP !== 'zv' || !C.ready || !isOwner()) retu
   let n = 0; try { n = typeof prroApiApply === 'function' ? prroApiApply(B.items || {}) : 0; } catch(e){ console.warn('prro', e); }
   if(n) schedulePush(300); safeRender(); return n; }
 C.prro = { data: () => meta.prro || null, check: f => prroCheck(f) };
+/* build 297: запити до Poster через сервер (tools/supabase-poster.sql: zv_po_ask → pg_net, відповідь zv_po_res) —
+   браузер не пускає сторінку напряму до joinposter.com (CORS). Токен з вікна програми передається серверу (запам’ятовує лише для власника). */
+async function poCall(method, params, token, wait){ const prm = {}; Object.entries(params || {}).forEach(([k, v]) => { if(v != null) prm[k] = String(v); });
+  const r = await npRpc('zv_po_ask', { p_owner: own, p_method: method, p_params: prm, p_token: token || null });
+  if(r.nosql){ const e = new Error('Запити до Poster у веб-версії йдуть через сервер, а його ще не налаштовано: власник має один раз запустити SQL Poster (кнопка «Скопіювати SQL Poster» → Supabase → SQL Editor → Run).'); e.sql = true; throw e; }
+  if(r.nokey) throw new Error(isOwner() ? 'Сервер ще не має токена Poster: вставте токен у поле «Токен Poster» і повторіть.' : 'Сервер ще не має токена Poster: його має один раз вставити власник даних.');
+  if(r.err) throw new Error(r.err);
+  const t0 = Date.now(), lim = wait || 90000; let w = 500;
+  while(Date.now() - t0 < lim){ await sleep(w); w = Math.min(2000, w + 250);
+    const a = await npRpc('zv_po_res', { p_owner: own, p_ids: [r.id] }); const x = (Array.isArray(a) ? a : [])[0];
+    if(x && x.st !== 'sent'){ if(x.st === 'error') throw new Error('Poster: ' + (x.err || 'помилка')); try { return JSON.parse(x.res); } catch(e){ throw new Error('Poster повернув не JSON.'); } } }
+  throw new Error('Poster не відповів за ' + Math.round(lim / 1000) + ' секунд. Спробуйте ще раз за хвилину.'); }
+C.poster = {
+  get: (method, params, token) => poCall(method, params, token),
+  state: async () => npRpc('zv_po_state', { p_owner: own }),
+  saveKey: async k => { if(!isOwner()) throw new Error('Токен може змінити лише власник даних'); const r = await npRpc('zv_po_key', { p_token: k }); if(r.nosql) throw new Error('спочатку виконайте SQL Poster у Supabase'); return r; },
+  copySql: () => copySqlFile('tools/supabase-poster.sql', /zv_po_ask/)
+};
 /* build 51: стан і ТТН з програми в маркетплейси (програма сама вирішує, що передати) */
 async function mkCheck(){ if(APP !== 'z9119' || !C.ready || typeof z9MkSync !== 'function') return 0; const n = await z9MkSync(); if(n) schedulePush(300); return n || 0; }
 C.cb = {
