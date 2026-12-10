@@ -326,7 +326,7 @@ end $$;
 -- XML-екранування значення для SOAP-запиту
 create or replace function public.zv_np_e_(p text) returns text
 language sql immutable set search_path = '' as $$
-  select replace(replace(replace(replace(replace(coalesce(p, ''), '&', '&amp;'), '<', '&lt;'), '>', '&gt;'), '"', '&quot;'), '''', '&apos;')
+  select replace(replace(replace(replace(replace(replace(coalesce(p, ''), '&', '&amp;'), '<', '&lt;'), '>', '&gt;'), '"', '&quot;'), '''', '&apos;'), chr(13), '&#13;')  -- CR як &#13;, інакше XML-парсер банку зробить з CRLF просто LF
 $$;
 -- текст першого елемента з такою назвою (без огляду на простір імен), вже розекранований
 create or replace function public.zv_np_x_(p_doc xml, p_name text) returns text
@@ -335,6 +335,8 @@ declare v text;
 begin
   v := ((xpath('//*[local-name()="' || p_name || '"]/text()', p_doc))[1])::text;
   if v is null then return null; end if;
+  -- build 274: PostgreSQL віддає CR/LF/TAB у тексті як &#x0d; / &#x0a; / &#x09; — розкодувати, інакше сертифікат з відповіді банку псується
+  v := regexp_replace(regexp_replace(regexp_replace(v, '&#(x0*d|0*13);', chr(13), 'gi'), '&#(x0*a|0*10);', chr(10), 'gi'), '&#(x0*9|0*9);', chr(9), 'gi');
   return replace(replace(replace(replace(replace(v, '&lt;', '<'), '&gt;', '>'), '&quot;', '"'), '&apos;', ''''), '&amp;', '&');
 end $$;
 -- один SOAP-виклик ClientAPIService; повертає тіло відповіді як xml, помилку банку — винятком
@@ -363,23 +365,25 @@ end $$;
 -- JWT діє ~2 години: поки він чинний, повторно не входимо (zv_bank_np_run бере його з np.jwt). Повертає JWT або null (помилка — у err).
 create or replace function public.zv_bank_np_auth_(p_owner uuid, p_fop text) returns text
 language plpgsql security definer set search_path = '' as $$
-declare z public.zv_bank; k jsonb; d xml; jwt text; nrt text; ncert text; cand text; used text; e text; exp text; expt timestamptz;
+declare z public.zv_bank; k jsonb; d xml; jwt text; nrt text; ncert text; used text; e text; exp text; expt timestamptz;
 begin
   select * into z from public.zv_bank b where b.owner = p_owner and b.fop = p_fop and b.bank = 'novapay' for update;
   if not found or coalesce(z.token, '') = '' then return null; end if;
   update public.zv_bank b set sent_at = now(), want = false where b.owner = p_owner and b.fop = p_fop and b.bank = 'novapay';
   k := z.token::jsonb;
-  foreach cand in array array_remove(array[k ->> 'rt', case when (k ->> 'rt0') is distinct from (k ->> 'rt') then k ->> 'rt0' end], null) loop
-    begin
-      d := public.zv_np_call_('UserAuthenticationJWT', '<refresh_token>' || public.zv_np_e_(cand) || '</refresh_token><login>' || public.zv_np_e_(k ->> 'login')
-             || '</login><public_certificate>' || public.zv_np_e_(k ->> 'cert') || '</public_certificate>');
-      used := cand; e := null; exit;
-    exception when others then
-      e := case when sqlerrm ilike '%timed out%' or sqlerrm ilike '%timeout%' then 'NovaPay не відповів вчасно' else sqlerrm end;
-      d := null;
-      if e not ilike '%denied%' then exit; end if;   -- інша помилка: другий токен не пробуємо
-    end;
-  end loop;
+  -- build 274 (відповідь підтримки NovaPay 10.12): refresh token одноразовий; наступний вхід — лише НОВИЙ refresh_token разом із НОВИМ
+  -- сертифікатом з тієї самої відповіді. Старі токени не пробуємо: повторне використання вже використаного токена банк може вважати
+  -- крадіжкою і відкликати весь ланцюжок (так, імовірно, і сталося 08.12 через спробу rt0).
+  used := k ->> 'rt';
+  begin
+    d := public.zv_np_call_('UserAuthenticationJWT', '<refresh_token>' || public.zv_np_e_(used) || '</refresh_token><login>' || public.zv_np_e_(k ->> 'login')
+           || '</login><public_certificate>' || public.zv_np_e_(coalesce(k ->> 'cert_cur', k ->> 'cert')) || '</public_certificate>');
+  exception when others then
+    e := case when sqlerrm ilike '%timed out%' or sqlerrm ilike '%timeout%' then 'NovaPay не відповів вчасно'
+              when sqlerrm ilike '%denied%' then sqlerrm || ' — ключ більше не діє: у кабінеті NovaPay «Перегенерувати», вставте новий refresh token і сертифікат'
+              else sqlerrm end;
+    d := null;
+  end;
   if d is null then
     update public.zv_bank b set err = left(coalesce(e, 'NovaPay: немає токена'), 300) where b.owner = p_owner and b.fop = p_fop and b.bank = 'novapay';
     return null;
@@ -389,10 +393,13 @@ begin
     expt := case when exp ~ '^\d\d\.\d\d\.\d{4} \d\d:\d\d' then (to_timestamp(left(exp, 16), 'DD.MM.YYYY HH24:MI')::timestamp at time zone 'Europe/Kyiv')
                  when exp ~ '^\d{4}-\d\d-\d\d' then exp::timestamptz end;
   exception when others then expt := null; end;
-  k := k || jsonb_strip_nulls(jsonb_build_object('rt', coalesce(nullif(nrt, ''), used), 'rt0', coalesce(k ->> 'rt0', used), 'cert_srv', nullif(ncert, ''), 'used0', (used = k ->> 'rt0')));
+  -- новий токен і новий сертифікат — парою, як повернув банк (без змін); без нового токена старий уже не діє, але інакше нічого
+  k := (k - 'rt0' - 'cert_srv' - 'used0') || jsonb_strip_nulls(jsonb_build_object('rt', coalesce(nullif(nrt, ''), used),
+         'cert_cur', case when coalesce(nrt, '') <> '' and coalesce(ncert, '') <> '' then ncert else k ->> 'cert_cur' end));
   update public.zv_bank b set token = k::text,
       np = coalesce(b.np, '{}'::jsonb) || jsonb_strip_nulls(jsonb_build_object('auth_at', to_char(now() at time zone 'Europe/Kyiv', 'YYYY-MM-DD"T"HH24:MI:SS'), 'exp', exp,
-             'jwt', nullif(jwt, ''), 'jwt_exp', coalesce(expt, now() + interval '50 minutes'))),
+             'jwt', nullif(jwt, ''), 'jwt_exp', coalesce(expt, now() + interval '50 minutes'),
+             'dbg', jsonb_build_object('rt_len', length(nrt), 'cert_len', length(ncert), 'cert_pem', coalesce(ncert, '') like '-----BEGIN%', 'n', coalesce((b.np -> 'dbg' ->> 'n')::int, 0) + 1))),
       err = case when coalesce(jwt, '') = '' then 'NovaPay: банк не повернув JWT' else null end
     where b.owner = p_owner and b.fop = p_fop and b.bank = 'novapay';
   return nullif(jwt, '');
