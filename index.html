@@ -913,7 +913,7 @@ body:has(#hkTb) .to-top{display:none}
 <script>
 /* власний код сторінки без вбудованих даних: для «Зберегти файл з даними» */
 /* номер збірки програми: якщо в браузері вже працювала новіша, попереджаємо про стару копію файлу */
-const APP_BUILD = 302;
+const APP_BUILD = 303;
 const APP_OLD = (()=>{ try{ const b = +localStorage.getItem('grafik-build') || 0; if(b > APP_BUILD) return true; localStorage.setItem('grafik-build', String(APP_BUILD)); }catch(e){} return false; })();
 const ZV_TAG = '<scr'+'ipt id="zvData" type="application/json">', ZV_END = '</scr'+'ipt>';
 const APP_SRC = (()=>{ const h = '<!DOCTYPE html>\n' + document.documentElement.outerHTML; const a = h.indexOf(ZV_TAG); if(a<0) return h;
@@ -3132,8 +3132,8 @@ function posterAccsAll(){ const C = posterCfg(); if(!Array.isArray(C.accs)){ C.a
    дані другого (точки з префіксом «pX:») переносяться на перший, другий видаляється. Дубль з’являвся, коли два запити до Poster одночасно
    переводили той самий акаунт у додаткові. */
 function posterAccDedupe(){ const C = posterCfg(), D = S.data.posterAcc || []; const tokOf = id => (C.accs.find(a=>a.id===id)||{}).tok || ''; let ch = 0;
-  const L = D.slice(); L.forEach(x=>{ if(tokOf(x.id) || !x.name || x.id==='') return; const keep = L.find(y=>y!==x && y.name===x.name && tokOf(y.id) && D.includes(y)); if(!keep) return;
-    posterReprefix(x.id, keep.id); S.data.posterAcc = (S.data.posterAcc||[]).filter(z=>z!==x); C.accs = C.accs.filter(z=>z.id!==x.id); ch++; });
+  const L = D.slice(); L.forEach(x=>{ if(tokOf(x.id) || !x.name) return; const keep = L.find(y=>y!==x && y.name===x.name && tokOf(y.id) && D.includes(y)); if(!keep) return;
+    if(x.id!=='') posterReprefix(x.id, keep.id); S.data.posterAcc = (S.data.posterAcc||[]).filter(z=>z!==x); C.accs = C.accs.filter(z=>z.id!==x.id); ch++; });
   /* однакові токени під різними номерами — лишити перший */
   const seen = {}; C.accs.slice().forEach(a=>{ if(!a.tok) return; if(seen[a.tok]!=null){ posterReprefix(a.id, seen[a.tok]); C.accs = C.accs.filter(z=>z!==a); S.data.posterAcc = (S.data.posterAcc||[]).filter(z=>z.id!==a.id); ch++; } else seen[a.tok] = a.id; });
   if(ch){ posterSaveAccs(C.accs); setTimeout(()=>{ try{ save(); }catch(e){} }, 0); } return ch; }
@@ -3158,15 +3158,16 @@ function posterAccPut(id, patch, newId){ const C = posterCfg(); C.accs = Array.i
   posterSaveAccs(C.accs); }
 function posterAccFor(token){ const t = String(token||'').trim(), L = posterAccsAll();
   if(t){ const a = L.find(x=>x.tok===t); if(a) return a; const id = L.some(x=>x.id==='' && x.tok) ? posterNewId() : ''; posterAccPut(id, {tok:t}); return {id, name:'', tok:t}; }
-  return (PO_ACC_CUR!=null && L.find(x=>x.id===PO_ACC_CUR)) || L[0] || {id:'', name:'', tok:''}; }
+  if(PO_ACC_CUR!=null) return L.find(x=>x.id===PO_ACC_CUR) || {id:PO_ACC_CUR, name:'', tok:''};
+  return L[0] || {id:'', name:'', tok:''}; }
 /* чи належать точки цього акаунта до вже завантажених даних (posterMap без префікса) */
 function posterAccFix(a, spots){ const L = Array.isArray(spots) ? spots : [], key = a.tok || '#'+a.id; if(a.tok){ const f = posterAccsAll().find(x=>x.tok===a.tok); if(f) a = f; } if(!L.length){ PO_M[key] = '?'; return a; }
   const M = posterMap(), N = posterSpots(); let conflict = false, match = false;
   L.forEach(s=>{ const id = String(s.spot_id), nm = String(s.spot_name || s.name || ''); const mp = M[id] && M[id]!=='_new' ? M[id] : ''; const g = nm ? posterGuessPt(nm) : '';
     if(mp && g){ if(mp===g) match = true; else conflict = true; } else if(N[id] && nm && incNorm(N[id])===incNorm(nm)) match = true; });
   const name = L.map(s=>s.spot_name || s.name || '').filter(Boolean).join(', ');
-  if(a.id==='' && conflict){ const nid = posterNewId(); posterAccPut('', {name}, nid); a = Object.assign({}, a, {id:nid, name}); }
-  else if(a.id!=='' && match && !conflict){ const main = posterAccsAll().find(x=>x.id===''); if(!main || PO_M[main.tok || '#'] !== 'm'){ if(main) posterAccPut('', null, posterNewId()); posterAccPut(a.id, {name}, ''); a = Object.assign({}, a, {id:'', name}); } }
+  if(a.id==='' && conflict && a.tok){ const nid = posterNewId(); posterAccPut('', {name}, nid); a = Object.assign({}, a, {id:nid, name}); }
+  else if(a.id!=='' && match && !conflict && a.tok){ const main = posterAccsAll().find(x=>x.id===''); if(!main || PO_M[main.tok || '#'] !== 'm'){ if(main) posterAccPut('', null, posterNewId()); posterAccPut(a.id, {name}, ''); a = Object.assign({}, a, {id:'', name}); } }
   if(name && !a.name){ posterAccPut(a.id, {name}); a = Object.assign({}, a, {name}); }
   PO_M[key] = conflict ? 'c' : match ? 'm' : '?'; return a; }
 function posterNs(id, r){ if(!id) return r; const fix = x=>{ if(x && typeof x==='object' && x.spot_id!=null && !String(x.spot_id).includes(':')) x.spot_id = id+':'+x.spot_id; };
@@ -10312,10 +10313,13 @@ function saPosMerge(into, out){ Object.entries(out).forEach(([key, R])=>{ const 
     Object.entries(R.d).forEach(([d, a])=>{ const D = A.d[d] = A.d[d] || [0, 0]; D[0] = r2(D[0] + a[0]); D[1] += a[1]; });
     Object.entries(R.w).forEach(([n, a])=>{ const W = A.w[n] = A.w[n] || [0, 0, []]; W[0] = r2(W[0] + a[0]); W[1] += a[1]; a[2].forEach(x=>{ if(!W[2].includes(x)) W[2].push(x); }); W[2].sort(); }); }); return into; }
 function saPosAggAll(list, sc){ const out = {}; list.forEach(r=>saPosMerge(out, saPosAgg(r.prods, r.trs, r.emps, sc, saSpotPt).out)); return out; }
-async function saPosGetAll(k, extraTok, onAcc){ const L = posterAccsAll().filter(a=>a.tok || posterSrv()); const res = [], errs = [];
+async function saPosGetAll(k, extraTok, onAcc){ const all = posterAccsAll(); const L = all.filter(a=>a.tok || (posterSrv() && !all.some(b=>b!==a && b.tok && b.name && b.name===a.name))); const res = [], errs = [], sig = new Set();
   if(extraTok && !L.some(a=>a.tok===extraTok)) L.unshift({id:null, tok:extraTok});
   for(const a of L){ if(a.id!=null) PO_ACC_CUR = a.id; if(onAcc) onAcc(a);
-    try{ const r = await saPosGet(a.tok, k); r.acc = posterAccFor(a.tok || '') ; if(!a.tok && a.id!=null) r.acc = posterAccsAll().find(x=>x.id===a.id) || r.acc; res.push(r); }
+    try{ const r = await saPosGet(a.tok, k); r.acc = posterAccFor(a.tok || '') ; if(!a.tok && a.id!=null) r.acc = posterAccsAll().find(x=>x.id===a.id) || r.acc;
+      /* той самий акаунт двічі (однакові чеки) — не рахувати вдруге */
+      const ids = r.trs.map(t=>String(t.transaction_id ?? '')).sort(); const sg = r.spots.map(x=>x.spot_name || x.name || '').join(',') + '|' + r.trs.length + '|' + ids[0] + '|' + ids[ids.length-1] + '|' + r.trs.reduce((x, t)=>x + (Number(t.payed_cash)||0) + (Number(t.payed_card)||0) + (Number(t.payed_sum)||0), 0) + '|' + JSON.stringify((r.trs[0]||{}).products||[]);
+      if(r.trs.length && sig.has(sg)) continue; sig.add(sg); res.push(r); }
     catch(e){ if(e.sql || e.cors) throw e; errs.push(posterAccName(a) + ': ' + (e.message||e)); } }
   return {res, errs}; }
 function saPosWrite(k, out, spotIds){ const A = saPosD(); const pts = new Set(spotIds.map(saSpotPt).filter(Boolean)); Object.keys(out).forEach(key=>pts.add(key.split('|')[0]));
@@ -10338,7 +10342,9 @@ function saPosDialog(k){ const C = posterCfg(); const M = posterMap(); let data 
       el.querySelector('[data-acdel]').onclick = ev=>{ ev.preventDefault(); const x = ev.currentTarget; if(!x.dataset.armed){ x.dataset.armed = 1; x.textContent = '× видалити? натисніть ще раз'; return; } posterAccDel(id); save(); accs(); }; }); };
   const draw = ()=>{ if(!data) return; const sc = Number(g('saSc').value)||100; const out = saPosAggAll(data.res, sc); const rows = [];
     data.res.forEach(r=>{ const by = {}; r.trs.forEach(t=>{ const sp = String(t.spot_id ?? ''); const o = by[sp] = by[sp] || {n:0, s:0}; o.n++; const pc = Number(t.payed_cash)||0, pk = Number(t.payed_card)||0; o.s += ((pc || pk) ? pc + pk : Number(t.payed_sum)||0)/sc; });
-      [...new Set(r.spots.map(s=>String(s.spot_id)).concat(Object.keys(by)))].forEach(id=>{ const s = r.spots.find(x=>String(x.spot_id)===id) || {}; rows.push({id, nm:s.spot_name || s.name || posterSpots()[id] || 'Точка '+id, acc:posterAccName(r.acc), o:by[id] || {n:0, s:0}}); }); });
+      [...new Set(r.spots.map(s=>String(s.spot_id)).concat(Object.keys(by)))].forEach(id=>{ const s = r.spots.find(x=>String(x.spot_id)===id) || {}; const o = by[id] || {n:0, s:0}; const ex = rows.find(x=>x.id===id);
+        if(ex){ ex.o = {n:ex.o.n + o.n, s:ex.o.s + o.s}; return; } rows.push({id, nm:s.spot_name || s.name || posterSpots()[id] || 'Точка '+id, acc:posterAccName(r.acc), o}); }); });
+    for(let i = rows.length - 1; i >= 0; i--){ const x = rows[i]; if(!x.o.n && rows.some(y=>y!==x && y.o.n && y.nm===x.nm && y.acc===x.acc)) rows.splice(i, 1); }
     g('saSpots').innerHTML = `<table class="list"><thead><tr><th>Акаунт</th><th>Точка в Poster</th><th>Чеків</th><th>Виручка</th><th>Точка в «Звітності»</th></tr></thead><tbody>${rows.map(x=>{ if(M[x.id]===undefined){ const gp = posterGuessPt(x.nm); if(gp) M[x.id] = gp; } const cur = saSpotPt(x.id);
       return `<tr><td class="hint">${esc(x.acc)}</td><td>${esc(x.nm)}</td><td class="n">${x.o.n}</td><td class="n">${money(r2(x.o.s))}</td><td><select data-sasp="${esc(x.id)}"><option value="">— не враховувати —</option>${S.data.points.map(p=>`<option value="${p.id}" ${p.id===cur?'selected':''}>${esc(p.name)} (${esc(fopShortOf(p.ownerFopId))})</option>`).join('')}</select></td></tr>`; }).join('')}</tbody></table>
       <p class="hint">Перевірте, що кожній точці Poster відповідає своя точка «Звітності», і звірте виручку з кабінетом Poster (якщо вона в 100 разів більша чи менша — перемкніть одиниці). Дані Poster за ${esc(monthTitle(k))} для цих точок буде замінено.</p>`;
