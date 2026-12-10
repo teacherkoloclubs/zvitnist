@@ -1,4 +1,4 @@
--- Poster для «Звітності»: запити до API Poster через сервер (build 297).
+-- Poster для «Звітності»: запити до API Poster через сервер (build 297; build 299 — кілька акаунтів Poster, у кожного свій токен).
 -- Вставте весь текст у Supabase → SQL Editor → New query і натисніть Run. Повторний запуск безпечний.
 --
 -- Навіщо: браузер не пускає сторінку напряму до joinposter.com (обмеження безпеки браузера, CORS),
@@ -38,7 +38,9 @@ create or replace function public.zv_po_state(p_owner uuid) returns json
 language plpgsql stable security definer set search_path = '' as $$
 begin
   if not public.zv_can(p_owner::text, 'zv') then raise exception 'no access'; end if;
-  return json_build_object('key', exists (select 1 from public.zv_po z where z.owner = p_owner and coalesce(z.token, '') <> ''));
+  return json_build_object('key', exists (select 1 from public.zv_po z where z.owner = p_owner and coalesce(z.token, '') <> '')
+                                  or exists (select 1 from public.zv_po_tok t where t.owner = p_owner and coalesce(t.token, '') <> ''),
+                           'accs', (select coalesce(json_agg(t.acc order by t.acc), '[]'::json) from public.zv_po_tok t where t.owner = p_owner and coalesce(t.token, '') <> ''));
 end $$;
 
 -- для програми: зберегти токен (лише власник даних; порожній — видалити)
@@ -54,23 +56,38 @@ begin
   return json_build_object('ok', true);
 end $$;
 
+-- кілька акаунтів Poster (build 299): токен на кожен акаунт програми (acc: '' — основний, 'p2', 'p3' …)
+create table if not exists public.zv_po_tok (
+  owner uuid not null references auth.users(id) on delete cascade,
+  acc text not null default '',
+  token text,
+  updated_at timestamptz not null default now(),
+  primary key (owner, acc)
+);
+alter table public.zv_po_tok enable row level security;
+revoke all on public.zv_po_tok from anon, authenticated;
+
 -- для програми: попросити сервер виконати один запит до Poster. Повертає {id} (відповідь забирати zv_po_res), {nokey} або {err}.
--- p_token (необов’язково): токен з вікна програми; якщо запит робить власник — сервер його запам’ятовує.
-create or replace function public.zv_po_ask(p_owner uuid, p_method text, p_params jsonb default '{}'::jsonb, p_token text default null) returns json
+-- p_token (необов’язково): токен з вікна програми — тоді запит іде з ним, а якщо запит робить власник, сервер запам’ятовує його для акаунта p_acc.
+drop function if exists public.zv_po_ask(uuid, text, jsonb, text);
+create or replace function public.zv_po_ask(p_owner uuid, p_method text, p_params jsonb default '{}'::jsonb, p_token text default null, p_acc text default '') returns json
 language plpgsql security definer set search_path = '' as $$
-declare me uuid := auth.uid(); tok text; n int; i bigint; rid bigint; prm jsonb; k text := nullif(trim(coalesce(p_token, '')), '');
+declare me uuid := auth.uid(); tok text; n int; i bigint; rid bigint; prm jsonb; k text := nullif(trim(coalesce(p_token, '')), ''); a text := coalesce(p_acc, '');
 begin
   if not public.zv_can(p_owner::text, 'zv') then raise exception 'no access'; end if;
   if p_method not in ('access.getSpots', 'access.getEmployees', 'menu.getProducts', 'dash.getTransactions',
                       'finance.getCashShifts', 'storage.getStorages', 'storage.getWastes') then
     raise exception 'method not allowed';
   end if;
-  if k is not null and me = p_owner and k ~ '^[0-9]+:[0-9A-Za-z]+$' then
-    insert into public.zv_po(owner, token, updated_at) values (me, k, now())
-      on conflict (owner) do update set token = excluded.token, updated_at = now()
-      where public.zv_po.token is distinct from excluded.token;
+  if a !~ '^[a-z0-9]{0,12}$' then raise exception 'bad account'; end if;
+  if k is not null and k !~ '^[0-9]+:[0-9A-Za-z]+$' then return json_build_object('err', 'Токен Poster має вигляд 123456:abcdef…'); end if;
+  if k is not null and me = p_owner then
+    insert into public.zv_po_tok(owner, acc, token, updated_at) values (me, a, k, now())
+      on conflict (owner, acc) do update set token = excluded.token, updated_at = now()
+      where public.zv_po_tok.token is distinct from excluded.token;
   end if;
-  select z.token into tok from public.zv_po z where z.owner = p_owner;
+  tok := coalesce(k, (select t.token from public.zv_po_tok t where t.owner = p_owner and t.acc = a),
+                  case when a = '' then (select z.token from public.zv_po z where z.owner = p_owner) end);
   if coalesce(tok, '') = '' then return json_build_object('nokey', true); end if;
   select count(*) into n from public.zv_po_call c where c.owner = p_owner and c.created_at > now() - interval '1 minute';
   if n >= 60 then return json_build_object('err', 'Забагато запитів до Poster. Спробуйте за хвилину.'); end if;
@@ -98,8 +115,11 @@ begin
     return;
   end if;
   if r.status_code between 200 and 299 and r.content is not null then
-    select z.token into tok from public.zv_po z where z.owner = c.owner;
-    body := r.content; if coalesce(tok, '') <> '' then body := replace(body, tok, ''); end if;
+    body := r.content;
+    for tok in select t.token from public.zv_po_tok t where t.owner = c.owner and coalesce(t.token, '') <> ''
+               union select z.token from public.zv_po z where z.owner = c.owner and coalesce(z.token, '') <> '' loop
+      body := replace(body, tok, '');
+    end loop;
     update public.zv_po_call x set st = 'done', res = body, err = null, updated_at = now() where x.id = p_id;
   else
     update public.zv_po_call x set st = 'error', err = coalesce(nullif(r.error_msg, ''), case when r.timed_out then 'Poster не відповів вчасно' end, 'HTTP ' || coalesce(r.status_code::text, '?')), updated_at = now() where x.id = p_id;
@@ -121,10 +141,10 @@ end $$;
 
 revoke all on function public.zv_po_state(uuid) from public, anon;
 revoke all on function public.zv_po_key(text) from public, anon;
-revoke all on function public.zv_po_ask(uuid, text, jsonb, text) from public, anon;
+revoke all on function public.zv_po_ask(uuid, text, jsonb, text, text) from public, anon;
 revoke all on function public.zv_po_collect_(bigint) from public, anon, authenticated;
 revoke all on function public.zv_po_res(uuid, bigint[]) from public, anon;
 grant execute on function public.zv_po_state(uuid) to authenticated;
 grant execute on function public.zv_po_key(text) to authenticated;
-grant execute on function public.zv_po_ask(uuid, text, jsonb, text) to authenticated;
+grant execute on function public.zv_po_ask(uuid, text, jsonb, text, text) to authenticated;
 grant execute on function public.zv_po_res(uuid, bigint[]) to authenticated;

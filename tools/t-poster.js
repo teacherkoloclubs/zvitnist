@@ -24,7 +24,7 @@ const A = '11111111-1111-1111-1111-111111111111';
  await p.click('#dSave'); await sleep(800);
  const v = await p.evaluate(() => document.getElementById('view').innerText.replace(/\s+/g, ' '));
  ok(/Pan BEERhoff \(КВВ\): чеки Poster/.test(v) && /Sloyka \(КАІ\): чеки Poster/.test(v), 'панелі обох точок з чеків Poster');
- ok(/Середній чек 100,00/.test(v), 'середній чек 100,00');
+ ok(/Сер. чек 100,00/.test(v), 'середній чек 100,00');
  const log = (await (await fetch(BASE + '__po', { method:'POST', body: '{}' })).json()).log;
  ok(log.some(x => x.m === 'dash.getTransactions' && x.P.include_products === 'true' && x.P.page === '1') && !log.some(x => x.P && x.P.token), 'сервер отримав параметри без токена в params');
  ok(direct === 0, 'напряму до joinposter.com запитів немає');
