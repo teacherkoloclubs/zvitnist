@@ -870,7 +870,7 @@ body:has(#hkTb) .to-top{display:none}
 <script>
 /* власний код сторінки без вбудованих даних: для «Зберегти файл з даними» */
 /* номер збірки програми: якщо в браузері вже працювала новіша, попереджаємо про стару копію файлу */
-const APP_BUILD = 295;
+const APP_BUILD = 296;
 const APP_OLD = (()=>{ try{ const b = +localStorage.getItem('grafik-build') || 0; if(b > APP_BUILD) return true; localStorage.setItem('grafik-build', String(APP_BUILD)); }catch(e){} return false; })();
 const ZV_TAG = '<scr'+'ipt id="zvData" type="application/json">', ZV_END = '</scr'+'ipt>';
 const APP_SRC = (()=>{ const h = '<!DOCTYPE html>\n' + document.documentElement.outerHTML; const a = h.indexOf(ZV_TAG); if(a<0) return h;
@@ -1096,7 +1096,7 @@ const DATA_SECTIONS = [
   ['Графік і табель', 'графік-і-табель.json', ['overrides','calendar','holidays','shortDays','years']],
   ['Облік товарних запасів', 'накладні-і-постачальники.json', ['suppliers','invoices','contracts','reconOpen']],
   ['Оплати', 'оплати.json', ['payments','payItems','expTypes','expAddrs','balances','balLog','balLim','bankPays']],
-  ['Доходи', 'доходи.json', ['incOps','incZ','incAdj','incLimit','incDecl','incRules','incExcl','posterSales','posterSpots','posterMap','kvvChecks','kvvGoods','kvvCats','kvvAgent','kvvSpots','kvvSeed','kvvHide','kvvZ','kvvZg','kvvPn','kvvOnline','kvvOdv','kvvOdvImp','kvvOdvSeeded','kvvBank','kvvBankSrc','bankAccOff','kvvOdvOff','kvvRegPn','kvvRegPnMode','seaPdv','akcCat','akcSup','akcInc','akcAdj']],
+  ['Доходи', 'доходи.json', ['incOps','incZ','incAdj','incLimit','incDecl','incRules','incExcl','posterSales','posterSpots','posterMap','kvvChecks','kvvGoods','kvvCats','kvvAgent','kvvSpots','kvvSeed','kvvHide','kvvZ','kvvZg','kvvPn','kvvOnline','kvvOdv','kvvOdvImp','kvvOdvSeeded','kvvBank','kvvBankSrc','bankAccOff','kvvOdvOff','kvvRegPn','kvvRegPnMode','seaPdv','akcCat','akcSup','akcInc','akcAdj','saPos']],
   ['Відпустки й лікарняні', 'відпустки-й-лікарняні.json', ['absences']],
   ['Документи', 'документи.json', ['documents','orderLog','ordNoBak','ordFmt','arcCats','pkgLast']],
   ['Чек-листи', 'чек-листи.json', ['checks','ckTpl','mc','mcTpl']],
@@ -9999,7 +9999,9 @@ async function pkgDialog(kind){ try{ await ensureFiles(); }catch(e){} const D = 
     const z = makeZip(ents); const a = document.createElement('a'); a.href = URL.createObjectURL(z); a.download = arcSafe(`${acc ? 'Пакет для бухгалтера' : 'Пакет для перевірки'}${fopN ? ' '+fopN : ''} ${fr===to ? fr : fr+'—'+to}`)+'.zip'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href), 60000);
     document.getElementById('dlg').close(); }; }
 
-/* ===== build 224: «Аналітика продажів»: ABC товарів за маржею, категорії, середній чек і дні тижня, продавці ===== */
+/* ===== build 224: «Аналітика продажів»: ABC товарів за маржею, категорії, середній чек і дні тижня, продавці =====
+   build 296: усі торгові точки — чеки Poster за місяць через API (той самий токен, що для продажів і списань), підсумки в S.data.saPos;
+   ПРРО КАІ показується лише для точок без чеків Poster; внизу — точки без даних за місяць і як їх завантажити */
 const SA_WD = ['Пн','Вт','Ср','Чт','Пт','Сб','Нд'];
 function saKvv(fid, k){ const C = kvvChecks(), goods = {}, cats = {}, days = {}; let rev = 0, cost = 0, nC = 0;
   Object.keys(C).forEach(key=>{ const [f, d] = key.split('|'); if(f!==fid || !d.startsWith(k)) return; const ids = new Set(); let ds = 0;
@@ -10012,32 +10014,122 @@ function saKvv(fid, k){ const C = kvvChecks(), goods = {}, cats = {}, days = {};
 function saKai(pt, fid, k){ const Z = incZ(), days = {}; let s = 0, n = 0;
   Object.keys(Z).forEach(key=>{ const [f, d, p] = key.split('|'); if(f!==fid || p!==pt.id || !d.startsWith(k)) return; const t = zParts(Z[key]); if(!t) return; const v = r2(t.c + t.k - t.r); const wd = (wday(d)+6)%7, W = days[wd] = days[wd] || {s:0, d:0}; W.s += v; W.d++; s += v; n++; });
   return {days, s:r2(s), n}; }
-function renderSAnal(){ const D = S.data, k = S.month, pk = ownMonths(k, 2)[0]; let html = '';
-  const wdTable = (days, withChecks) => { const mx = Math.max(1, ...Object.values(days).map(W=>W.d ? W.s/W.d : 0));
-    return `<table class="list own-t"><thead><tr><th>День</th><th>Днів</th><th>Виручка в середньому</th><th></th>${withChecks?'<th>Чеків у середньому</th><th>Середній чек</th>':''}</tr></thead><tbody>${SA_WD.map((w,i)=>{ const W = days[i]; if(!W) return `<tr><td>${w}</td><td colspan="${withChecks?5:3}" class="hint">—</td></tr>`; const a = W.s/W.d;
-      return `<tr><td>${w}</td><td class="n">${W.d}</td><td class="n">${money(r2(a))}</td><td><span class="sa-bar" style="width:${Math.round(a/mx*160)}px"></span></td>${withChecks?`<td class="n">${W.n ? Math.round(W.n/W.d) : '—'}</td><td class="n">${W.n ? money(r2(W.s/W.n)) : '—'}</td>`:''}</tr>`; }).join('')}</tbody></table>`; };
-  for(const f of kvvFops()){ const A = saKvv(f.id, k); if(!A.has) continue; const P = saKvv(f.id, pk); const pcat = Object.fromEntries(P.cats.map(c=>[c.g, c]));
-    const cnt = c => A.goods.filter(x=>x.cls===c).length, sh = c => A.goods.filter(x=>x.cls===c).reduce((a,x)=>a+x.m,0);
-    const top = A.goods.slice(0, 25), tail = A.goods.filter(x=>x.m <= 0).slice(0, 10);
-    html += `<div class="panel"><h2>${esc(f.short||f.name)}: чеки за ${esc(monthTitle(k))}</h2>
-      <div class="sa-chips"><span>Виручка <b>${money(A.rev)}</b></span><span>Валовий прибуток <b>${money(r2(A.rev - A.cost))}</b> (${pctS(A.rev ? (A.rev-A.cost)/A.rev : null)})</span><span>Чеків <b>${A.nC}</b></span><span>Середній чек <b>${A.nC ? money(r2(A.rev/A.nC)) : '—'}</b>${P.nC && A.nC ? ` <small>(минулого місяця ${money(r2(P.rev/P.nC))})</small>` : ''}</span><span>Товарів <b>${A.goods.length}</b>: A ${cnt('A')} · B ${cnt('B')} · C ${cnt('C')}</span></div>
-      <h3>ABC за маржею: перші 25</h3><p class="hint" style="margin:0 0 4px">A — товари, що дають 80% валового прибутку (тримати в наявності завжди), B — наступні 15%, C — решта (кандидати на скорочення). Маржа = сума продажу − собівартість з чеків.</p>
-      <div class="scroll"><table class="list own-t" data-sort="sa-${f.id}"><thead><tr><th>Клас</th><th>Товар</th><th>Категорія</th><th>К-сть</th><th>Виручка</th><th>Маржа</th><th>Маржа %</th></tr></thead><tbody>${top.map(x=>`<tr><td><b class="sa-${x.cls}">${x.cls}</b></td><td class="l">${esc(x.n)}</td><td class="l hint">${esc(x.g)}</td><td class="n">${r2(x.q)}</td><td class="n">${money(r2(x.s))}</td><td class="n">${money(x.m)}</td><td class="n">${pctS(x.s ? x.m/x.s : null)}</td></tr>`).join('')}</tbody></table></div>
-      ${tail.length ? `<h3>Продаються без маржі або в мінус</h3><div class="scroll"><table class="list own-t"><thead><tr><th>Товар</th><th>Категорія</th><th>К-сть</th><th>Виручка</th><th>Маржа</th></tr></thead><tbody>${tail.map(x=>`<tr><td class="l">${esc(x.n)}</td><td class="l hint">${esc(x.g)}</td><td class="n">${r2(x.q)}</td><td class="n">${money(r2(x.s))}</td><td class="n own-neg">${money(x.m)}</td></tr>`).join('')}</tbody></table></div><p class="hint">Перевірте ціну продажу й собівартість цих товарів (часто це неправильна собівартість у Poster).</p>` : ''}
-      <h3>Категорії: динаміка маржі</h3><div class="scroll"><table class="list own-t"><thead><tr><th>Категорія</th><th>Виручка</th><th>Частка</th><th>Маржа %</th><th>Минулого місяця</th><th>Зміна</th></tr></thead><tbody>${A.cats.map(c=>{ const m = c.s ? c.m/c.s : null, p = pcat[c.g], pm = p && p.s ? p.m/p.s : null; const dd = m!=null && pm!=null ? (m - pm)*100 : null;
-        return `<tr><td class="l">${esc(c.g)}</td><td class="n">${money(r2(c.s))}</td><td class="n">${pctS(A.rev ? c.s/A.rev : null)}</td><td class="n">${pctS(m)}</td><td class="n">${pctS(pm)}</td><td class="n${dd!=null && dd < -2 ? ' own-neg' : ''}">${dd==null ? '—' : (dd>0?'+':'')+dd.toFixed(1).replace('.',',')+' п.п.'}</td></tr>`; }).join('')}</tbody></table></div>
-      <h3>Дні тижня</h3>${wdTable(A.days, true)}</div>`; }
-  for(const f of incFops()) for(const pt of D.points.filter(p=>p.ownerFopId===f.id)){ const A = saKai(pt, f.id, k); if(!A.n) continue;
+/* чеки Poster → підсумки по точці «Звітності» й місяцю (сирі чеки не зберігаються):
+   S.data.saPos['ptId|YYYY-MM'] = {at, n:чеків, s:виручка, g:{товар:[категорія, к-сть, сума, собівартість]}, d:{дата:[сума, чеків]}, w:{продавець:[сума, чеків, [дати]]}, spots:[точки Poster]} */
+const saPosD = () => (S.data.saPos = S.data.saPos || {});
+const saSpotPt = sp => { const v = posterMap()[String(sp)]; return v && v!=='_new' && ptById(v) ? v : ''; };
+function saPosAgg(prods, trs, emps, sc, spotPt){ const P = {}, E = {}, out = {}, skip = {}; (Array.isArray(prods) ? prods : []).forEach(p=>{ P[String(p.product_id)] = p; });
+  (Array.isArray(emps) ? emps : []).forEach(e=>{ const n = String(e.name || [e.first_name, e.last_name].filter(Boolean).join(' ')).trim(); if(n) E[String(e.user_id)] = n; });
+  (Array.isArray(trs) ? trs : []).forEach(t=>{ const sp = String(t.spot_id ?? ''), pid = spotPt(sp); if(!pid){ skip[sp] = (skip[sp]||0) + 1; return; }
+    const d = posterDate(t.date_close || t.date_close_date || t.date_start); if(!d) return; const key = pid+'|'+d.slice(0,7);
+    const R = out[key] = out[key] || {n:0, s:0, g:{}, d:{}, w:{}, spots:[]}; if(!R.spots.includes(sp)) R.spots.push(sp);
+    const pc = Number(t.payed_cash)||0, pk = Number(t.payed_card)||0; const sum = r2(((pc || pk) ? pc + pk : Number(t.payed_sum)||0)/sc);
+    (t.products || []).forEach(x=>{ const p = P[String(x.product_id)] || {}; const mods = p.modifications || p.group_modifications || [];
+      const md = (Array.isArray(mods) ? mods : []).find(m=>String(m.modificator_id ?? m.dish_modification_id ?? m.id)===String(x.modification_id ?? x.modificator_id)); const w = String(p.weight_flag)==='1';
+      const r = kvvNorm({cat:p.category_name || '', prod:p.product_name || x.product_name || ('Товар '+x.product_id), mod:md ? (md.modificator_name || md.name || '') : (x.modificator_name || ''), qty:w ? (Number(x.num ?? x.count)||0)/1000 : (x.num ?? x.count), sum:(Number(x.payed_sum ?? x.product_sum ?? x.sum)||0)/sc, cost:(Number(x.product_cost ?? x.cost)||0)/sc});
+      const G = R.g[r.n] = R.g[r.n] || [r.g || '', 0, 0, 0]; G[1] = r3(G[1] + r.q); G[2] = r2(G[2] + r.s); G[3] = r2(G[3] + r.k); });
+    const D = R.d[d] = R.d[d] || [0, 0]; D[0] = r2(D[0] + sum); D[1]++;
+    const wn = String(t.name || t.waiter_name || E[String(t.user_id ?? '')] || '').trim() || (t.user_id!=null && String(t.user_id)!=='' ? 'Працівник '+t.user_id : '(без продавця)');
+    const W = R.w[wn] = R.w[wn] || [0, 0, []]; W[0] = r2(W[0] + sum); W[1]++; if(!W[2].includes(d)) W[2].push(d);
+    R.n++; R.s = r2(R.s + sum); });
+  Object.values(out).forEach(R=>Object.values(R.w).forEach(W=>W[2].sort())); return {out, skip}; }
+/* підсумки → той самий вигляд, що й saKvv (ABC, категорії, дні тижня); без собівартості — ABC за виручкою */
+function saPosA(R){ const cats = {}; let rev = 0, cost = 0; if(!R) return {goods:[], cats:[], days:{}, rev:0, cost:0, nC:0, has:false};
+  const L = Object.entries(R.g||{}).map(([n, a])=>{ const g = a[0] || '(без категорії)', s = Number(a[2])||0, c = Number(a[3])||0; const K = cats[g] = cats[g] || {g, s:0, k:0}; K.s += s; K.k += c; rev += s; cost += c; return {n, g, q:Number(a[1])||0, s, k:c, m:r2(s - c)}; });
+  const noCost = !(cost > 0), val = x => noCost ? x.s : x.m; L.sort((a,b)=>val(b) - val(a)); const tm = L.reduce((a,x)=>a + Math.max(0, val(x)), 0); let cum = 0;
+  L.forEach(x=>{ cum += Math.max(0, val(x)); x.cls = !tm ? 'C' : cum/tm <= 0.8 ? 'A' : cum/tm <= 0.95 ? 'B' : 'C'; });
+  const days = {}; Object.entries(R.d||{}).forEach(([d, a])=>{ const wd = (wday(d)+6)%7, W = days[wd] = days[wd] || {s:0, n:0, d:0}; W.s += Number(a[0])||0; W.n += Number(a[1])||0; W.d++; });
+  return {goods:L, cats:Object.values(cats).map(x=>Object.assign(x, {m:r2(x.s - x.k)})).sort((a,b)=>b.s - a.s), days, rev:r2(R.s || rev), grev:r2(rev), cost:r2(cost), nC:Number(R.n)||0, has:(Number(R.n)||0) > 0, noCost}; }
+/* усі чеки місяця з Poster (сторінками; якщо Poster не ділить на сторінки — одним запитом) */
+async function saPosFetch(tok, k){ const [y, m] = k.split('-').map(Number); const base = {dateFrom:posterYmd(k+'-01'), dateTo:posterYmd(ymd(y, m, daysIn(y, m))), include_products:'true', status:'2'}; const all = []; let first = null;
+  for(let page = 1; page <= 80; page++){ const r = await posterGet(tok, 'dash.getTransactions', Object.assign({per_page:'1000', page:String(page)}, base));
+    if(Array.isArray(r)){ all.push(...r); break; } const L = (r && Array.isArray(r.data)) ? r.data : []; if(!L.length) break;
+    const id0 = String(L[0].transaction_id ?? ''); if(page > 1 && id0 && id0===first) break; if(page===1) first = id0; all.push(...L);
+    const cnt = Number(r.count ?? (r.page && r.page.count)); if(cnt ? all.length >= cnt : L.length < 1000) break; }
+  return all; }
+async function saPosGet(tok, k){ const [prods, trs] = await Promise.all([posterGet(tok, 'menu.getProducts'), saPosFetch(tok, k)]); let emps = null, spots = null;
+  try{ emps = await posterGet(tok, 'access.getEmployees'); }catch(e){} try{ spots = await posterGet(tok, 'access.getSpots'); }catch(e){} return {prods, trs, emps, spots}; }
+function saPosWrite(k, out, spotIds){ const A = saPosD(); const pts = new Set(spotIds.map(saSpotPt).filter(Boolean)); Object.keys(out).forEach(key=>pts.add(key.split('|')[0]));
+  pts.forEach(pid=>{ delete A[pid+'|'+k]; }); const at = new Date().toISOString(); let n = 0; Object.entries(out).forEach(([key, R])=>{ if(!key.endsWith('|'+k)) return; A[key] = Object.assign(R, {at}); n++; }); return n; }
+function saPosDialog(k){ const C = posterCfg(); const M = posterMap(); let data = null, spots = C.spotList || [];
+  openDialog(`<h3>Чеки Poster за ${esc(monthTitle(k))}</h3>
+    <p class="hint">Програма завантажує з Poster усі закриті чеки місяця з товарами й продавцями за всіма точками й рахує аналітику для кожної торгової точки. Зберігаються лише підсумки (товари, дні, продавці), не самі чеки. Токен API — у кабінеті Poster: <b>Доступ → Інтеграції</b>; той самий, що для «Продажі Poster» і «Списання з Poster», зберігається лише в цьому браузері.</p>
+    <div class="fields" style="grid-template-columns:1fr auto auto"><label>Токен Poster<input type="password" id="saTok" value="${esc(C.token||'')}" autocomplete="off"></label><label>Суми в Poster<select id="saSc"><option value="100" ${(C.saScale||100)===100?'selected':''}>у копійках (÷100)</option><option value="1" ${C.saScale===1?'selected':''}>у гривнях</option></select></label><button type="button" class="btn primary" id="saLoad" style="align-self:end">Завантажити</button></div>
+    <div id="saMsg" class="hint" style="margin-top:8px"></div><div id="saSpots" style="margin-top:8px"></div>`,
+  ()=>{ if(!data) return; const sc = Number(document.getElementById('saSc').value)||100; C.saScale = sc; posterSave(C); document.querySelectorAll('[data-sasp]').forEach(sel=>{ if(M[sel.dataset.sasp]===undefined) M[sel.dataset.sasp] = ''; });
+    const R = saPosAgg(data.prods, data.trs, data.emps, sc, saSpotPt); const n = saPosWrite(k, R.out, spots.map(s=>String(s.spot_id)));
+    S.saMsg = `Чеки Poster за ${monthTitle(k)}: ${data.trs.length} чеків, точок з даними — ${n}.`; });
+  const g = id => document.getElementById(id); const sv = g('dSave'); sv.disabled = true; sv.textContent = 'Записати'; const tok = ()=>g('saTok').value.trim();
+  const msg = (h, bad)=>{ g('saMsg').innerHTML = bad ? `<span class="inc-flag">${h}</span>` : h; };
+  const draw = ()=>{ if(!data) return; const sc = Number(g('saSc').value)||100; const R = saPosAgg(data.prods, data.trs, data.emps, sc, saSpotPt); const by = {};
+    data.trs.forEach(t=>{ const sp = String(t.spot_id ?? ''); const o = by[sp] = by[sp] || {n:0, s:0}; o.n++; const pc = Number(t.payed_cash)||0, pk = Number(t.payed_card)||0; o.s += ((pc || pk) ? pc + pk : Number(t.payed_sum)||0)/sc; });
+    const ids = [...new Set(spots.map(s=>String(s.spot_id)).concat(Object.keys(by)))];
+    g('saSpots').innerHTML = `<table class="list"><thead><tr><th>Точка в Poster</th><th>Чеків</th><th>Виручка</th><th>Точка в «Звітності»</th></tr></thead><tbody>${ids.map(id=>{ const s = spots.find(x=>String(x.spot_id)===id) || {}; const nm = s.spot_name || posterSpots()[id] || 'Точка '+id; const o = by[id] || {n:0, s:0};
+      if(M[id]===undefined){ const gp = posterGuessPt(nm); if(gp) M[id] = gp; } const cur = saSpotPt(id);
+      return `<tr><td>${esc(nm)}</td><td class="n">${o.n}</td><td class="n">${money(r2(o.s))}</td><td><select data-sasp="${esc(id)}"><option value="">— не враховувати —</option>${S.data.points.map(p=>`<option value="${p.id}" ${p.id===cur?'selected':''}>${esc(p.name)} (${esc(fopShortOf(p.ownerFopId))})</option>`).join('')}</select></td></tr>`; }).join('')}</tbody></table>
+      <p class="hint">Звірте виручку з кабінетом Poster; якщо вона в 100 разів більша чи менша — перемкніть одиниці вгорі. Зіставлення точок спільне з «Продажі Poster». Дані Poster за ${esc(monthTitle(k))} для цих точок буде замінено.</p>`;
+    g('saSpots').querySelectorAll('[data-sasp]').forEach(sel=>sel.onchange = ()=>{ M[sel.dataset.sasp] = sel.value; draw(); });
+    sv.disabled = !Object.keys(R.out).length; if(sv.disabled) msg('Виберіть точку «Звітності» хоча б для однієї точки Poster.', true); else msg(`Чеків за місяць: ${data.trs.length}. Перевірте точки й натисніть «Записати».`); };
+  g('saSc').onchange = draw; g('saTok').oninput = ()=>{ C.token = tok(); posterSave(C); };
+  g('saLoad').onclick = async ()=>{ if(!tok()) return msg('Введіть токен.', true); msg('Завантажую чеки з Poster… (місяць може завантажуватися до хвилини)');
+    try{ const r = await saPosGet(tok(), k); if(Array.isArray(r.spots)){ spots = r.spots.map(s=>({spot_id:s.spot_id, spot_name:s.spot_name||s.name, spot_adress:s.spot_adress||s.address||''})); C.spotList = spots; posterSave(C); r.spots.forEach(s=>{ posterSpots()[String(s.spot_id)] = s.spot_name || s.name || ''; }); }
+      data = r; if(!r.trs.length){ msg(`За ${esc(monthTitle(k))} закритих чеків у Poster немає.`, true); return; } draw(); }
+    catch(e){ msg(esc(e.message||e) + (e.cors ? ' Браузер не пустив програму до Poster напряму; спробуйте в іншому браузері або у веб-версії.' : ''), true); } }; }
+/* тихе оновлення поточного місяця при відкритті сторінки: раз на 3 години, якщо токен є і чеки Poster уже раз завантажували кнопкою */
+async function saPosAuto(k){ const C = posterCfg(); if(!C.token || !C.saScale || S.saBusy || k!==todayS().slice(0,7)) return; const A = saPosD();
+  const at = Math.max(0, ...Object.entries(A).filter(([key])=>key.endsWith('|'+k)).map(([, R])=>Date.parse(R.at)||0)); if(!at && !Object.keys(A).length) return;
+  if(at && Date.now() - at < 3*3600e3) return; if(S.saAutoTry && Date.now() - S.saAutoTry < 3*3600e3) return; S.saBusy = true; S.saAutoTry = Date.now();
+  try{ const r = await saPosGet(C.token, k); const R = saPosAgg(r.prods, r.trs, r.emps, C.saScale, saSpotPt); if(Object.keys(R.out).length){ saPosWrite(k, R.out, Object.keys(posterMap())); save(); if(S.tab==='sanal' && S.month===k) render(); } }
+  catch(e){ S.saAutoErr = String(e.message||e); } finally { S.saBusy = false; } }
+/* торгові точки: є зіставлена точка Poster, каса ПРРО, ПРРО за останні 3 місяці або чеки Poster */
+function saTradePts(k){ const D = S.data, M = posterMap(), Z = incZ(), ks = new Set(ownMonths(k, 3).concat([k])), A = saPosD();
+  return D.points.filter(p=>Object.values(M).includes(p.id) || String(p.prro||'').trim() || Object.keys(Z).some(key=>{ const [, d, pid] = key.split('|'); return pid===p.id && ks.has(d.slice(0,7)); }) || Object.keys(A).some(key=>key.startsWith(p.id+'|'))); }
+function saPanel(title, A, P, sk, chips, note){ const pcat = Object.fromEntries((P.cats||[]).map(c=>[c.g, c])); const cnt = c => A.goods.filter(x=>x.cls===c).length;
+  const top = A.goods.slice(0, 25), tail = A.noCost ? [] : A.goods.filter(x=>x.m <= 0).slice(0, 10), mg = !A.noCost;
+  return `<div class="panel"><h2>${title}</h2>
+    <div class="sa-chips"><span>Виручка <b>${money(A.rev)}</b></span>${mg ? `<span>Валовий прибуток <b>${money(r2((A.grev ?? A.rev) - A.cost))}</b> (${pctS((A.grev ?? A.rev) ? ((A.grev ?? A.rev)-A.cost)/(A.grev ?? A.rev) : null)})</span>` : ''}<span>Чеків <b>${A.nC}</b></span><span>Середній чек <b>${A.nC ? money(r2(A.rev/A.nC)) : '—'}</b>${P.nC && A.nC ? ` <small>(минулого місяця ${money(r2(P.rev/P.nC))})</small>` : ''}</span><span>Товарів <b>${A.goods.length}</b>: A ${cnt('A')} · B ${cnt('B')} · C ${cnt('C')}</span>${chips||''}</div>
+    <h3>ABC за ${mg ? 'маржею' : 'виручкою'}: перші 25</h3><p class="hint" style="margin:0 0 4px">${mg ? 'A — товари, що дають 80% валового прибутку (тримати в наявності завжди), B — наступні 15%, C — решта (кандидати на скорочення). Маржа = сума продажу − собівартість з чеків.' : 'Собівартості в чеках немає, тому класи рахуються за виручкою: A — товари, що дають 80% виручки, B — наступні 15%, C — решта.'}</p>
+    <div class="scroll"><table class="list own-t" data-sort="sa-${sk}"><thead><tr><th>Клас</th><th>Товар</th><th>Категорія</th><th>К-сть</th><th>Виручка</th>${mg ? '<th>Маржа</th><th>Маржа %</th>' : '<th>Частка</th>'}</tr></thead><tbody>${top.map(x=>`<tr><td><b class="sa-${x.cls}">${x.cls}</b></td><td class="l">${esc(x.n)}</td><td class="l hint">${esc(x.g)}</td><td class="n">${r2(x.q)}</td><td class="n">${money(r2(x.s))}</td>${mg ? `<td class="n">${money(x.m)}</td><td class="n">${pctS(x.s ? x.m/x.s : null)}</td>` : `<td class="n">${pctS((A.grev ?? A.rev) ? x.s/(A.grev ?? A.rev) : null)}</td>`}</tr>`).join('')}</tbody></table></div>
+    ${tail.length ? `<h3>Продаються без маржі або в мінус</h3><div class="scroll"><table class="list own-t"><thead><tr><th>Товар</th><th>Категорія</th><th>К-сть</th><th>Виручка</th><th>Маржа</th></tr></thead><tbody>${tail.map(x=>`<tr><td class="l">${esc(x.n)}</td><td class="l hint">${esc(x.g)}</td><td class="n">${r2(x.q)}</td><td class="n">${money(r2(x.s))}</td><td class="n own-neg">${money(x.m)}</td></tr>`).join('')}</tbody></table></div><p class="hint">Перевірте ціну продажу й собівартість цих товарів (часто це неправильна собівартість у Poster).</p>` : ''}
+    <h3>Категорії${mg ? ': динаміка маржі' : ''}</h3><div class="scroll"><table class="list own-t"><thead><tr><th>Категорія</th><th>Виручка</th><th>Частка</th>${mg ? '<th>Маржа %</th><th>Минулого місяця</th><th>Зміна</th>' : '<th>Минулого місяця</th>'}</tr></thead><tbody>${A.cats.map(c=>{ const gr = A.grev ?? A.rev, p = pcat[c.g];
+      if(!mg) return `<tr><td class="l">${esc(c.g)}</td><td class="n">${money(r2(c.s))}</td><td class="n">${pctS(gr ? c.s/gr : null)}</td><td class="n">${p ? money(r2(p.s)) : '—'}</td></tr>`;
+      const m = c.s ? c.m/c.s : null, pm = p && p.s && !P.noCost ? p.m/p.s : null; const dd = m!=null && pm!=null ? (m - pm)*100 : null;
+      return `<tr><td class="l">${esc(c.g)}</td><td class="n">${money(r2(c.s))}</td><td class="n">${pctS(gr ? c.s/gr : null)}</td><td class="n">${pctS(m)}</td><td class="n">${pctS(pm)}</td><td class="n${dd!=null && dd < -2 ? ' own-neg' : ''}">${dd==null ? '—' : (dd>0?'+':'')+dd.toFixed(1).replace('.',',')+' п.п.'}</td></tr>`; }).join('')}</tbody></table></div>
+    <h3>Дні тижня</h3>${saWdTable(A.days, true)}${note||''}</div>`; }
+function saWdTable(days, withChecks){ const mx = Math.max(1, ...Object.values(days).map(W=>W.d ? W.s/W.d : 0));
+  return `<table class="list own-t"><thead><tr><th>День</th><th>Днів</th><th>Виручка в середньому</th><th></th>${withChecks?'<th>Чеків у середньому</th><th>Середній чек</th>':''}</tr></thead><tbody>${SA_WD.map((w,i)=>{ const W = days[i]; if(!W) return `<tr><td>${w}</td><td colspan="${withChecks?5:3}" class="hint">—</td></tr>`; const a = W.s/W.d;
+    return `<tr><td>${w}</td><td class="n">${W.d}</td><td class="n">${money(r2(a))}</td><td><span class="sa-bar" style="width:${Math.round(a/mx*160)}px"></span></td>${withChecks?`<td class="n">${W.n ? Math.round(W.n/W.d) : '—'}</td><td class="n">${W.n ? money(r2(W.s/W.n)) : '—'}</td>`:''}</tr>`; }).join('')}</tbody></table>`; }
+function renderSAnal(){ const D = S.data, k = S.month, pk = ownMonths(k, 2)[0], SP = saPosD(), C = posterCfg(); let html = ''; const shown = new Set();
+  const posPts = D.points.filter(p=>SP[p.id+'|'+k] && SP[p.id+'|'+k].n);
+  /* 1) точки з чеками Poster */
+  for(const pt of posPts){ const R = SP[pt.id+'|'+k], A = saPosA(R), P = saPosA(SP[pt.id+'|'+pk]); shown.add(pt.id); const f = fopOfId(pt.ownerFopId);
+    const z = saKai(pt, pt.ownerFopId, k); const at = R.at ? new Date(R.at) : null;
+    html += saPanel(`${esc(pt.name)}${f ? ` (${esc(f.short||f.name)})` : ''}: чеки Poster за ${esc(monthTitle(k))}`, A, P, 'p'+pt.id, z.n ? `<span>ПРРО за ${z.n} дн <b>${money(z.s)}</b></span>` : '',
+      `<p class="hint">Чеки Poster${at ? `, завантажено ${pad(at.getDate())}.${pad(at.getMonth()+1)} о ${pad(at.getHours())}:${pad(at.getMinutes())}` : ''}. Виручка — оплачено за чеками (готівка + картка), разом з чеками, що не фіскалізувалися.${z.n ? ' ПРРО — фіскальні зміни з «Журналу продаж» для порівняння.' : ''}</p>`); }
+  /* 2) КВВ з чеків «Звітності» — якщо не всі точки ФОП уже показано з Poster */
+  for(const f of kvvFops()){ const A = saKvv(f.id, k); if(!A.has) continue; const own = D.points.filter(p=>p.ownerFopId===f.id); if(own.length && own.every(p=>shown.has(p.id))) continue;
+    html += saPanel(`${esc(f.short||f.name)}: чеки КВВ за ${esc(monthTitle(k))}`, A, saKvv(f.id, pk), f.id, '', ''); own.forEach(p=>shown.add(p.id)); }
+  /* 3) точки КАІ з ПРРО — лише підсумки днів */
+  for(const f of incFops()) for(const pt of D.points.filter(p=>p.ownerFopId===f.id)){ if(shown.has(pt.id)) continue; const A = saKai(pt, f.id, k); if(!A.n) continue; shown.add(pt.id);
     html += `<div class="panel"><h2>${esc(pt.name)} (${esc(f.short||f.name)}): ПРРО за ${esc(monthTitle(k))}</h2><div class="sa-chips"><span>Виручка <b>${money(A.s)}</b></span><span>Днів <b>${A.n}</b></span><span>У середньому за день <b>${money(r2(A.s/A.n))}</b></span></div>
-      <h3>Дні тижня</h3>${wdTable(A.days, false)}<p class="hint">Для точок КАІ є лише підсумки змін ПРРО за день, без окремих чеків, тому середній чек і товари тут не рахуються.</p></div>`; }
-  /* продавці — з імпорту «Мотиваційної зарплати» (Poster: чеки й виручка продавця) */
-  const sel = []; for(const pt of D.points){ const R = ((D.motiv||{}).m||{})[pt.id+'|'+k]; const by = R && R.pos && R.pos.by; if(!by) continue;
-    Object.entries(by).forEach(([nm, v])=>{ const paid = Number(v.paid)||0, n = Number(v.n)||0, d = Number(v.days)||0; if(paid || n) sel.push({pt:pt.name, nm, paid, n, d}); }); }
-  if(sel.length) html += `<div class="panel"><h2>Продавці за ${esc(monthTitle(k))}</h2><div class="scroll"><table class="list own-t" data-sort="sa-sel"><thead><tr><th>Точка</th><th>Продавець</th><th>Змін</th><th>Чеків</th><th>Виручка</th><th>Виручка за зміну</th><th>Середній чек</th></tr></thead><tbody>${sel.sort((a,b)=>(b.d ? b.paid/b.d : 0) - (a.d ? a.paid/a.d : 0)).map(x=>`<tr><td class="l">${esc(x.pt)}</td><td class="l">${esc(x.nm)}</td><td class="n">${x.d||'—'}</td><td class="n">${x.n||'—'}</td><td class="n">${money(r2(x.paid))}</td><td class="n">${x.d ? money(r2(x.paid/x.d)) : '—'}</td><td class="n">${x.n ? money(r2(x.paid/x.n)) : '—'}</td></tr>`).join('')}</tbody></table></div><p class="hint">З імпорту Poster у «Мотиваційній зарплаті». Відсортовано за виручкою за зміну.</p></div>`;
-  view.innerHTML = `<div class="panel"><div class="row"><h2 style="margin:0">Аналітика продажів: ${esc(monthTitle(k))}</h2><span style="flex:1"></span><button class="btn primary" id="saPrint">Друк / PDF</button></div>
-    <p class="hint" style="margin:6px 0 0">ABC товарів за маржею, категорії з динамікою, середній чек і дні тижня, продавці. Дані — з чеків КВВ, ПРРО точок КАІ та імпорту Poster у «Мотиваційній зарплаті». Аналітику замовлень інтернет-магазину (платформи, відмови, повернення) див. у програмі «Постачання та замовлення» → «Аналітика».</p></div>${html || '<div class="panel"><p class="hint" style="margin:0">За цей місяць ще немає чеків чи звітів ПРРО.</p></div>'}`;
-  document.getElementById('saPrint').onclick = ()=>openPrintForm({title:`Аналітика продажів · ${monthTitle(k)}`, fop:{}, orient:'portrait', filename:fileName(['Аналітика продажів', k]), build:()=>{ const v = view.cloneNode(true); v.querySelectorAll('button').forEach(b=>b.remove()); return v.innerHTML; }}); }
-
+      <h3>Дні тижня</h3>${saWdTable(A.days, false)}<p class="hint">Для цієї точки є лише підсумки змін ПРРО за день, без окремих чеків, тому середній чек і товари не рахуються.${Object.values(posterMap()).includes(pt.id) ? ' Точка є в Poster — натисніть «Чеки Poster», щоб побачити товари, середній чек і продавців.' : ''}</p></div>`; }
+  /* 4) продавці: з чеків Poster, для інших точок — з імпорту «Мотиваційної зарплати» */
+  const sel = []; for(const pt of D.points){ const R = SP[pt.id+'|'+k];
+    if(R && R.n){ Object.entries(R.w||{}).forEach(([nm, a])=>sel.push({pt:pt.name, nm, paid:Number(a[0])||0, n:Number(a[1])||0, d:(a[2]||[]).length})); continue; }
+    const M = ((D.motiv||{}).m||{})[pt.id+'|'+k]; const by = M && M.pos && M.pos.by; if(!by) continue;
+    Object.values(by).forEach(v=>{ const paid = Number(v.paid)||0, d = Array.isArray(v.days) ? v.days.length : Number(v.days)||0; if(paid) sel.push({pt:pt.name, nm:v.n, paid, n:0, d}); }); }
+  if(sel.length) html += `<div class="panel"><h2>Продавці за ${esc(monthTitle(k))}</h2><div class="scroll"><table class="list own-t" data-sort="sa-sel"><thead><tr><th>Точка</th><th>Продавець</th><th>Змін</th><th>Чеків</th><th>Виручка</th><th>Виручка за зміну</th><th>Середній чек</th></tr></thead><tbody>${sel.sort((a,b)=>(b.d ? b.paid/b.d : 0) - (a.d ? a.paid/a.d : 0)).map(x=>`<tr><td class="l">${esc(x.pt)}</td><td class="l">${esc(x.nm)}</td><td class="n">${x.d||'—'}</td><td class="n">${x.n||'—'}</td><td class="n">${money(r2(x.paid))}</td><td class="n">${x.d ? money(r2(x.paid/x.d)) : '—'}</td><td class="n">${x.n ? money(r2(x.paid/x.n)) : '—'}</td></tr>`).join('')}</tbody></table></div><p class="hint">З чеків Poster (для точок без них — з імпорту «Чеки Poster» у «Мотиваційній зарплаті»). Зміна — день, у який продавець пробивав чеки. Відсортовано за виручкою за зміну.</p></div>`;
+  /* 5) точки без даних за місяць */
+  const miss = saTradePts(k).filter(p=>!shown.has(p.id)); const M = posterMap(); const freeSp = (C.spotList||[]).filter(s=>M[String(s.spot_id)]===undefined);
+  if(miss.length || freeSp.length) html += `<div class="panel"><h2>Немає даних за ${esc(monthTitle(k))}</h2><ul class="hint" style="margin:4px 0 0;padding-left:18px">${miss.map(p=>{ const inPos = Object.values(M).includes(p.id);
+      return `<li><b>${esc(p.name)}</b>: ${inPos ? 'натисніть «Чеки Poster» угорі — завантажаться чеки з товарами й продавцями.' : String(p.prro||'').trim() ? 'імпортуйте звіт ПРРО: «Доходи КАІ» → «Журнал продаж» → «Імпорт звіту ПРРО» (будуть лише підсумки днів). Якщо точка працює в Poster — натисніть «Чеки Poster» і виберіть її для точки Poster.' : 'натисніть «Чеки Poster» і виберіть цю точку для її точки в Poster, або імпортуйте звіт ПРРО в «Журнал продаж».'}</li>`; }).join('')}${freeSp.length ? `<li>Точки Poster ще не зіставлено з точками «Звітності»: ${freeSp.map(s=>esc(s.spot_name||s.spot_id)).join(', ')} — «Чеки Poster» → колонка «Точка в «Звітності»».</li>` : ''}</ul></div>`;
+  view.innerHTML = `<div class="panel"><div class="row" style="flex-wrap:wrap;gap:6px"><h2 style="margin:0">Аналітика продажів: ${esc(monthTitle(k))}</h2><span style="flex:1"></span><button class="btn" id="saPos" title="Завантажити з Poster усі чеки місяця з товарами й продавцями за всіма точками">Чеки Poster</button><button class="btn primary" id="saPrint">Друк / PDF</button></div>
+    <p class="hint" style="margin:6px 0 0">ABC товарів, категорії з динамікою, середній чек і дні тижня, продавці — для кожної торгової точки. Дані — з чеків Poster (кнопка «Чеки Poster»; поточний місяць оновлюється сам раз на 3 години), чеків КВВ і ПРРО точок КАІ. Аналітику замовлень інтернет-магазину (платформи, відмови, повернення) див. у програмі «Постачання та замовлення» → «Аналітика».</p>
+    ${S.saMsg ? `<p class="hint ok" style="margin:6px 0 0">${esc(S.saMsg)}</p>` : ''}${S.saAutoErr && C.token ? `<p class="hint" style="margin:6px 0 0">Автооновлення чеків Poster не вдалося: ${esc(S.saAutoErr)}</p>` : ''}</div>${html || '<div class="panel"><p class="hint" style="margin:0">За цей місяць ще немає чеків чи звітів ПРРО.</p></div>'}`;
+  S.saMsg = '';
+  document.getElementById('saPos').onclick = ()=>saPosDialog(k);
+  document.getElementById('saPrint').onclick = ()=>openPrintForm({title:`Аналітика продажів · ${monthTitle(k)}`, fop:{}, orient:'portrait', filename:fileName(['Аналітика продажів', k]), build:()=>{ const v = view.cloneNode(true); v.querySelectorAll('button').forEach(b=>b.remove()); return v.innerHTML; }});
+  saPosAuto(k); }
 /* ============ інструкція користувача (доповнюється з кожною зміною програми) ============ */
 /* ============ Pan BEERhoff (build 241): описи напоїв і чаю Don Puer (редагує лише власник), калькулятор націнки, замовлення снеків,
    переоблік і підрахунок каси (редагують усі). Дані: S.data.panDesc (описи й логотип; поки власник нічого не змінював — PAN_DEF)
@@ -10621,11 +10713,14 @@ const HELP = [
   <li><b>Бюджет «план / факт».</b> У колонках «План виручки» і «План витрат» впишіть план точки на місяць; під ним видно відсоток виконання (витрати понад план — червоним). «План як минулого місяця» переносить план з попереднього місяця туди, де він ще порожній.</li>
   <li>Нижче — таблиця виручки й результату по місяцях. «Друк / PDF» дає всю сторінку.</li></ol>`},
  {id:'sanal', t:'Аналітика продажів', h:`
-  <ol><li><b>Що це.</b> Пункт <b>«Аналітика продажів»</b> у групі «Аналітика» за вибраний місяць.</li>
-  <li><b>КВВ (з чеків):</b> виручка, валовий прибуток, кількість чеків і <b>середній чек</b> (з порівнянням з минулим місяцем); <b>ABC за маржею</b> — A: товари, що дають 80% валового прибутку (тримати завжди), B: наступні 15%, C: решта (кандидати на скорочення); товари без маржі чи в мінус (перевірити ціну й собівартість); <b>категорії</b> з маржею % і зміною проти минулого місяця (падіння понад 2 п.п. — червоним); <b>дні тижня</b>: середня виручка, кількість чеків і середній чек.</li>
-  <li><b>Точки КАІ (з ПРРО):</b> виручка і середня виручка по днях тижня. Окремих чеків для КАІ немає, тому середній чек і товари не рахуються.</li>
-  <li><b>Продавці:</b> зміни, чеки, виручка, виручка за зміну й середній чек кожного продавця — з імпорту Poster у «Мотиваційній зарплаті».</li>
-  <li>Годин пік у даних поки немає: імпорти чеків не містять часу продажу.</li></ol>`},
+  <ol><li><b>Що це.</b> Пункт <b>«Аналітика продажів»</b> у групі «Аналітика» за вибраний місяць — окрема панель для кожної торгової точки (Sloyka, Pan BEERhoff, інтернет-магазин 9119 та інші).</li>
+  <li><b>Чеки Poster (усі точки в Poster).</b> Кнопка <b>«Чеки Poster»</b> угорі завантажує з Poster усі закриті чеки місяця з товарами й продавцями за всіма точками. Токен той самий, що для «Продажі Poster» і «Списання з Poster» (Poster → Доступ → Інтеграції), зберігається лише в цьому браузері. У вікні видно кожну точку Poster з кількістю чеків і виручкою: виберіть для неї точку «Звітності» (зіставлення спільне з «Продажі Poster»), звірте суму з кабінетом Poster (якщо вона в 100 разів більша чи менша — перемкніть «Суми в Poster») і натисніть «Записати». Зберігаються лише підсумки (товари, дні, продавці), не самі чеки. Після першого завантаження <b>поточний місяць оновлюється сам</b> при відкритті сторінки, раз на 3 години; минулі місяці — кнопкою.</li>
+  <li><b>Що показує панель точки з чеків</b> (Poster або чеки КВВ): виручка, валовий прибуток, кількість чеків і <b>середній чек</b> (з порівнянням з минулим місяцем); <b>ABC</b> — A: товари, що дають 80% валового прибутку (тримати завжди), B: наступні 15%, C: решта (кандидати на скорочення); товари без маржі чи в мінус (перевірити ціну й собівартість); <b>категорії</b> з маржею % і зміною проти минулого місяця (падіння понад 2 п.п. — червоним); <b>дні тижня</b>: середня виручка, кількість чеків і середній чек. Якщо в чеках Poster немає собівартості, ABC рахується за виручкою, а валового прибутку й маржі не показано. Для порівняння біля виручки Poster показано суму ПРРО (фіскальних змін) за місяць, якщо її вже імпортовано: у Poster є й чеки, що не фіскалізувалися, тому суми можуть відрізнятися.</li>
+  <li><b>Чеки КВВ</b> показуються окремою панеллю ФОП, якщо його точки ще не завантажено з Poster.</li>
+  <li><b>Точки лише з ПРРО</b> (немає чеків Poster, наприклад інтернет-магазин 9119 з касою Checkbox): виручка і середня виручка по днях тижня. Окремих чеків там немає, тому середній чек і товари не рахуються.</li>
+  <li><b>Продавці:</b> зміни (дні, коли продавець пробивав чеки), чеки, виручка, виручка за зміну й середній чек — з чеків Poster; для точок без них — з імпорту «Чеки Poster» у «Мотиваційній зарплаті».</li>
+  <li><b>Немає даних за місяць.</b> Унизу перелічено торгові точки, за які за місяць ще нічого немає, і що зробити: для точки в Poster — натиснути «Чеки Poster»; для точки лише з касою ПРРО — імпортувати звіт ПРРО у «Доходи КАІ» → «Журнал продаж». Там само видно точки Poster, ще не зіставлені з точками «Звітності».</li>
+  <li>Годин пік поки немає: аналітика рахується по днях.</li></ol>`},
  {id:'mlock', t:'Закриття місяця з блокуванням змін', h:`
   <ol><li><b>Навіщо.</b> Коли звітність за місяць подано (Книги, ПДВ, відомість), записи за цей місяць не повинні мінятися заднім числом. Закритий місяць захищає від випадкових змін і від тихого перерахунку вже поданих Книг.</li>
   <li><b>Як закрити.</b> «Закриття місяця» → смуга під заголовком → <b>«Закрити місяць…»</b> (або те саме на сторінці «Контрольні звірки»). Програма спершу показує, скільки пунктів чек-листа не виконано, і результати контрольних звірок з розбіжностями червоним. Закрити можна й з розбіжностями, але краще спершу їх з’ясувати.</li>
@@ -11275,7 +11370,7 @@ const HELP_KW = {
  pan:'pan beerhoff, пиво, чай, описи, фото, зображення, картинка, націнка, снеки, переоблік, каса',
  print:'друк, pdf, роздрукувати, принтер, а4, поля, масштаб, підпис кеп',
  owner:'огляд власника, бюджет, план факт, прогноз, залишок коштів',
- sanal:'аналітика продажів, abc, середній чек, топ товари',
+ sanal:'аналітика продажів, abc, середній чек, топ товари, чеки poster, слойка, pan beerhoff, точки, продавці',
  profit:'рентабельність, прибуток, маржа, точка, тт',
  obig:'обігові кошти, оборотка, оборотні, залишок товару, списання, списання poster, усушка, псування',
  motiv:'мотивація, премія, бонус, мотиваційна зарплата, план продажів, sloyka, слойка, відпрацьовані дні, години, журнал змін 9119, логін',
