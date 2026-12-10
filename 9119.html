@@ -38,11 +38,11 @@ nav button.active{background:linear-gradient(135deg,var(--accent),var(--accent-2
 .side-foot.ok .dot{background:#3ad29f}
 .side-ver{font-size:11px;opacity:.55;padding:6px 10px 0}
 .wrap{flex:1;min-width:0;display:flex;flex-direction:column}
-header{display:flex;align-items:center;gap:14px;padding:16px 28px;position:sticky;top:0;z-index:5;background:rgba(244,245,251,.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-header h1{font-size:21px;margin:0;font-weight:700;letter-spacing:-.2px;flex:1}
-main{padding:22px 28px 40px}
+header{display:flex;align-items:center;gap:10px;padding:10px 22px;position:sticky;top:0;z-index:5;background:rgba(244,245,251,.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+header h1{font-size:18px;margin:0;font-weight:700;letter-spacing:-.2px;flex:1}
+main{padding:12px 22px 28px}
 #planBar:empty{display:none}
-#planBar{margin:14px 28px 0;padding:10px 16px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);display:flex;flex-wrap:wrap;align-items:center;gap:6px 22px;font-size:13px}
+#planBar{margin:10px 22px 0;padding:6px 14px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);display:flex;flex-wrap:wrap;align-items:center;gap:6px 22px;font-size:13px}
 #planBar .pb-i{display:flex;flex-direction:column;line-height:1.25}
 #planBar .pb-i span{color:var(--muted);font-size:11.5px}
 #planBar .pb-i b{font-size:15px;white-space:nowrap}
@@ -51,19 +51,19 @@ main{padding:22px 28px 40px}
 #planBar .pb-bar em{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--text);opacity:.55}
 #planBar .ok{color:var(--ok)} #planBar .am{color:var(--amber)} #planBar .bad{color:var(--warn)}
 @media (max-width:640px){#planBar{margin:10px 12px 0;padding:8px 12px;gap:6px 14px}#planBar .pb-i b{font-size:14px}#planBar .pb-bar{order:9;flex-basis:100%}}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px;margin-bottom:18px;box-shadow:var(--shadow)}
-.panel h2{font-size:15.5px;margin:0 0 12px;font-weight:650;display:flex;align-items:center;gap:8px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:10px 14px;margin-bottom:10px;box-shadow:var(--shadow)}
+.panel h2{font-size:14.5px;margin:0 0 6px;font-weight:650;display:flex;align-items:center;gap:8px}
 .tag{font-size:11.5px;font-weight:600;color:var(--accent);background:var(--accent-soft);padding:2px 9px;border-radius:999px}
-.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.row{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}
 .sp{flex:1}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:16px}
-.stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px 16px;box-shadow:var(--shadow);cursor:default}
-.stat span{color:var(--muted);font-size:12px}.stat b{display:block;font-size:20px;margin-top:2px;letter-spacing:-.3px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-bottom:10px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:8px 12px;box-shadow:var(--shadow);cursor:default}
+.stat span{color:var(--muted);font-size:12px}.stat b{display:block;font-size:18px;margin-top:2px;letter-spacing:-.3px}
 .stat.click{cursor:pointer}.stat.click:hover{border-color:var(--accent)}.stat.on{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
-button.btn,label.btn{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--panel);padding:8px 14px;border-radius:10px;cursor:pointer;font:inherit;font-weight:550;color:var(--text);transition:.15s;white-space:nowrap}
+button.btn,label.btn{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--panel);padding:5px 11px;border-radius:8px;cursor:pointer;font:inherit;font-size:13px;font-weight:550;color:var(--text);transition:.15s;white-space:nowrap}
 button.btn:hover,label.btn:hover{border-color:var(--accent);color:var(--accent)}
 button.btn:disabled{opacity:.5;cursor:default}
-button.btn svg,label.btn svg{width:16px;height:16px}
+button.btn svg,label.btn svg{width:15px;height:15px}
 button.primary{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#fff;border-color:transparent;box-shadow:0 6px 16px rgba(15,138,126,.28)}
 button.primary:hover{color:#fff;filter:brightness(1.07)}
 button.danger{color:var(--warn)}button.danger:hover{border-color:var(--warn);color:var(--warn)}
@@ -75,8 +75,8 @@ button.sm,label.sm{padding:4px 10px;font-size:12.5px;border-radius:8px}
 table{border-collapse:separate;border-spacing:0}
 table.list{width:100%;font-size:13px}
 tr.cb-day{cursor:pointer;background:var(--bg,#f4f6f8)}tr.cb-day:hover{filter:brightness(.97)}tr.cb-day .cb-arr{display:inline-block;width:12px}
-.list th,.list td{border-bottom:1px solid var(--line2);padding:7px 10px;text-align:left;vertical-align:top}
-.list th{color:var(--muted);font-weight:600;font-size:11.5px;text-transform:uppercase;letter-spacing:.3px;background:#fafbfd;white-space:nowrap;position:sticky;top:0}
+.list th,.list td{border-bottom:1px solid var(--line2);padding:4px 9px;text-align:left;vertical-align:top;line-height:1.3}
+.list th{color:var(--muted);font-weight:600;font-size:10.5px;text-transform:uppercase;letter-spacing:.3px;background:#fafbfd;white-space:nowrap;position:sticky;top:0}
 .list td.n,.list th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .list td.nw{white-space:nowrap}
 .list tbody tr[data-id]:hover{background:#f6fbfa;cursor:pointer}
@@ -97,26 +97,26 @@ tr.cb-day{cursor:pointer;background:var(--bg,#f4f6f8)}tr.cb-day:hover{filter:bri
 .list.npu .btn{padding:4px 10px;font-size:12px}.npu-b{display:flex;flex-direction:column;gap:4px;min-width:96px}.npu-ph{white-space:nowrap}.list.npu tr.npu-hot td:first-child{box-shadow:inset 3px 0 0 #d97706}.npu-ph{color:inherit;font-weight:600;text-decoration:none;border-bottom:1px dashed currentColor}
 .mk{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:6px;font-size:11px;font-weight:700;background:var(--line2);color:#9a9db3;margin-right:2px}
 .mk.on{background:var(--ok);color:#fff}
-.icon-btn{border:0;background:none;width:30px;height:30px;border-radius:8px;cursor:pointer;color:var(--muted);display:inline-grid;place-items:center;transition:.15s;font:inherit}
+.icon-btn{border:0;background:none;width:28px;height:28px;border-radius:8px;cursor:pointer;color:var(--muted);display:inline-grid;place-items:center;transition:.15s;font:inherit}
 .icon-btn svg{width:16px;height:16px}
 .icon-btn:hover{background:var(--accent-soft);color:var(--accent)}
 .icon-btn.del:hover{background:var(--warn-soft);color:var(--warn)}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
-.chip{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:12.5px;cursor:pointer;color:var(--muted);font-weight:550}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:12.5px;cursor:pointer;color:var(--muted);font-weight:550}
 .chip.on{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
 .chip b{color:var(--text)}
-.inp,select.inp{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--text)}
+.inp,select.inp{font:inherit;padding:4px 8px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--text)}
 .inp:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 dialog{border:0;border-radius:18px;padding:0;max-width:720px;width:calc(100% - 32px);box-shadow:0 30px 80px rgba(22,24,58,.3)}
 dialog.wide{max-width:1180px}
 dialog::backdrop{background:rgba(16,40,42,.45);backdrop-filter:blur(3px)}
-dialog form{padding:20px 24px}
-dialog h3{margin:0 0 14px;font-size:18px;display:flex;align-items:center;gap:10px}
+dialog form{padding:16px 18px}
+dialog h3{margin:0 0 10px;font-size:16px;display:flex;align-items:center;gap:10px}
 .fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px 12px}
 .cu-stat{display:flex;flex-direction:column;justify-content:center;gap:2px;font-size:12px;color:var(--muted);padding-top:18px;min-width:0}.cu-stat b.ok{color:var(--ok)}.cu-stat b.cx{color:#b03a3a}.cu-stat .cs-s b{color:var(--text)}.cu-stat:empty{display:none}
 .fields.c2{grid-template-columns:1fr 1fr}.fields .w2{grid-column:span 2}.fields .wa{grid-column:1/-1}
 .fields label{display:flex;flex-direction:column;font-size:12px;color:var(--muted);gap:4px;font-weight:550;min-width:0}
-.fields input,.fields select,.fields textarea{min-width:0;width:100%;font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:9px;color:var(--text);background:#fff}
+.fields input,.fields select,.fields textarea{min-width:0;width:100%;font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:9px;color:var(--text);background:#fff}
 .fields textarea{resize:vertical;min-height:54px}
 .fields input:focus,.fields select:focus,.fields textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 .fields input:disabled{background:#f6f7fb;color:var(--muted)}
@@ -124,7 +124,7 @@ dialog h3{margin:0 0 14px;font-size:18px;display:flex;align-items:center;gap:10p
 .chk input{width:auto!important}
 .sec{margin-top:14px;padding-top:12px;border-top:1px solid var(--line2)}
 .sec>h4{margin:0 0 8px;font-size:13px;font-weight:650;display:flex;align-items:center;gap:8px}
-.actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px;flex-wrap:wrap}
+.actions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px;flex-wrap:wrap}
 .actions .l{margin-right:auto;display:flex;gap:8px;flex-wrap:wrap}
 table.items{width:100%;font-size:13px;border-collapse:collapse}
 table.items th{font-size:11.5px;color:var(--muted);text-align:left;font-weight:600;padding:4px 4px;border-bottom:1px solid var(--line)}
@@ -138,8 +138,8 @@ td.st-cell .cbq{display:block;margin-top:4px;padding:2px 8px;font-size:11.5px}
 table.items th .clr{font-size:19px;font-weight:800;color:var(--text);width:auto;min-width:30px;height:26px;white-space:nowrap;padding:0 4px}table.items th .clr.danger{font-size:11px;font-weight:700;color:var(--warn);background:var(--warn-soft)}
 .note{padding:10px 14px;border-radius:10px;background:var(--accent-soft);font-size:13px;margin:8px 0;line-height:1.45}
 .note.w{background:var(--amber-soft);color:#6d4a00}.note.e{background:var(--warn-soft);color:#7a1f2f}
-.empty{color:var(--muted);padding:28px;text-align:center}
-.fbanner{display:flex;align-items:center;gap:12px;margin:14px 28px 0;padding:11px 16px;border-radius:12px;background:var(--accent-soft);border:1px solid #c6e7e3;font-size:13.5px}
+.empty{color:var(--muted);padding:6px 10px;text-align:left}
+.fbanner{display:flex;align-items:center;gap:12px;margin:10px 22px 0;padding:7px 14px;border-radius:12px;background:var(--accent-soft);border:1px solid #c6e7e3;font-size:13.5px}
 .fbanner span:nth-child(2){flex:1}.fbanner.warnb{background:#fff6e6;border-color:#f4dcae}
 .fdot{width:10px;height:10px;border-radius:50%;background:var(--accent);flex:none;box-shadow:0 0 0 4px rgba(15,138,126,.18)}.warnb .fdot{background:var(--amber);box-shadow:0 0 0 4px rgba(194,122,10,.18)}
 .save-st{display:flex;align-items:center;gap:8px;font-size:12px;line-height:1.25;color:var(--muted)}
@@ -379,11 +379,14 @@ body:has(#hkTb) .to-top{display:none}
   body.side-off .nav-sec[data-g="Довідники"]>.nav-g{--gi:url("data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22><path d=%22M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z%22/><path d=%22M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5%22/></svg>")}
   body.side-off .nav-sec[data-g="Налаштування"]>.nav-g{--gi:url("data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22><circle cx=%2212%22 cy=%2212%22 r=%223%22/><path d=%22M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1%22/></svg>")}
 }
+
+/* build 289: компактний вигляд — числа праворуч */
+@media screen{ table.list th.nra,table.list td.nra{text-align:right;font-variant-numeric:tabular-nums}table.list td.nra{white-space:nowrap} }
 </style>
 <script src="config.js"></script><script src="supabase.js"></script><script>window.ZV_CLOUD_APP = {app:'z9119', title:'Постачання та замовлення', zipPrefix:'Онлайн 9119 копія', zipDir:'data-9119', other:{href:'index.html', title:'Звітність'}, bkDir:'backup-9119', prevKey:'z9119-data-prev',
    norm:d => normData(d), isEmpty:D => !((D.orders||[]).length || (D.products||[]).length),
    summary:(D, n) => [['замовлень', n('orders')], ['товарів', n('products')], ['покупців', n('customers')], ['надходжень', n('supplies')]].filter(x => x[1]).map(x => x[0]+' '+x[1]).join(', '),
-   help:[{tRe:/Перший запуск і збереження/, t:'Збереження даних у хмарі', h:"<ol><li><b>Хмарна версія.</b> Програма відкривається за посиланням у браузері на будь-якому пристрої (комп’ютер, телефон, планшет). Дані зберігаються в хмарній базі даних, а не в папці на комп’ютері.</li>\n<li><b>Значок на головному екрані.</b> Програму можна додати на головний екран як окремий застосунок: на iPhone/iPad у Safari «Поділитися» → «На екран „Додому“», на Android і в Chrome/Edge меню браузера → «Встановити застосунок». Значок програми бірюзовий з коробкою, у «Звітності» фіолетовий зі стовпчиками.</li>\n  <li><b>Робота з телефону.</b> На телефоні програма сама перебудовується під вузький екран: меню відкривається кнопкою <b>☰</b> угорі ліворуч і ховається після вибору вкладки; стан збереження показує кольорова крапка праворуч (зелена означає «збережено», помаранчева «зберігаю…»); широкі таблиці й таблиця товарів у замовленні чи надходженні гортаються пальцем вбік у своїй рамці; вікна з формами відкриваються на всю ширину, поля стоять одне під одним; поля введення мають більший шрифт, щоб iPhone не збільшував сторінку під час набору.</li>\n  <li><b>Вхід.</b> На кожному пристрої один раз увійдіть своєю поштою й паролем. Власник змінює пароль на вкладці <b>Дані</b>. Працівник пароль не змінює: його задає власник.</li>\n  <li><b>Збереження автоматичне.</b> Кожна зміна сама зберігається в хмару за секунду-дві, нічого натискати не треба. Угорі видно стан «☁ Збережено в хмарі». Зміни з інших пристроїв з’являються протягом 20 секунд.</li>\n  <li><b>Ліміти хмари</b> спільні для всіх програм і показуються лише у «Звітності» (значок «Ліміти» угорі біля «Збережено в хмарі»). Тут їх немає.</li>\n  <li><b>Без інтернету</b> працювати можна далі: зміни надішлються, щойно з’явиться зв’язок. Не закривайте вкладку, доки не побачите «Збережено в хмарі».</li>\n  <li><b>Дані з архіву .zip.</b> Старий архів «Онлайн 9119 копія ….zip» можна завантажити на вкладці <b>Дані</b> → «Відновити з архіву на пристрої…».</li>\n  <li><b>Резервні копії.</b> Щодня програма сама робить копію в хмарі, зберігаються останні 30. На вкладці <b>Дані</b> кожну копію можна завантажити або відновити, а також завантажити копію собі (.zip). Щоденну ZIP-копію собі на пристрій робіть у «Звітності»: її кнопка «Зробити щоденну ZIP копію» завантажує одну копію всіх програм, і дані цієї програми потрапляють туди в папку data-9119. Тут такої кнопки й нагадування немає. Відновити цю програму можна і з такої спільної копії: вона бере з архіву лише свою папку. У хмарі копії лежать під закодованим латинським іменем (сховище не приймає кирилицю), але в переліку й у завантаженому файлі назва українська.</li>\n  <li><b>Звіт для «Звітності»</b> передається сам: після кожної зміни замовлень звіт за всі місяці оновлюється в хмарі й автоматично з’являється у «Звітності» в «Доходи КВВ» → «Онлайн-замовлення 9119». Тому окремої вкладки «Звіт для Книги» в меню немає.</li>\n  <li><b>Підказки.</b> Наведіть мишку на кнопку, і з’явиться коротка підказка, що вона робить.</li>\n  <li><b>Кілька користувачів.</b> Власник «Звітності» може дати іншій людині доступ лише до цієї програми (у «Звітності»: Дані → «Доступ для інших користувачів»). Ця людина бачить і змінює ті самі дані 9119, а «Звітність» їй недоступна. Вкладку <b>Дані</b> (резервні копії, відновлення) бачить лише власник; працівник не може змінити пароль і має внизу лівого меню лише «Вийти з акаунта». Працювати можна одночасно: зміни одне одного з’являються протягом 20 секунд. Якщо двоє одночасно (протягом цих 20 секунд) створять нові замовлення, вони можуть отримати однаковий номер: тоді один номер виправте вручну.</li></ol>"}]};</script><script src="cloud.js?v=1796756695"></script><script src="tips.js?v=1796913720"></script>
+   help:[{tRe:/Перший запуск і збереження/, t:'Збереження даних у хмарі', h:"<ol><li><b>Хмарна версія.</b> Програма відкривається за посиланням у браузері на будь-якому пристрої (комп’ютер, телефон, планшет). Дані зберігаються в хмарній базі даних, а не в папці на комп’ютері.</li>\n<li><b>Значок на головному екрані.</b> Програму можна додати на головний екран як окремий застосунок: на iPhone/iPad у Safari «Поділитися» → «На екран „Додому“», на Android і в Chrome/Edge меню браузера → «Встановити застосунок». Значок програми бірюзовий з коробкою, у «Звітності» фіолетовий зі стовпчиками.</li>\n  <li><b>Робота з телефону.</b> На телефоні програма сама перебудовується під вузький екран: меню відкривається кнопкою <b>☰</b> угорі ліворуч і ховається після вибору вкладки; стан збереження показує кольорова крапка праворуч (зелена означає «збережено», помаранчева «зберігаю…»); широкі таблиці й таблиця товарів у замовленні чи надходженні гортаються пальцем вбік у своїй рамці; вікна з формами відкриваються на всю ширину, поля стоять одне під одним; поля введення мають більший шрифт, щоб iPhone не збільшував сторінку під час набору.</li>\n  <li><b>Вхід.</b> На кожному пристрої один раз увійдіть своєю поштою й паролем. Власник змінює пароль на вкладці <b>Дані</b>. Працівник пароль не змінює: його задає власник.</li>\n  <li><b>Збереження автоматичне.</b> Кожна зміна сама зберігається в хмару за секунду-дві, нічого натискати не треба. Угорі видно стан «☁ Збережено в хмарі». Зміни з інших пристроїв з’являються протягом 20 секунд.</li>\n  <li><b>Ліміти хмари</b> спільні для всіх програм і показуються лише у «Звітності» (значок «Ліміти» угорі біля «Збережено в хмарі»). Тут їх немає.</li>\n  <li><b>Без інтернету</b> працювати можна далі: зміни надішлються, щойно з’явиться зв’язок. Не закривайте вкладку, доки не побачите «Збережено в хмарі».</li>\n  <li><b>Дані з архіву .zip.</b> Старий архів «Онлайн 9119 копія ….zip» можна завантажити на вкладці <b>Дані</b> → «Відновити з архіву на пристрої…».</li>\n  <li><b>Резервні копії.</b> Щодня програма сама робить копію в хмарі, зберігаються останні 30. На вкладці <b>Дані</b> кожну копію можна завантажити або відновити, а також завантажити копію собі (.zip). Щоденну ZIP-копію собі на пристрій робіть у «Звітності»: її кнопка «Зробити щоденну ZIP копію» завантажує одну копію всіх програм, і дані цієї програми потрапляють туди в папку data-9119. Тут такої кнопки й нагадування немає. Відновити цю програму можна і з такої спільної копії: вона бере з архіву лише свою папку. У хмарі копії лежать під закодованим латинським іменем (сховище не приймає кирилицю), але в переліку й у завантаженому файлі назва українська.</li>\n  <li><b>Звіт для «Звітності»</b> передається сам: після кожної зміни замовлень звіт за всі місяці оновлюється в хмарі й автоматично з’являється у «Звітності» в «Доходи КВВ» → «Онлайн-замовлення 9119». Тому окремої вкладки «Звіт для Книги» в меню немає.</li>\n  <li><b>Підказки.</b> Наведіть мишку на кнопку, і з’явиться коротка підказка, що вона робить.</li>\n  <li><b>Кілька користувачів.</b> Власник «Звітності» може дати іншій людині доступ лише до цієї програми (у «Звітності»: Дані → «Доступ для інших користувачів»). Ця людина бачить і змінює ті самі дані 9119, а «Звітність» їй недоступна. Вкладку <b>Дані</b> (резервні копії, відновлення) бачить лише власник; працівник не може змінити пароль і має внизу лівого меню лише «Вийти з акаунта». Працювати можна одночасно: зміни одне одного з’являються протягом 20 секунд. Якщо двоє одночасно (протягом цих 20 секунд) створять нові замовлення, вони можуть отримати однаковий номер: тоді один номер виправте вручну.</li></ol>"}]};</script><script src="cloud.js?v=1796756695"></script><script src="tips.js?v=1796925771"></script>
 </head>
 <body>
 <aside>
@@ -405,7 +408,7 @@ body:has(#hkTb) .to-top{display:none}
 <script>
 "use strict";
 /* ============ Постачання та замовлення (раніше «Онлайн-замовлення 9119»): облік замовлень з ПДВ (ФОП КВВ) ============ */
-const APP_BUILD = 75;
+const APP_BUILD = 76;
 const APP_NAME = 'Постачання та замовлення';
 const LS_KEY = 'z9119-data', IDB_NAME = 'z9119';
 const DATA_ROOT = 'data-9119', BK_ROOT = 'backup-9119', BK_KEEP = 30;
@@ -3993,6 +3996,7 @@ const HELP = [
   <li>Натисніть на назву розділу, щоб розгорнути або згорнути його, як у «Звітності». Розгорнутим буває один розділ: коли відкриваєте інший, попередній згортається. Якщо згорнути розділ, у ньому залишається видно лише відкриту зараз вкладку.</li>
   <li>Число на згорнутому розділі показує, скільки замовлень у роботі й скільки ПН треба скласти у схованих вкладках.</li>
   <li>Програма пам’ятає, які розділи ви розгорнули, окремо на кожному пристрої й у кожному браузері.</li>
+  <li><b>Компактний вигляд.</b> Усі сторінки показані щільно: менші відступи панелей і кнопок, нижчі рядки таблиць, стовпці із сумами й кількостями автоматично вирівняні праворуч, а порожні розділи («ще нічого немає») займають один рядок. Розрахунки й друковані форми від цього не змінюються.</li>
   <li><b>Згорнути бічне меню.</b> Щоб звільнити місце для широких таблиць, натисніть маленьку кнопку <b>«‹»</b> у правому верхньому куті бічного меню (біля назви програми). Меню згорнеться у вузьку смужку з іконками: зверху кнопка <b>«›»</b>, нижче іконки розділів. Наведіть мишу на іконку розділу, і поруч з’явиться список його підрозділів із назвою розділу вгорі; клацніть потрібний підрозділ. На сенсорному екрані торкніться іконки, щоб відкрити або закрити цей список. Розділ, у якому ви зараз працюєте, підсвічено, а числа (замовлення в роботі, події тощо) показано маленькою позначкою на іконці. Щоб повернути повне меню, натисніть <b>«›»</b> або порожнє місце смужки під іконками. Те саме робить клавіша <b>Ctrl+B</b> (на Mac <b>⌘+B</b>), якщо курсор не стоїть у полі введення. Програма пам’ятає, згорнуте меню чи ні, окремо на кожному пристрої й у кожному браузері. На телефоні й вузькому екрані кнопки немає: там меню відкривається кнопкою ☰.</li>
   <li><b>Кнопка «Вверх».</b> Коли сторінку прокручено вниз (довгий список замовлень, таблиця, звіт), у правому нижньому куті з’являється кругла кнопка <b>«Вверх»</b> зі стрілкою. Натисніть її, щоб одразу піднятися на самий верх сторінки. Коли ви вгорі, кнопка сама ховається. В інструкції замість неї працює своя кнопка «↑ Вгору», що повертає до пошуку й змісту. На друк кнопка не потрапляє.</li>
   <li><b>Як користуватися інструкцією.</b> Розділи інструкції згруповані так само, як меню (Початок роботи, Продажі з ПДВ, Онлайн продажі, Довідники, Налаштування). Ліворуч — зміст: натисніть назву групи, щоб згорнути або розгорнути її, і назву розділу, щоб перейти до нього; під час прокручування в змісті підсвічується розділ, який ви читаєте. Угорі — пошук: введіть слово, скорочення або кілька слів (наприклад, «ТТН», «невикуплені», «Prom», «чек», «ПН»). Пошук знаходить різні форми слова (відпустка, відпустки, відпусткою), поширені скорочення й синоніми, а також приховані ключові слова розділів; якщо текст набрано в англійській розкладці, пошук сам виправить його на українську. Знайдені розділи показуються картками з уривком тексту (найкращі збіги першими), а нижче залишаються лише ці розділи з підсвіченими збігами. Enter — перейти до першого знайденого розділу, Esc — очистити пошук, клавіша «/» ставить курсор у поле пошуку. Кнопка «↑ вгору» біля кожного розділу і внизу праворуч повертає до пошуку й змісту. На телефоні зміст відкривається кнопкою «Зміст». «Друк / PDF» друкує всю інструкцію за групами.</li></ol>`},
@@ -4378,6 +4382,25 @@ if(S.seededNow) setTimeout(()=>toast(`Дані з Excel-файлу замовл�
   if(nav && window.MutationObserver) new MutationObserver(label).observe(nav, {childList:true}); label();
   document.addEventListener('keydown', ev=>{ if((ev.ctrlKey || ev.metaKey) && !ev.shiftKey && !ev.altKey && ev.code === 'KeyB' && !(ev.target.closest && ev.target.closest('input,textarea,select,[contenteditable="true"]')) && !document.querySelector('dialog[open]')){ ev.preventDefault(); set(!isOff()); } });
   let off = false; try{ off = localStorage.getItem(K) === '1'; }catch(e){} set(off, false); })();
+
+/* build 289: компактний вигляд — у таблицях списків стовпці з сумами й числами вирівнюються праворуч (лише показ на екрані, розрахунки не змінює) */
+(function(){ const V = document.getElementById('view'); if(!V || !window.MutationObserver) return;
+  const NUM = /^[−\-+]?\s?\d[\d\s]*([.,]\d+)?\s?(грн\.?|₴|%|шт\.?|год\.?|дн\.?|л)?$/i, SKIP = /код|№|єдрпоу|іпн|рнокпп|iban|рахун|телефон|тел\.|ттн|рік|^рік$|дата/i;
+  const txt = c => (c.textContent || '').replace(/\s+/g, ' ').trim();
+  const run = () => { V.querySelectorAll('table.list').forEach(t => { const rows = t.tBodies[0] ? t.tBodies[0].rows : null; if(!rows || !rows.length) return;
+      const sig = rows.length + ':' + (t.tHead ? t.tHead.rows.length : 0); if(t.dataset.nra === sig) return; t.dataset.nra = sig;
+      const hr = t.tHead && t.tHead.rows.length ? t.tHead.rows[t.tHead.rows.length - 1] : null, nc = hr ? hr.cells.length : rows[0].cells.length; if(nc < 2) return;
+      if(hr && [...hr.cells].some(c => c.colSpan > 1)) return;
+      const num = new Array(nc).fill(0), all = new Array(nc).fill(0), lim = Math.min(rows.length, 300);
+      for(let i = 0; i < lim; i++){ const r = rows[i]; if(r.cells.length !== nc) continue;
+        for(let j = 0; j < nc; j++){ const c = r.cells[j]; if(c.colSpan > 1 || c.querySelector('input,select,textarea,button')) continue; const s = txt(c); if(!s || s === '—' || s === '-') continue; all[j]++; if(NUM.test(s)) num[j]++; } }
+      for(let j = 0; j < nc; j++){ if(!all[j] || num[j] / all[j] < .7) continue; const h = hr && hr.cells[j]; if(h && SKIP.test(txt(h))) continue;
+        let first = null; for(let i = 0; i < rows.length && !first; i++) if(rows[i].cells.length === nc && txt(rows[i].cells[j])) first = rows[i].cells[j];
+        if(first){ const a = getComputedStyle(first).textAlign; if(a !== 'left' && a !== 'start') continue; }
+        if(h) h.classList.add('nra');
+        for(const r of rows) if(r.cells.length === nc && r.cells[j].colSpan === 1) r.cells[j].classList.add('nra');
+        if(t.tFoot) for(const r of t.tFoot.rows) if(r.cells.length === nc) r.cells[j].classList.add('nra'); } }); };
+  let tm = 0; new MutationObserver(() => { clearTimeout(tm); tm = setTimeout(run, 40); }).observe(V, {childList:true, subtree:true}); run(); })();
 </script>
 </body>
 </html>
