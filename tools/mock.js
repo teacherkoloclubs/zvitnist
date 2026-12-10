@@ -9,6 +9,14 @@ const objs = new Map(); // bucket/path -> {buf, type, at}
 const tokens = new Map();
 let failNext = 0, usageFn = true;
 const CB = { cfg: null, shift: 'CLOSED', shiftAt: null, err: null, jobs: new Map(), log: [], n: 0 };
+const PO = { nosql: false, key: '', n: 0, calls: new Map(), log: [], fake: {
+  'access.getSpots': [{ spot_id: 1, spot_name: 'Pan Beerhoff' }, { spot_id: 2, spot_name: 'Sloyka' }],
+  'access.getEmployees': [{ user_id: 5, name: 'Олена' }, { user_id: 6, name: 'Ігор' }],
+  'menu.getProducts': [{ product_id: 10, product_name: 'Круасан', category_name: 'Випічка' }, { product_id: 11, product_name: 'Пиво світле', category_name: 'Пиво' }],
+  'dash.getTransactions': P => { const all = []; let id = 1; const k = String(P.dateFrom || '20261201').slice(0, 6); for(let d = 1; d <= 5; d++) for(const sp of [1, 2]) for(let i = 0; i < 4; i++)
+      all.push({ transaction_id: id++, spot_id: sp, user_id: i % 2 ? 5 : 6, date_close: `${k.slice(0, 4)}-${k.slice(4)}-0${d} 12:00:00`, payed_cash: 5000, payed_card: 5000, products: [{ product_id: sp === 1 ? 11 : 10, num: 2, payed_sum: 10000, product_cost: 6000 }] });
+    const pg = +(P.page || 1), pp = +(P.per_page || 1000); return { count: all.length, data: all.slice((pg - 1) * pp, pg * pp) }; },
+  'finance.getCashShifts': [], 'storage.getStorages': [], 'storage.getWastes': [] } };
 const NP = { key: false, sent: null, n: 0, fake: [{ c: 11, s: 'Відправлення отримано. Грошовий переказ видано одержувачу', cod: 1200, gmd: '05.12.2026 15:10:00', rd: '04.12.2026 12:00:00' }, { c: 7, s: 'Прибув у відділення', ap: 530, sd: '07-12-2026 13:00:00' }, { c: 9, s: 'Відправлення отримано', rd: '03.12.2026 11:00:00' }, { c: 103, s: 'Відмова одержувача', ur: 'Відмова від отримання' }] };
 const b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url');
 function jwt(uid){ return b64({ alg: 'HS256', typ: 'JWT' }) + '.' + b64({ sub: uid, exp: Math.floor(Date.now()/1000) + 3600, role: 'authenticated' }) + '.sig'; }
@@ -29,6 +37,7 @@ http.createServer(async (req, res) => {
   if(p === '/__chat'){ global.CH = global.CH || { out: [], n: 900, fail: false, read: 0 }; if(u.query.fail != null) CH.fail = u.query.fail === '1'; return send(res, 200, CH); }
   if(p === '/__cbauto'){ const id = '4a1b2c3d-0000-4000-8000-' + String(Date.now()).slice(-12); CB.jobs.set(id, { id, kind: 'sell', ref: u.query.ref, auto: true, st: 'new', at: new Date().toISOString(), payload: { goods: [{ good: { code: 'A1', name: 'Товар', price: 10000 }, quantity: 1000 }], payments: [{ type: 'CASHLESS', value: 10000, label: 'Післяплата Нова пошта' }] } }); return send(res, 200, { id }); }
   if(p === '/__usage'){ usageFn = u.query.on !== '0'; return send(res, 200, { ok: 1 }); }
+  if(p === '/__po' && req.method === 'POST'){ Object.assign(PO, JSON.parse(await body(req))); return send(res, 200, { ok: true, log: PO.log }); }
   if(p === '/__seed' && req.method === 'POST'){ const arr = JSON.parse(await body(req)); arr.forEach(r => rows.set(r.owner + '|' + r.app + '|' + r.key, Object.assign({ ts: Date.now(), dev: 'seed' }, r))); return send(res, 200, { ok: arr.length }); }
   if(p === '/__fail'){ failNext = +u.query.n || 1; return send(res, 200, { ok: 1 }); }
   if(p.startsWith('/sb/')){
@@ -60,6 +69,16 @@ http.createServer(async (req, res) => {
         if(![...rows.values()].some(r => r.owner === id)) return send(res, 400, { message: 'no access' });
         const mine = [...rows.values()].filter(r => r.owner === id).reduce((a, r) => a + Buffer.byteLength(r.body), 0), sz = pre => [...objs.entries()].filter(([k]) => k.startsWith('zvitnist/' + id + '/') && k.split('/')[3] && k.split('/')[3].startsWith(pre)).reduce((a, [, v]) => a + v.buf.length, 0);
         return send(res, 200, { db: 30 * 1024 * 1024 + mine, storage: [...objs.values()].reduce((a, v) => a + v.buf.length, 0) + 7 * 1024 * 1024, files: objs.size, my_data: mine, my_scans: sz('scans'), my_backup: sz('backup') }); }
+      if(fn.startsWith('zv_po_')){ // Poster через сервер (tools/supabase-poster.sql, build 297): PO.nosql — SQL ще не запущено; PO.fake[method] — відповідь Poster
+        if(PO.nosql) return send(res, 404, { code: 'PGRST202', message: 'Could not find the function public.' + fn });
+        const ow = j.p_owner; if(fn !== 'zv_po_key' && !can(id, ow, 'zv')) return send(res, 400, { message: 'no access' });
+        if(fn === 'zv_po_state') return send(res, 200, { key: !!PO.key });
+        if(fn === 'zv_po_key'){ PO.key = j.p_token || ''; return send(res, 200, { ok: true }); }
+        if(fn === 'zv_po_ask'){ if(j.p_token && id === ow) PO.key = j.p_token; if(!PO.key) return send(res, 200, { nokey: true });
+          PO.log.push({ m: j.p_method, P: j.p_params }); const cid = ++PO.n; PO.calls.set(cid, { m: j.p_method, P: j.p_params || {} }); return send(res, 200, { id: cid }); }
+        if(fn === 'zv_po_res') return send(res, 200, (j.p_ids || []).map(i => { const c = PO.calls.get(i); if(!c) return null; const f = PO.fake[c.m]; const r = typeof f === 'function' ? f(c.P) : f;
+          return r === undefined ? { id: i, st: 'error', err: 'HTTP 404' } : { id: i, st: 'done', res: JSON.stringify({ response: r }), err: null }; }).filter(Boolean));
+      }
       if(fn.startsWith('zv_np_')){ // Нова пошта (tools/supabase-np.sql): спрощена імітація
         if(fn === 'zv_np_key'){ if(![...rows.values()].some(r => r.owner === id)) return send(res, 400, { message: 'Ключ може зберегти лише власник даних' }); NP.key = !!(j.p_key || '').trim(); return send(res, 200, { ok: true, sent: 0 }); }
         // створення ТТН (zv_np_ask/res/snd/pdf/mkt): імітація відповідей НП
