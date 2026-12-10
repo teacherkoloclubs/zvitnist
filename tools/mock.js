@@ -83,6 +83,10 @@ http.createServer(async (req, res) => {
         if(fn === 'zv_po_ask'){ if(j.p_token && id === ow) PO.key = j.p_token; if(!PO.key) return send(res, 200, { nokey: true });
           const acc = j.p_acc || ''; if(j.p_token && id === ow) PO.toks[acc] = j.p_token; const tk = j.p_token || PO.toks[acc] || PO.key;
           PO.log.push({ m: j.p_method, P: j.p_params, acc }); const cid = ++PO.n; PO.calls.set(cid, { m: j.p_method, P: Object.assign({}, j.p_params || {}, { _tok: tk }) }); return send(res, 200, { id: cid }); }
+        if(fn === 'zv_po_cached'){ // build 304: відповідь розкладу (PO.cache = true — розклад уже приніс дані)
+          const acc = j.p_acc || ''; PO.log.push({ m: 'cached:' + j.p_method, P: j.p_params, acc }); if(!PO.cache) return send(res, 200, {});
+          const f = PO.fake[j.p_method]; const r = typeof f === 'function' ? f(Object.assign({}, j.p_params || {}, { _tok: PO.toks[acc] || PO.key || '' })) : f;
+          return send(res, 200, r === undefined ? {} : { res: JSON.stringify({ response: r }), at: new Date().toISOString() }); }
         if(fn === 'zv_po_res') return send(res, 200, (j.p_ids || []).map(i => { const c = PO.calls.get(i); if(!c) return null; const f = PO.fake[c.m]; const r = typeof f === 'function' ? f(c.P) : f;
           return r === undefined ? { id: i, st: 'error', err: 'HTTP 404' } : { id: i, st: 'done', res: JSON.stringify({ response: r }), err: null }; }).filter(Boolean));
       }
