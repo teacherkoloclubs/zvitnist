@@ -424,48 +424,46 @@ body:has(#hkTb) .to-top{display:none}
 .dp table.t.dt td{padding:2px 4px;line-height:1.25}
 .dp table.t.dt td.n{padding:2px 3px}
 .dp table.t.dt td.a{font-size:10.5px;overflow-wrap:anywhere;padding:2px 2px}
-/* build 79: компактні списки «Замовлення» і «Надходження» — вузькі рядки, світло-блакитна смуга через рядок, довгий текст в один рядок з «…» (повний — у підказці) */
+/* build 79–80: компактні списки «Замовлення» і «Надходження» — вузькі рядки, світло-блакитна смуга через рядок, довгий текст в один рядок з «…» (повний — у підказці).
+   build 80: ширини колонок рахує colFit() під ширину екрана (без прокрутки вбік), межу заголовка можна перетягнути мишею */
 @media screen{
-  table.list.cmp th,table.list.cmp td{padding:3px 8px;line-height:1.25;vertical-align:middle}
+  table.list.cmp th,table.list.cmp td{padding:3px 7px;line-height:1.25;vertical-align:middle}
   table.list.cmp th{padding-top:6px;padding-bottom:6px}
   table.list.cmp tbody td{border-bottom:1px solid #dfe8f2}
   table.list.cmp tbody tr[data-id]:nth-child(even){background:#eef6fd}
   table.list.cmp tbody tr[data-id]:hover{background:#d9ebfb}
   table.list.cmp td:first-child b{color:var(--text)}
-  table.list.cmp .ell{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:220px}
+  table.list.cmp .ell{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:100%}
   table.list.cmp .hint.ell{font-size:11.5px}
-  table.list.cmp .it1{display:flex;align-items:center;gap:4px;white-space:nowrap}
-  table.list.cmp .it1>.ell{min-width:0;flex:0 1 auto;max-width:300px}
-  table.list.cmp .it1>.hint,table.list.cmp .it1>.st{flex:none}
-  table.list.cmp td.n{font-variant-numeric:tabular-nums}
-  table.list.ord td.n+td.n{font-weight:600}
-  table.list.cmp .ttn-l{display:flex;align-items:center;gap:5px;white-space:nowrap;margin-top:1px}
-  table.list.cmp .ttn-l .np-b{margin-top:0;max-width:150px;overflow:hidden;text-overflow:ellipsis}
-  table.list.cmp td.st-cell{min-width:0;max-width:250px}
-  table.list.cmp .stw{display:flex;flex-wrap:wrap;align-items:center;gap:2px 5px}
-  table.list.cmp .stw>.st{max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:1px 7px;font-size:11.5px}
-  table.list.cmp .stw>.hint{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px}
-  table.list.cmp .stw .np-b{margin-top:0;font-size:11px;padding:0 6px}
+  table.list.cmp .it1{display:flex;align-items:center;gap:4px;white-space:nowrap;min-width:0}
+  table.list.cmp .it1>.ell{min-width:0;flex:0 1 auto}
+  table.list.cmp .it1>.hint,table.list.cmp .it1>.st,table.list.cmp .it1>.btn{flex:none}
+  table.list.cmp td.n{font-variant-numeric:tabular-nums;font-weight:600}
+  table.list.cmp .ttn-l{display:flex;align-items:center;gap:5px;white-space:nowrap;margin-top:1px;min-width:0}
+  table.list.cmp .ttn-l>.hint{flex:none}
+  table.list.cmp .ttn-l .np-b{margin-top:0;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  table.list.cmp td.st-cell{min-width:0;max-width:none}
+  table.list.cmp .stw{display:flex;flex-wrap:wrap;align-items:center;gap:2px 5px;min-width:0}
+  table.list.cmp .stw>.st{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:1px 7px;font-size:11.5px}
+  table.list.cmp .stw>.hint{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  table.list.cmp .stw .np-b{margin-top:0;font-size:11px;padding:0 6px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
   table.list.cmp td.st-cell .cbq{display:inline-block;margin-top:0;padding:1px 7px;font-size:11px}
-  table.list.cmp td.act .icon-btn{width:28px;height:28px}
-  table.list.sup .s-it .it1>.ell{max-width:420px}
-  table.list.sup .s-su .ell{max-width:240px}
-  table.list.sup [data-dup]{padding:2px 9px;font-size:11.5px}
+  table.list.sup [data-dup]{padding:2px 9px;font-size:11.5px;margin-left:6px}
+  table.list.fit{table-layout:fixed}
+  table.list.fit td{overflow:hidden}
+  table.list.fit thead tr:first-child th{overflow:hidden;text-overflow:ellipsis}
+  table.list.fit .tf-in{width:100%;min-width:0;box-sizing:border-box}
+  .col-rz{position:absolute;top:0;right:0;width:7px;height:100%;cursor:col-resize;z-index:3;touch-action:none}
+  .col-rz::after{content:"";position:absolute;top:20%;bottom:20%;right:2px;width:2px;border-radius:1px;background:transparent;transition:background .15s}
+  thead tr:first-child th:hover>.col-rz::after{background:#c7d3e0}
+  .col-rz:hover::after,.col-rz.on::after{background:var(--accent)}
+  body.col-rzing,body.col-rzing *{cursor:col-resize!important;user-select:none}
 }
-/* build 79: на ноутбуках (вужчий екран) назви скорочуються сильніше, щоб список уміщувався без прокрутки вбік */
-@media screen and (max-width:1600px){
-  table.list.cmp th,table.list.cmp td{padding-left:6px;padding-right:6px}
-  table.list.ord .o-cu .ell{max-width:170px}
-  table.list.ord .it1>.ell{max-width:220px}
-  table.list.cmp td.st-cell{max-width:200px}
-  table.list.cmp .stw>.st,table.list.cmp .stw>.hint{max-width:190px}
-}
-@media screen and (max-width:1400px){
-  table.list.ord .o-cu .ell{max-width:140px}
-  table.list.ord .it1>.ell{max-width:170px}
-  table.list.sup .s-it .it1>.ell{max-width:280px}
-}
-@media screen and (min-width:1700px){ table.list.ord .it1>.ell{max-width:440px} table.list.ord .o-cu .ell{max-width:240px} table.list.sup .s-it .it1>.ell{max-width:520px} }
+/* build 80: меню «Стовпчики» */
+.cmenu{position:fixed;z-index:1200;background:var(--panel,#fff);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(15,23,42,.18);padding:10px;display:flex;flex-direction:column;gap:2px;min-width:200px;font-size:13px}
+.cmenu label.chk{display:flex;align-items:center;gap:8px;padding:4px 6px;border-radius:7px;cursor:pointer;white-space:nowrap}
+.cmenu label.chk:hover{background:var(--accent-soft)}.cmenu label.dis{opacity:.6;cursor:default}
+.cmenu .cm-f{border-top:1px solid var(--line2);margin-top:6px;padding-top:8px}
 </style>
 <script src="config.js"></script><script src="supabase.js"></script><script>window.ZV_CLOUD_APP = {app:'z9119', title:'Постачання та замовлення', zipPrefix:'Онлайн 9119 копія', zipDir:'data-9119', other:{href:'index.html', title:'Звітність'}, bkDir:'backup-9119', prevKey:'z9119-data-prev',
    norm:d => normData(d), isEmpty:D => !((D.orders||[]).length || (D.products||[]).length),
@@ -492,7 +490,7 @@ body:has(#hkTb) .to-top{display:none}
 <script>
 "use strict";
 /* ============ Постачання та замовлення (раніше «Онлайн-замовлення 9119»): облік замовлень з ПДВ (ФОП КВВ) ============ */
-const APP_BUILD = 79;
+const APP_BUILD = 80;
 const APP_NAME = 'Постачання та замовлення';
 const LS_KEY = 'z9119-data', IDB_NAME = 'z9119';
 const DATA_ROOT = 'data-9119', BK_ROOT = 'backup-9119', BK_KEEP = 30;
@@ -1305,7 +1303,7 @@ function tblEnhance(){ [...view().querySelectorAll('table.list')].forEach((tb, t
     const b = info.querySelector('button'); if(b) b.onclick = ()=>{ st.f = {}; fr.querySelectorAll('input').forEach(i=>i.value = ''); apply(); };
     if(tb.tFoot) tb.tFoot.style.opacity = fs.length ? '.55' : ''; }
   apply(); }); }
-new MutationObserver(()=>{ tblEnhance(); kbdNew(); }).observe(view(), {childList:true});
+new MutationObserver(()=>{ tblEnhance(); kbdNew(); if(typeof colFitAll==="function") colFitAll(); }).observe(view(), {childList:true});
 /* ============ гарячі клавіші ============
    Alt+1 — головна кнопка «+ …» поточної вкладки (нове замовлення, надходження, повернення, списання, товар, покупець, постачальник);
    Enter — «Зберегти» у відкритій картці (крім полів з підбором зі списку, кнопок, прапорців і багаторядкових полів) */
@@ -1331,6 +1329,65 @@ function dedupeOrderNos(){ let ch = 0; const from = (()=>{ const d = new Date();
     Object.values(G).filter(a=>a.length > 1).forEach(a=>{ a.sort((x,y)=>(String(x.date||'')+' '+String(x.time||'')).localeCompare(String(y.date||'')+' '+String(y.time||'')) || String(x.id).localeCompare(String(y.id)));
       a.slice(1).forEach(o=>{ const sc = yr ? L.filter(x=>String(x.date||'').slice(0,4)===String(o.date||'').slice(0,4)) : L; o.noWas = o.noWas || o.no; o.no = sc.reduce((m,x)=>Math.max(m, Number(x.no)||0), 0) + 1; ch++; }); }); };
   fix(S.data.orders, false); fix(S.data.n9orders, true); return ch; }
+/* ============ build 80: ширина й видимість стовпчиків списків (table[data-fit]) ============
+   Ширини рахуються під ширину вікна, тож таблиця не має прокрутки вбік: th[data-w] — стала ширина (px), th[data-f] — частка вільного місця,
+   th[data-rest] («Товар») забирає залишок. Межу між заголовками можна перетягнути мишею (ширина двох сусідніх стовпчиків, сума не змінюється),
+   подвійний клік по межі — початкові ширини. Після перетягування ширини всіх стовпчиків, крім «Товару», запам’ятовуються як є, тож решта стовпчиків не зсувається. Ширини й приховані стовпчики запам’ятовуються в localStorage 'z9119-colw' окремо для кожної таблиці */
+const COLW_KEY = 'z9119-colw', COLW_MIN = 40, COLW_REST_MIN = 120;
+function colwGet(key){ try { const a = JSON.parse(localStorage.getItem(COLW_KEY)||'{}') || {}; const x = a[key] || {}; return {w:x.w||{}, h:x.h||[]}; } catch(e){ return {w:{}, h:[]}; } }
+function colwSet(key, v){ let a = {}; try { a = JSON.parse(localStorage.getItem(COLW_KEY)||'{}') || {}; } catch(e){}
+  if(!v || (!Object.keys(v.w||{}).length && !(v.h||[]).length)) delete a[key]; else a[key] = v; try { localStorage.setItem(COLW_KEY, JSON.stringify(a)); } catch(e){} }
+const colLab = th => (th.dataset.lab || th.textContent || '').trim();
+function colFitAll(){ (view() ? view().querySelectorAll('table[data-fit]') : []).forEach(colFit); }
+function colFit(tb){ if(!tb || !tb.isConnected || !tb.tHead) return; const key = tb.dataset.fit, ths = [...tb.tHead.rows[0].cells], st = colwGet(key);
+  const box = tb.parentElement, W = Math.max(box.clientWidth || 0, 320), rest = ths.findIndex(th=>th.hasAttribute('data-rest'));
+  const hid = new Set(st.h.filter(i=>i!==rest && i < ths.length && colLab(ths[i])));
+  /* приховані стовпчики: заголовок, рядок фільтрів і клітинки рядків; підсумок (tfoot) — зменшити colspan */
+  const show = (el, on) => { if(el) el.style.display = on ? '' : 'none'; };
+  [...tb.tHead.rows].forEach(r=>[...r.cells].forEach((c, i)=>show(c, !hid.has(i))));
+  [...tb.tBodies[0].rows].forEach(r=>{ if(r.cells.length===ths.length) [...r.cells].forEach((c, i)=>show(c, !hid.has(i))); });
+  if(tb.tFoot) [...tb.tFoot.rows].forEach(r=>{ let at = 0; [...r.cells].forEach(c=>{ const cs = Number(c.dataset.cs || (c.dataset.cs = c.colSpan)); let n = 0; for(let i=at;i<at+cs;i++) if(!hid.has(i)) n++; at += cs; if(n){ c.colSpan = n; c.style.display = ''; } else c.style.display = 'none'; }); });
+  /* ширини видимих стовпчиків */
+  const vis = ths.map((th, i)=>i).filter(i=>!hid.has(i)), w = {};
+  let fixed = 0, fsum = 0; vis.forEach(i=>{ if(i===rest) { fsum += Number(ths[i].dataset.f)||0.3; return; } const s = st.w[i], d = ths[i].dataset;
+    if(s){ w[i] = s; fixed += s; } else if(d.w){ w[i] = Number(d.w); fixed += w[i]; } else fsum += Number(d.f)||0.2; });
+  const free = Math.max(W - fixed, 0); vis.forEach(i=>{ if(i!==rest && w[i]==null) w[i] = Math.max(COLW_MIN, Math.round(free * (Number(ths[i].dataset.f)||0.2) / (fsum||1))); });
+  let others = vis.filter(i=>i!==rest).reduce((a, i)=>a + w[i], 0);
+  if(rest>=0 && W - others < COLW_REST_MIN && others > 0){ const k = Math.max(W - COLW_REST_MIN, 0) / others; vis.forEach(i=>{ if(i!==rest) w[i] = Math.max(COLW_MIN, Math.floor(w[i]*k)); }); others = vis.filter(i=>i!==rest).reduce((a, i)=>a + w[i], 0); }
+  if(rest>=0) w[rest] = Math.max(COLW_REST_MIN, W - others);
+  let cg = tb.querySelector('colgroup'); if(!cg){ cg = document.createElement('colgroup'); tb.insertBefore(cg, tb.firstChild); }
+  cg.innerHTML = vis.map(i=>`<col data-i="${i}" style="width:${w[i]}px">`).join('');
+  tb.classList.add('fit'); tb.style.width = vis.reduce((a, i)=>a + w[i], 0) + 'px'; tb._cw = w; tb._vis = vis;
+  colRzWire(tb, ths, rest); }
+/* перетягування межі заголовка: змінюються два сусідні видимі стовпчики */
+function colRzWire(tb, ths, rest){ if(tb.dataset.rz) return; tb.dataset.rz = '1';
+  tb.tHead.addEventListener('click', ev=>{ if(Date.now() - (tb._rzAt||0) < 350 || ev.target.closest('.col-rz')){ ev.stopPropagation(); ev.preventDefault(); } }, true);
+  ths.forEach((th, i)=>{ if(i===ths.length-1) return; const h = document.createElement('span'); h.className = 'col-rz'; h.title = 'Потягніть, щоб змінити ширину стовпчика. Подвійний клік — початкові ширини всіх стовпчиків'; th.appendChild(h);
+    h.addEventListener('dblclick', ev=>{ ev.stopPropagation(); const st = colwGet(tb.dataset.fit); st.w = {}; colwSet(tb.dataset.fit, st); colFit(tb); });
+    h.addEventListener('pointerdown', ev=>{ ev.preventDefault(); ev.stopPropagation(); const vis = tb._vis || [], k = vis.indexOf(i), j = vis[k+1]; if(k<0 || j==null) return;
+      const cols = tb.querySelectorAll('colgroup col'), ci = cols[k], cj = cols[k+1], wi = tb._cw[i], wj = tb._cw[j], x0 = ev.clientX; let a = wi, b = wj;
+      h.setPointerCapture && h.setPointerCapture(ev.pointerId); h.classList.add('on'); document.body.classList.add('col-rzing');
+      const mv = e=>{ const dx = Math.max(COLW_MIN - wi, Math.min(e.clientX - x0, wj - COLW_MIN)); a = wi + dx; b = wj - dx; ci.style.width = a + 'px'; cj.style.width = b + 'px'; };
+      const up = ()=>{ h.removeEventListener('pointermove', mv); h.removeEventListener('pointerup', up); h.removeEventListener('pointercancel', up); h.classList.remove('on'); document.body.classList.remove('col-rzing');
+        tb._rzAt = Date.now(); if(a===wi) return; const st = colwGet(tb.dataset.fit); (tb._vis||[]).forEach(x=>{ if(x!==rest) st.w[x] = Math.round(x===i ? a : x===j ? b : tb._cw[x]); }); colwSet(tb.dataset.fit, st); colFit(tb); };
+      h.addEventListener('pointermove', mv); h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up); }); }); }
+/* кнопка «Стовпчики»: галочки видимості, «Початковий вигляд» */
+function colsMenuClose(){ const m = document.querySelector('.cmenu'); if(m) m.remove(); document.removeEventListener('mousedown', colsMenuOut, true); }
+function colsMenuOut(ev){ if(!ev.target.closest('.cmenu') && !ev.target.closest('#oCols,#sCols')) colsMenuClose(); }
+function colsMenu(btn, tb){ if(document.querySelector('.cmenu')) return colsMenuClose(); if(!tb) return; const key = tb.dataset.fit, ths = [...tb.tHead.rows[0].cells], st = colwGet(key);
+  const m = document.createElement('div'); m.className = 'cmenu';
+  m.innerHTML = `<div class="hint" style="padding:2px 4px 6px">Які стовпчики показувати</div>` + ths.map((th, i)=>{ const l = colLab(th); if(!l) return ''; const fx = th.hasAttribute('data-rest');
+      return `<label class="chk${fx?' dis':''}" ${fx?'title="Цей стовпчик видно завжди: він забирає вільне місце"':''}><input type="checkbox" data-i="${i}" ${st.h.includes(i)?'':'checked'} ${fx?'disabled':''}> ${esc(l)}</label>`; }).join('')
+    + `<div class="cm-f"><button type="button" class="btn sm" data-reset title="Показати всі стовпчики й повернути початкові ширини">Початковий вигляд</button></div><div class="hint" style="padding:6px 4px 0;max-width:230px">Ширину стовпчика можна змінити, перетягнувши межу між заголовками.</div>`;
+  document.body.appendChild(m); const r = btn.getBoundingClientRect(); m.style.top = (r.bottom + 4) + 'px'; m.style.left = Math.max(8, Math.min(r.left, innerWidth - m.offsetWidth - 8)) + 'px';
+  m.addEventListener('change', ev=>{ const c = ev.target.closest('input[data-i]'); if(!c) return; const s = colwGet(key), i = Number(c.dataset.i);
+    s.h = s.h.filter(x=>x!==i); if(!c.checked) s.h.push(i); colwSet(key, s); colFit(tb); });
+  m.querySelector('[data-reset]').onclick = ()=>{ colwSet(key, null); colFit(tb); m.querySelectorAll('input[data-i]').forEach(c=>c.checked = true); };
+  setTimeout(()=>document.addEventListener('mousedown', colsMenuOut, true), 0); }
+/* ширина вікна чи бічного меню змінилась — перерахувати */
+(()=>{ let t = 0; const go = ()=>{ clearTimeout(t); t = setTimeout(colFitAll, 80); };
+  if(window.ResizeObserver){ const ro = new ResizeObserver(go); const v = document.getElementById('view'); if(v) ro.observe(v); }
+  window.addEventListener('resize', go); })();
 /* ===== build 45: «Онлайн продажі» → «Аналітика»: замовлення за платформами — виручка, середній чек, відмови, оплата, повернення, час до відправлення ===== */
 const n9Days = (a, b) => Math.round((new Date(b) - new Date(a)) / 864e5);
 function renderN9Anal(){ const per = S.n9aPer || 'm0'; const t = todayS(); const ym = d => d.slice(0,7);
@@ -2983,8 +3040,8 @@ function renderOrders(){ const D = S.data, f = isN9() ? S.f9 : S.f, n9 = isN9(),
     const first = (o.items||[])[0]; const more = (o.items||[]).length > 1 ? ` <span class="hint">+ ще ${(o.items||[]).length-1}</span>` : '';
     const needPn = !n9 && !o.cancel && pnDateOf(o) && !o.pn; const cr = n9 ? cretOf(o) : 0, ms = n9 ? mkStage(o) : null;
     return `<tr data-id="${o.id}" class="${o.cancel?'cx':''}"><td class="nw"><b>${esc(o.no)}</b></td><td class="nw" data-sv="${esc((o.date||'')+' '+(o.time||''))}">${fmtD(o.date)}${o.time?` <span class="hint">${esc(o.time)}</span>`:''}</td><td class="o-cu"><span class="ell" title="${esc(cu.name||'')}">${esc(cu.name||'—')}</span><div class="hint ell">${esc([o.platform, o.city].filter(Boolean).join(' · '))}${n9?' '+mkA(o):''}</div></td>
-      <td class="o-it"><div class="it1"><span class="ell" title="${esc(first ? first.name : '')}">${esc(first ? first.name : '')}</span>${more}${subBadge(o)}</div></td><td class="n">${first && first.price!=='' && first.price!=null ? priceS(first.price) : ''}</td><td class="n">${money(c.total)}</td>
-      <td class="nw">${o.payDate?fmtD(o.payDate):'<span class="hint">—</span>'}</td><td class="nw">${o.shipDate?fmtD(o.shipDate):'<span class="hint">—</span>'}${o.ttn?`<div class="ttn-l"><span class="hint">${esc(o.ttn)}</span>${npBadge(o)}</div>`:''}</td>
+      <td class="o-it"><div class="it1"><span class="ell" title="${esc(first ? first.name : '')}">${esc(first ? first.name : '')}</span>${more}${subBadge(o)}</div></td><td class="n">${money(c.total)}</td>
+      <td class="nw">${o.payDate?fmtD(o.payDate):'<span class="hint">—</span>'}</td><td class="nw">${o.shipDate?fmtD(o.shipDate):o.ttn?'':'<span class="hint">—</span>'}${o.ttn?`<div class="ttn-l"><span class="hint">${esc(o.ttn)}</span>${npBadge(o)}</div>`:''}</td>
       ${n9?`<td class="n">${cr?`<span class="warn">${money(cr)}</span>`:''}</td>`:`<td class="nw">${o.pn?esc(o.pn.no):needPn?'<span class="w-ic" title="Потрібно скласти податкову накладну">⚑ скласти</span>':''}</td>`}
       <td class="st-cell"><div class="stw">${ms?`<span class="st ${MK_CLS[ms.k]}" title="Статус замовлення на ${esc(ms.src)} (оновлюється з платформи)">${esc(ms.src)}: ${esc(ms.t)}</span><div class="hint" title="Стан в обліку програми: оплата й відвантаження">облік: ${st.t}</div>`:`<span class="st ${st.k}">${st.t}</span>`}${o.cancel&&o.reason?`<div class="hint">${esc(o.reason)}</div>`:''}${n9?mkBadge(o)+cbBadge(o)+mkFcBadge(o)+(cbCanQuick(o)?'<button class="btn sm cbq" data-cbq title="Замовлення оплачене: створити фіскальний чек Checkbox після підтвердження">Фіскалізувати</button>':''):''}</div></td>
       <td class="act"><button class="icon-btn doc-m" data-docm title="Документи: рахунок на оплату, видаткова накладна${n9?'':', податкова накладна'}">${DOC_SVG}</button></td></tr>`; }).join('');
@@ -2998,9 +3055,10 @@ function renderOrders(){ const D = S.data, f = isN9() ? S.f9 : S.f, n9 = isN9(),
   view().innerHTML = `<div class="panel o-bar"><div class="o-r1"><div class="o-act"><button class="btn primary" id="oNew">+ Нове замовлення</button>${nd?`<button class="btn" id="oDup" style="border-color:var(--warn,#d97706);color:var(--warn,#b45309)" title="Те саме замовлення внесено двічі (Prom / Rozetka / вручну і реалізація 1С): переглянути й об’єднати">Дублі: ${nd}</button>`:''}${n9 && !has1c()?'<button class="btn" id="oImp" title="Імпорт реалізацій і постачань з 1С (файли Excel)">Імпорт з 1С</button>':''}</div>
       ${sync?`<div class="o-sync">${sync}</div>`:''}</div>
       <div class="chips o-r2">${chip('work','У роботі')}${chip('inv','Чекають оплати')}${chip('paid','Відвантажити')}${chip('ship','Відвантажено без оплати')}${chip('done','Виконані')}${chip('cx','Скасовані')}${chip('all','Усі')}</div>
-      <div class="o-r3"><input class="inp" id="oQ" placeholder="Пошук: покупець, товар, ТТН…" value="${esc(f.q)}">${n9 ? mkFilterHtml(all, f) : ''}<select class="inp" id="oYear"><option value="">Усі роки</option>${years.map(y=>`<option ${f.year===y?'selected':''}>${y}</option>`).join('')}</select>${cbd?`<div class="o-cb"><span class="hint" id="oCbSh">${esc(cbShiftText())}</span>${cbd.shift && ['OPENED','CREATED','OPENING'].includes(cbd.shift.st)?'<button class="btn sm" id="oCbClose" title="Закрити зміну в Checkbox зараз (Z-звіт)">Закрити зміну</button>':''}</div>`:''}</div></div>
-    <div class="panel" style="padding:0"><div class="scroll">${list.length?`<table class="list cmp ord"><thead><tr><th>№</th><th>Дата</th><th>Покупець</th><th>Товар</th><th class="n">Ціна${VT(' з ПДВ')}</th><th class="n">Сума${VT(' з ПДВ')}</th><th>Оплата</th><th>Відвантаження</th>${n9?'<th class="n">Повернуто</th>':'<th>№ ПН</th>'}<th>Стан</th><th></th></tr></thead><tbody>${rows}</tbody>
-      <tfoot><tr><td colspan="5">Разом (без скасованих): ${list.filter(o=>!o.cancel).length} замовл.</td><td class="n">${money(tot)}</td><td colspan="5"></td></tr></tfoot></table>`:'<div class="empty">Замовлень за цим відбором немає.</div>'}</div></div>`;
+      <div class="o-r3"><button class="btn" id="oCols" title="Вибрати, які стовпчики показувати в таблиці (запам’ятовується)">Стовпчики</button><input class="inp" id="oQ" placeholder="Пошук: покупець, товар, ТТН…" value="${esc(f.q)}">${n9 ? mkFilterHtml(all, f) : ''}<select class="inp" id="oYear"><option value="">Усі роки</option>${years.map(y=>`<option ${f.year===y?'selected':''}>${y}</option>`).join('')}</select>${cbd?`<div class="o-cb"><span class="hint" id="oCbSh">${esc(cbShiftText())}</span>${cbd.shift && ['OPENED','CREATED','OPENING'].includes(cbd.shift.st)?'<button class="btn sm" id="oCbClose" title="Закрити зміну в Checkbox зараз (Z-звіт)">Закрити зміну</button>':''}</div>`:''}</div></div>
+    <div class="panel" style="padding:0"><div class="scroll">${list.length?`<table class="list cmp ord" data-fit="${n9?'ord9':'ordP'}"><thead><tr><th data-w="88">№</th><th data-w="114">Дата</th><th data-f=".2">Покупець</th><th data-f=".38" data-rest>Товар</th><th class="n" data-w="${n9?90:110}">Сума${VT(' з ПДВ')}</th><th data-w="84">Оплата</th><th data-f=".17">Відвантаження</th>${n9?'<th class="n" data-w="84">Повернуто</th>':'<th data-w="84">№ ПН</th>'}<th data-f=".25">Стан</th><th data-w="38"></th></tr></thead><tbody>${rows}</tbody>
+      <tfoot><tr><td colspan="4">Разом (без скасованих): ${list.filter(o=>!o.cancel).length} замовл.</td><td class="n">${money(tot)}</td><td colspan="5"></td></tr></tfoot></table>`:'<div class="empty">Замовлень за цим відбором немає.</div>'}</div></div>`;
+  colFitAll(); $('oCols').onclick = ()=>colsMenu($('oCols'), view().querySelector('table[data-fit]'));
   if($('oCbClose')) $('oCbClose').onclick = ()=>cbCloseShift($('oCbClose'));
   if($('oEp')) $('oEp').onclick = ()=>epRefreshBtn($('oEp'));
   if($('oProm')) $('oProm').onclick = ()=>promRefreshBtn($('oProm')); if($('oRz')) $('oRz').onclick = ()=>rzRefreshBtn($('oRz'));
@@ -3284,10 +3342,11 @@ function reportFileDialog(m){ openDlg(`<h3>Файл звіту для «Звіт
 function renderSupplies(){ const D = S.data, n9 = isN9(); const q = (S.supQ||'').toLowerCase();
   const list = D[K('supplies')].slice().sort((a,b)=>b.date.localeCompare(a.date) || String(b.no).localeCompare(String(a.no))).filter(s=>!q || [s.no, supName(s.supplierId), ...(s.items||[]).map(i=>i.name+' '+i.art)].join(' ').toLowerCase().includes(q));
   const retQ = sid => D[K('returns')].reduce((a,r)=>a + (r.items||[]).filter(i=>i.supplyId===sid).reduce((b,i)=>b+(Number(i.qty)||0),0), 0);
-  view().innerHTML = `<div class="panel"><div class="row"><button class="btn primary" id="sNew">+ Надходження</button>${n9 && !has1c()?'<button class="btn" id="sImp" title="Імпорт реалізацій і постачань з 1С (файли Excel)">Імпорт з 1С</button>':''}<span class="hint">Прихідні накладні постачальників${n9?' розділу «Онлайн продажі»':' (ціни з ПДВ)'}.</span><span class="sp"></span><input class="inp" id="sQ" placeholder="Пошук: №, постачальник, товар" value="${esc(S.supQ||'')}" style="width:240px"></div></div>
-    <div class="panel" style="padding:0"><div class="scroll">${list.length?`<table class="list cmp sup"><thead><tr><th>Дата</th><th>№ накладної</th><th>Постачальник</th><th>Товари</th><th class="n">Сума з ПДВ</th><th>Замовлення</th><th>Повернення</th></tr></thead><tbody>
+  view().innerHTML = `<div class="panel"><div class="row"><button class="btn primary" id="sNew">+ Надходження</button>${n9 && !has1c()?'<button class="btn" id="sImp" title="Імпорт реалізацій і постачань з 1С (файли Excel)">Імпорт з 1С</button>':''}<span class="hint">Прихідні накладні постачальників${n9?' розділу «Онлайн продажі»':' (ціни з ПДВ)'}.</span><span class="sp"></span><button class="btn" id="sCols" title="Вибрати, які стовпчики показувати в таблиці (запам’ятовується)">Стовпчики</button><input class="inp" id="sQ" placeholder="Пошук: №, постачальник, товар" value="${esc(S.supQ||'')}" style="width:240px"></div></div>
+    <div class="panel" style="padding:0"><div class="scroll">${list.length?`<table class="list cmp sup" data-fit="${n9?'sup9':'supP'}"><thead><tr><th data-w="96">Дата</th><th data-w="112">№ накладної</th><th data-f=".3">Постачальник</th><th data-f=".5" data-rest>Товари</th><th class="n" data-w="110">Сума з ПДВ</th><th data-f=".2">Замовлення</th><th data-w="96">Повернення</th></tr></thead><tbody>
     ${list.map(s=>{ const sum = (s.items||[]).reduce((a,i)=>a+r2((Number(i.qty)||0)*(Number(i.price)||0)),0); const o = orderBy(s.orderId); const rq = retQ(s.id);
-      return `<tr data-id="${s.id}"><td class="nw">${fmtD(s.date)}</td><td class="nw"><b>${esc(s.no)}</b></td><td class="s-su"><span class="ell" title="${esc(supName(s.supplierId))}">${esc(supName(s.supplierId))}</span></td><td class="s-it"><div class="it1"><span class="ell" title="${esc((s.items||[])[0]?s.items[0].name:'')}">${esc((s.items||[])[0]?s.items[0].name:'')}</span>${(s.items||[]).length>1?` <span class="hint">+ ще ${s.items.length-1}</span>`:''}</div></td><td class="n">${money(n9 ? supSum9(s) : sum)}${n9 && s.net ? '<div class="hint">ціни без ПДВ</div>' : ''}</td><td class="nw">${o?'№ '+esc(o.no)+' · '+esc(custName(o.customerId)):'<span class="hint">—</span>'}<button class="btn sm" data-dup style="margin-left:10px" title="Нове надходження з тим самим постачальником, товарами, кількістю й цінами (дата — сьогодні, номер новий). Перевірте й збережіть">Дублювати</button></td><td>${rq?`<span class="warn">${qtyS(rq)} од.</span>`:''}</td></tr>`; }).join('')}</tbody></table>`:'<div class="empty">Надходжень ще немає.</div>'}</div></div>`;
+      return `<tr data-id="${s.id}"><td class="nw">${fmtD(s.date)}</td><td class="nw"><b>${esc(s.no)}</b></td><td class="s-su"><span class="ell" title="${esc(supName(s.supplierId))}">${esc(supName(s.supplierId))}</span></td><td class="s-it"><div class="it1"><span class="ell" title="${esc((s.items||[])[0]?s.items[0].name:'')}">${esc((s.items||[])[0]?s.items[0].name:'')}</span>${(s.items||[]).length>1?` <span class="hint">+ ще ${s.items.length-1}</span>`:''}</div></td><td class="n">${money(n9 ? supSum9(s) : sum)}${n9 && s.net ? '<div class="hint">ціни без ПДВ</div>' : ''}</td><td><div class="it1">${o?`<span class="ell" title="${esc('№ '+o.no+' · '+custName(o.customerId))}">№ ${esc(o.no)} · ${esc(custName(o.customerId))}</span>`:'<span class="hint">—</span>'}<button class="btn sm" data-dup title="Нове надходження з тим самим постачальником, товарами, кількістю й цінами (дата — сьогодні, номер новий). Перевірте й збережіть">Дублювати</button></div></td><td>${rq?`<span class="warn">${qtyS(rq)} од.</span>`:''}</td></tr>`; }).join('')}</tbody></table>`:'<div class="empty">Надходжень ще немає.</div>'}</div></div>`;
+  colFitAll(); $('sCols').onclick = ()=>colsMenu($('sCols'), view().querySelector('table[data-fit]'));
   $('sNew').onclick = ()=>supplyDialog(null); if($('sImp')) $('sImp').onclick = imp1cDialog;
   $('sQ').oninput = ev=>{ S.supQ = ev.target.value; clearTimeout(S.qT); S.qT = setTimeout(()=>{ renderSupplies(); const i = $('sQ'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 300); };
   view().querySelectorAll('tr[data-id]').forEach(tr=>tr.onclick = ev=>{ const s = D[K('supplies')].find(s=>s.id===tr.dataset.id); if(ev.target.closest('[data-dup]')){ ev.stopPropagation(); return supDup(s); } supplyDialog(s); }); }
@@ -4249,7 +4308,10 @@ const HELP = [
   <li>Усі позначені записи власник бачить у «Налаштування» → «На видалення»: напрямок, розділ, запис, дата, контрагент, сума, хто і коли позначив. «Скасувати позначку» повертає запис на місце, «Видалити остаточно» видаляє його. Іншим користувачам цього розділу в меню не видно: якщо запис позначено помилково, попросіть власника скасувати позначку.</li>
   <li>Без хмари (файл на комп’ютері) користувач вважається власником.</li></ol>`},
  {id:'keys', t:'Гарячі клавіші', h:`<ul><li><b>Alt+↓</b> (Alt і стрілка вниз) у полі з підбором зі списку (Платформа, Покупець, Область, Перевізник, Причина скасування, Товар тощо) відкриває список варіантів. Біля назви такого поля стоїть значок «Alt+↓», а підказка з’являється й під час наведення на поле. З поля «Платформа» прибрано варіанти «офіс» і «IZI.UA»: у старих замовленнях вони лишаються як були.</li><li><b>Alt+1</b> відкриває нову картку на поточній вкладці: нове замовлення, надходження, повернення постачальнику, повернення від покупця, списання, товар, покупця чи постачальника (те саме, що головна кнопка «+ …» угорі вкладки; на ній є позначка «Alt+1»).</li><li><b>Enter</b> у відкритій картці зберігає її (те саме, що кнопка «Зберегти» з позначкою «Enter»). Enter не зберігає, якщо курсор у полі з підбором зі списку (назва товару, постачальник, замовлення): там Enter вибирає варіант. Перейдіть в інше поле (кількість, ціна, № накладної) і натисніть Enter. Також Enter не спрацьовує на кнопках, прапорцях і в багаторядкових полях.</li><li>На телефоні позначки клавіш не показуються.</li></ul>`},
- {id:'sort', t:'Сортування і фільтри в таблицях', h:`<ul><li><b>Компактні списки «Замовлення» і «Надходження».</b> Кожне замовлення чи надходження займає вузький рядок, а рядки через один підсвічено світло-блакитним, щоб їх легко було розрізнити; рядок під мишею підсвічується яскравіше. Дата й час стоять в одному рядку. Довгі назви покупця, постачальника й товару скорочуються до одного рядка з «…»: наведіть мишу на назву, і з’явиться повна назва. Статус маркетплейсу, «облік: …», позначки Нової пошти, чека й кнопка «Фіскалізувати» стоять поруч, а не одне під одним. Сортування, фільтри й пошук працюють за повними назвами.</li><li>У кожній таблиці-списку (замовлення, надходження, повернення, списання, залишки, рух товару, товари, покупці, постачальники) можна <b>сортувати</b>: натисніть на заголовок колонки — за зростанням (▲), ще раз — за спаданням (▼), утретє — сортування вимикається. Дати сортуються за датою, суми й кількості — як числа.</li>
+ {id:'sort', t:'Сортування і фільтри в таблицях', h:`<ul><li><b>Компактні списки «Замовлення» і «Надходження».</b> Кожне замовлення чи надходження займає вузький рядок, а рядки через один підсвічено світло-блакитним, щоб їх легко було розрізнити; рядок під мишею підсвічується яскравіше. Дата й час стоять в одному рядку. Довгі назви покупця, постачальника й товару скорочуються до одного рядка з «…»: наведіть мишу на назву, і з’явиться повна назва. Статус маркетплейсу, «облік: …», позначки Нової пошти, чека й кнопка «Фіскалізувати» стоять поруч, а не одне під одним. Сортування, фільтри й пошук працюють за повними назвами.</li>
+  <li><b>Таблиця вміщується в ширину вікна</b> («Замовлення» і «Надходження»): ширина стовпчиків підбирається під екран, тож прокрутки вбік немає і вся інформація перед очима. Коли змінюється розмір вікна або ховається бічне меню, ширини перераховуються самі. Колонки «Ціна» в обох списках немає: видно суму замовлення чи накладної, ціни кожного товару є у вікні документа.</li>
+  <li><b>Ширина стовпчика вручну.</b> Наведіть мишу на праву межу заголовка стовпчика (курсор стане ↔) і потягніть: стовпчик стане ширшим чи вужчим за рахунок сусіднього праворуч, загальна ширина таблиці не зміниться. Подвійний клік по межі повертає початкові ширини. Ширини запам’ятовуються на цьому пристрої й браузері окремо для кожної таблиці.</li>
+  <li><b>Приховати стовпчики.</b> Кнопка <b>«Стовпчики»</b> над таблицею відкриває перелік стовпчиків: зніміть галочку, і стовпчик зникне, а його місце займуть інші (насамперед «Товар»). «Товар» видно завжди. «Початковий вигляд» показує всі стовпчики й повертає початкові ширини. Вибір запам’ятовується, як і ширини. Якщо перед тим, як сховати стовпчик, у його фільтрі було щось уписано, цей фільтр діє далі: над таблицею буде напис «Показано … з …» і кнопка «Скинути фільтри таблиці». Пошук над таблицею, як і раніше, шукає за всім замовленням.</li><li>У кожній таблиці-списку (замовлення, надходження, повернення, списання, залишки, рух товару, товари, покупці, постачальники) можна <b>сортувати</b>: натисніть на заголовок колонки — за зростанням (▲), ще раз — за спаданням (▼), утретє — сортування вимикається. Дати сортуються за датою, суми й кількості — як числа.</li>
   <li>Під заголовками є рядок <b>фільтрів</b>: введіть текст у поле над колонкою, і в таблиці залишаться лише рядки, де в цій колонці є цей текст (без різниці у великих і малих літерах). Можна заповнити кілька полів одразу. Над таблицею з’являється напис «Показано N з M» і кнопка «Скинути фільтри таблиці». Підсумок унизу таблиці рахує всі рядки відбору вкладки (без фільтрів у заголовку), тому під час фільтрування він блідий.</li>
   <li>Сортування і фільтри пам’ятаються для кожної вкладки, поки сторінку не перезавантажено. Вони працюють разом із пошуком і відборами над таблицею.</li></ul>`},
  {id:'refs', t:'Довідники', h:`<ul><li><b>Телефони.</b> Номер телефону в замовленні, картці покупця й постачальника програма сама записує у форматі +38 050 111 2233, коли ви виходите з поля: можна ввести 0501112233, 501112233 чи 380501112233. Кілька номерів пишіть через кому. Якщо цифр не 10 (без +38), поле і клітинка в списку покупців чи постачальників підсвічуються червоним: перевірте номер. Так само форматуються телефони із замовлень Prom і всі вже збережені номери.</li><li><b>Перевірка дублікатів товару.</b> У вікні товару програма під час введення перевіряє, чи немає вже такого товару. Артикул порівнюється без різниці у великих і малих літерах та пробілах: якщо такий артикул уже є, з’являється червоне попередження з кнопкою «Відкрити наявний», і зберегти дублікат не можна. Назва порівнюється без регістру, зайвих пробілів, лапок і артикула в дужках у кінці: якщо товар з такою назвою вже є під іншим артикулом, з’являється попередження; якщо це справді інший товар, натисніть «Зберегти» ще раз. Товари, які програма сама додає з рядків замовлень і надходжень, теж не дублюються, якщо артикул відрізняється лише регістром чи пробілами.</li>
@@ -4415,7 +4477,7 @@ const HELP_KW = {
  chlog:'історія, хто змінив, журнал, лог, відпрацьовані дні, години працівника',
  trash:'видалити, кошик, на видалення, підтвердити видалення, відновити',
  keys:'гарячі клавіші, клавіатура, комбінації, швидко, ctrl',
- sort:'сортування, фільтр, пошук у таблиці, впорядкувати, стовпець, компактний список, вузькі рядки, смуга, підсвітка рядків, блакитні рядки, обрізана назва, три крапки',
+ sort:'сортування, фільтр, пошук у таблиці, впорядкувати, стовпець, компактний список, вузькі рядки, смуга, підсвітка рядків, блакитні рядки, обрізана назва, три крапки, ширина стовпчика, розширити колонку, приховати стовпчик, сховати колонку, стовпчики, прокрутка вбік, горизонтальна прокрутка, не вміщується',
  refs:'довідники, товари, покупці, постачальники, артикул, ціна',
  settings:'реквізити, фоп, iban, рахунок, єдрпоу, іпн, адреса'
 };
