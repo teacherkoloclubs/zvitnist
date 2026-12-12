@@ -842,7 +842,7 @@ details.inc-warn[open]>summary{margin-bottom:4px}
 .pan-mk-t .pan-del{padding:3px 7px}
 .pan-mk-f{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-top:auto;padding-top:8px}
 .pan-mk-f .hint{margin:0;font-size:12px}.pan-res{font-weight:700;color:var(--pb);font-size:15px;white-space:nowrap}
-.pan-sn td{padding:3px 10px}.pan-sn .pan-q{width:90px}.pan-sn .pan-nm{min-width:280px;width:100%}.pan-sn tr.pan-on td{background:#f6ead9;font-weight:600}.pan-ordl{max-width:640px}.pan-sn td.pan-prev{text-align:right;color:#5b3417;white-space:nowrap;font-weight:600}.pan-sn td.pan-none{color:#b9a58f;font-weight:400}.pan-sn td.pan-miss{color:#b45309}.pan-sn td.pan-miss small{font-weight:400;font-size:11px}.pan-sn2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}@media (max-width:1100px){.pan-sn2{grid-template-columns:minmax(0,1fr)}}.pan-sn-fit{table-layout:fixed;width:100%}.pan-sn-fit td{padding:3px 6px}.pan-sn-fit td:nth-child(2){overflow-wrap:anywhere}.pan-sn-fit td:first-child{white-space:nowrap;color:#8a6a4f}.pan-sn-fit .pan-c-n{width:40px}.pan-sn-fit .pan-c-q{width:92px}.pan-sn-fit .pan-c-p{width:92px;text-align:right}.pan-sn-fit .pan-q{width:100%;max-width:80px}
+.pan-sn td{padding:3px 10px}.pan-sn .pan-q{width:90px}.pan-sn .pan-nm{min-width:280px;width:100%}.pan-sn tr.pan-on td{background:#f6ead9;font-weight:600}.pan-ordl{max-width:640px}.pan-sn td.pan-prev{text-align:center;color:#5b3417;white-space:nowrap;font-weight:600}.pan-sn td.pan-none{color:#b9a58f;font-weight:400}.pan-sn td.pan-miss{color:#b45309}.pan-sn td.pan-miss small{font-weight:400;font-size:11px}.pan-sn2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}@media (max-width:1100px){.pan-sn2{grid-template-columns:minmax(0,1fr)}}.pan-sn-fit{table-layout:fixed;width:100%}.pan-sn-fit td{padding:3px 6px}.pan-sn-fit td:nth-child(2){overflow-wrap:anywhere}.pan-sn-fit td:first-child{white-space:nowrap;color:#8a6a4f}.pan-sn-fit .pan-c-n{width:40px}.pan-sn-fit .pan-c-q{width:92px}.pan-sn-fit .pan-c-p{width:92px;text-align:center}.pan-sn-fit .pan-q{width:100%;max-width:80px}
 .pan-ord{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px;margin-top:10px}
 .pan-rc td.pos{color:#1f6b2a}.pan-rc input[data-rcf=name]{min-width:260px;width:100%}
 .pan-cash{display:grid;grid-template-columns:minmax(260px,380px) 1fr;gap:12px;align-items:start}
@@ -914,7 +914,7 @@ body:has(#hkTb) .to-top{display:none}
 <script>
 /* власний код сторінки без вбудованих даних: для «Зберегти файл з даними» */
 /* номер збірки програми: якщо в браузері вже працювала новіша, попереджаємо про стару копію файлу */
-const APP_BUILD = 307;
+const APP_BUILD = 308;
 const APP_OLD = (()=>{ try{ const b = +localStorage.getItem('grafik-build') || 0; if(b > APP_BUILD) return true; localStorage.setItem('grafik-build', String(APP_BUILD)); }catch(e){} return false; })();
 const ZV_TAG = '<scr'+'ipt id="zvData" type="application/json">', ZV_END = '</scr'+'ipt>';
 const APP_SRC = (()=>{ const h = '<!DOCTYPE html>\n' + document.documentElement.outerHTML; const a = h.indexOf(ZV_TAG); if(a<0) return h;
