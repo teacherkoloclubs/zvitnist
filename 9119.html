@@ -470,6 +470,10 @@ body:has(#hkTb) .to-top{display:none}
 .sup-per{display:inline-flex;align-items:center;gap:6px;padding:2px 6px;border-radius:8px;font-size:13px;color:var(--muted,#64748b)}
 .sup-per input[type=date]{width:136px}
 .sup-per.on{background:#eef2ff;color:#3730a3;font-weight:600}
+/* build 91: «Звіт з постачання» */
+.dp table.sr tr.sr-sup td{background:#e8ecf5;font-size:12.5px}
+.dp table.sr tr.sr-inv td{background:#f6f7fb}
+.dp table.sr tr.sr-tot td{background:#eef2ff}
 </style>
 <script src="config.js"></script><script src="supabase.js"></script><script>window.ZV_CLOUD_APP = {app:'z9119', title:'Постачання та замовлення', zipPrefix:'Онлайн 9119 копія', zipDir:'data-9119', other:{href:'index.html', title:'Звітність'}, bkDir:'backup-9119', prevKey:'z9119-data-prev', lsKey:'z9119-data',
    norm:d => normData(d), isEmpty:D => !((D.orders||[]).length || (D.products||[]).length),
@@ -496,7 +500,7 @@ body:has(#hkTb) .to-top{display:none}
 <script>
 "use strict";
 /* ============ Постачання та замовлення (раніше «Онлайн-замовлення 9119»): облік замовлень з ПДВ (ФОП КВВ) ============ */
-const APP_BUILD = 90;
+const APP_BUILD = 91;
 const APP_NAME = 'Постачання та замовлення';
 const LS_KEY = 'z9119-data', IDB_NAME = 'z9119';
 const DATA_ROOT = 'data-9119', BK_ROOT = 'backup-9119', BK_KEEP = 30;
@@ -3362,16 +3366,53 @@ function renderSupplies(){ const D = S.data, n9 = isN9(); const q = (S.supQ||'')
   const inPer = s => { const d = String(s.date||''); return R ? d>=R.from && d<=R.to : mKey(d)===k; };
   const list = D[K('supplies')].filter(inPer).sort((a,b)=>b.date.localeCompare(a.date) || String(b.no).localeCompare(String(a.no))).filter(s=>!q || [s.no, supName(s.supplierId), ...(s.items||[]).map(i=>i.name+' '+i.art)].join(' ').toLowerCase().includes(q));
   const retQ = sid => D[K('returns')].reduce((a,r)=>a + (r.items||[]).filter(i=>i.supplyId===sid).reduce((b,i)=>b+(Number(i.qty)||0),0), 0);
-  view().innerHTML = `<div class="panel"><div class="row"><button class="btn primary" id="sNew">+ Надходження</button>${n9 && !has1c()?'<button class="btn" id="sImp" title="Імпорт реалізацій і постачань з 1С (файли Excel)">Імпорт з 1С</button>':''}<span class="hint">Прихідні накладні постачальників${n9?' розділу «Онлайн продажі»':' (ціни з ПДВ)'}.</span><span class="sp"></span><span class="sup-per${R?' on':''}" title="Показати надходження за довільний період. Без вибраного періоду — поточний місяць. ✕ — повернутися до поточного місяця"><span>Період з</span><input type="date" class="inp" id="sFrom" value="${esc(R?F.from||'':mb[0])}"><span>по</span><input type="date" class="inp" id="sTo" value="${esc(R?F.to||'':mb[1])}">${R?'<button class="btn sm" id="sPerX" title="Скинути період — показувати надходження за поточний місяць">✕</button>':''}<span class="tag" title="Надходжень ${R?'за '+esc(supRangeTitle(R)):'за '+esc(monthTitle(k))}">${list.length}</span></span><button class="btn" id="sCols" title="Вибрати, які стовпчики показувати в таблиці (запам’ятовується)">Стовпчики</button><input class="inp" id="sQ" placeholder="Пошук: №, постачальник, товар" value="${esc(S.supQ||'')}" style="width:240px"></div></div>
+  view().innerHTML = `<div class="panel"><div class="row"><button class="btn primary" id="sNew">+ Надходження</button>${n9 && !has1c()?'<button class="btn" id="sImp" title="Імпорт реалізацій і постачань з 1С (файли Excel)">Імпорт з 1С</button>':''}<span class="hint">Прихідні накладні постачальників${n9?' розділу «Онлайн продажі»':' (ціни з ПДВ)'}.</span><span class="sp"></span><span class="sup-per${R?' on':''}" title="Показати надходження за довільний період. Без вибраного періоду — поточний місяць. ✕ — повернутися до поточного місяця"><span>Період з</span><input type="date" class="inp" id="sFrom" value="${esc(R?F.from||'':mb[0])}"><span>по</span><input type="date" class="inp" id="sTo" value="${esc(R?F.to||'':mb[1])}">${R?'<button class="btn sm" id="sPerX" title="Скинути період — показувати надходження за поточний місяць">✕</button>':''}<span class="tag" title="Надходжень ${R?'за '+esc(supRangeTitle(R)):'за '+esc(monthTitle(k))}">${list.length}</span></span><button class="btn" id="sRep" title="Звіт з постачання за період по одному чи кількох постачальниках: постачальник → дата → № накладної → товари → всього">Звіт з постачання</button><button class="btn" id="sCols" title="Вибрати, які стовпчики показувати в таблиці (запам’ятовується)">Стовпчики</button><input class="inp" id="sQ" placeholder="Пошук: №, постачальник, товар" value="${esc(S.supQ||'')}" style="width:240px"></div></div>
     <div class="panel" style="padding:0"><div class="scroll">${list.length?`<table class="list cmp sup" data-fit="${n9?'sup9':'supP'}"><thead><tr><th data-w="96">Дата</th><th data-w="112">№ накладної</th><th data-f=".3" data-rest2>Постачальник</th><th data-f=".5" data-rest>Товари</th><th class="n" data-w="110">Сума з ПДВ</th><th data-f=".2">Замовлення</th><th data-w="96">Повернення</th></tr></thead><tbody>
     ${list.map(s=>{ const sum = (s.items||[]).reduce((a,i)=>a+r2((Number(i.qty)||0)*(Number(i.price)||0)),0); const o = orderBy(s.orderId); const rq = retQ(s.id);
       return `<tr data-id="${s.id}"><td class="nw">${fmtD(s.date)}</td><td class="nw"><b>${esc(s.no)}</b></td><td class="s-su"><span class="ell" title="${esc(supName(s.supplierId))}">${esc(supName(s.supplierId))}</span></td><td class="s-it"><div class="it1"><span class="ell" title="${esc((s.items||[])[0]?s.items[0].name:'')}">${esc((s.items||[])[0]?s.items[0].name:'')}</span>${(s.items||[]).length>1?` <span class="hint">+ ще ${s.items.length-1}</span>`:''}</div></td><td class="n">${money(n9 ? supSum9(s) : sum)}${n9 && s.net ? '<div class="hint">ціни без ПДВ</div>' : ''}</td><td><div class="it1">${o?`<span class="ell" title="${esc('№ '+o.no+' · '+custName(o.customerId))}">№ ${esc(o.no)} · ${esc(custName(o.customerId))}</span>`:'<span class="hint">—</span>'}<button class="btn sm" data-dup title="Нове надходження з тим самим постачальником, товарами, кількістю й цінами (дата — сьогодні, номер новий). Перевірте й збережіть">Дублювати</button></div></td><td>${rq?`<span class="warn">${qtyS(rq)} од.</span>`:''}</td></tr>`; }).join('')}</tbody></table>`:`<div class="empty">${D[K('supplies')].length?(q?'Нічого не знайдено ':'Немає надходжень ')+(R?'за '+esc(supRangeTitle(R)):'за '+esc(monthTitle(k)))+'. Змініть період угорі.':'Надходжень ще немає.'}</div>`}</div></div>`;
   colFitAll(); $('sCols').onclick = ()=>colsMenu($('sCols'), view().querySelector('table[data-fit]'));
   ['sFrom','sTo'].forEach(id=>$(id).onchange = ()=>{ F.from = $('sFrom').value; F.to = $('sTo').value; if(F.from===mb[0] && F.to===mb[1]) F.from = F.to = ''; renderSupplies(); });
   if($('sPerX')) $('sPerX').onclick = ()=>{ F.from = F.to = ''; renderSupplies(); };
+  $('sRep').onclick = ()=>supRepDialog(R ? [R.a, R.b] : mb);
   $('sNew').onclick = ()=>supplyDialog(null); if($('sImp')) $('sImp').onclick = imp1cDialog;
   $('sQ').oninput = ev=>{ S.supQ = ev.target.value; clearTimeout(S.qT); S.qT = setTimeout(()=>{ renderSupplies(); const i = $('sQ'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 300); };
   view().querySelectorAll('tr[data-id]').forEach(tr=>tr.onclick = ev=>{ const s = D[K('supplies')].find(s=>s.id===tr.dataset.id); if(ev.target.closest('[data-dup]')){ ev.stopPropagation(); return supDup(s); } supplyDialog(s); }); }
+/* build 91: «Звіт з постачання» — період, один або кілька постачальників; форма: постачальник → дата → № накладної → товари → всього по постачальнику */
+const supInvSum = s => isN9() ? supSum9(s) : (s.items||[]).reduce((a,i)=>a+r2((Number(i.qty)||0)*(Number(i.price)||0)),0);
+function supRepDialog(per){ const D = S.data, SL = D[K('supplies')];
+  const used = new Set(SL.map(s=>s.supplierId)); const sups = D.suppliers.filter(v=>used.has(v.id)).sort((a,b)=>a.name.localeCompare(b.name,'uk'));
+  openDlg(`<h3>Звіт з постачання</h3><p class="hint" style="margin:-4px 0 10px">Розділ «${isN9()?'Онлайн продажі':'Продажі з ПДВ'}». Виберіть період і постачальників (одного або кількох) і натисніть «Сформувати».</p>
+    <div class="fields"><label>Період з<input type="date" id="srFrom" value="${esc(per[0]||'')}"></label><label>по<input type="date" id="srTo" value="${esc(per[1]||'')}"></label></div>
+    <div class="row" style="margin:10px 0 6px;gap:8px"><b>Постачальники</b><span class="hint" id="srCnt"></span><span class="sp"></span><input class="inp" id="srQ" placeholder="Пошук постачальника" style="width:200px"><button type="button" class="btn sm" id="srAll">Вибрати всіх</button><button type="button" class="btn sm" id="srNone">Зняти всі</button></div>
+    <div id="srList" style="max-height:300px;overflow:auto;border:1px solid var(--line,#e2e8f0);border-radius:8px;padding:6px 10px">${sups.length?sups.map(v=>`<label class="sr-it" style="display:flex;gap:8px;align-items:center;padding:3px 0;font-weight:400;flex-direction:row"><input type="checkbox" value="${v.id}" style="width:auto"><span>${esc(v.name)}</span><span class="hint">${SL.filter(s=>s.supplierId===v.id).length} накл.</span></label>`).join(''):'<div class="hint">Надходжень ще немає.</div>'}</div>
+    <p class="hint" id="srMsg" style="min-height:1.2em;margin:6px 0 0"></p>
+    <div class="actions"><div class="l"></div><button type="button" class="btn" id="srC">Закрити</button><button type="button" class="btn primary" id="srGo">Сформувати</button></div>`);
+  const boxes = () => [...$('srList').querySelectorAll('input[type=checkbox]')]; const cnt = ()=>{ $('srCnt').textContent = `вибрано ${boxes().filter(b=>b.checked).length} з ${sups.length}`; };
+  boxes().forEach(b=>b.onchange = cnt); cnt();
+  $('srQ').oninput = ()=>{ const q = $('srQ').value.trim().toLowerCase(); $('srList').querySelectorAll('.sr-it').forEach(l=>{ l.style.display = !q || l.textContent.toLowerCase().includes(q) ? 'flex' : 'none'; }); };
+  const vis = () => boxes().filter(b=>b.closest('.sr-it').style.display!=='none');
+  $('srAll').onclick = ()=>{ vis().forEach(b=>b.checked = true); cnt(); }; $('srNone').onclick = ()=>{ vis().forEach(b=>b.checked = false); cnt(); };
+  $('srC').onclick = ()=>$('dlg').close();
+  $('srGo').onclick = ()=>{ const ids = boxes().filter(b=>b.checked).map(b=>b.value); if(!ids.length){ $('srMsg').innerHTML = '<span class="warn">Виберіть хоча б одного постачальника.</span>'; return; }
+    const R = supRange({from:$('srFrom').value, to:$('srTo').value}) || {from:'0000-00-00', to:'9999-12-31', a:'', b:''};
+    const list = SL.filter(s=>ids.includes(s.supplierId) && String(s.date||'')>=R.from && String(s.date||'')<=R.to);
+    if(!list.length){ $('srMsg').innerHTML = '<span class="warn">За цей період у вибраних постачальників надходжень немає.</span>'; return; }
+    $('dlg').close(); const pt = R.a||R.b ? supRangeTitle(R) : 'весь час';
+    openDoc({title:'Звіт з постачання', filename:`Звіт з постачання ${pt.replace(/[^\dа-яіїєґa-z.–\- ]/gi,'')}`, build:()=>supRepHtml(list, ids, pt)}); }; }
+function supRepHtml(list, ids, pt){ const s0 = SEL(); let all = 0, body = '';
+  const sups = ids.map(id=>({id, name:supName(id)})).filter(v=>list.some(s=>s.supplierId===v.id)).sort((a,b)=>a.name.localeCompare(b.name,'uk'));
+  sups.forEach(v=>{ const inv = list.filter(s=>s.supplierId===v.id).sort((a,b)=>String(a.date).localeCompare(String(b.date)) || String(a.no).localeCompare(String(b.no), 'uk', {numeric:true})); let tv = 0;
+    body += `<tr class="sr-sup"><td colspan="5"><b>${esc(v.name)}</b></td></tr>`;
+    inv.forEach(s=>{ const t = supInvSum(s); tv += t; const its = (s.items||[]).filter(i=>i.name||i.art);
+      body += `<tr class="sr-inv"><td colspan="4">${fmtD(s.date)} · накладна № ${esc(s.no||'—')}${s.net && isN9()?' <i>(ціни без ПДВ, сума накладної з ПДВ)</i>':''}</td><td class="n"><i>${money(t)}</i></td></tr>`;
+      body += its.map(i=>`<tr><td style="padding-left:22px">${esc(i.name||'')}${i.art?` <span style="color:#555">(${esc(i.art)})</span>`:''}</td><td class="n">${qtyS(i.qty)}</td><td class="c">${esc(i.unit||'шт')}</td><td class="n">${priceS(i.price)}</td><td class="n">${money(r2((Number(i.qty)||0)*(Number(i.price)||0)))}</td></tr>`).join('');
+      if(s.net && isN9()){ const b = its.reduce((a,i)=>a+r2((Number(i.qty)||0)*(Number(i.price)||0)),0); body += `<tr><td colspan="4" style="padding-left:22px">ПДВ 20%</td><td class="n">${money(r2(t-b))}</td></tr>`; } });
+    tv = r2(tv); all += tv; body += `<tr class="sr-tot"><td colspan="4"><b>Всього по постачальнику ${esc(v.name)}</b> (накладних: ${inv.length})</td><td class="n"><b>${money(tv)}</b></td></tr>`; });
+  all = r2(all);
+  return `<div class="pg"><div class="ttl">Звіт з постачання</div><div class="sub">${esc(s0.name||'')}${s0.name?' · ':''}розділ «${isN9()?'Онлайн продажі':'Продажі з ПДВ'}» · за ${esc(pt)}</div>
+    <table class="t sr"><thead><tr><th>Постачальник / дата, № накладної / товар</th><th style="width:64px">Кількість</th><th style="width:36px">Од.</th><th style="width:76px">Ціна</th><th style="width:90px">Сума</th></tr></thead><tbody>${body}</tbody>
+    ${sups.length>1?`<tfoot><tr class="sr-tot"><td colspan="4"><b>Всього по ${sups.length} постачальниках</b></td><td class="n"><b>${money(all)}</b></td></tr></tfoot>`:''}</table>
+    <div class="sub" style="text-align:left;margin-top:8px">Сформовано ${fmtD(todayS())}. Суми — за накладними${isN9()?' з ПДВ':' (ціни з ПДВ)'}.</div></div>`; }
 /* build 64: «Дублювати» — нове надходження з тими самими постачальником, товарами, кількістю й цінами; дата сьогодні, номер новий, без прив’язки до замовлення */
 function supDup(src){ if(!src) return; supplyDialog(null, null, {dup:src, title:`Нове надходження — копія № ${src.no} від ${fmtD(src.date)}`, hint:'Скопійовано постачальника, товари, кількість і ціни. Дата — сьогодні, номер поставиться сам (або впишіть номер накладної). Перевірте й натисніть «Зберегти».', supplierId:src.supplierId, note:src.note||'', items:(src.items||[]).filter(i=>i.name||i.art).map(i=>({art:i.art, name:i.name, unit:i.unit, qty:i.qty, price:i.price}))}); }
 function supOptions(sel){ return S.data.suppliers.slice().sort((a,b)=>a.name.localeCompare(b.name,'uk')).map(s=>`<option value="${s.id}" ${s.id===sel?'selected':''}>${esc(s.name)}${s.code?' · '+esc(s.code):''}</option>`).join(''); }
@@ -4304,6 +4345,7 @@ const HELP = [
   <li>Для замовлень, перенесених з Excel, номер ПН відновлено за датою оплати (позначка «з Excel»).</li></ol>`},
  {id:'supplies', t:'Надходження', h:`<ol><li>Вкладка «Надходження» — прихідні накладні постачальників. Натисніть «+ Надходження», вкажіть дату, номер, постачальника і товари з цінами <b>з ПДВ</b>.</li>
   <li><b>Період «з … по …».</b> Список надходжень показує <b>поточний місяць</b>: у полях «Період з» і «по» на панелі вгорі видно його межі. Щоб побачити інший проміжок, змініть одну чи обидві дати: поле підсвітиться, біля нього з’явиться кількість надходжень за період і кнопка <b>✕</b>, яка повертає до поточного місяця. Можна вказати лише «з» (від цієї дати й далі) або лише «по» (усі до цієї дати); якщо дати переплутано, програма поміняє їх місцями. Пошук і фільтри в заголовку таблиці шукають у межах вибраного періоду. Так само працює «Надходження» в розділах «Продажі з ПДВ» і «Онлайн продажі».</li>
+  <li><b>Звіт з постачання.</b> Кнопка <b>«Звіт з постачання»</b> на панелі «Надходження» відкриває вікно: вкажіть період «з … по …» (спочатку стоїть той, що вибрано у списку) і позначте одного або кількох постачальників (є пошук і кнопки «Вибрати всіх» / «Зняти всі»; у списку лише постачальники, від яких були надходження). «Сформувати» відкриває форму для друку чи PDF: для кожного постачальника — накладні за датою з номером і сумою накладної, під кожною товари (найменування, кількість, одиниця, ціна, сума), далі рядок <b>«Всього по постачальнику»</b>; якщо вибрано кількох постачальників, унизу загальний підсумок. Для накладних з позначкою «ціни без ПДВ» окремо показано ПДВ 20 %, а сума накладної — з ПДВ, як у списку.</li>
   <li><b>Перевірка на дубль.</b> Якщо вже є надходження з тією самою датою, номером (нулі на початку не враховуються: «0701» = «701»), постачальником і сумою, у вікні одразу з’являється червоне попередження з даними наявної накладної, а «Зберегти» не спрацьовує, доки не змінити дату, номер, постачальника чи товари. Надходження без номера не перевіряються.</li>
   <li>Поле «Під замовлення» прив’язує надходження до замовлення покупця: тоді в звіті собівартість цього замовлення береться саме з цієї накладної. Кнопка «Заповнити з замовлення» переносить товари замовлення.</li>
   <li>З вікна замовлення можна одразу створити надходження кнопкою «+ Надходження під замовлення».</li>
@@ -4504,7 +4546,7 @@ const HELP_KW = {
  orders:'замовлення, додаткова інформація до замовлення, коментар у рахунку, без відправлення, забирає сам, самовивіз, панель над списком, отримати з prom, отримати з rozetka, отримати з епіцентру, перевірено, покупець, оформити, статус, оплата, відвантаження, номер замовлення, повторити, повторне замовлення, як минулого разу, постійний покупець, заміна товару, замінити товар, підмінна накладна, інший товар, відвантажено інший, лічильник покупця, скільки замовлень, скасовані замовлення, сума покупця, історія покупця',
  invoice:'рахунок, ширина колонки товар, більше товарів на аркуш, вузькі колонки, укт зед, рахунок-фактура, видаткова накладна, друк, оплата, підмінна накладна, заміна товару, pdf, обрізає, правий край, зберегти як, папка, провідник, строк дії, дійсний, додаткова інформація, самовивіз, без відправлення, нова пошта',
  pn:'пн, податкова накладна, xml, електронний кабінет, реєстрація, єрпн',
- supplies:'надходження, прихід, закупівля, постачальник, партія, fifo, період, з по, місяць',
+ supplies:'надходження, прихід, закупівля, постачальник, партія, fifo, період, з по, місяць, звіт з постачання, звіт по постачальнику',
  returns:'повернення постачальнику, накладна на повернення, підстава',
  stock:'залишки, склад, товар на складі, партії, fifo, собівартість',
  report:'книга обліку доходів і витрат, звіт, передати у звітність, квв',
