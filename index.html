@@ -938,7 +938,7 @@ table.inv-tbl td.pd-td{text-align:center}
 <script>
 /* власний код сторінки без вбудованих даних: для «Зберегти файл з даними» */
 /* номер збірки програми: якщо в браузері вже працювала новіша, попереджаємо про стару копію файлу */
-const APP_BUILD = 326;
+const APP_BUILD = 327;
 const APP_OLD = (()=>{ try{ const b = +localStorage.getItem('grafik-build') || 0; if(b > APP_BUILD) return true; localStorage.setItem('grafik-build', String(APP_BUILD)); }catch(e){} return false; })();
 const ZV_TAG = '<scr'+'ipt id="zvData" type="application/json">', ZV_END = '</scr'+'ipt>';
 const APP_SRC = (()=>{ const h = '<!DOCTYPE html>\n' + document.documentElement.outerHTML; const a = h.indexOf(ZV_TAG); if(a<0) return h;
@@ -5612,6 +5612,10 @@ function initSortTables(){
       rows.sort(cmp).forEach(r=>body.appendChild(r)); };
     ths.forEach((th,i)=>{ th.onclick = ()=>{ const st = S.sort[key]; S.sort[key] = !st || st.c!==i ? {c:i, d:'asc'} : st.d==='asc' ? {c:i, d:'desc'} : null; if(tb.dataset.sortRender && !!st!==!!S.sort[key]) render(); else apply(); }; });
     apply(); }); }
+/* помилка сторінки: показати її замість старого вмісту попередньої сторінки */
+function renderErr(e){ const t = String((e && e.stack) || e).split('\n').slice(0, 6).join('\n'); window.ZV_LAST_ERR = t;
+  view.innerHTML = `<div class="panel" style="border-left:4px solid var(--danger,#dc2626)"><b>Цю сторінку не вдалося показати через помилку в програмі.</b><p>Ваші дані не змінено. Натисніть «Скопіювати текст помилки» і надішліть його Claude.</p><pre style="white-space:pre-wrap;font-size:12px;background:#f6f6f9;padding:8px;border-radius:6px;max-height:220px;overflow:auto">${esc(t)}</pre><button class="btn" id="errCopy">Скопіювати текст помилки</button></div>`;
+  const b = document.getElementById('errCopy'); if(b) b.onclick = ()=>{ const done = ()=>{ b.textContent = 'Скопійовано ✓'; }; try{ navigator.clipboard.writeText('Версія ' + APP_BUILD + ' · ' + S.tab + '\n' + t).then(done, done); }catch(x){ done(); } }; }
 function render(){ if(!AUD.snap || AUD.ref !== S.data){ try{ auditRebase(); }catch(e){ console.warn(e); } }
   AUD.inRender++; try{ renderMain(); } finally { AUD.inRender--; }
   try{ colFitAll(); }catch(e){ console.warn(e); }
@@ -5634,7 +5638,7 @@ function renderMain(){
   navSync(); try{ panNav(); panBrand(); }catch(e){ console.warn(e); }
   const tb = document.querySelector(`#tabs button[data-tab="${S.tab}"] span`); const sub = PAGE_SUB[S.tab]; document.getElementById('pageTitle').innerHTML = esc(tb ? tb.textContent : '') + (sub ? `<small class="page-sub">${esc(sub)}</small>` : '');
   try{ localStorage.setItem('grafik-tab', S.tab); }catch(e){}
-  RENDERERS()[S.tab]();
+  try{ RENDERERS()[S.tab](); }catch(e){ console.error(e); renderErr(e); }
   try{ aptAfter(); }catch(e){ console.warn(e); }
   try{ initSortTables(); }catch(e){ console.warn(e); }
   if(S.ov) renderOv();
@@ -11319,6 +11323,7 @@ const HELP = [
   <li>Папки data і backup містять персональні дані працівників (паспорти, РНОКПП, скани). Зберігайте їх лише у своїх особистих сховищах і не пересилайте стороннім.</li></ol>`},
  {id:'trouble', t:'Якщо програма не відкривається', h:`
   <ol><li><b>Сторінка порожня або «зависла».</b> Закрийте вкладку й відкрийте файл програми знову; спробуйте інший браузер (Chrome або Edge). Дані зберігаються в папці data поруч із файлом програми, тож від перезапуску вони не зникають.</li>
+  <li><b>На сторінці червона рамка «Цю сторінку не вдалося показати».</b> Це помилка в програмі, ваші дані не змінено. Натисніть «Скопіювати текст помилки» і надішліть текст Claude — інші сторінки працюють як звичайно.</li>
   <li><b>Програма просить папку або не бачить даних.</b> Натисніть угорі «Підключити папку програми» й оберіть ту саму папку (де лежать data і backup). Якщо папку перемістили, на вкладці «Дані» → «Вибрати іншу папку…».</li>
   <li><b>Дані зіпсовано або зникли.</b> «Дані» → список архівів → «Відновити» (двічі) біля останньої доброї копії, або «Відновити з архіву…» і оберіть «Звітність копія ….zip» з backup, флешки чи Google Диска. Поточні дані перед цим самі зберігаються в архів.</li>
   <li><b>Комп’ютер зламався.</b> На іншому комп’ютері відкрийте файл програми (zvitnist.html) з копії папки чи з Google Диска і відновіть дані з останнього ZIP. Тому щотижня робіть ZIP-копію поза комп’ютером: про це нагадує Календар подій щопонеділка.</li>
