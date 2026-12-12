@@ -31,6 +31,8 @@ if(APP === 'zv'){ try { const m = /[#&]pan=([0-9a-f]{40,})/i.exec(location.hash 
 const tokMode = () => !!panTok;
 const META_KEY = 'zvcloud-' + APP + (panTok ? '-pan' : ''), ZDIR = (APPC.zipDir || 'data') + '/';
 const C = window.ZV_CLOUD = { app: APP, ready: false };
+/* аудит 12.12.2026: програма сама прибирає записи (напр. дублі акаунтів Poster) — розділ із цим ключем даних не питає «Видалити N записів?» при найближчому збереженні */
+C.allowDel = dataKey => { try { const M = secMap(); Object.keys(M).forEach(k => { if(M[k].includes(dataKey)) (st.allowDelK = st.allowDelK || new Set()).add(k); }); } catch(e){} };
 const $ = id => document.getElementById(id);
 const H = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const p2 = n => String(n).padStart(2, '0');
@@ -219,7 +221,7 @@ function recRoots(str){ const out = new Map(); let o; try { o = JSON.parse(str);
 const DEL_MIN = 2; // стільки й більше записів розділу зникає за одне збереження — спершу питаємо
 async function delGuard(changed){ if(st.allowDel || panOnly || tokMode()) return changed; st.okDel = st.okDel || {};
   const hits = [];
-  for(const x of changed){ if(st.okDel[x.k] === x.h) continue; const base = await baseGet(x.k); if(!base) continue;
+  for(const x of changed){ if(st.okDel[x.k] === x.h) continue; if(st.allowDelK && st.allowDelK.delete(x.k)) continue; /* дозвіл програми — на одне збереження розділу */ const base = await baseGet(x.k); if(!base) continue;
     const b = recRoots(base); if(b.size < DEL_MIN) continue; const m = recRoots(x.v); const gone = [...b].filter(([id]) => !m.has(id));
     if(gone.length >= DEL_MIN) hits.push({ ...x, base, gone }); }
   if(!hits.length) return changed;
