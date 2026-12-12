@@ -464,6 +464,8 @@ body:has(#hkTb) .to-top{display:none}
 .cmenu label.chk{display:flex;align-items:center;gap:8px;padding:4px 6px;border-radius:7px;cursor:pointer;white-space:nowrap}
 .cmenu label.chk:hover{background:var(--accent-soft)}.cmenu label.dis{opacity:.6;cursor:default}
 .cmenu .cm-f{border-top:1px solid var(--line2);margin-top:6px;padding-top:8px}
+/* build 82: попередження про дубль надходження */
+.dup-warn{background:#fdecec;border:1px solid #e57373;color:#8b1a1a;border-radius:9px;padding:8px 12px;font-size:13px;line-height:1.4;margin-top:10px}
 </style>
 <script src="config.js"></script><script src="supabase.js"></script><script>window.ZV_CLOUD_APP = {app:'z9119', title:'Постачання та замовлення', zipPrefix:'Онлайн 9119 копія', zipDir:'data-9119', other:{href:'index.html', title:'Звітність'}, bkDir:'backup-9119', prevKey:'z9119-data-prev',
    norm:d => normData(d), isEmpty:D => !((D.orders||[]).length || (D.products||[]).length),
@@ -490,7 +492,7 @@ body:has(#hkTb) .to-top{display:none}
 <script>
 "use strict";
 /* ============ Постачання та замовлення (раніше «Онлайн-замовлення 9119»): облік замовлень з ПДВ (ФОП КВВ) ============ */
-const APP_BUILD = 81;
+const APP_BUILD = 82;
 const APP_NAME = 'Постачання та замовлення';
 const LS_KEY = 'z9119-data', IDB_NAME = 'z9119';
 const DATA_ROOT = 'data-9119', BK_ROOT = 'backup-9119', BK_KEEP = 30;
@@ -3375,6 +3377,10 @@ function comboSel(sel, ph, onNew){ if(!sel || sel.dataset.combo) return; sel.dat
   inp.addEventListener('blur', ()=>{ const t = inp.value.trim().toLowerCase(); if(!t){ set(''); return; } if(exact()) return;
     const m = opts.filter(o=>o.value && o.text.toLowerCase().includes(t)); if(m.length===1){ set(m[0].value); inp.value = cur(); return; }
     if(!m.length && onNew){ onNew(inp.value.trim()); return; } inp.value = cur(); }); }
+/* build 82: дубль надходження — та сама дата, № (без урахування регістру й пробілів), постачальник і сума; без № не перевіряється */
+const supplySum = s => isN9() ? supSum9(s) : r2((s.items||[]).reduce((a,i)=>a+r2((Number(i.qty)||0)*(Number(i.price)||0)),0));
+function supplyDupOf(t, self){ const key = v => String(v||'').toLowerCase().replace(/\s/g,''); const no = key(t.no); if(!no || !t.date || !t.supplierId || t.supplierId==='+') return null; const sum = supplySum(t);
+  return (S.data[K('supplies')]||[]).find(x=>x!==self && x.id!==(self&&self.id) && x.date===t.date && x.supplierId===t.supplierId && key(x.no)===no && Math.abs(supplySum(x) - sum) < 0.005) || null; }
 function supplyDialog(s, fromOrder, preset){ const D = S.data, isNew = !s, SL = D[K('supplies')];
   if(isNew){ const last = SL.slice().sort((a,b)=>b.date.localeCompare(a.date))[0];
     s = {id:uid(), date:todayS(), no:'', supplierId: last ? last.supplierId : '', orderId: fromOrder ? fromOrder.id : '', note:'', items: fromOrder ? fromOrder.items.map(i=>({art:i.art, name:i.name, unit:i.unit, qty:i.qty, price:''})) : [{}]};
@@ -3387,12 +3393,19 @@ function supplyDialog(s, fromOrder, preset){ const D = S.data, isNew = !s, SL = 
       <label class="w2">Постачальник<select id="sSup"><option value="">— виберіть —</option><option value="+">+ Новий постачальник…</option>${supOptions(s.supplierId)}</select></label>
       <label class="w2">Під замовлення<select id="sOrd"><option value="">— без прив’язки —</option>${ordOpts}</select></label><label class="w2">Примітка<input id="sNote" value="${esc(s.note)}"></label>${isN9()?`<label class="chk" title="Товар оплачено безготівково (на рахунок постачальника)"><input type="checkbox" id="sBg" ${s.bg?'checked':''}> Б/г (безготівкова оплата)</label>`:''}</div>
     <div class="fields" id="newSup" hidden style="margin-top:10px"><label class="w2">Назва постачальника<input id="nsName" placeholder='ТОВ "Назва"'></label><label>ЄДРПОУ<input id="nsCode"></label></div>
+    <div id="sDupW" class="dup-warn" hidden></div>
     <div class="sec"><h4>Товари <span class="hint">${isN9()?'ціни закупівлі':'ціни з ПДВ'}</span></h4><table class="items"><thead><tr><th>Товар</th><th>Артикул</th><th>УКТ ЗЕД</th><th>Од.</th><th>К-сть</th><th>Ціна${isN9()?` <label class="chk" style="display:inline-flex;gap:4px;font-weight:500;margin-left:6px" title="Позначте, якщо в накладній постачальника ціни без ПДВ: введіть їх як є, програма рахуватиме з ПДВ (× 1,2)"><input type="checkbox" id="sPv" ${s.net?'checked':''}> без ПДВ</label>`:VT(' з ПДВ')}</th><th style="text-align:right">Сума</th><th></th></tr></thead>
       <tbody id="sItems">${s.items.map(row).join('')}</tbody><tfoot><tr><td colspan="3"><button type="button" class="btn sm" id="sFromO">Заповнити з замовлення</button></td><td colspan="5" class="n" id="sTot"></td></tr></tfoot></table></div>
     <div class="actions"><div class="l">${isNew?'':'<button type="button" class="btn danger" id="sDel">Видалити</button><button type="button" class="btn" id="sRet">Повернути постачальнику…</button>'}</div><button type="button" class="btn" id="sC">Закрити</button><button type="button" class="btn primary" id="sS">Зберегти</button></div>`, true);
   const tb = $('sItems');
   const tot = ()=>{ const it = readItems(tb); const sum = it.reduce((a,i)=>a+r2(i.qty*i.price),0); $('sTot').innerHTML = isN9() ? ($('sPv').checked ? `Разом без ПДВ ${money(sum)} · ПДВ ${money(r2(sum*1.2)-sum)} · з ПДВ <b>${money(sum*1.2)}</b>` : `Разом з ПДВ <b>${money(sum)}</b>`) : `Разом з ПДВ <b>${money(sum)}</b> · у т.ч. ПДВ ${money(sum/6)}`; };
-  const it = bindItems(tb, tot, 'buy', {auto:true}); if($('sPv')) $('sPv').onchange = tot; tot();
+  /* build 82: перевірка на дубль (та сама дата, №, постачальник і сума) — попередження одразу і заборона «Зберегти» */
+  const dupChk = ()=>{ const t = {date:$('sDate').value, no:$('sNo').value, supplierId:$('sSup').value, items:readItems(tb), net:isN9() && $('sPv') ? $('sPv').checked : false};
+    const d = supplyDupOf(t, s), box = $('sDupW'); if(!box) return d; box.hidden = !d;
+    box.innerHTML = d ? `⚠ Таке надходження вже є: <b>№ ${esc(d.no)} від ${fmtD(d.date)}</b>, ${esc(supName(d.supplierId))}, ${money(supplySum(d))} грн. Зберегти дубль не можна: перевірте дату, номер, постачальника чи суму або відкрийте наявне надходження.` : ''; return d; };
+  const tot0 = tot; const totD = ()=>{ tot0(); dupChk(); };
+  const it = bindItems(tb, totD, 'buy', {auto:true}); if($('sPv')) $('sPv').onchange = totD; totD();
+  ['sDate','sNo'].forEach(id=>$(id).addEventListener('input', dupChk)); $('sSup').addEventListener('change', dupChk);
   $('sFromO').onclick = ()=>{ const o = orderBy($('sOrd').value); if(!o){ alert('Спершу виберіть замовлення'); return; } tb.innerHTML = ''; o.items.forEach(i=>it.add({art:i.art, name:i.name, unit:i.unit, ukt:i.ukt, qty:i.qty, price:''})); };
   $('sSup').onchange = ev=>{ $('newSup').hidden = ev.target.value!=='+'; };
   comboSel($('sSup'), 'Почніть вводити назву постачальника', txt=>{ const sel = $('sSup'); if(sel.value!=='+'){ sel.value = '+'; sel.dispatchEvent(new Event('change')); }
@@ -3407,9 +3420,9 @@ function supplyDialog(s, fromOrder, preset){ const D = S.data, isNew = !s, SL = 
     if(isN9() && !s.no){ s.no = String(nextNoY(SL.filter(x=>x!==s && x.auto), s.date)); s.auto = true; } else if(isN9() && s.auto && !/^\d+$/.test(String(s.no))) delete s.auto;
     if(isN9()){ s.bg = $('sBg').checked; s.net = $('sPv').checked; delete s.pvat; }
     if(isNew && !SL.includes(s)) SL.push(s); return s; };
-  $('sS').onclick = ()=>{ if(!collect()) return; if(isNew && preset && preset.onSave) preset.onSave(s); save(); closeDlg(); render(); };
+  $('sS').onclick = ()=>{ if(dupChk()){ $('sDupW').scrollIntoView({block:'nearest'}); return; } if(!collect()) return; if(isNew && preset && preset.onSave) preset.onSave(s); save(); closeDlg(); render(); };
   if(!isNew){ armDel($('sDel'), ()=>delRec(K('supplies'), s), delAsk());
-    $('sRet').onclick = ()=>{ if(!collect()) return; save(); closeDlg(); returnDialog(null, s); }; } }
+    $('sRet').onclick = ()=>{ if(dupChk()){ $('sDupW').scrollIntoView({block:'nearest'}); return; } if(!collect()) return; save(); closeDlg(); returnDialog(null, s); }; } }
 
 /* ============ Повернення постачальнику ============ */
 function renderReturns(){ const D = S.data; const RL = D[K('returns')]; const list = RL.slice().sort((a,b)=>b.date.localeCompare(a.date) || b.no-a.no);
@@ -4131,7 +4144,7 @@ async function renderData(){ const D = S.data;
     el.querySelectorAll('[data-bk]').forEach(b=>armDel(b, async ()=>{ const f = await bl[+b.dataset.bk].h.getFile(); await restoreZip(await f.arrayBuffer()); toast('Дані відновлено з архіву. Натисніть «Зберегти дані».'); }, 'Точно відновити?')); } }
 
 /* ============ Інструкція ============ */
-const HELP_VER = '11.12.2026';
+const HELP_VER = '12.12.2026';
 const HELP = [
  {id:'about', t:'Для чого ця програма', h:`<p>«Постачання та замовлення» (раніше називалася «Онлайн-замовлення 9119») веде продажі інтернет-магазину 9119 з ПДВ (ФОП Коробка В.В., загальна система, платник ПДВ). Вона замінює Excel-файл замовлень з ПДВ (файл «_Заказы ПДВ.xlsm»). Згодом у програмі з’являться й інші розділи постачання та замовлень.</p>
   <p>У програмі можна: оформити замовлення, виставити рахунок на оплату, зробити видаткову накладну й податкову накладну (XML для Електронного кабінету), внести надходження від постачальника, повернути товар постачальнику з накладною на повернення і сформувати звіт за місяць для Книги обліку доходів і витрат у програмі «Звітність».</p>`},
@@ -4274,6 +4287,7 @@ const HELP = [
   <li>Вкладка «Податкові накладні» — реєстр за рік. Червоний прапорець «⚑ не складено» показує замовлення, для яких ще треба зберегти ПН. Кількість таких замовлень видно й у меню.</li>
   <li>Для замовлень, перенесених з Excel, номер ПН відновлено за датою оплати (позначка «з Excel»).</li></ol>`},
  {id:'supplies', t:'Надходження', h:`<ol><li>Вкладка «Надходження» — прихідні накладні постачальників. Натисніть «+ Надходження», вкажіть дату, номер, постачальника і товари з цінами <b>з ПДВ</b>.</li>
+  <li><b>Перевірка на дубль.</b> Якщо вже є надходження з тією самою датою, номером, постачальником і сумою, у вікні одразу з’являється червоне попередження з даними наявної накладної, а «Зберегти» не спрацьовує, доки не змінити дату, номер, постачальника чи товари. Надходження без номера не перевіряються.</li>
   <li>Поле «Під замовлення» прив’язує надходження до замовлення покупця: тоді в звіті собівартість цього замовлення береться саме з цієї накладної. Кнопка «Заповнити з замовлення» переносить товари замовлення.</li>
   <li>З вікна замовлення можна одразу створити надходження кнопкою «+ Надходження під замовлення».</li>
   <li><b>Дублювати.</b> У списку надходжень у стовпці «Замовлення» кожен рядок має кнопку «Дублювати»: вона відкриває нове надходження з тим самим постачальником, товарами, кількістю й цінами (і позначками «Б/г» та «без ПДВ»). Дата — сьогодні, номер поставиться сам (або впишіть номер накладної), прив’язки до замовлення немає. Перевірте й натисніть «Зберегти».</li></ol>`},
