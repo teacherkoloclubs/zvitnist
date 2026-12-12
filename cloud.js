@@ -257,6 +257,46 @@ async function clearCache(btn){ if(hasLocalChanges() && !st.busy){ try { await p
   if(btn && !btn.dataset.armed){ btn.dataset.armed = 1; btn.innerHTML = '<span class="zc-zic">🧹</span><span class="zc-ztx"><b>Очистити й перезавантажити?</b><br><span class="zc-zat">натисніть ще раз</span></span>'; setTimeout(() => { delete btn.dataset.armed; clearChip(); }, 6000); return; }
   st.clearing = true; autoClean(); try { localStorage.removeItem(LSK); localStorage.removeItem(CM_KEY); } catch(e){}
   await cacheDel(); meta.h = {}; delete meta.noCache; saveMeta(); location.reload(); }
+/* build 325: «Знайти зниклі записи» — переглядає хмарні копії за останні дні й показує записи (об’єкти з id), яких зараз немає.
+   Нічого не видаляє і не замінює: вибрані записи лише додаються назад у те саме місце розділу. */
+function recRootsP(str){ const out = []; let o; try { o = JSON.parse(str); } catch(e){ return out; }
+  // шлях — ключі від кореня розділу до масиву (або об’єкта), де лежить запис; записи всередині інших записів не беремо
+  const walk0 = (v, path) => { if(Array.isArray(v)){ v.forEach(x => { if(x && typeof x === 'object' && !Array.isArray(x) && x.id != null) out.push({ id: String(x.id), path: path.slice(), arr: true, obj: x }); }); return; }
+    if(!v || typeof v !== 'object') return; if(v.id != null && path.length){ out.push({ id: String(v.id), path: path.slice(0, -1), key: path[path.length - 1], arr: false, obj: v }); return; }
+    Object.keys(v).forEach(k => walk0(v[k], path.concat(k))); };
+  walk0(o, []); return out; }
+function recLabel(x){ return [x.name || x.title || x.what || x.supName || x.supplier || x.fio || x.note || x.descr || '', x.no != null ? '№' + x.no : x.num || '', x.date ? (typeof fmtD === 'function' ? fmtD(x.date) : x.date) : '', x.sum != null ? (typeof money === 'function' ? money(Number(x.sum) || 0) : x.sum) : ''].filter(v => v !== '' && v != null).join(' · ').slice(0, 120); }
+async function lostScan(days, onProg){ const list = await listBackups(); const since = Date.now() - days * 864e5;
+  const bk = list.filter(b => { const t = Date.parse(b.created_at || b.updated_at || ''); return !t || t >= since; });
+  const cur = snapshot().secs, have = {}; Object.keys(cur).forEach(k => { have[k] = new Set(recRootsP(cur[k]).map(x => x.id)); });
+  const found = new Map(); let i = 0;
+  for(const b of bk){ onProg && onProg(++i, bk.length, b.name);
+    let raw; try { const { data, error } = await sb.storage.from(BUCKET).download(`${own}/${APP}/backup/${skey(b.name)}`); if(error) throw error; raw = await readZip(await data.arrayBuffer()); } catch(e){ console.warn('lost', b.name, e); continue; }
+    const mine = Object.keys(raw).some(k => k.startsWith(ZDIR));
+    for(const [f, bytes] of Object.entries(raw)){ if(mine && !f.startsWith(ZDIR)) continue; const k = f.replace(/^data(-9119)?\//, '');
+      if(!/\.json$/.test(k) || isScanIdx(k) || cur[k] == null) continue; let txt; try { txt = new TextDecoder().decode(bytes); } catch(e){ continue; }
+      for(const x of recRootsP(txt)){ const key = k + '|' + x.id; if(have[k].has(x.id) || found.has(key)) continue; found.set(key, { ...x, k, from: b.name.replace(/\.zip$/, '') }); } } }
+  return [...found.values()]; }
+function lostApply(items){ const by = {}; items.forEach(x => (by[x.k] = by[x.k] || []).push(x)); const { secs } = snapshot(); let n = 0;
+  for(const [k, xs] of Object.entries(by)){ let o; try { o = JSON.parse(secs[k]); } catch(e){ continue; }
+    for(const x of xs){ let c = o; for(const p of x.path){ if(c[p] == null || typeof c[p] !== 'object') c[p] = {}; c = c[p]; }
+      if(x.arr){ if(!Array.isArray(c)){ if(x.path.length){ let par = o; x.path.slice(0, -1).forEach(p => { par = par[p]; }); c = par[x.path[x.path.length - 1]] = []; } else continue; } if(!c.some(y => y && String(y.id) === x.id)){ c.push(x.obj); n++; } }
+      else if(c[x.key] == null){ c[x.key] = x.obj; n++; } }
+    applySection(k, JSON.stringify(o)); }
+  S.data = norm(S.data); save(); safeRender(); return n; }
+async function lostUi(btn){ const d0 = $('zcLost'); if(d0) d0.remove(); const d = document.createElement('div'); d.id = 'zcLost'; document.body.appendChild(d);
+  const close = () => d.remove(); d.innerHTML = `<div class="zc-box"><h2>Пошук зниклих записів</h2><p id="zcLostP">Переглядаю хмарні копії за 3 дні…</p></div>`;
+  let items; try { items = await lostScan(3, (i, n, nm) => { const p = $('zcLostP'); if(p) p.textContent = `Переглядаю копію ${i} з ${n}: ${nm}`; }); }
+  catch(e){ d.innerHTML = `<div class="zc-box"><h2>Не вдалося</h2><p>${H(e.message || e)}</p><div class="zc-row"><button class="btn" id="zcLostX">Закрити</button></div></div>`; $('zcLostX').onclick = close; return; }
+  if(!items.length){ d.innerHTML = `<div class="zc-box"><h2>Зниклих записів не знайдено</h2><p>У хмарних копіях за останні 3 дні немає записів, яких бракує зараз.</p><div class="zc-row"><button class="btn" id="zcLostX">Закрити</button></div></div>`; $('zcLostX').onclick = close; return; }
+  const by = {}; items.forEach((x, i) => { x.i = i; (by[x.k] = by[x.k] || []).push(x); });
+  d.innerHTML = `<div class="zc-box" style="max-width:760px"><h2>Знайдено ${zapN(items.length)}, яких зараз немає</h2><p>Вони є в хмарних копіях за останні 3 дні. Позначте, що повернути: записи лише додаються назад, нічого поточного не змінюється й не видаляється. Якщо якийсь запис ви видалили свідомо — зніміть позначку.</p>
+    <div style="max-height:50vh;overflow:auto;font-size:13px;margin-bottom:12px">${Object.entries(by).map(([k, xs]) => `<div style="margin:8px 0 2px;font-weight:700"><label><input type="checkbox" class="zcLostS" data-k="${H(k)}" checked> ${H(secTitle(k))} — ${xs.length}</label></div><div style="padding-left:20px">${xs.map(x => `<label style="display:block;margin:2px 0"><input type="checkbox" class="zcLostI" data-i="${x.i}" data-k="${H(k)}" checked> ${H(recLabel(x.obj) || 'запис ' + x.id)} <span class="hint" style="color:var(--muted,#5b6475)">(копія ${H(x.from)})</span></label>`).join('')}</div>`).join('')}</div>
+    <div class="zc-row"><button class="btn primary" id="zcLostGo">Повернути вибрані</button><button class="btn" id="zcLostX">Закрити</button></div></div>`;
+  d.querySelectorAll('.zcLostS').forEach(c => c.onchange = () => d.querySelectorAll(`.zcLostI[data-k="${CSS.escape(c.dataset.k)}"]`).forEach(x => { x.checked = c.checked; }));
+  $('zcLostX').onclick = close;
+  $('zcLostGo').onclick = () => { const sel = [...d.querySelectorAll('.zcLostI:checked')].map(c => items[+c.dataset.i]); if(!sel.length) return close();
+    const n = lostApply(sel); d.innerHTML = `<div class="zc-box"><h2>Повернуто ${zapN(n)}</h2><p>Записи додано й зберігаються в хмару. Перевірте їх у відповідних розділах.</p><div class="zc-row"><button class="btn primary" id="zcLostX">Готово</button></div></div>`; $('zcLostX').onclick = close; }; }
 /* ---------- запис у хмару ---------- */
 let pushT = null;
 function schedulePush(ms){ clearTimeout(pushT); pushT = setTimeout(() => push().catch(() => {}), ms == null ? 1200 : ms); }
@@ -400,6 +440,17 @@ async function importZip(buf, isRestore){ const D = await readArchive(buf);
 const CSS = `
 #zcOv{position:fixed;inset:0;z-index:9999;background:rgba(20,24,35,.55);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px}
 #zcDel{position:fixed;inset:0;z-index:9998;background:rgba(20,24,35,.55);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px}
+#zcLost{position:fixed;inset:0;z-index:9998;background:rgba(20,24,35,.55);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px}
+#zcLost .zc-box{background:var(--panel,#fff);color:var(--text,#1d2433);border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.3);padding:26px 24px;width:100%;max-width:400px;max-height:calc(100vh - 32px);overflow:auto}
+#zcLost h2{margin:0 0 6px;font-size:20px}#zcLost p{margin:6px 0 14px;line-height:1.45;font-size:14px;color:var(--muted,#5b6475)}
+#zcLost label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px}
+#zcLost input[type=email],#zcLost input[type=password]{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line,#d6dbe4);border-radius:10px;background:var(--bg,#fff);color:inherit}
+#zcLost .zc-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;align-items:center}
+#zcLost .zc-err{color:#c62828;font-size:13px;min-height:18px;margin-top:8px}
+#zcLost .zc-link{background:none;border:0;color:var(--accent,#2f6fed);cursor:pointer;font:inherit;font-size:13px;padding:0}
+#zcLost .zc-big{width:100%;justify-content:center;padding:11px 14px;font-size:15px}
+#zcLost .zc-steps{margin:4px 0 8px;padding-left:20px;font-size:14px;line-height:1.5}
+#zcLost .hint{font-size:12px;color:var(--muted,#5b6475);line-height:1.45}
 #zcDel .zc-box{background:var(--panel,#fff);color:var(--text,#1d2433);border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.3);padding:26px 24px;width:100%;max-width:400px;max-height:calc(100vh - 32px);overflow:auto}
 #zcDel h2{margin:0 0 6px;font-size:20px}#zcDel p{margin:6px 0 14px;line-height:1.45;font-size:14px;color:var(--muted,#5b6475)}
 #zcDel label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px}
@@ -755,10 +806,11 @@ async function cloudPanel(){
     <div class="panel zc-cloud"><h2>Резервні копії в хмарі</h2>
     <p class="hint">Щодня під час першого збереження програма сама робить копію даних${MAIN ? ' всіх програм (' + ZV_APPS.map(a => '«' + a.title + '»').join(', ') + '), кожна у своїй папці, без сканів: вони зберігаються в хмарі окремо. «Зробити копію зараз» робить таку саму копію' : ''}. Зберігаються останні ${BK_KEEP} копій. Будь-яку копію можна завантажити собі або відновити.</p>
     <div id="zcBk" class="hint">Завантаження переліку…</div>
-    <div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><button class="btn primary" id="zcBkNow">Зробити копію зараз</button><button class="btn" id="zcZipAll">${MAIN ? 'Завантажити копію всіх програм собі (.zip, зі сканами)' : `Завантажити копію собі (.zip${APP === 'zv' ? ', зі сканами' : ''})`}</button>
+    <div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><button class="btn primary" id="zcBkNow">Зробити копію зараз</button><button class="btn" id="zcLostBtn" title="Переглянути хмарні копії за 3 дні й повернути записи, яких зараз немає (нічого не видаляє)">Знайти зниклі записи</button><button class="btn" id="zcZipAll">${MAIN ? 'Завантажити копію всіх програм собі (.zip, зі сканами)' : `Завантажити копію собі (.zip${APP === 'zv' ? ', зі сканами' : ''})`}</button>
     <label class="btn">Відновити з архіву на пристрої…<input type="file" id="zcRest" accept=".zip,application/zip" hidden></label></div><p class="hint" id="zcZipLast">${zipLastText()}</p><p class="hint" id="zcBkRes"></p></div>`;
   view.prepend(...box.children);
   const on = (id, fn) => { const x = $(id); if(x) x.onclick = () => Promise.resolve(fn(x)).catch(e => alert(e.message || e)); };
+  on('zcLostBtn', lostUi);
   on('zcPassBtn', showNewPassword); on('zcOutBtn', b => { if(!b.dataset.armed){ b.dataset.armed = 1; b.textContent = 'Вийти? Натисніть ще раз'; return; } return signOut(); });
   on('zcZipAll', async b => { b.disabled = true; try { await downloadZipAll(); } finally { b.disabled = false; } });
   on('zcBkNow', async b => { b.disabled = true; try { if((Number(S.data._ts)||0) > (Number(S.data._savedTs)||0)) await push(); const n = await dailyBackup(true); $('zcBkRes').textContent = 'Копію створено: ' + n; fillBk(); } finally { b.disabled = false; } });
