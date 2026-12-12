@@ -938,7 +938,7 @@ table.inv-tbl td.pd-td{text-align:center}
 <script>
 /* власний код сторінки без вбудованих даних: для «Зберегти файл з даними» */
 /* номер збірки програми: якщо в браузері вже працювала новіша, попереджаємо про стару копію файлу */
-const APP_BUILD = 327;
+const APP_BUILD = 328;
 const APP_OLD = (()=>{ try{ const b = +localStorage.getItem('grafik-build') || 0; if(b > APP_BUILD) return true; localStorage.setItem('grafik-build', String(APP_BUILD)); }catch(e){} return false; })();
 const ZV_TAG = '<scr'+'ipt id="zvData" type="application/json">', ZV_END = '</scr'+'ipt>';
 const APP_SRC = (()=>{ const h = '<!DOCTYPE html>\n' + document.documentElement.outerHTML; const a = h.indexOf(ZV_TAG); if(a<0) return h;
@@ -9344,7 +9344,7 @@ async function obWoAuto(){ const C = posterCfg(); const W = (obData().wo) || {};
 const OB_HZ_SKIP = /постачан|поставк|касов\S* змін|кассов\S* смен|переказ|перевод|зарплат|заробітн|списан|інкас|инкас|продаж|актуаліз/i;
 const OB_HZ_DEF = /господарськ|хозяйствен/i;
 const obHz = () => { const O = obData(); const H = O.hz = O.hz || {}; H.list = H.list || []; H.cats = H.cats || {}; H.acc = H.acc || {}; H.x = H.x || {}; return H; };
-const obHzOn = (H, cat) => !OB_HZ_SKIP.test(cat||'') && (H.cats[obLc(cat)] ?? OB_HZ_DEF.test(cat||''));
+const obHzOn = (H, cat) => !OB_HZ_SKIP.test(cat||'') && ((H.cats||{})[obLc(cat)] ?? OB_HZ_DEF.test(cat||''));
 /* точка акаунта Poster: вибрана у вікні, інакше — єдина точка, з якою зіставлено точки (spots) цього акаунта */
 function obHzAccPt(acc){ const H = obData().hz || {}; if(H.acc && H.acc[acc] !== undefined) return H.acc[acc]; const pts = new Set();
   Object.entries(posterMap()).forEach(([k, v])=>{ const id = String(k).includes(':') ? String(k).split(':')[0] : ''; if(id===acc && v && v!=='_new' && ptById(v)) pts.add(v); });
