@@ -890,6 +890,8 @@ body:has(#hkTb) .to-top{display:none}
 table.inv-tbl .pd-cell{display:inline-grid;grid-template-columns:auto auto;justify-items:center;align-items:center;gap:1px 4px;max-width:100%;line-height:1.1}
 table.inv-tbl .pd-chk{display:contents}table.inv-tbl .pd-chk>span{grid-column:1/-1;grid-row:2;font-size:11px;white-space:nowrap}table.inv-tbl .pd-cell .bk-btn{grid-column:2;grid-row:1}
 table.inv-tbl td.pd-td{text-align:center}
+/* build 316: перевірка IBAN під полем */
+.iban-st{display:block;font-size:11.5px;font-weight:600;line-height:1.3;margin-top:3px;min-height:0}.iban-st:empty{display:none}.iban-st.ok{color:#1b7a3d}.iban-st.bad{color:#c62828}.iban-st.wait{color:var(--muted);font-weight:500}
 </style>
 <style id="pageStyle">@page{size:A4 landscape;margin:10mm}</style>
 <script src="config.js"></script><script src="supabase.js"></script><script>window.ZV_CLOUD_APP = {app:'zv', title:'Звітність', zipPrefix:'Звітність копія', bkDir:'backup', other:{href:'9119.html', title:'Постачання та замовлення'}, prevKey:'grafik-data-prev',
@@ -929,7 +931,7 @@ table.inv-tbl td.pd-td{text-align:center}
 <script>
 /* власний код сторінки без вбудованих даних: для «Зберегти файл з даними» */
 /* номер збірки програми: якщо в браузері вже працювала новіша, попереджаємо про стару копію файлу */
-const APP_BUILD = 315;
+const APP_BUILD = 316;
 const APP_OLD = (()=>{ try{ const b = +localStorage.getItem('grafik-build') || 0; if(b > APP_BUILD) return true; localStorage.setItem('grafik-build', String(APP_BUILD)); }catch(e){} return false; })();
 const ZV_TAG = '<scr'+'ipt id="zvData" type="application/json">', ZV_END = '</scr'+'ipt>';
 const APP_SRC = (()=>{ const h = '<!DOCTYPE html>\n' + document.documentElement.outerHTML; const a = h.indexOf(ZV_TAG); if(a<0) return h;
@@ -1788,6 +1790,17 @@ document.addEventListener('paste', ev=>{ const el = ev.target; if(!el.matches ||
   ev.preventDefault(); el.value = fmtIban(ibanNorm(t)); el.dispatchEvent(new Event('input', {bubbles:true})); }, true);
 document.addEventListener('input', ev=>{ const el = ev.target; if(!el.matches || !el.matches(IBAN_SEL)) return; const v = el.value;
   if(/^\s*ua\s*ua/i.test(v) || /^\s*\d/.test(v) || /^\s*ua/.test(v)){ const p = el.selectionStart, n = ibanNorm(v), f = fmtIban(n); if(f!==v){ el.value = f; try{ const d = f.length - v.length; el.setSelectionRange(Math.max(0, p + d), Math.max(0, p + d)); }catch(e){} } } });
+/* build 316: перевірка IBAN одразу під полем: «✓ рахунок правильний» + банк за МФО (цифри 5–10) або причина помилки */
+function ibanState(v){ v = String(v||'').replace(/\s/g,'').toUpperCase(); if(!v || v==='UA') return null;
+  if(!/^UA/.test(v)) return {bad:1, t:'IBAN українського рахунку починається з UA.'};
+  if(/[^0-9]/.test(v.slice(2))) return {bad:1, t:'Після UA мають бути лише цифри.'};
+  const n = v.length - 2; if(n < 27) return {wait:1, t:`Введено ${n} з 27 цифр.`}; if(n > 27) return {bad:1, t:`Забагато цифр: ${n} замість 27.`};
+  const e = ibanError(v); if(e) return {bad:1, t:'Помилка в номері рахунку: не сходиться контрольна сума (перевірте цифри, імовірно описка).'};
+  const mfo = v.slice(4, 10), b = typeof NPC_BANKS!=='undefined' ? NPC_BANKS[mfo] : null; return {ok:1, t:`Рахунок правильний · ${b ? b[0] + ', ' : ''}МФО ${mfo}`}; }
+function ibanStatus(el){ if(!el || !el.isConnected) return; let st = el.nextElementSibling; if(!st || !st.classList.contains('iban-st')){ st = document.createElement('span'); st.className = 'iban-st'; el.after(st); }
+  const r = ibanState(el.value); st.className = 'iban-st' + (r ? r.ok ? ' ok' : r.bad ? ' bad' : ' wait' : ''); st.textContent = r ? (r.ok ? '✓ ' : r.bad ? '✕ ' : '') + r.t : ''; }
+['input','focusout','change'].forEach(t=>document.addEventListener(t, ev=>{ const el = ev.target; if(el.matches && el.matches(IBAN_SEL)) setTimeout(()=>ibanStatus(el), 0); }));
+new MutationObserver(ms=>{ ms.forEach(m=>m.addedNodes.forEach(n=>{ if(n.nodeType!==1) return; (n.matches && n.matches(IBAN_SEL) ? [n] : [...n.querySelectorAll(IBAN_SEL)]).forEach(ibanStatus); })); }).observe(document.body, {childList:true, subtree:true});
 function ibanError(v){ v = String(v||'').replace(/\s/g,'').toUpperCase(); if(!v) return '';
   if(!/^UA\d{27}$/.test(v)) return `IBAN має бути UA і 27 цифр (зараз ${v.length} символів).`;
   const r = (v.slice(4) + v.slice(0,4)).replace(/[A-Z]/g, c=>String(c.charCodeAt(0)-55)); let m = 0; for(const ch of r) m = (m*10 + +ch) % 97;
@@ -1897,7 +1910,7 @@ function supEditDialog(s, preset, after){
   const del = F.querySelector('#dDel'); if(del && used){ del.textContent = `Видалити разом із ${used} накладн${used%10===1&&used%100!==11?'ою':'ими'}`; del.addEventListener('click', ()=>{ if(del.dataset.armed) del.textContent = `Точно видалити постачальника і ${used} накл.? Натисніть ще раз`; }); }
   const chk = ()=>{ const v = code.value.replace(/\D/g,''); const dup = v && supList().find(x=>x!==s && x.code===v); const msg = [];
     if(dup) msg.push(`Цей код уже є в базі: ${dup.name}.`); else if(v && v.length!==8 && v.length!==10) msg.push('Код ЄДРПОУ має 8 цифр, РНОКПП — 10.');
-    const e = ibanError(ib.value); if(e) msg.push(e); w.textContent = msg.join(' '); };
+    w.textContent = msg.join(' '); };
   code.oninput = chk; ib.oninput = chk; ib.onblur = ()=>{ ib.value = fmtIban(ib.value); }; chk();
 }
 /* ===== Договори з контрагентами (комісії, поставки, оренди…): реквізити, строк дії, скани (S.data.files з payRefs 'ctr:<id>'), нагадування в «Календарі подій» ===== */
@@ -2370,7 +2383,7 @@ function expTypeDialog(t, preset, after){
   const sync = ()=>{ adr.style.display = cat.value==='home' ? '' : 'none'; F.querySelectorAll('.et-nh').forEach(x=>{ x.style.display = cat.value==='home' || (cat.value==='tax' && x.classList.contains('et-nt')) ? 'none' : ''; }); F.querySelector('#etLicL').style.display = cat.value==='tax' ? 'flex' : 'none'; F.querySelectorAll('.et-lic').forEach(x=>{ x.style.display = cat.value==='tax' && lc.checked ? '' : 'none'; }); licH(); F.querySelector('#etRateL').style.display = cat.value==='tax'||cat.value==='home' ? 'none' : ''; F.querySelector('#etAdvH').style.display = EXP_ADV_CATS.includes(cat.value) ? '' : 'none'; dayL.style.display = mon.checked ? '' : 'none'; }; cat.onchange = sync; mon.onchange = sync; lc.onchange = sync; sync();
   const sn = F.querySelector('[name=supName]'), sc = F.querySelector('[name=supCode]');
   sn.addEventListener('change', ()=>{ const x = supList().find(z=>z.name.toLowerCase()===sn.value.trim().toLowerCase()); if(x){ if(x.code && !sc.value) sc.value = x.code; if(x.iban && !ib.value) ib.value = fmtIban(x.iban); chk(); } });
-  const chk = ()=>{ const c = sc.value.replace(/\D/g,''); w.textContent = [ibanError(ib.value), c && c.length!==8 && c.length!==10 ? 'Код ЄДРПОУ має 8 цифр, РНОКПП — 10.' : ''].filter(Boolean).join(' '); }; ib.oninput = chk; sc.oninput = chk; ib.onblur = ()=>{ ib.value = fmtIban(ib.value); }; chk();
+  const chk = ()=>{ const c = sc.value.replace(/\D/g,''); w.textContent = [c && c.length!==8 && c.length!==10 ? 'Код ЄДРПОУ має 8 цифр, РНОКПП — 10.' : ''].filter(Boolean).join(' '); }; ib.oninput = chk; sc.oninput = chk; ib.onblur = ()=>{ ib.value = fmtIban(ib.value); }; chk();
   const del = F.querySelector('#dDel'); if(del && used) del.textContent = `Видалити разом із ${used} платеж.`;
   F.querySelectorAll('[data-etp]').forEach(a=>a.onclick = ev=>{ ev.preventDefault(); const p = payList().find(x=>x.id===a.dataset.etp); if(!p) return; document.getElementById('dlg').close(); payDialog2(p); });
 }
@@ -11491,7 +11504,7 @@ const HELP = [
   <ol><li>Вкладка <b>Постачання → Постачальники</b> — проста база з чотирма полями: <b>Найменування</b>, <b>Код</b> (ЄДРПОУ юрособи — 8 цифр, РНОКПП ФОП — 10 цифр), <b>Платник ПДВ</b> (так/ні) і <b>ФОП</b>, до яких постачальник прикріплений (можна кілька).</li>
   <li>«+ Постачальник» додає нового; клацніть рядок, щоб змінити. Програма попереджає, якщо такий код уже є в базі або кількість цифр не та.</li>
   <li>Фільтри: за ФОП (або «не прикріплені»), за ПДВ, пошук за назвою чи кодом (результати з’являються одразу під час введення). Колонка «Накладних» показує, скільки накладних з цим постачальником.</li>
-  <li><b>IBAN</b> — номер рахунку постачальника: UA і 27 цифр (пробіли можна вводити, програма сама розставить їх групами по 4). Літери <b>UA</b> з’являються в порожньому полі самі, щойно в нього клацнути, тож достатньо ввести лише 27 цифр. Якщо вставити скопійований номер (з UA чи без, з пробілами), «UA» не задвоюється. Так само працюють поля IBAN у картках «Витрат», реквізитах ФОП і претензії до Нової пошти. Програма перевіряє довжину й контрольні цифри і попереджає, якщо номер, імовірно, з помилкою.</li>
+  <li><b>IBAN</b> — номер рахунку постачальника: UA і 27 цифр (пробіли можна вводити, програма сама розставить їх групами по 4). Літери <b>UA</b> з’являються в порожньому полі самі, щойно в нього клацнути, тож достатньо ввести лише 27 цифр. Якщо вставити скопійований номер (з UA чи без, з пробілами), «UA» не задвоюється. Під полем одразу видно результат перевірки: поки номер не дописано — «Введено N з 27 цифр»; зелене <b>«✓ Рахунок правильний»</b> з назвою банку (за МФО — цифри 5–10 номера; для невідомого банку лише МФО) або червоне повідомлення з причиною: не UA, зайві чи нецифрові символи, забагато цифр або не сходиться контрольна сума (найчастіше описка в одній цифрі чи переставлені сусідні цифри). Так само працюють поля IBAN у картках «Витрат», реквізитах ФОП і претензії до Нової пошти. Програма перевіряє довжину й контрольні цифри і попереджає, якщо номер, імовірно, з помилкою.</li>
   <li><b>Шаблони призначення платежу</b> — кожен шаблон з нового рядка. Підстановки: {номер}, {дата}, {сума}, {пдв} (для постачальника-платника ПДВ — «у т.ч. ПДВ 20% … грн», інакше «без ПДВ»; якщо ФОП-покупець не платник ПДВ — завжди «Без ПДВ»), {фоп}, {постачальник}, {код}. Приклад: «Оплата за товар згідно накладної № {номер} від {дата}, {пдв}». Без власного шаблону використовується саме цей. У вікні накладної внизу, у блоці «Реквізити для оплати», показано отримувача, IBAN і готове призначення платежу з кнопками «Копіювати» — їх вставляють у банк-клієнт.</li>
   <li><b>Видалення.</b> Кнопка «Видалити» в картці видаляє постачальника. Якщо з ним є накладні, вони видаляються разом з ним (а отже, і з Форми обліку товарних запасів, «Оплат» і «Плану оплат»): у картці показано, скільки саме накладних, на яку суму, скільки з них у Формі обліку та оплачених. Кнопку треба натиснути двічі. Видалення не можна скасувати, тому перед ним зробіть копію: «Дані» → «Зробити копію зараз»: з неї все можна відновити.</li>
   <li>Після перенесення з Excel: «Платник ПДВ: так» стоїть у тих, для кого в аркуші «правила» вказано індивідуальний податковий номер платника ПДВ. Решті перевірте й позначте вручну.</li>
