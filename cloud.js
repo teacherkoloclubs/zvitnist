@@ -265,17 +265,25 @@ function recRootsP(str){ const out = []; let o; try { o = JSON.parse(str); } cat
     if(!v || typeof v !== 'object') return; if(v.id != null && path.length){ out.push({ id: String(v.id), path: path.slice(0, -1), key: path[path.length - 1], arr: false, obj: v }); return; }
     Object.keys(v).forEach(k => walk0(v[k], path.concat(k))); };
   walk0(o, []); return out; }
-function recLabel(x){ return [x.name || x.title || x.what || x.supName || x.supplier || x.fio || x.note || x.descr || '', x.no != null ? '№' + x.no : x.num || '', x.date ? (typeof fmtD === 'function' ? fmtD(x.date) : x.date) : '', x.sum != null ? (typeof money === 'function' ? money(Number(x.sum) || 0) : x.sum) : ''].filter(v => v !== '' && v != null).join(' · ').slice(0, 120); }
-async function lostScan(days, onProg){ const list = await listBackups(); const since = Date.now() - days * 864e5;
-  const bk = list.filter(b => { const t = Date.parse(b.created_at || b.updated_at || ''); return !t || t >= since; });
-  const cur = snapshot().secs, have = {}; Object.keys(cur).forEach(k => { have[k] = new Set(recRootsP(cur[k]).map(x => x.id)); });
+const REC_GRP = { invoices:'Накладні', suppliers:'Постачальники', contracts:'Договори', payments:'Платежі', expTypes:'Картки витрат', payItems:'Статті оплат', incOps:'Операції з виписок і ПРРО', tr:'Рух по рахунку СЕА ПДВ', op:'Операції СЕА ПДВ', employees:'Працівники', documents:'Документи', arcCats:'Категорії архіву', absences:'Відпустки й лікарняні', bdays:'Дні народження', events:'Події календаря', checks:'Чек-листи', fills:'Заправки', cars:'Автомобілі', inv:'Вкладення', investors:'Інвестори', ops:'Ручні операції (Обігові кошти)', list:'Списання', lines:'Інші витрати точки', orders:'Замовлення', n9orders:'Замовлення 9119', n9supplies:'Надходження 9119', n9returns:'Повернення 9119', customers:'Покупці', products:'Товари', supplies:'Надходження', returns:'Повернення', arch:'Архів замовлень', log:'Каса', fops:'ФОП', points:'Торгові точки', panImg:'Фото описів', tea:'Чай', drinks:'Напої', trash:'На видалення', posterAcc:'Рахунки Poster', kvvBank:'Банківські операції КВВ (гр. 9)', extra:'Пункти чек-листів', cols:'Колонки каси', rows:'Націнки', sn:'Замовлення снеків', mcTpl:'Пункти закриття місяця' };
+const recGrp = x => { for(let i = x.path.length - 1; i >= 0; i--){ const k = x.path[i]; if(k === 'items' && x.path[i - 1] === 'sn') return REC_GRP.sn; if(REC_GRP[k]) return REC_GRP[k]; } return x.path[x.path.length - 1] || 'Записи'; };
+const LOST_SKIP = /^Журнал змін\//; // службовий журнал — не повертаємо
+function recLabel(x){ const sup = x.supplierId && (S.data.suppliers || []).find(y => y.id === x.supplierId); const emp = x.empId && (S.data.employees || []).find(y => y.id === x.empId);
+  const nm = x.name || x.title || x.n || x.what || x.supName || (sup && sup.name) || x.supplier || x.fio || [x.last, x.first].filter(Boolean).join(' ') || x.text || x.note || x.descr || x.t || '';
+  const d = x.date || x.d || x.paidDate || x.from || ''; const sm = x.sum != null ? x.sum : x.s != null ? x.s : x.total;
+  return [nm, x.no != null && x.no !== '' ? '№' + x.no : x.num || x.number || '', emp ? (emp.short || emp.name || [emp.last, emp.first].filter(Boolean).join(' ')) : '', d ? (typeof fmtD === 'function' && /^\d{4}-\d\d-\d\d/.test(d) ? fmtD(d.slice(0, 10)) : d) : '', sm != null && sm !== '' ? (typeof money === 'function' ? money(Number(sm) || 0) + ' грн' : sm) : ''].filter(v => v !== '' && v != null).join(' · ').slice(0, 140); }
+/* той самий запис міг бути перевнесений чи переімпортований з іншим id — тоді він не зник: порівнюємо за датою, сумою, номером і назвою */
+function recSig(x){ const p = [x.date || x.d || '', x.sum != null ? Number(x.sum) : x.s != null ? Number(x.s) : '', x.no || x.num || x.number || '', String(x.name || x.title || x.text || x.n || x.supplierId || x.empId || '').trim().toLowerCase()]; return p.filter(v => v !== '' && v != null).length >= 2 ? p.join('|') : null; }
+async function lostScan(days, onProg, files){ let bk; if(files) bk = files; else { const list = await listBackups(); const since = Date.now() - days * 864e5;
+  bk = list.filter(b => { const t = Date.parse(b.created_at || b.updated_at || ''); return !t || t >= since; }); }
+  const cur = snapshot().secs, have = {}, sigs = {}; Object.keys(cur).forEach(k => { const rr = recRootsP(cur[k]); have[k] = new Set(rr.map(x => x.id)); sigs[k] = new Set(rr.map(x => { const g = recSig(x.obj); return g && x.path.join('/') + '#' + g; }).filter(Boolean)); });
   const found = new Map(); let i = 0;
   for(const b of bk){ onProg && onProg(++i, bk.length, b.name);
-    let raw; try { const { data, error } = await sb.storage.from(BUCKET).download(`${own}/${APP}/backup/${skey(b.name)}`); if(error) throw error; raw = await readZip(await data.arrayBuffer()); } catch(e){ console.warn('lost', b.name, e); continue; }
+    let raw; try { let buf = b.buf; if(!buf){ const { data, error } = await sb.storage.from(BUCKET).download(`${own}/${APP}/backup/${skey(b.name)}`); if(error) throw error; buf = await data.arrayBuffer(); } raw = await readZip(buf); } catch(e){ console.warn('lost', b.name, e); continue; }
     const mine = Object.keys(raw).some(k => k.startsWith(ZDIR));
     for(const [f, bytes] of Object.entries(raw)){ if(mine && !f.startsWith(ZDIR)) continue; const k = f.replace(/^data(-9119)?\//, '');
-      if(!/\.json$/.test(k) || isScanIdx(k) || cur[k] == null) continue; let txt; try { txt = new TextDecoder().decode(bytes); } catch(e){ continue; }
-      for(const x of recRootsP(txt)){ const key = k + '|' + x.id; if(have[k].has(x.id) || found.has(key)) continue; found.set(key, { ...x, k, from: b.name.replace(/\.zip$/, '') }); } } }
+      if(!/\.json$/.test(k) || isScanIdx(k) || LOST_SKIP.test(k) || cur[k] == null) continue; let txt; try { txt = new TextDecoder().decode(bytes); } catch(e){ continue; }
+      for(const x of recRootsP(txt)){ const key = k + '|' + x.id; if(have[k].has(x.id) || found.has(key)) continue; const g = recSig(x.obj); if(g && sigs[k].has(x.path.join('/') + '#' + g)) continue; found.set(key, { ...x, k, from: b.name.replace(/\.zip$/, '') }); } } }
   return [...found.values()]; }
 function lostApply(items){ const by = {}; items.forEach(x => (by[x.k] = by[x.k] || []).push(x)); const { secs } = snapshot(); let n = 0;
   for(const [k, xs] of Object.entries(by)){ let o; try { o = JSON.parse(secs[k]); } catch(e){ continue; }
@@ -284,18 +292,19 @@ function lostApply(items){ const by = {}; items.forEach(x => (by[x.k] = by[x.k] 
       else if(c[x.key] == null){ c[x.key] = x.obj; n++; } }
     applySection(k, JSON.stringify(o)); }
   S.data = norm(S.data); save(); safeRender(); return n; }
-async function lostUi(btn){ const d0 = $('zcLost'); if(d0) d0.remove(); const d = document.createElement('div'); d.id = 'zcLost'; document.body.appendChild(d);
-  const close = () => d.remove(); d.innerHTML = `<div class="zc-box"><h2>Пошук зниклих записів</h2><p id="zcLostP">Переглядаю хмарні копії за 3 дні…</p></div>`;
-  let items; try { items = await lostScan(3, (i, n, nm) => { const p = $('zcLostP'); if(p) p.textContent = `Переглядаю копію ${i} з ${n}: ${nm}`; }); }
+async function lostUi(btn, files){ const d0 = $('zcLost'); if(d0) d0.remove(); const d = document.createElement('div'); d.id = 'zcLost'; document.body.appendChild(d);
+  const close = () => d.remove(); d.innerHTML = `<div class="zc-box"><h2>Пошук зниклих записів</h2><p id="zcLostP">${files ? 'Переглядаю архів…' : 'Переглядаю хмарні копії за 3 дні…'}</p></div>`;
+  let items; try { items = await lostScan(3, (i, n, nm) => { const p = $('zcLostP'); if(p) p.textContent = `Переглядаю копію ${i} з ${n}: ${nm}`; }, files); }
   catch(e){ d.innerHTML = `<div class="zc-box"><h2>Не вдалося</h2><p>${H(e.message || e)}</p><div class="zc-row"><button class="btn" id="zcLostX">Закрити</button></div></div>`; $('zcLostX').onclick = close; return; }
-  if(!items.length){ d.innerHTML = `<div class="zc-box"><h2>Зниклих записів не знайдено</h2><p>У хмарних копіях за останні 3 дні немає записів, яких бракує зараз.</p><div class="zc-row"><button class="btn" id="zcLostX">Закрити</button></div></div>`; $('zcLostX').onclick = close; return; }
-  const by = {}; items.forEach((x, i) => { x.i = i; (by[x.k] = by[x.k] || []).push(x); });
-  d.innerHTML = `<div class="zc-box" style="max-width:760px"><h2>Знайдено ${zapN(items.length)}, яких зараз немає</h2><p>Вони є в хмарних копіях за останні 3 дні. Позначте, що повернути: записи лише додаються назад, нічого поточного не змінюється й не видаляється. Якщо якийсь запис ви видалили свідомо — зніміть позначку.</p>
-    <div style="max-height:50vh;overflow:auto;font-size:13px;margin-bottom:12px">${Object.entries(by).map(([k, xs]) => `<div style="margin:8px 0 2px;font-weight:700"><label><input type="checkbox" class="zcLostS" data-k="${H(k)}" checked> ${H(secTitle(k))} — ${xs.length}</label></div><div style="padding-left:20px">${xs.map(x => `<label style="display:block;margin:2px 0"><input type="checkbox" class="zcLostI" data-i="${x.i}" data-k="${H(k)}" checked> ${H(recLabel(x.obj) || 'запис ' + x.id)} <span class="hint" style="color:var(--muted,#5b6475)">(копія ${H(x.from)})</span></label>`).join('')}</div>`).join('')}</div>
+  if(!items.length){ d.innerHTML = `<div class="zc-box"><h2>Зниклих записів не знайдено</h2><p>${files ? 'В архіві' : 'У хмарних копіях за останні 3 дні'} немає записів, яких бракує зараз.</p><div class="zc-row"><button class="btn" id="zcLostX">Закрити</button></div></div>`; $('zcLostX').onclick = close; return; }
+  const by = {}; items.forEach((x, i) => { x.i = i; x.g = secTitle(x.k) + ' → ' + recGrp(x); (by[x.g] = by[x.g] || []).push(x); });
+  const dt = x => String(x.obj.date || x.obj.d || x.obj.paidDate || '');
+  d.innerHTML = `<div class="zc-box" style="max-width:820px"><h2>Знайдено ${zapN(items.length)}, яких зараз немає</h2><p>Вони є ${files ? 'в архіві «' + H(files[0].name) + '»' : 'в хмарних копіях за останні 3 дні'}, а зараз їх немає (записи, перевнесені з іншим кодом, і «Журнал змін» сюди не потрапляють). Розгорніть групу, перевірте й позначте, що повернути: записи лише додаються назад, нічого поточного не змінюється. Те, що ви видалили свідомо, не позначайте.</p>
+    <div style="max-height:52vh;overflow:auto;font-size:13px;margin-bottom:12px">${Object.entries(by).sort((a, b) => b[1].length - a[1].length).map(([g, xs]) => `<details style="margin:4px 0"><summary style="cursor:pointer;font-weight:700"><label onclick="event.stopPropagation()"><input type="checkbox" class="zcLostS" data-g="${H(g)}"></label> ${H(g)} — ${xs.length}</summary><div style="padding:2px 0 4px 22px">${xs.sort((a, b) => dt(b).localeCompare(dt(a))).map(x => `<label style="display:block;margin:2px 0"><input type="checkbox" class="zcLostI" data-i="${x.i}" data-g="${H(g)}"> ${H(recLabel(x.obj) || 'запис ' + x.id)} <span style="color:var(--muted,#5b6475);font-size:11.5px">(копія ${H(x.from.replace(/^.*копія /, ''))})</span></label>`).join('')}</div></details>`).join('')}</div>
     <div class="zc-row"><button class="btn primary" id="zcLostGo">Повернути вибрані</button><button class="btn" id="zcLostX">Закрити</button></div></div>`;
-  d.querySelectorAll('.zcLostS').forEach(c => c.onchange = () => d.querySelectorAll(`.zcLostI[data-k="${CSS.escape(c.dataset.k)}"]`).forEach(x => { x.checked = c.checked; }));
+  d.querySelectorAll('.zcLostS').forEach(c => c.onchange = () => d.querySelectorAll('.zcLostI').forEach(x => { if(x.dataset.g === c.dataset.g) x.checked = c.checked; }));
   $('zcLostX').onclick = close;
-  $('zcLostGo').onclick = () => { const sel = [...d.querySelectorAll('.zcLostI:checked')].map(c => items[+c.dataset.i]); if(!sel.length) return close();
+  $('zcLostGo').onclick = () => { const sel = [...d.querySelectorAll('.zcLostI:checked')].map(c => items[+c.dataset.i]); if(!sel.length){ alert('Нічого не позначено.'); return; }
     const n = lostApply(sel); d.innerHTML = `<div class="zc-box"><h2>Повернуто ${zapN(n)}</h2><p>Записи додано й зберігаються в хмару. Перевірте їх у відповідних розділах.</p><div class="zc-row"><button class="btn primary" id="zcLostX">Готово</button></div></div>`; $('zcLostX').onclick = close; }; }
 /* ---------- запис у хмару ---------- */
 let pushT = null;
@@ -443,7 +452,7 @@ const CSS = `
 #zcLost{position:fixed;inset:0;z-index:9998;background:rgba(20,24,35,.55);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px}
 #zcLost .zc-box{background:var(--panel,#fff);color:var(--text,#1d2433);border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.3);padding:26px 24px;width:100%;max-width:400px;max-height:calc(100vh - 32px);overflow:auto}
 #zcLost h2{margin:0 0 6px;font-size:20px}#zcLost p{margin:6px 0 14px;line-height:1.45;font-size:14px;color:var(--muted,#5b6475)}
-#zcLost label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px}
+#zcLost label{display:inline;font-size:13px;font-weight:400;margin:0}#zcLost summary{list-style:revert}#zcLost input[type=checkbox]{width:auto;margin:0 6px 0 0;vertical-align:-2px}
 #zcLost input[type=email],#zcLost input[type=password]{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line,#d6dbe4);border-radius:10px;background:var(--bg,#fff);color:inherit}
 #zcLost .zc-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;align-items:center}
 #zcLost .zc-err{color:#c62828;font-size:13px;min-height:18px;margin-top:8px}
@@ -806,11 +815,12 @@ async function cloudPanel(){
     <div class="panel zc-cloud"><h2>Резервні копії в хмарі</h2>
     <p class="hint">Щодня під час першого збереження програма сама робить копію даних${MAIN ? ' всіх програм (' + ZV_APPS.map(a => '«' + a.title + '»').join(', ') + '), кожна у своїй папці, без сканів: вони зберігаються в хмарі окремо. «Зробити копію зараз» робить таку саму копію' : ''}. Зберігаються останні ${BK_KEEP} копій. Будь-яку копію можна завантажити собі або відновити.</p>
     <div id="zcBk" class="hint">Завантаження переліку…</div>
-    <div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><button class="btn primary" id="zcBkNow">Зробити копію зараз</button><button class="btn" id="zcLostBtn" title="Переглянути хмарні копії за 3 дні й повернути записи, яких зараз немає (нічого не видаляє)">Знайти зниклі записи</button><button class="btn" id="zcZipAll">${MAIN ? 'Завантажити копію всіх програм собі (.zip, зі сканами)' : `Завантажити копію собі (.zip${APP === 'zv' ? ', зі сканами' : ''})`}</button>
+    <div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><button class="btn primary" id="zcBkNow">Зробити копію зараз</button><button class="btn" id="zcLostBtn" title="Переглянути хмарні копії за 3 дні й повернути записи, яких зараз немає (нічого не видаляє)">Знайти зниклі записи</button><label class="btn" title="Порівняти з ZIP-копією на цьому пристрої й повернути записи, яких зараз немає (нічого не видаляє)">Знайти зниклі записи в архіві…<input type="file" id="zcLostZip" accept=".zip,application/zip" hidden></label><button class="btn" id="zcZipAll">${MAIN ? 'Завантажити копію всіх програм собі (.zip, зі сканами)' : `Завантажити копію собі (.zip${APP === 'zv' ? ', зі сканами' : ''})`}</button>
     <label class="btn">Відновити з архіву на пристрої…<input type="file" id="zcRest" accept=".zip,application/zip" hidden></label></div><p class="hint" id="zcZipLast">${zipLastText()}</p><p class="hint" id="zcBkRes"></p></div>`;
   view.prepend(...box.children);
   const on = (id, fn) => { const x = $(id); if(x) x.onclick = () => Promise.resolve(fn(x)).catch(e => alert(e.message || e)); };
   on('zcLostBtn', lostUi);
+  { const z = $('zcLostZip'); if(z) z.onchange = async ev => { const f = ev.target.files[0]; ev.target.value = ''; if(f) lostUi(null, [{ name: f.name, buf: await f.arrayBuffer() }]); }; }
   on('zcPassBtn', showNewPassword); on('zcOutBtn', b => { if(!b.dataset.armed){ b.dataset.armed = 1; b.textContent = 'Вийти? Натисніть ще раз'; return; } return signOut(); });
   on('zcZipAll', async b => { b.disabled = true; try { await downloadZipAll(); } finally { b.disabled = false; } });
   on('zcBkNow', async b => { b.disabled = true; try { if((Number(S.data._ts)||0) > (Number(S.data._savedTs)||0)) await push(); const n = await dailyBackup(true); $('zcBkRes').textContent = 'Копію створено: ' + n; fillBk(); } finally { b.disabled = false; } });
