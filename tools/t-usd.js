@@ -43,6 +43,10 @@ const A = '11111111-1111-1111-1111-111111111111';
  // ПДВ section dialog works too
  await p.click('#sC'); await p.evaluate(() => { S.tab = 'supplies'; render(); }); await sleep(300); await p.click('#sNew'); await sleep(300);
  await p.evaluate(() => { const s = $('sSup'); s.value = 'v1'; s.dispatchEvent(new Event('change')); }); await sleep(300);
- console.log('pdv rate', await p.inputValue('#sRate'));
+ console.log('pdv rate', await p.inputValue('#sRate'), 'pct shown', await p.evaluate(()=>!$('sRatePct').hidden));
+ await p.fill('#sItems tr:last-child [data-k="name"]', 'Ущільнювач'); await p.dispatchEvent('#sItems tr:first-child [data-k="name"]', 'change'); await p.fill('#sItems tr:first-child [data-k="qty"]', '1'); await p.fill('#sItems tr:first-child [data-k="usd"]', '1'); await p.dispatchEvent('#sItems tr:first-child [data-k="usd"]', 'input'); await p.click('#sS'); await sleep(300);
+ console.log('pdv saved', await p.evaluate(() => JSON.stringify(S.data.supplies.map(s=>({rate:s.rate, nbu:s.nbu, price:s.items[0].price})))));
+ await p.evaluate(() => supplyDialog(S.data.supplies[0])); await sleep(300); console.log('reopen hint', await p.evaluate(()=>$('sRateH').textContent), 'pct', await p.evaluate(()=>!$('sRatePct').hidden));
+ await p.screenshot({path:'/tmp/w/usd2.png'});
  await br.close();
 })();
