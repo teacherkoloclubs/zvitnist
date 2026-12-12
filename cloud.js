@@ -48,6 +48,17 @@ let sb = null, uid = null, own = null, ownerEmail = '', email = '', meta = null;
 const st = { busy:false, again:false, err:null, offline:false, lastOk:0, pullAt:0, retryN:0, note:null, scanTotal:0, scanDone:0, migrating:false };
 function loadMeta(){ try { meta = JSON.parse(localStorage.getItem(META_KEY) || 'null'); } catch(e){ meta = null; } if(!meta || typeof meta !== 'object') meta = {}; meta.h = meta.h || {}; meta.scans = meta.scans || {}; }
 function saveMeta(){ try { localStorage.setItem(META_KEY, JSON.stringify(meta)); } catch(e){} }
+/* build 321: кеш даних (localStorage LSK) і хеші розділів (meta.h) мають відповідати одне одному. Раніше в Chrome місце в localStorage закінчувалось:
+   кеш даних тихо переставав оновлюватись, а маленький meta.h записувався — після перезапуску старий кеш виглядав як «зміни на цьому пристрої»
+   і об’єднання видаляло нові записи інших пристроїв (зникли вкладення й інвестори). Тепер після кожного вдалого запису кешу зберігаємо,
+   яким хешам він відповідає (CM_KEY); кеш не записався — прибираємо його, і після перезапуску все береться з хмари. */
+const LSK = APPC.lsKey || (APP === 'zv' ? 'grafik-data' : 'z9119-data'), CM_KEY = META_KEY + '-cm';
+function cacheOk(ok){ try { if(ok === false){ localStorage.removeItem(LSK); localStorage.removeItem(CM_KEY); meta.noCache = 1; saveMeta(); return; }
+  localStorage.setItem(CM_KEY, JSON.stringify(meta.h)); if(meta.noCache){ delete meta.noCache; saveMeta(); } } catch(e){ console.warn('cache', e); } }
+function cacheCheck(){ let has = false, cm = null; try { has = localStorage.getItem(LSK) != null; cm = JSON.parse(localStorage.getItem(CM_KEY) || 'null'); } catch(e){}
+  if(!has || meta.noCache){ if(Object.keys(meta.h).length) console.warn('cache: локального кешу немає — дані з хмари'); meta.h = {}; delete meta.noCache; saveMeta(); return; }
+  if(!cm || typeof cm !== 'object'){ if(Object.keys(meta.h).length){ console.warn('cache: кеш без позначки відповідності (до build 321) — дані з хмари'); meta.h = {}; saveMeta(); } return; }
+  { let n = 0; Object.keys(meta.h).forEach(k => { if(cm[k] !== meta.h[k]){ delete meta.h[k]; n++; } }); if(n){ console.warn('cache: застарілий кеш розділів', n, '— беремо з хмари'); saveMeta(); } } }
 const norm = d => APPC.norm ? APPC.norm(d) : (typeof emptyData === 'function' ? Object.assign(emptyData(), d) : d);
 
 /* ---------- розділи даних ---------- */
@@ -1108,12 +1119,13 @@ const PAN_SQL = "-- Оновлення бази для сторінки «Pan BE
 
 /* ---------- підключення до програми ---------- */
 C.start = async function(){
-  loadMeta(); injectCss();
+  loadMeta(); if(!tokMode()) cacheCheck(); injectCss();
   if(!window.supabase || !CONF.url || !CONF.key){ overlay(`<h2>Хмару не налаштовано</h2><p>Немає адреси бази даних або ключа (файл config.js).</p>`); return; }
   // замінюємо збереження в папку на хмару
   const W = window, origSave = W.save, origRenderData = W.renderData;
   W.save = function(){ origSave.apply(this, arguments); if(C.ready && !S.paused) schedulePush(); mark(); };
   if(tokMode() && typeof W.lsSave === 'function') W.lsSave = function(){}; // за посиланням нічого не пишемо в кеш браузера: на пристрої може бути кеш власника
+  else if(typeof W.lsSave === 'function'){ const origLs = W.lsSave; W.lsSave = function(){ const r = origLs.apply(this, arguments); if(!S.paused) cacheOk(r); return r; }; }
   W.saveData = async function(){ if(C.ready) await push(); };
   W.connectDir = async function(){}; W.initStore = async function(){};
   if(typeof W.markBundle === 'function') W.markBundle = mark;
