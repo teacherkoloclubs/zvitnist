@@ -53,7 +53,7 @@ function saveMeta(){ try { localStorage.setItem(META_KEY, JSON.stringify(meta));
    і об’єднання видаляло нові записи інших пристроїв (зникли вкладення й інвестори). Тепер після кожного вдалого запису кешу зберігаємо,
    яким хешам він відповідає (CM_KEY); кеш не записався — прибираємо його, і після перезапуску все береться з хмари. */
 const LSK = APPC.lsKey || (APP === 'zv' ? 'grafik-data' : 'z9119-data'), CM_KEY = META_KEY + '-cm';
-function cacheOk(ok){ try { if(ok === false){ localStorage.removeItem(LSK); localStorage.removeItem(CM_KEY); meta.noCache = 1; saveMeta(); return; }
+function cacheOk(ok){ try { if(ok === false){ localStorage.removeItem(LSK); localStorage.removeItem(CM_KEY); meta.noCache = 1; saveMeta(); storeCheck(true); return; }
   localStorage.setItem(CM_KEY, JSON.stringify(meta.h)); if(meta.noCache){ delete meta.noCache; saveMeta(); } } catch(e){ console.warn('cache', e); } }
 function cacheCheck(){ let has = false, cm = null; try { has = localStorage.getItem(LSK) != null; cm = JSON.parse(localStorage.getItem(CM_KEY) || 'null'); } catch(e){}
   if(!has || meta.noCache){ if(Object.keys(meta.h).length) console.warn('cache: локального кешу немає — дані з хмари'); meta.h = {}; delete meta.noCache; saveMeta(); return; }
@@ -195,6 +195,43 @@ function hasLocalChanges(){ const s = snapshot(); if(Object.entries(s.secs).some
 async function keepConflict(x){ const enc = new TextEncoder(); const z = makeZip([{ name: ZDIR + x.key, bytes: enc.encode(x.body) }]);
   await sb.storage.from(BUCKET).upload(`${own}/${APP}/backup/${skey(`${ZIPP} ${stamp(new Date())} (${x.who}).zip`)}`, z, { upsert: true, contentType: 'application/zip' }); }
 
+/* ---------- build 322: захист від масового видалення й попередження про пам'ять браузера ---------- */
+/* «кореневі» записи розділу: об’єкти з id, що не лежать усередині іншого запису (рядки товарів замовлення не рахуються окремо) */
+function recRoots(str){ const out = new Map(); let o; try { o = JSON.parse(str); } catch(e){ return out; }
+  const lbl = x => [x.name || x.title || x.what || x.supName || x.fio || '', x.no != null ? '№' + x.no : x.num || '', (x.date && typeof fmtD === 'function' ? fmtD(x.date) : x.date) || '', x.sum != null ? x.sum : ''].filter(v => v !== '' && v != null).join(' · ').slice(0, 90);
+  const walk = (v, inRec) => { if(Array.isArray(v)) return v.forEach(x => walk(x, inRec)); if(!v || typeof v !== 'object') return;
+    const rec = v.id != null && (typeof v.id === 'string' || typeof v.id === 'number');
+    if(rec && !inRec) out.set(String(v.id), lbl(v));
+    Object.keys(v).forEach(k => walk(v[k], inRec || rec)); };
+  walk(o, false); return out; }
+const DEL_MIN = 2; // стільки й більше записів розділу зникає за одне збереження — спершу питаємо
+async function delGuard(changed){ if(st.allowDel || panOnly || tokMode()) return changed; st.okDel = st.okDel || {};
+  const hits = [];
+  for(const x of changed){ if(st.okDel[x.k] === x.h) continue; const base = await baseGet(x.k); if(!base) continue;
+    const b = recRoots(base); if(b.size < DEL_MIN) continue; const m = recRoots(x.v); const gone = [...b].filter(([id]) => !m.has(id));
+    if(gone.length >= DEL_MIN) hits.push({ ...x, base, gone }); }
+  if(!hits.length) return changed;
+  const held = new Set(hits.map(x => x.k)); if(!st.delAsk) askDel(hits);
+  return changed.filter(x => !held.has(x.k)); }
+function secTitle(k){ return String(k).split('/')[0]; }
+const zapN = n => n + ' ' + (n % 10 === 1 && n % 100 !== 11 ? 'запис' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'записи' : 'записів');
+async function keepRemoved(hits){ const enc = new TextEncoder(); const z = makeZip(hits.map(x => ({ name: ZDIR + x.k, bytes: enc.encode(x.base) })));
+  await sb.storage.from(BUCKET).upload(`${own}/${APP}/backup/${skey(`${ZIPP} ${stamp(new Date())} (перед видаленням).zip`)}`, z, { upsert: true, contentType: 'application/zip' }); }
+function askDel(hits){ st.delAsk = true; keepRemoved(hits).catch(e => console.warn('keepRemoved', e));
+  let d = $('zcDel'); if(!d){ d = document.createElement('div'); d.id = 'zcDel'; document.body.appendChild(d); }
+  const n = hits.reduce((a, x) => a + x.gone.length, 0);
+  d.innerHTML = `<div class="zc-box"><h2>Видалити ${zapN(n)}?</h2><p>Під час збереження в хмару з розділ${hits.length > 1 ? 'ів' : 'у'} зникає кілька записів одразу. Якщо ви їх не видаляли самі (наприклад, програма була відкрита давно або на іншому пристрої вносили нові дані), натисніть «Ні».</p>
+    <div style="max-height:40vh;overflow:auto;font-size:13px;margin-bottom:12px">${hits.map(x => `<div style="font-weight:700;margin:6px 0 2px">${H(secTitle(x.k))} — ${x.gone.length}</div><ul style="margin:0;padding-left:18px">${x.gone.slice(0, 12).map(([id, l]) => `<li>${H(l || 'запис ' + id)}</li>`).join('')}${x.gone.length > 12 ? `<li>і ще ${x.gone.length - 12}</li>` : ''}</ul>`).join('')}</div>
+    <p class="hint" style="font-size:12.5px">Версію до видалення в будь-якому разі збережено в «Дані» → «Резервні копії в хмарі» (позначка «перед видаленням»).</p>
+    <div class="zc-row"><button class="btn primary" id="zcDelNo">Ні, повернути записи з хмари</button><button class="btn" id="zcDelYes">Так, я їх видалив(ла)</button></div></div>`;
+  const done = () => { d.remove(); st.delAsk = false; schedulePush(300); };
+  $('zcDelYes').onclick = () => { const { secs } = snapshot(); hits.forEach(x => { if(secs[x.k] != null) st.okDel[x.k] = hash(secs[x.k]); }); done(); };
+  $('zcDelNo').onclick = () => { hits.forEach(x => applySection(x.k, x.base)); S.data = norm(S.data); lsSave(); safeRender(); done(); }; }
+/* пам’ять браузера (localStorage): Chrome і Firefox дають сайту близько 5 млн символів */
+const LS_CAP = 5e6;
+function lsUsed(){ let n = 0; try { for(let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); n += k.length + (localStorage.getItem(k) || '').length; } } catch(e){} return n; }
+function storeCheck(fail){ const pct = Math.round(lsUsed() / LS_CAP * 100); st.store = { pct, fail: !!fail || !!meta.noCache };
+  if((st.store.fail || pct >= 80) && !(st.note && st.note.kind === 'storage' && st.note.pct === pct)){ st.note = { kind: 'storage', pct, fail: st.store.fail }; renderBannerC(); } }
 /* ---------- запис у хмару ---------- */
 let pushT = null;
 function schedulePush(ms){ clearTimeout(pushT); pushT = setTimeout(() => push().catch(() => {}), ms == null ? 1200 : ms); }
@@ -218,6 +255,7 @@ async function push(){
     const si = changed.find(x => isScanIdx(x.k));
     if(si && !(S.data.files || []).length){ const base = await baseGet(si.k); let n = 0; try { n = (JSON.parse(base || '[]') || []).length; } catch(e){}
       if(n){ changed = changed.filter(x => x !== si); applySection(si.k, base); S.filesReady = true; lsSave(); safeRender(); fetchScans().catch(e => console.warn(e)); } }
+    changed = await delGuard(changed);
     if(changed.length){
       // хтось інший змінив ці розділи після нашого останнього отримання — спершу підтягнути
       const rem = await remoteList(changed.map(x => x.k));
@@ -232,6 +270,7 @@ async function push(){
     }
     if((Number(S.data._ts) || 0) <= tsAt){ S.data._savedTs = S.data._ts; }
     S.data._savedAt = new Date().toISOString(); lsSave();
+    if(!st.delAsk) st.allowDel = false;
     st.err = null; st.offline = false; st.retryN = 0; st.lastOk = Date.now(); meta.lastOk = st.lastOk; saveMeta();
     if(!panOnly){ dailyBackup().catch(e => console.warn('backup', e));
     autoReport().catch(e => console.warn('report', e)); }
@@ -321,12 +360,23 @@ async function importZip(buf, isRestore){ const D = await readArchive(buf);
   if(looksEmpty(D)) throw new Error(`В архіві немає даних «${TITLE}». Оберіть архів «${ZIPP} ….zip».`);
   if(isRestore && C.ready){ try { await dailyBackup(true); } catch(e){} }
   try { localStorage.setItem(APPC.prevKey || 'grafik-data-prev', JSON.stringify(S.data, (k, v) => k === 'files' ? undefined : v)); } catch(e){}
-  S.data = D; S.data._savedTs = 0; save(); try { if(typeof markStart === 'function') markStart(); } catch(e){}
+  st.allowDel = true; S.data = D; S.data._savedTs = 0; save(); try { if(typeof markStart === 'function') markStart(); } catch(e){}
   safeRender(); return D; }
 
 /* ---------- вхід ---------- */
 const CSS = `
 #zcOv{position:fixed;inset:0;z-index:9999;background:rgba(20,24,35,.55);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px}
+#zcDel{position:fixed;inset:0;z-index:9998;background:rgba(20,24,35,.55);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px}
+#zcDel .zc-box{background:var(--panel,#fff);color:var(--text,#1d2433);border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.3);padding:26px 24px;width:100%;max-width:400px;max-height:calc(100vh - 32px);overflow:auto}
+#zcDel h2{margin:0 0 6px;font-size:20px}#zcDel p{margin:6px 0 14px;line-height:1.45;font-size:14px;color:var(--muted,#5b6475)}
+#zcDel label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px}
+#zcDel input[type=email],#zcDel input[type=password]{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line,#d6dbe4);border-radius:10px;background:var(--bg,#fff);color:inherit}
+#zcDel .zc-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;align-items:center}
+#zcDel .zc-err{color:#c62828;font-size:13px;min-height:18px;margin-top:8px}
+#zcDel .zc-link{background:none;border:0;color:var(--accent,#2f6fed);cursor:pointer;font:inherit;font-size:13px;padding:0}
+#zcDel .zc-big{width:100%;justify-content:center;padding:11px 14px;font-size:15px}
+#zcDel .zc-steps{margin:4px 0 8px;padding-left:20px;font-size:14px;line-height:1.5}
+#zcDel .hint{font-size:12px;color:var(--muted,#5b6475);line-height:1.45}
 #zcOv .zc-box{background:var(--panel,#fff);color:var(--text,#1d2433);border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.3);padding:26px 24px;width:100%;max-width:400px;max-height:calc(100vh - 32px);overflow:auto}
 #zcOv h2{margin:0 0 6px;font-size:20px}#zcOv p{margin:6px 0 14px;line-height:1.45;font-size:14px;color:var(--muted,#5b6475)}
 #zcOv label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px}
@@ -466,7 +516,7 @@ function showMigrate(){
 }
 async function firstUpload(what){
   overlay(`<h2>Переношу дані в хмару…</h2><p>${H(what)}</p><p id="zcProg">Зачекайте, не закривайте сторінку.</p><div class="zc-err" id="zcErr"></div>`);
-  meta.h = {}; meta.scans = {}; saveMeta(); lsSave(); C.ready = true; st.migrating = true;
+  st.allowDel = true; meta.h = {}; meta.scans = {}; saveMeta(); lsSave(); C.ready = true; st.migrating = true;
   const t = setInterval(() => { const p = $('zcProg'); if(p && st.scanTotal) p.textContent = `Скани: ${st.scanDone} з ${st.scanTotal}…`; }, 300);
   try { await push(); if(st.err || st.offline) throw new Error(st.offline ? 'Немає зв’язку з хмарою. Перевірте інтернет і спробуйте ще раз.' : st.err);
     await dailyBackup(true).catch(() => {}); clearInterval(t); st.migrating = false; closeOverlay(); st.note = { kind:'migrated', what }; renderBannerC(); safeRender(); }
@@ -524,7 +574,7 @@ async function boot(session){
   if(!Object.keys(meta.h).length){ S.data = norm({}); } // перший вхід на цьому пристрої — беремо все з хмари
   try { await pull(rows); } catch(e){ console.warn(e); }
   if(!hasLocalChanges()) S.data._savedTs = S.data._ts;
-  closeOverlay(); C.ready = true; lsSave(); safeRender(); mark(); renderBannerC();
+  closeOverlay(); C.ready = true; lsSave(); safeRender(); mark(); renderBannerC(); setTimeout(storeCheck, 3000);
   if(hasLocalChanges()) schedulePush(500);
   if(panOnly) return; // працівник «Pan BEERhoff»: лише ця сторінка, без сканів, звітів 9119 і лімітів
   recoverFiles().catch(e => console.warn('recover', e)).finally(() => fetchScans().catch(e => console.warn(e)));
@@ -648,6 +698,7 @@ function renderBannerC(){ const el = $('fileBanner'); if(!el) return; const n = 
   if(n && n.kind === 'migrated') h = ban('', `Дані перенесено в хмару (${H(n.what)}). Тепер кожна зміна зберігається автоматично, а програма відкривається на будь-якому пристрої за цим посиланням.`);
   else if(n && n.kind === 'conflict') h = ban(' warnb', `Той самий запис одночасно змінили на двох пристроях. Залишено пізнішу зміну, а іншу версію збережено в «Дані» → «Резервні копії в хмарі» (позначка «інший пристрій» або «цей пристрій»). Решту змін з обох пристроїв об’єднано.`);
   else if(n && n.kind === 'merged') h = ban('', `Поки ви працювали, на іншому пристрої теж внесли зміни. Їх об’єднано з вашими, нічого не загубилось.`);
+  else if(n && n.kind === 'storage') h = ban(' warnb', `${n.fail ? 'Пам’ять браузера переповнена: копію даних на цьому пристрої не вдалося зберегти, тому під час наступного запуску всі дані завантажаться з хмари (вони там у безпеці).' : `Пам’ять браузера заповнена на ${n.pct}%.`} Щоб звільнити місце: дочекайтесь «Збережено в хмарі», закрийте інші вкладки програми й очистіть дані цього сайту в браузері (Chrome: значок ліворуч від адреси → «Налаштування сайту» → «Видалити дані»), потім увійдіть знову. Докладніше — «Інструкція» → «Збереження даних у хмарі».`);
   else if(n && n.kind === 'pass') h = ban('', 'Пароль змінено.');
   else if(n && n.kind === 'recovered') h = ban('', `Повернуто в «Архів документів» ${n.n} файлів (скани, виписки, звіти), які зникли через помилку попередньої версії програми. Файли докачуються з хмари у фоні.`);
   else if(n && n.kind === 'inbox') h = ban('', 'Отримано звіт з «Постачання та замовлення» (9119): ' + n.got.map(g => { const mt = k => typeof monthTitle === 'function' ? monthTitle(k) : k; const ms = g.months.length > 2 ? mt(g.months[0]) + ' — ' + mt(g.months[g.months.length - 1]) : g.months.map(mt).join(', '); return `${H(ms)} (${g.n} замовл., ${H(g.fop)})`; }).join('; ') + '. Його видно в «Доходи КВВ» → «Онлайн-замовлення 9119».');
@@ -664,7 +715,7 @@ async function cloudPanel(){
   const at = st.lastOk || meta.lastOk; const box = document.createElement('div');
   box.innerHTML = `<div class="panel zc-cloud"><h2>Хмара</h2>
     <p>Акаунт: <b>${H(email)}</b>.${own !== uid ? ' Ви працюєте зі спільними даними, доступ надав власник.' : ''} ${at ? 'Останнє збереження в хмару: <b>' + H(dS(at)) + '</b>.' : ''} ${st.offline ? '<span class="warn">Зараз немає інтернету: зміни збережено на цьому пристрої й буде надіслано, щойно з’явиться зв’язок.</span>' : ''}</p>
-    <p class="hint">Кожна зміна сама зберігається в хмару за секунду-дві. На інших пристроях зміни з’являються протягом 20 секунд або одразу, коли ви повертаєтесь до вкладки з програмою.</p>
+    ${st.store ? `<p class="hint">Пам’ять браузера на цьому пристрої: заповнено ${st.store.pct}%${st.store.fail ? ' — <b class="warn">переповнена</b>, копію даних не збережено, дані беруться з хмари' : ''}.</p>` : ''}<p class="hint">Кожна зміна сама зберігається в хмару за секунду-дві. На інших пристроях зміни з’являються протягом 20 секунд або одразу, коли ви повертаєтесь до вкладки з програмою.</p>
     ${!MAIN ? (isOwner() ? `<p class="hint">Ліміти хмари й щоденна ZIP-копія всіх програм показуються лише в «Звітності» (угорі біля «Збережено в хмарі»).</p>` : '') : isOwner() ? `<h3 style="margin:12px 0 0;font-size:14px">Ліміти безкоштовного тарифу</h3><div id="zcUsagePanel">${usageRows(true)}</div><p class="hint" style="margin-top:2px">Те саме видно угорі біля «Збережено в хмарі»: натисніть на смужки, щоб побачити подробиці й перевірити зараз.</p>` : ''}
     <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" id="zcPassBtn">Змінити пароль</button><button class="btn" id="zcOutBtn">Вийти з акаунта</button>${APPC.other ? `<a class="btn" href="${H(APPC.other.href)}">Відкрити «${H(APPC.other.title)}»</a>` : ''}</div></div>
     <div class="panel zc-cloud"><h2>Резервні копії в хмарі</h2>
@@ -1142,7 +1193,7 @@ C.start = async function(){
   window.addEventListener('online', () => { st.offline = false; schedulePush(300); setTimeout(poll, 1500); });
   window.addEventListener('offline', () => { st.offline = true; mark(); });
   document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') poll(); else if((Number(S.data._ts)||0) > (Number(S.data._savedTs)||0)) push(); });
-  setInterval(poll, 20000);
+  setInterval(poll, 20000); setInterval(() => { if(C.ready) storeCheck(); }, 300000);
   mark(); renderBannerC(); try { render(); } catch(e){}
   sb = window.supabase.createClient(CONF.url, CONF.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: 'zvcloud-auth' } });
   C.sb = sb;
