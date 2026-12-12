@@ -875,6 +875,17 @@ body:has(#hkTb) .to-top{display:none}
 /* build 289: компактний вигляд — числа праворуч */
 @media screen{ table.list th.nra,table.list td.nra{text-align:right;font-variant-numeric:tabular-nums}table.list td.nra{white-space:nowrap} }
 .nav-fuel{margin-top:4px}.fu-c .fu-n{width:96px;text-align:right}.fu-c label.hint{font-size:11px;line-height:1.5}.fu-c table.list td.n,.fu-p td.n{text-align:right;white-space:nowrap}.fu-c tr.fu-y td,.fu-p tr.fu-y td{font-weight:600;background:var(--bg)}.fu-c tr.fu-y{cursor:pointer}.fu-c tr.fu-y:hover td{background:var(--accent-soft)}.fu-c tr.fu-in td:first-child,.fu-p tr.fu-in td:first-child{padding-left:22px!important}.fu-ar{display:inline-block;width:12px;color:var(--muted)}.fu-fl{font-weight:700;cursor:help}.fu-fl.fu-hi{color:#c62828}.fu-fl.fu-lo{color:#8a6d00}.fu-p h3{font-size:12pt;margin:10px 0 4px}.fu-p .inc-chips{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:10pt}.fu-p .inc-chip b{margin-left:4px}.fu-p table{width:100%;font-size:9.5pt}
+/* build 312: таблиці з підбором ширини стовпчиків (table[data-fit], js/17-col-fit.js) і меню «Стовпчики» */
+@media screen{ table.list.fit{table-layout:fixed}table.list.fit td{overflow:hidden;overflow-wrap:anywhere}table.list.fit thead tr:first-child th{overflow:hidden;text-overflow:ellipsis}
+  :where(table.list.fit) thead tr:first-child th{position:relative}
+  .col-rz{position:absolute;top:0;right:0;width:7px;height:100%;cursor:col-resize;z-index:3;touch-action:none}
+  .col-rz::after{content:"";position:absolute;top:20%;bottom:20%;right:2px;width:2px;border-radius:1px;background:transparent;transition:background .15s}
+  table.fit thead tr:first-child th:hover>.col-rz::after{background:#c7d3e0}.col-rz:hover::after,.col-rz.on::after{background:var(--accent)}
+  body.col-rzing,body.col-rzing *{cursor:col-resize!important;user-select:none}
+  table.inv-tbl.fit td,table.inv-tbl.fit th{padding-left:6px;padding-right:6px}table.inv-tbl.fit tbody td.n{white-space:nowrap}table.inv-tbl.fit tfoot td{white-space:normal} }
+.cmenu{position:fixed;z-index:1200;background:var(--panel,#fff);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(15,23,42,.18);padding:10px;display:flex;flex-direction:column;gap:2px;min-width:200px;font-size:13px}
+.cmenu label.chk{display:flex;align-items:center;gap:8px;padding:4px 6px;border-radius:7px;cursor:pointer;white-space:nowrap}.cmenu label.chk:hover{background:var(--accent-soft)}
+.cmenu .cm-f{border-top:1px solid var(--line2,#eee);margin-top:6px;padding-top:8px}
 </style>
 <style id="pageStyle">@page{size:A4 landscape;margin:10mm}</style>
 <script src="config.js"></script><script src="supabase.js"></script><script>window.ZV_CLOUD_APP = {app:'zv', title:'Звітність', zipPrefix:'Звітність копія', bkDir:'backup', other:{href:'9119.html', title:'Постачання та замовлення'}, prevKey:'grafik-data-prev',
@@ -914,7 +925,7 @@ body:has(#hkTb) .to-top{display:none}
 <script>
 /* власний код сторінки без вбудованих даних: для «Зберегти файл з даними» */
 /* номер збірки програми: якщо в браузері вже працювала новіша, попереджаємо про стару копію файлу */
-const APP_BUILD = 311;
+const APP_BUILD = 312;
 const APP_OLD = (()=>{ try{ const b = +localStorage.getItem('grafik-build') || 0; if(b > APP_BUILD) return true; localStorage.setItem('grafik-build', String(APP_BUILD)); }catch(e){} return false; })();
 const ZV_TAG = '<scr'+'ipt id="zvData" type="application/json">', ZV_END = '</scr'+'ipt>';
 const APP_SRC = (()=>{ const h = '<!DOCTYPE html>\n' + document.documentElement.outerHTML; const a = h.indexOf(ZV_TAG); if(a<0) return h;
@@ -1742,9 +1753,9 @@ function renderInvoices(){
       <select class="calIn" id="fPt"><option value="">Усі точки</option>${S.data.points.map(p=>`<option value="${p.id}" ${F.pt===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}<option value="_none" ${F.pt==='_none'?'selected':''}>не у Формі обліку</option></select>
       <select class="calIn" id="fSt">${[['','за місяць: усі'],['paid','за місяць: оплачені'],['nopay','за місяць: не оплачуються'],['unpaid','неоплачені за весь час']].map(([v,l])=>`<option value="${v}" ${F.st===v?'selected':''}>${l}</option>`).join('')}</select>
       <input class="calIn" id="fQ" placeholder="Пошук: постачальник або №" value="${esc(F.q)}" style="width:220px">
-      <span style="flex:1"></span><button class="btn" id="invOld" title="Масове видалення накладних до вказаної дати">Видалити накладні до дати…</button><button class="btn" id="supBtn">База постачальників (${supList().length})</button></div>
+      <button class="btn" data-cols="inv" title="Показати або сховати стовпчики таблиці накладних">Стовпчики</button><span style="flex:1"></span><button class="btn" id="invOld" title="Масове видалення накладних до вказаної дати">Видалити накладні до дати…</button><button class="btn" id="supBtn">База постачальників (${supList().length})</button></div>
     <p class="hint" style="margin:10px 0 0">Кожна накладна одразу є записом у Формі обліку товарних запасів (якщо вибрано точку) і платежем постачальнику. Позначка ☑ = оплачено (у журналі оплат такі суми червоні). Неоплачені потрапляють у «План оплат» на наступний понеділок.</p></div>
-    ${SG ? `<div class="panel" style="background:#fffbeb"><div class="row"><b>З «Огляду власника»:</b> ${esc(SG.label)}<span style="flex:1"></span><button class="btn" id="invSigBack">← до Огляду</button><button class="btn" id="invSigOff">Показати всі накладні</button></div></div>` : ''}<div class="panel"><h2>${SG?'Накладні з сигналу':F.st==='unpaid'?'Неоплачені накладні':'Накладні за '+monthTitle(k)} <span class="tag">${list.length}</span></h2><div class="pt-leg">${S.data.points.map(p=>`<span><i style="background:${ptColor(p.id)}"></i>${esc(p.name)}</span>`).join('')}<span><i style="background:${ptColor('')}"></i>без точки (не у Формі обліку)</span><span class="hint">колір змінюється у «ФОП і точки» → точка</span></div><div class="scroll"><table class="list inv-tbl" data-sort="inv"><thead><tr><th>Дата</th><th>№</th><th>Постачальник</th><th>ФОП</th><th>Точка</th><th>Надходження</th><th>Вибуття</th><th title="Порядковий номер запису цієї накладної у Формі обліку товарних запасів її торгової точки за місяць. «—» — накладна не вноситься у Форму обліку (точку не вибрано).">№ у Формі обліку</th><th>До оплати</th><th>Оплачено</th><th>План</th></tr></thead>
+    ${SG ? `<div class="panel" style="background:#fffbeb"><div class="row"><b>З «Огляду власника»:</b> ${esc(SG.label)}<span style="flex:1"></span><button class="btn" id="invSigBack">← до Огляду</button><button class="btn" id="invSigOff">Показати всі накладні</button></div></div>` : ''}<div class="panel"><h2>${SG?'Накладні з сигналу':F.st==='unpaid'?'Неоплачені накладні':'Накладні за '+monthTitle(k)} <span class="tag">${list.length}</span></h2><div class="pt-leg">${S.data.points.map(p=>`<span><i style="background:${ptColor(p.id)}"></i>${esc(p.name)}</span>`).join('')}<span><i style="background:${ptColor('')}"></i>без точки (не у Формі обліку)</span><span class="hint">колір змінюється у «ФОП і точки» → точка</span></div><div class="scroll"><table class="list inv-tbl" data-sort="inv" data-fit="inv"><thead><tr><th data-f="1.05">Дата</th><th data-f="0.65">№</th><th data-rest data-f="1.7">Постачальник</th><th data-f="0.5">ФОП</th><th data-f="1.1">Точка</th><th data-f="1">Надходження</th><th data-f="0.75">Вибуття</th><th data-f="0.75" data-lab="№ у Формі обліку" title="Порядковий номер запису цієї накладної у Формі обліку товарних запасів її торгової точки за місяць. «—» — накладна не вноситься у Форму обліку (точку не вибрано).">№ у Формі</th><th data-f="1">До оплати</th><th data-f="0.6">Оплачено</th><th data-f="1.05">План</th></tr></thead>
       <tbody>${rows || '<tr><td colspan="11" class="empty">Немає накладних</td></tr>'}</tbody>
       ${list.length?`<tfoot><tr class="tot"><td colspan="5" class="l">Разом</td><td class="n">${tot(i=>Number(i.sumIn)||0)}</td><td class="n">${tot(i=>Number(i.sumOut)||0)}</td><td></td><td class="n">${tot(i=>invPayable(i)?invAmount(i):0)}</td><td class="n" colspan="2">не оплачено: ${tot(i=>invPayable(i)&&!i.paid?invAmount(i):0)}</td></tr></tfoot>`:''}</table></div></div>`;
   const g = id => document.getElementById(id);
@@ -2877,6 +2888,71 @@ aptInit({key:'grafik-apptabs', get:()=>S.tab, off:()=>panOnly(),
   unpark:st=>{ if(!st.ov) return; S.ov = st.ov; const d = document.getElementById('ovDlg'); if(!d.open) d.showModal(); }});
 document.getElementById('tabs').addEventListener('mousedown', ev=>{ if(ev.button===1 && ev.target.closest('button[data-tab]')) ev.preventDefault(); });
 document.getElementById('tabs').addEventListener('auxclick', ev=>{ const b = ev.target.closest('button[data-tab]'); if(ev.button===1 && b){ ev.preventDefault(); aptBg(b.dataset.tab); } });
+/* ============ build 312: ширина й видимість стовпчиків таблиць (table[data-fit]) — як у «9119» ============
+   Ширини рахуються під ширину вікна, тож таблиця не має прокрутки вбік: th[data-w] — стала ширина (px), th[data-f] — частка вільного місця,
+   th[data-rest] забирає залишок. Межу між заголовками можна перетягнути мишею (змінюються два сусідні стовпчики), подвійний клік по межі — початкові ширини.
+   Кнопка з data-cols="<ключ таблиці>" відкриває меню «Стовпчики» (показати/сховати). Усе запам’ятовується в localStorage 'grafik-colw' окремо для кожної таблиці.
+   Щоб підключити іншу таблицю: table data-fit="ключ" + data-w/data-f/data-rest на th першого рядка заголовка; colFitAll() викликається після кожного render() */
+const COLW_KEY = 'grafik-colw', COLW_MIN = 38, COLW_REST_MIN = 110;
+function colwGet(key){ try { const a = JSON.parse(localStorage.getItem(COLW_KEY)||'{}') || {}; const x = a[key] || {}; return {w:x.w||{}, h:x.h||[]}; } catch(e){ return {w:{}, h:[]}; } }
+function colwSet(key, v){ let a = {}; try { a = JSON.parse(localStorage.getItem(COLW_KEY)||'{}') || {}; } catch(e){}
+  if(!v || (!Object.keys(v.w||{}).length && !(v.h||[]).length)) delete a[key]; else a[key] = v; try { localStorage.setItem(COLW_KEY, JSON.stringify(a)); } catch(e){} }
+const colLab = th => (th.dataset.lab || th.textContent || '').trim();
+function colFitAll(){ const v = document.getElementById('view'); if(!v) return; v.querySelectorAll('table[data-fit]').forEach(colFit);
+  v.querySelectorAll('[data-cols]').forEach(b=>{ if(b._cw) return; b._cw = 1; b.addEventListener('click', ()=>colsMenu(b, v.querySelector(`table[data-fit="${b.dataset.cols}"]`))); }); }
+function colFit(tb){ if(!tb || !tb.isConnected || !tb.tHead || !tb.tBodies[0]) return; const key = tb.dataset.fit, ths = [...tb.tHead.rows[0].cells], st = colwGet(key);
+  ths.forEach(th=>{ if(!th.title && colLab(th)) th.title = colLab(th); });
+  const box = tb.parentElement, W = Math.max((box.clientWidth || 0) - 1, 320), rest0 = ths.findIndex(th=>th.hasAttribute('data-rest'));
+  const labs = ths.map((th, i)=>i).filter(i=>colLab(ths[i]));
+  let hid = new Set(st.h.filter(i=>i < ths.length && colLab(ths[i]))); if(labs.every(i=>hid.has(i))) hid = new Set();
+  let rest = rest0; if(rest<0 || hid.has(rest)){ rest = -1; let best = -1; ths.forEach((th, i)=>{ const f = Number(th.dataset.f)||0; if(!hid.has(i) && f > best){ best = f; rest = i; } }); if(best<=0) rest = labs.filter(i=>!hid.has(i)).pop() ?? -1; }
+  /* приховані стовпчики: заголовок і клітинки рядків; підсумок (tfoot) — зменшити colspan */
+  const show = (el, on) => { if(el) el.style.display = on ? '' : 'none'; };
+  [...tb.tHead.rows].forEach(r=>{ if(r.cells.length===ths.length) [...r.cells].forEach((c, i)=>show(c, !hid.has(i))); });
+  [...tb.tBodies[0].rows].forEach(r=>{ if(r.cells.length===ths.length) [...r.cells].forEach((c, i)=>show(c, !hid.has(i))); });
+  if(tb.tFoot) [...tb.tFoot.rows].forEach(r=>{ let at = 0; [...r.cells].forEach(c=>{ const cs = Number(c.dataset.cs || (c.dataset.cs = c.colSpan)); let n = 0; for(let i=at;i<at+cs;i++) if(!hid.has(i)) n++; at += cs; if(n){ c.colSpan = n; c.style.display = ''; } else c.style.display = 'none'; }); });
+  /* ширини видимих стовпчиків */
+  const vis = ths.map((th, i)=>i).filter(i=>!hid.has(i)), w = {};
+  let fixed = 0, fsum = 0; vis.forEach(i=>{ if(i===rest){ fsum += Number(ths[i].dataset.f)||0.3; return; } const s = st.w[i], d = ths[i].dataset;
+    if(s){ w[i] = s; fixed += s; } else if(d.w){ w[i] = Number(d.w); fixed += w[i]; } else fsum += Number(d.f)||0.2; });
+  const free = Math.max(W - fixed, 0); vis.forEach(i=>{ if(i!==rest && w[i]==null) w[i] = Math.max(COLW_MIN, Math.round(free * (Number(ths[i].dataset.f)||0.2) / (fsum||1))); });
+  let others = vis.filter(i=>i!==rest).reduce((a, i)=>a + w[i], 0);
+  if(rest>=0 && W - others < COLW_REST_MIN && others > 0){ const k = Math.max(W - COLW_REST_MIN, 0) / others; vis.forEach(i=>{ if(i!==rest) w[i] = Math.max(COLW_MIN, Math.floor(w[i]*k)); }); others = vis.filter(i=>i!==rest).reduce((a, i)=>a + w[i], 0); }
+  if(rest>=0) w[rest] = Math.max(COLW_REST_MIN, W - others);
+  let cg = tb.querySelector('colgroup'); if(!cg){ cg = document.createElement('colgroup'); tb.insertBefore(cg, tb.firstChild); }
+  cg.innerHTML = vis.map(i=>`<col data-i="${i}" style="width:${w[i]}px">`).join('');
+  tb.classList.add('fit'); tb.style.width = vis.reduce((a, i)=>a + w[i], 0) + 'px'; tb._cw = w; tb._vis = vis; tb._rest = rest;
+  colRzWire(tb, ths); }
+/* перетягування межі заголовка: змінюються два сусідні видимі стовпчики */
+function colRzWire(tb, ths){ if(tb.dataset.rz) return; tb.dataset.rz = '1';
+  tb.tHead.addEventListener('click', ev=>{ if(Date.now() - (tb._rzAt||0) < 350 || ev.target.closest('.col-rz')){ ev.stopPropagation(); ev.preventDefault(); } }, true);
+  ths.forEach((th, i)=>{ if(i===ths.length-1) return; const h = document.createElement('span'); h.className = 'col-rz'; h.title = 'Потягніть, щоб змінити ширину стовпчика. Подвійний клік — початкові ширини всіх стовпчиків'; th.appendChild(h);
+    h.addEventListener('dblclick', ev=>{ ev.stopPropagation(); const st = colwGet(tb.dataset.fit); st.w = {}; colwSet(tb.dataset.fit, st); colFit(tb); });
+    h.addEventListener('pointerdown', ev=>{ ev.preventDefault(); ev.stopPropagation(); const vis = tb._vis || [], k = vis.indexOf(i), j = vis[k+1]; if(k<0 || j==null) return;
+      const cols = tb.querySelectorAll('colgroup col'), ci = cols[k], cj = cols[k+1], wi = tb._cw[i], wj = tb._cw[j], x0 = ev.clientX; let a = wi, b = wj;
+      h.setPointerCapture && h.setPointerCapture(ev.pointerId); h.classList.add('on'); document.body.classList.add('col-rzing');
+      const mv = e=>{ const dx = Math.max(COLW_MIN - wi, Math.min(e.clientX - x0, wj - COLW_MIN)); a = wi + dx; b = wj - dx; ci.style.width = a + 'px'; cj.style.width = b + 'px'; };
+      const up = ()=>{ h.removeEventListener('pointermove', mv); h.removeEventListener('pointerup', up); h.removeEventListener('pointercancel', up); h.classList.remove('on'); document.body.classList.remove('col-rzing');
+        tb._rzAt = Date.now(); if(a===wi) return; const st = colwGet(tb.dataset.fit); (tb._vis||[]).forEach(x=>{ if(x!==tb._rest) st.w[x] = Math.round(x===i ? a : x===j ? b : tb._cw[x]); }); colwSet(tb.dataset.fit, st); colFit(tb); };
+      h.addEventListener('pointermove', mv); h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up); }); }); }
+/* меню «Стовпчики»: галочки видимості, «Початковий вигляд» */
+function colsMenuClose(){ const m = document.querySelector('.cmenu'); if(m) m.remove(); document.removeEventListener('mousedown', colsMenuOut, true); }
+function colsMenuOut(ev){ if(!ev.target.closest('.cmenu') && !ev.target.closest('[data-cols]')) colsMenuClose(); }
+function colsMenu(btn, tb){ if(document.querySelector('.cmenu')) return colsMenuClose(); if(!tb) return; const key = tb.dataset.fit, ths = [...tb.tHead.rows[0].cells], st = colwGet(key);
+  const m = document.createElement('div'); m.className = 'cmenu';
+  m.innerHTML = `<div class="hint" style="padding:2px 4px 6px">Які стовпчики показувати</div>` + ths.map((th, i)=>{ const l = colLab(th); if(!l) return '';
+      return `<label class="chk"><input type="checkbox" data-i="${i}" ${st.h.includes(i)?'':'checked'}> ${esc(l)}</label>`; }).join('')
+    + `<div class="cm-f"><button type="button" class="btn" data-reset title="Показати всі стовпчики й повернути початкові ширини">Початковий вигляд</button></div><div class="hint" style="padding:6px 4px 0;max-width:230px">Ширину стовпчика можна змінити, перетягнувши межу між заголовками. Подвійний клік по межі — початкові ширини.</div>`;
+  document.body.appendChild(m); const r = btn.getBoundingClientRect(); m.style.top = (r.bottom + 4) + 'px'; m.style.left = Math.max(8, Math.min(r.left, innerWidth - m.offsetWidth - 8)) + 'px';
+  m.addEventListener('change', ev=>{ const c = ev.target.closest('input[data-i]'); if(!c) return; const s = colwGet(key), i = Number(c.dataset.i);
+    if(!c.checked && ![...m.querySelectorAll('input[data-i]')].some(x=>x.checked)){ c.checked = true; return; }
+    s.h = s.h.filter(x=>x!==i); if(!c.checked) s.h.push(i); colwSet(key, s); colFit(tb); });
+  m.querySelector('[data-reset]').onclick = ()=>{ colwSet(key, null); colFit(tb); m.querySelectorAll('input[data-i]').forEach(c=>c.checked = true); };
+  setTimeout(()=>document.addEventListener('mousedown', colsMenuOut, true), 0); }
+/* ширина вікна чи бічного меню змінилась — перерахувати */
+(()=>{ let t = 0; const go = ()=>{ clearTimeout(t); t = setTimeout(colFitAll, 80); };
+  if(window.ResizeObserver){ const ro = new ResizeObserver(go); const v = document.getElementById('view'); if(v) ro.observe(v); }
+  window.addEventListener('resize', go); })();
 /* ============ Доходи: продажі (банк + ПРРО), Книга обліку доходів, ліміт 2 групи ============ */
 /* дані: incOps — надходження на рахунки {id,fopId,date,bank,sum(повна, з комісією),net(зараховано),src:'stmt'|'xlsx'|'manual',text,how,flag,off,file}
    incZ['fop|дата|точка'] = {s: виручка за Z-звітом (уже за мінусом повернень), r: повернення}; incAdj['fop|дата'] = {g5,g6,note}; incLimit[рік] = {mw,k}; incRules — комісії */
@@ -5466,6 +5542,7 @@ function initSortTables(){
     apply(); }); }
 function render(){ if(!AUD.snap || AUD.ref !== S.data){ try{ auditRebase(); }catch(e){ console.warn(e); } }
   AUD.inRender++; try{ renderMain(); } finally { AUD.inRender--; }
+  try{ colFitAll(); }catch(e){ console.warn(e); }
   try{ const ml = document.getElementById('monthLabel'); if(ml && mLocked(S.month)){ ml.textContent = monthTitle(S.month)+' 🔒'; ml.title = 'Місяць закрито: зміни записів за нього не зберігаються'; } else if(ml) ml.title = ''; }catch(e){} }
 function renderMain(){
   MV_MEMO.clear();
@@ -11384,7 +11461,7 @@ const HELP = [
   <li><b>Перенесення старих даних.</b> Дані з «оплаты.xlsx» і «облік товарних запасів Крамничка.xlsx» завантажуються на вкладці <b>Дані</b> кнопкою «Завантажити файл перенесення (.json)». Червоні суми з Excel стали позначками «оплачено» (з датою з примітки «опл ДД/ММ», а без неї — з датою клітинки; банк — з тієї ж примітки: «п» — ПриватБанк, «р» — Райффайзен). Накладні з Форм обліку зіставлено з журналом оплат за номером із примітки, сумою й датою. Накладні з Форм обліку до листопада 2026, яких у журналі оплат не знайдено, вважаються оплаченими з приміткою «імпорт: в журналі оплат не знайдено» — перевірте їх фільтром у «Накладних». Оперативні, комунальні платежі й податки до листопада 2026, які в Excel не були червоними, теж вважаються оплаченими (примітка «імпорт: до листопада 2026 вважається оплаченим»), щоб «План оплат» не заповнився старими рядками. Неоплачені накладні з Excel лишились неоплаченими: їх видно в «Плані оплат» у найближчому понеділку з позначкою «перенесено з …».</li>
   <li>Усі дані цього розділу автоматично зберігаються в хмарі.</li></ol>`},
  {id:'inv', t:'Накладні та постачальники', h:`
-  <ol><li>Вкладка <b>Постачання → Накладні</b> показує накладні за місяць, вибраний угорі. Щоразу при відкритті вкладки список упорядковано за датою накладної — найновіші зверху (клацання по заголовку колонки змінює порядок). Фільтри: ФОП, точка, стан оплати («неоплачені за весь час» показує всі борги незалежно від місяця), пошук за постачальником чи номером: таблиця фільтрується одразу під час введення, Enter натискати не треба.</li>
+  <ol><li>Вкладка <b>Постачання → Накладні</b> показує накладні за місяць, вибраний угорі. Щоразу при відкритті вкладки список упорядковано за датою накладної — найновіші зверху (клацання по заголовку колонки змінює порядок). Фільтри: ФОП, точка, стан оплати («неоплачені за весь час» показує всі борги незалежно від місяця), пошук за постачальником чи номером: таблиця фільтрується одразу під час введення, Enter натискати не треба. Таблиця завжди вміщується в ширину сторінки, без прокрутки вбік. Кнопка <b>«Стовпчики»</b> дозволяє сховати чи показати будь-який стовпчик (наприклад, «Вибуття» чи «Оплачено»), а «Початковий вигляд» повертає всі. Ширину стовпчика можна змінити, перетягнувши мишею межу між заголовками, подвійний клік по межі повертає початкові ширини. Вибір запам’ятовується на цьому комп’ютері (в цьому браузері).</li>
   <li>«+ Накладна» (гаряча клавіша <b>Alt+1</b>: працює з будь-якої вкладки програми, сама переходить у «Накладні» й одразу відкриває нову накладну; на Mac — Option+1; не спрацьовує, поки відкрите інше вікно). У вікні накладної клавіша <b>Enter</b> натискає «Зберегти» (з будь-якого поля, крім поля «Постачальник», поки в ньому відкритий список пошуку: там Enter обирає постачальника, а наступний Enter зберігає). Вміст вікна: ФОП-покупець, точка (для Форми обліку), постачальник з бази (почніть вводити в полі «Постачальник» кілька літер назви або цифр коду ЄДРПОУ/РНОКПП: під полем з’являться підходящі постачальники, першими прикріплені до цього ФОП; оберіть мишею або стрілками ↑↓ і Enter, Esc скасовує; клацання в порожньому полі показує весь список; кнопка «+ Новий» додає постачальника в базу, не закриваючи роботу з накладною), вид, № і дата документа (вона ж — дата запису у Формі обліку; окремого поля «Дата внесення запису» немає), сума надходження товару, примітка для Форми обліку. Якщо вибрати вид <b>«повернення»</b>, замість «Надходження товару» з’являється поле <b>«Вибуття (повернення) товару, грн»</b> (уже введена сума переноситься туди сама): воно потрапляє в графу «Вибуття» Форми обліку, а до оплати стає від’ємною сумою. Для інших видів документа це поле видно лише тоді, коли сума вибуття в записі вже є (наприклад, у перенесених з Excel). Якщо обрати постачальника, не прикріпленого до ФОП накладної, його буде прикріплено автоматично. <b>Розділення товар / витрати:</b> якщо в накладній разом з товаром для продажу є витрати точки (пакети, миючі, господарські дрібниці тощо), впишіть їхню суму в поле <b>«З них витрати точки, грн»</b> (можна рахувати: 85+40,5). Поруч видно, скільки лишається товару. Типово витрати належать точці накладної; у полі «Витрати віднести на точку» можна обрати іншу торгову точку. Сума накладної у Формі обліку й оплата постачальнику в «Плані оплат» не змінюються (оплачується вся сума), а в «Обігових коштах» і «Рентабельності ТТ» накладна ділиться на рядок «Товар» і рядок «Витрати». Порожнє поле або 0 — уся накладна товар. Якщо постачальнику в «Обігових коштах» задано вид «Витрати», поле так само показує суму витрат, а решта йде в товар.</li>
   <li><b>Позначка оплати</b>: галочка в колонці «Оплачено» (червона, як червоний шрифт у старому Excel). Ставить сьогоднішню дату оплати й маркер банку, з якого платили: <b class="bk bk-p">П</b> — ПриватБанк, <b class="bk bk-r">Р</b> — Райффайзен. Новій оплаті ставиться банк, вибраний останнім. Клік по маркеру змінює банк: П → Р → Н → без банку («?») → П. Іншу дату оплати, банк і примітку можна вказати у вікні накладної.</li>
   <li><b>Кольори рядків</b> — за торговою точкою: у кожної точки свій колір (легенда над таблицею), сірий — накладні без точки. Колір точки змінюється у «ФОП і точки» → клацнути точку → «Колір точки в таблиці накладних».</li>
