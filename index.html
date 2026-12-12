@@ -929,7 +929,7 @@ table.inv-tbl td.pd-td{text-align:center}
 <script>
 /* власний код сторінки без вбудованих даних: для «Зберегти файл з даними» */
 /* номер збірки програми: якщо в браузері вже працювала новіша, попереджаємо про стару копію файлу */
-const APP_BUILD = 314;
+const APP_BUILD = 315;
 const APP_OLD = (()=>{ try{ const b = +localStorage.getItem('grafik-build') || 0; if(b > APP_BUILD) return true; localStorage.setItem('grafik-build', String(APP_BUILD)); }catch(e){} return false; })();
 const ZV_TAG = '<scr'+'ipt id="zvData" type="application/json">', ZV_END = '</scr'+'ipt>';
 const APP_SRC = (()=>{ const h = '<!DOCTYPE html>\n' + document.documentElement.outerHTML; const a = h.indexOf(ZV_TAG); if(a<0) return h;
@@ -1776,6 +1776,18 @@ function renderInvoices(){
 /* --- вкладка «Постачальники»: проста база — найменування, код, платник ПДВ, до яких ФОП прикріплено --- */
 /* IBAN: UA + 2 контрольні цифри + 25 цифр (разом 29 символів), перевірка за mod 97 */
 const fmtIban = v => String(v||'').replace(/\s/g,'').toUpperCase().replace(/(.{4})/g,'$1 ').trim();
+/* build 315: поля IBAN — «UA» ставиться саме, далі вводяться лише цифри. Вставлений IBAN (з UA чи без, з пробілами) не дублює «UA» */
+const IBAN_SEL = 'input[name=iban],input[data-s=iban],input[data-k=iban]';
+const ibanNorm = v => { let t = String(v||'').toUpperCase().replace(/[^0-9A-Z]/g,''); while(/^UAUA/.test(t)) t = t.slice(2); if(/^\d/.test(t)) t = 'UA' + t; return t.slice(0, 29); };
+document.addEventListener('focusin', ev=>{ const el = ev.target; if(!el.matches || !el.matches(IBAN_SEL) || el.readOnly || el.disabled) return;
+  if(!el.value.trim()){ el.value = 'UA'; const end = ()=>{ if(el.value==='UA') try{ el.setSelectionRange(2, 2); }catch(e){} }; end(); requestAnimationFrame(end); } });
+document.addEventListener('focusout', ev=>{ const el = ev.target; if(!el.matches || !el.matches(IBAN_SEL)) return; const v = el.value.replace(/\s/g,'').toUpperCase();
+  if(v==='UA'){ el.value = ''; return; } if(/^(UA)?\d{6,}$/i.test(v)){ const f = fmtIban(ibanNorm(v)); if(f!==el.value){ el.value = f; el.dispatchEvent(new Event('input', {bubbles:true})); } } });
+document.addEventListener('paste', ev=>{ const el = ev.target; if(!el.matches || !el.matches(IBAN_SEL)) return; const t = (ev.clipboardData && ev.clipboardData.getData('text')) || ''; if(!/\d{6,}/.test(t.replace(/\s/g,''))) return;
+  const cur = el.value.replace(/\s/g,'').toUpperCase(); if(cur && cur!=='UA' && el.selectionStart!==0 && el.selectionEnd!==el.value.length) return;
+  ev.preventDefault(); el.value = fmtIban(ibanNorm(t)); el.dispatchEvent(new Event('input', {bubbles:true})); }, true);
+document.addEventListener('input', ev=>{ const el = ev.target; if(!el.matches || !el.matches(IBAN_SEL)) return; const v = el.value;
+  if(/^\s*ua\s*ua/i.test(v) || /^\s*\d/.test(v) || /^\s*ua/.test(v)){ const p = el.selectionStart, n = ibanNorm(v), f = fmtIban(n); if(f!==v){ el.value = f; try{ const d = f.length - v.length; el.setSelectionRange(Math.max(0, p + d), Math.max(0, p + d)); }catch(e){} } } });
 function ibanError(v){ v = String(v||'').replace(/\s/g,'').toUpperCase(); if(!v) return '';
   if(!/^UA\d{27}$/.test(v)) return `IBAN має бути UA і 27 цифр (зараз ${v.length} символів).`;
   const r = (v.slice(4) + v.slice(0,4)).replace(/[A-Z]/g, c=>String(c.charCodeAt(0)-55)); let m = 0; for(const ch of r) m = (m*10 + +ch) % 97;
@@ -11479,7 +11491,7 @@ const HELP = [
   <ol><li>Вкладка <b>Постачання → Постачальники</b> — проста база з чотирма полями: <b>Найменування</b>, <b>Код</b> (ЄДРПОУ юрособи — 8 цифр, РНОКПП ФОП — 10 цифр), <b>Платник ПДВ</b> (так/ні) і <b>ФОП</b>, до яких постачальник прикріплений (можна кілька).</li>
   <li>«+ Постачальник» додає нового; клацніть рядок, щоб змінити. Програма попереджає, якщо такий код уже є в базі або кількість цифр не та.</li>
   <li>Фільтри: за ФОП (або «не прикріплені»), за ПДВ, пошук за назвою чи кодом (результати з’являються одразу під час введення). Колонка «Накладних» показує, скільки накладних з цим постачальником.</li>
-  <li><b>IBAN</b> — номер рахунку постачальника: UA і 27 цифр (пробіли можна вводити, програма сама розставить їх групами по 4). Програма перевіряє довжину й контрольні цифри і попереджає, якщо номер, імовірно, з помилкою.</li>
+  <li><b>IBAN</b> — номер рахунку постачальника: UA і 27 цифр (пробіли можна вводити, програма сама розставить їх групами по 4). Літери <b>UA</b> з’являються в порожньому полі самі, щойно в нього клацнути, тож достатньо ввести лише 27 цифр. Якщо вставити скопійований номер (з UA чи без, з пробілами), «UA» не задвоюється. Так само працюють поля IBAN у картках «Витрат», реквізитах ФОП і претензії до Нової пошти. Програма перевіряє довжину й контрольні цифри і попереджає, якщо номер, імовірно, з помилкою.</li>
   <li><b>Шаблони призначення платежу</b> — кожен шаблон з нового рядка. Підстановки: {номер}, {дата}, {сума}, {пдв} (для постачальника-платника ПДВ — «у т.ч. ПДВ 20% … грн», інакше «без ПДВ»; якщо ФОП-покупець не платник ПДВ — завжди «Без ПДВ»), {фоп}, {постачальник}, {код}. Приклад: «Оплата за товар згідно накладної № {номер} від {дата}, {пдв}». Без власного шаблону використовується саме цей. У вікні накладної внизу, у блоці «Реквізити для оплати», показано отримувача, IBAN і готове призначення платежу з кнопками «Копіювати» — їх вставляють у банк-клієнт.</li>
   <li><b>Видалення.</b> Кнопка «Видалити» в картці видаляє постачальника. Якщо з ним є накладні, вони видаляються разом з ним (а отже, і з Форми обліку товарних запасів, «Оплат» і «Плану оплат»): у картці показано, скільки саме накладних, на яку суму, скільки з них у Формі обліку та оплачених. Кнопку треба натиснути двічі. Видалення не можна скасувати, тому перед ним зробіть копію: «Дані» → «Зробити копію зараз»: з неї все можна відновити.</li>
   <li>Після перенесення з Excel: «Платник ПДВ: так» стоїть у тих, для кого в аркуші «правила» вказано індивідуальний податковий номер платника ПДВ. Решті перевірте й позначте вручну.</li>
