@@ -48,17 +48,29 @@ let sb = null, uid = null, own = null, ownerEmail = '', email = '', meta = null;
 const st = { busy:false, again:false, err:null, offline:false, lastOk:0, pullAt:0, retryN:0, note:null, scanTotal:0, scanDone:0, migrating:false };
 function loadMeta(){ try { meta = JSON.parse(localStorage.getItem(META_KEY) || 'null'); } catch(e){ meta = null; } if(!meta || typeof meta !== 'object') meta = {}; meta.h = meta.h || {}; meta.scans = meta.scans || {}; }
 function saveMeta(){ try { localStorage.setItem(META_KEY, JSON.stringify(meta)); } catch(e){} }
-/* build 321: кеш даних (localStorage LSK) і хеші розділів (meta.h) мають відповідати одне одному. Раніше в Chrome місце в localStorage закінчувалось:
-   кеш даних тихо переставав оновлюватись, а маленький meta.h записувався — після перезапуску старий кеш виглядав як «зміни на цьому пристрої»
-   і об’єднання видаляло нові записи інших пристроїв (зникли вкладення й інвестори). Тепер після кожного вдалого запису кешу зберігаємо,
-   яким хешам він відповідає (CM_KEY); кеш не записався — прибираємо його, і після перезапуску все береться з хмари. */
+/* build 321/324: LSK — старий кеш даних у localStorage (до build 324), CM_KEY — його позначка відповідності; тепер кеш в IndexedDB (див. cacheLoad) */
 const LSK = APPC.lsKey || (APP === 'zv' ? 'grafik-data' : 'z9119-data'), CM_KEY = META_KEY + '-cm';
-function cacheOk(ok){ try { if(ok === false){ localStorage.removeItem(LSK); localStorage.removeItem(CM_KEY); meta.noCache = 1; saveMeta(); storeCheck(true); return; }
-  localStorage.setItem(CM_KEY, JSON.stringify(meta.h)); if(meta.noCache){ delete meta.noCache; saveMeta(); } } catch(e){ console.warn('cache', e); } }
-function cacheCheck(){ let has = false, cm = null; try { has = localStorage.getItem(LSK) != null; cm = JSON.parse(localStorage.getItem(CM_KEY) || 'null'); } catch(e){}
+/* build 324: кеш даних — в IndexedDB ('zvcloud', ключ <app>|cache: {js, cm, ts}) замість localStorage. У localStorage сайту дається лише ~5 млн символів
+   на обидві програми, і дані «Звітності» туди вже не вміщались (попередження «переповнена» не зникало навіть після очищення). IndexedDB має сотні МБ.
+   cm — хеші розділів, яким відповідає записаний кеш; пишеться разом з даними, тож кеш і meta.h не розходяться. */
+const CKEY = APP + '|cache';
+async function cacheGet(){ try { const db = await bdb(); return await new Promise(res => { const r = db.transaction('kv').objectStore('kv').get(CKEY); r.onsuccess = () => res(r.result || null); r.onerror = () => res(null); }); } catch(e){ return null; } }
+async function cachePut(v){ const db = await bdb(); await new Promise((res, rej) => { const t = db.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, CKEY); t.oncomplete = res; t.onerror = () => rej(t.error); t.onabort = () => rej(t.error); }); }
+async function cacheDel(){ try { const db = await bdb(); await new Promise(res => { const t = db.transaction('kv', 'readwrite'); t.objectStore('kv').delete(CKEY); t.oncomplete = res; t.onerror = res; }); } catch(e){} }
+let cPend = null, cBusy = false;
+function lsWrite(js){ if(st.clearing || !C.patched) return true; cPend = { js, cm: Object.assign({}, meta.h), ts: Date.now() }; if(!cBusy) cacheFlush(); return true; }
+async function cacheFlush(){ cBusy = true;
+  while(cPend){ const v = cPend; cPend = null;
+    try { await cachePut(v); if(meta.noCache || st.lsLegacy || meta.lsOld == null){ delete meta.noCache; meta.lsOld = 0; st.lsLegacy = false; try { localStorage.removeItem(LSK); localStorage.removeItem(CM_KEY); } catch(e){} saveMeta(); if(st.note && st.note.kind === 'storage') storeCheck(); } }
+    catch(e){ console.warn('cache idb', e); meta.noCache = 1; saveMeta(); storeCheck(true); } }
+  cBusy = false; }
+/* під час входу: узяти кеш з IndexedDB (або старий з localStorage) і звірити його з meta.h */
+async function cacheLoad(){ const rec = await cacheGet(); let cm = null, has = false;
+  if(rec && rec.js){ try { S.data = norm(JSON.parse(rec.js)); has = true; cm = rec.cm; } catch(e){ console.warn('cache parse', e); } }
+  else { st.lsLegacy = true; try { has = localStorage.getItem(LSK) != null; cm = JSON.parse(localStorage.getItem(CM_KEY) || 'null'); } catch(e){} } // старий кеш (до build 324): дані вже прочитала сама програма
   if(!has || meta.noCache){ if(Object.keys(meta.h).length) console.warn('cache: локального кешу немає — дані з хмари'); meta.h = {}; delete meta.noCache; saveMeta(); return; }
-  if(!cm || typeof cm !== 'object'){ if(Object.keys(meta.h).length){ console.warn('cache: кеш без позначки відповідності (до build 321) — дані з хмари'); meta.h = {}; saveMeta(); } return; }
-  { let n = 0; Object.keys(meta.h).forEach(k => { if(cm[k] !== meta.h[k]){ delete meta.h[k]; n++; } }); if(n){ console.warn('cache: застарілий кеш розділів', n, '— беремо з хмари'); saveMeta(); } } }
+  if(!cm || typeof cm !== 'object'){ if(Object.keys(meta.h).length){ console.warn('cache: кеш без позначки відповідності — дані з хмари'); meta.h = {}; saveMeta(); } return; }
+  let n = 0; Object.keys(meta.h).forEach(k => { if(cm[k] !== meta.h[k]){ delete meta.h[k]; n++; } }); if(n){ console.warn('cache: застарілий кеш розділів', n, '— беремо з хмари'); saveMeta(); } }
 const norm = d => APPC.norm ? APPC.norm(d) : (typeof emptyData === 'function' ? Object.assign(emptyData(), d) : d);
 
 /* ---------- розділи даних ---------- */
@@ -231,7 +243,9 @@ function askDel(hits){ st.delAsk = true; keepRemoved(hits).catch(e => console.wa
 const LS_CAP = 5e6;
 function lsUsed(){ let n = 0; try { for(let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); n += k.length + (localStorage.getItem(k) || '').length; } } catch(e){} return n; }
 function storeCheck(fail){ let pct = Math.round(lsUsed() / LS_CAP * 100); if(pct >= 70 && autoClean()) pct = Math.round(lsUsed() / LS_CAP * 100); st.store = { pct, fail: !!fail || !!meta.noCache };
-  if((st.store.fail || pct >= 80) && !(st.note && st.note.kind === 'storage' && st.note.pct === pct)){ st.note = { kind: 'storage', pct, fail: st.store.fail }; renderBannerC(); } }
+  if((st.store.fail || pct >= 80) && !(st.note && st.note.kind === 'storage' && st.note.pct === pct && st.note.fail === st.store.fail)){ st.note = { kind: 'storage', pct, fail: st.store.fail }; renderBannerC(); }
+  else if(!st.store.fail && pct < 80 && st.note && st.note.kind === 'storage'){ st.note = null; renderBannerC(); }
+  clearChip(); }
 /* build 323: автоматичне очищення пам'яті браузера. Займають місце кеші даних обох програм у localStorage (одна адреса сайту — спільна пам'ять)
    і їхні старі копії «…-prev». У хмарній версії «-prev» не потрібні (відкат робиться з «Резервних копій у хмарі»), тому прибираються завжди.
    Кеш поточної програми прибирається лише вручну кнопкою, коли все збережено в хмарі; після перезапуску дані беруться з хмари. */
@@ -240,9 +254,9 @@ function autoClean(){ let n = 0; PREV_KEYS.concat(APPC.prevKey ? [APPC.prevKey] 
   if(n) console.info('autoClean: звільнено', n, 'символів'); return n; }
 async function clearCache(btn){ if(hasLocalChanges() && !st.busy){ try { await push(); } catch(e){} }
   if(hasLocalChanges() || st.busy){ schedulePush(100); alert('Зачекайте, поки з’явиться «Збережено в хмарі», і натисніть ще раз: на цьому пристрої є зміни, ще не збережені в хмарі.'); return; }
-  if(btn && !btn.dataset.armed){ btn.dataset.armed = 1; btn.textContent = 'Очистити й перезавантажити? Натисніть ще раз'; return; }
+  if(btn && !btn.dataset.armed){ btn.dataset.armed = 1; btn.innerHTML = '<span class="zc-zic">🧹</span><span class="zc-ztx"><b>Очистити й перезавантажити?</b><br><span class="zc-zat">натисніть ще раз</span></span>'; setTimeout(() => { delete btn.dataset.armed; clearChip(); }, 6000); return; }
   st.clearing = true; autoClean(); try { localStorage.removeItem(LSK); localStorage.removeItem(CM_KEY); } catch(e){}
-  meta.h = {}; saveMeta(); location.reload(); }
+  await cacheDel(); meta.h = {}; delete meta.noCache; saveMeta(); location.reload(); }
 /* ---------- запис у хмару ---------- */
 let pushT = null;
 function schedulePush(ms){ clearTimeout(pushT); pushT = setTimeout(() => push().catch(() => {}), ms == null ? 1200 : ms); }
@@ -344,6 +358,14 @@ async function zipToday(){ if(zz.busy) return; zz.busy = true; zipChip();
   try { if((Number(S.data._ts)||0) > (Number(S.data._savedTs)||0) && !st.offline) { try { await push(); } catch(e){} } await downloadZipAll(); }
   catch(e){ alert('Не вдалося зробити ZIP-копію: ' + (e.message || e)); }
   finally { zz.busy = false; zipChip(); } }
+function clearChip(){ const ss = $('saveState'); if(!ss || !meta) return; let b = $('zcClearH');
+  if(!uid || !C.ready || panOnly || tokMode()){ if(b) b.remove(); return; }
+  const prev = $('zcDayZip') || $('zcUsage') || ss;
+  if(!b){ b = document.createElement('button'); b.id = 'zcClearH'; b.type = 'button'; b.onclick = () => clearCache(b).catch(e => alert(e.message || e)); prev.after(b); }
+  else if(b.previousElementSibling !== prev) prev.after(b);
+  const fail = st.store && st.store.fail; b.className = 'zc-uchip zc-zchip' + (fail ? ' zc-uc-warn' : '');
+  b.title = 'Прибрати копію даних з пам’яті браузера на цьому пристрої й завантажити все з хмари (лише коли все збережено). Старі копії програма прибирає сама.';
+  if(!b.dataset.armed) b.innerHTML = `<span class="zc-zic">🧹</span><span class="zc-ztx"><b>Очистити пам’ять браузера</b><br><span class="zc-zat">${fail ? 'копію не збережено' : 'заповнено ' + (st.store ? st.store.pct : 0) + '%'}</span></span>`; }
 function zipChip(){ const ss = $('saveState'); if(!ss || !meta) return; let b = $('zcDayZip');
   if(!MAIN || !uid || !C.ready || panOnly){ if(b) b.remove(); return; }
   if(!b){ b = document.createElement('button'); b.id = 'zcDayZip'; b.type = 'button'; b.onclick = zipToday; ($('zcUsage') || ss).after(b); }
@@ -573,6 +595,7 @@ async function boot(session){
   if(meta.uid && (meta.uid !== uid || (meta.own && meta.own !== own))){ // інший акаунт — локальний кеш не його
     S.data = norm({}); meta = { h:{}, scans:{} }; lsSave(); }
   meta.uid = uid; meta.own = own; meta.email = email; meta.panOnly = panOnly; saveMeta();
+  await cacheLoad();
   if(typeof ensureFiles === 'function') await ensureFiles();
   if(panOnly) document.title = 'Pan BEERhoff';
   overlay(`<h2>${H(panOnly ? 'Pan BEERhoff' : TITLE)}</h2><p>Завантажую дані з хмари…</p>`);
@@ -701,7 +724,7 @@ function mark(){ const el = $('saveState'); if(!el || !C.patched) return; let cl
   el.className = cls; el.innerHTML = html; el.title = email ? 'Акаунт: ' + email : '';
   const r = $('zcRetryTop'); if(r) r.onclick = () => { st.err = null; push(); };
   const side = $('sideStatus'), stx = $('sideText'); if(side && stx){ side.className = 'side-foot' + (!st.err && !st.offline && !dirty && C.ready ? ' ok' : ''); stx.textContent = C.ready ? (st.offline ? 'Немає інтернету' : 'Дані в хмарі' + (email ? ': ' + email : '')) : 'Хмара: вхід…'; }
-  usageChip(); zipChip(); memberUi();
+  usageChip(); zipChip(); clearChip(); memberUi();
   const sv = $('sideVer'); if(sv && typeof APP_BUILD !== 'undefined') sv.textContent = 'Версія програми ' + APP_BUILD + ' · хмара';
 }
 function renderBannerC(){ const el = $('fileBanner'); if(!el) return; const n = st.note; let h = '';
@@ -726,7 +749,7 @@ async function cloudPanel(){
   const at = st.lastOk || meta.lastOk; const box = document.createElement('div');
   box.innerHTML = `<div class="panel zc-cloud"><h2>Хмара</h2>
     <p>Акаунт: <b>${H(email)}</b>.${own !== uid ? ' Ви працюєте зі спільними даними, доступ надав власник.' : ''} ${at ? 'Останнє збереження в хмару: <b>' + H(dS(at)) + '</b>.' : ''} ${st.offline ? '<span class="warn">Зараз немає інтернету: зміни збережено на цьому пристрої й буде надіслано, щойно з’явиться зв’язок.</span>' : ''}</p>
-    <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 8px"><span class="hint">Пам’ять браузера на цьому пристрої: заповнено <b>${st.store ? st.store.pct : Math.round(lsUsed() / LS_CAP * 100)}%</b>${st.store && st.store.fail ? ' — <b class="warn">переповнена</b>, копію даних не збережено, дані беруться з хмари' : ''}. Старі копії програма прибирає сама.</span><button class="btn" id="zcClear" title="Прибрати копію даних з пам’яті браузера й завантажити все з хмари (лише коли все збережено)">Очистити пам’ять браузера</button></div><p class="hint">Кожна зміна сама зберігається в хмару за секунду-дві. На інших пристроях зміни з’являються протягом 20 секунд або одразу, коли ви повертаєтесь до вкладки з програмою.</p>
+    <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 8px"><span class="hint">Пам’ять браузера на цьому пристрої: заповнено <b>${st.store ? st.store.pct : Math.round(lsUsed() / LS_CAP * 100)}%</b>${st.store && st.store.fail ? ' — <b class="warn">переповнена</b>, копію даних не збережено, дані беруться з хмари' : ''}. Старі копії програма прибирає сама; кнопка «Очистити пам’ять браузера» — угорі праворуч.</span></div><p class="hint">Кожна зміна сама зберігається в хмару за секунду-дві. На інших пристроях зміни з’являються протягом 20 секунд або одразу, коли ви повертаєтесь до вкладки з програмою.</p>
     ${!MAIN ? (isOwner() ? `<p class="hint">Ліміти хмари й щоденна ZIP-копія всіх програм показуються лише в «Звітності» (угорі біля «Збережено в хмарі»).</p>` : '') : isOwner() ? `<h3 style="margin:12px 0 0;font-size:14px">Ліміти безкоштовного тарифу</h3><div id="zcUsagePanel">${usageRows(true)}</div><p class="hint" style="margin-top:2px">Те саме видно угорі біля «Збережено в хмарі»: натисніть на смужки, щоб побачити подробиці й перевірити зараз.</p>` : ''}
     <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" id="zcPassBtn">Змінити пароль</button><button class="btn" id="zcOutBtn">Вийти з акаунта</button>${APPC.other ? `<a class="btn" href="${H(APPC.other.href)}">Відкрити «${H(APPC.other.title)}»</a>` : ''}</div></div>
     <div class="panel zc-cloud"><h2>Резервні копії в хмарі</h2>
@@ -736,7 +759,6 @@ async function cloudPanel(){
     <label class="btn">Відновити з архіву на пристрої…<input type="file" id="zcRest" accept=".zip,application/zip" hidden></label></div><p class="hint" id="zcZipLast">${zipLastText()}</p><p class="hint" id="zcBkRes"></p></div>`;
   view.prepend(...box.children);
   const on = (id, fn) => { const x = $(id); if(x) x.onclick = () => Promise.resolve(fn(x)).catch(e => alert(e.message || e)); };
-  on('zcClear', clearCache);
   on('zcPassBtn', showNewPassword); on('zcOutBtn', b => { if(!b.dataset.armed){ b.dataset.armed = 1; b.textContent = 'Вийти? Натисніть ще раз'; return; } return signOut(); });
   on('zcZipAll', async b => { b.disabled = true; try { await downloadZipAll(); } finally { b.disabled = false; } });
   on('zcBkNow', async b => { b.disabled = true; try { if((Number(S.data._ts)||0) > (Number(S.data._savedTs)||0)) await push(); const n = await dailyBackup(true); $('zcBkRes').textContent = 'Копію створено: ' + n; fillBk(); } finally { b.disabled = false; } });
@@ -1182,13 +1204,13 @@ const PAN_SQL = "-- Оновлення бази для сторінки «Pan BE
 
 /* ---------- підключення до програми ---------- */
 C.start = async function(){
-  loadMeta(); if(!tokMode()) cacheCheck(); injectCss();
+  loadMeta(); injectCss();
   if(!window.supabase || !CONF.url || !CONF.key){ overlay(`<h2>Хмару не налаштовано</h2><p>Немає адреси бази даних або ключа (файл config.js).</p>`); return; }
   // замінюємо збереження в папку на хмару
   const W = window, origSave = W.save, origRenderData = W.renderData;
   W.save = function(){ origSave.apply(this, arguments); if(C.ready && !S.paused) schedulePush(); mark(); };
   if(tokMode() && typeof W.lsSave === 'function') W.lsSave = function(){}; // за посиланням нічого не пишемо в кеш браузера: на пристрої може бути кеш власника
-  else if(typeof W.lsSave === 'function'){ const origLs = W.lsSave; W.lsSave = function(){ if(st.clearing) return true; const r = origLs.apply(this, arguments); if(!S.paused) cacheOk(r); return r; }; }
+  else { W.lsWrite = lsWrite; if(typeof W.lsSave === 'function'){ const origLs = W.lsSave; W.lsSave = function(){ if(st.clearing) return true; return origLs.apply(this, arguments); }; } }
   W.saveData = async function(){ if(C.ready) await push(); };
   W.connectDir = async function(){}; W.initStore = async function(){};
   if(typeof W.markBundle === 'function') W.markBundle = mark;
