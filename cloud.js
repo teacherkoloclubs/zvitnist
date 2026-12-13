@@ -619,7 +619,7 @@ async function firstUpload(what){
     overlay(`<h2>Не вдалося перенести</h2><p>${H(e.message || e)}</p><div class="zc-row"><button class="btn primary" id="zcRetry">Спробувати ще раз</button></div>`);
     $('zcRetry').onclick = () => firstUpload(what); }
 }
-async function signOut(){ if(tokMode()){ try { localStorage.removeItem(PAN_TOK_KEY); } catch(e){} location.reload(); return; } try { await sb.auth.signOut(); } catch(e){} uid = null; C.ready = false; showLogin(); }
+async function signOut(){ if(tokMode()){ try { localStorage.removeItem(PAN_TOK_KEY); } catch(e){} location.reload(); return; } if(APP === 'z9119' && typeof window.ses9End === 'function'){ try { window.ses9End(); await push(); } catch(e){ console.warn('ses9', e); } } /* 9119 build 98: запис «Вихід» у журнал перед виходом */ try { await sb.auth.signOut(); } catch(e){} uid = null; C.ready = false; showLogin(); }
 /* вхід за посиланням «Pan BEERhoff» */
 async function bootPan(){
   injectCss(); document.title = 'Pan BEERhoff'; uid = 'pan-link-u'; own = 'pan-link'; email = 'за посиланням'; panOnly = true; C.panOnly = true; C.panLink = true; document.body.classList.add('zc-pan');
