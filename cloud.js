@@ -1224,6 +1224,15 @@ async function autoAct(){ const R = act9Out(); if(!R) return; const sig = hash(J
   const body = JSON.stringify(R);
   const { error } = await sb.from(TABLE).upsert([{ owner: own, app: OUT_APP, key: 'Активність/усі', body, hash: hash(body), ts: Date.now(), dev: email }], { onConflict: 'owner,app,key' });
   if(error) throw error; meta.actSig = sig; saveMeta(); }
+/* build 338: «Звітність» → «Журнал змін» показує і журнал програми 9119 (зміни працівника інтернет-магазину тощо).
+   Лише читання рядка 9119 «Журнал змін/журнал-змін.json»; у дані «Звітності» не копіюється. Тіло тягнеться, лише коли змінився hash. */
+const Z9LOG_KEY = 'Журнал змін/журнал-змін.json'; let z9logC = null;
+C.z9Log = async () => { if(APP !== 'zv' || !C.ready || !sb || panOnly || tokMode()) return null;
+  const { data, error } = await sb.from(TABLE).select('hash').eq('owner', own).eq('app', 'z9119').eq('key', Z9LOG_KEY); if(error) throw error;
+  const r = (data || [])[0]; if(!r) return []; if(z9logC && z9logC.hash === r.hash) return z9logC.list;
+  const { data: d2, error: e2 } = await sb.from(TABLE).select('body,hash').eq('owner', own).eq('app', 'z9119').eq('key', Z9LOG_KEY); if(e2) throw e2;
+  const b = (d2 || [])[0]; let list = []; try { const o = JSON.parse(b && b.body || '{}'); list = Array.isArray(o.chLog) ? o.chLog : []; } catch(e){ console.warn('z9log', e); }
+  z9logC = { hash: b ? b.hash : r.hash, list }; return list; };
 /* «Звітність» → Доходи КВВ → Онлайн-замовлення 9119: кнопка замість завантаження файлу */
 function kvvOnlineButton(){ const inp = $('konFile'); if(!inp || $('zcKonPull') || !C.ready) return; const lab = inp.closest('label'); if(!lab) return;
   const b = document.createElement('button'); b.className = 'btn primary'; b.id = 'zcKonPull'; b.type = 'button'; b.textContent = 'Отримати з 9119';
