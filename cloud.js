@@ -449,6 +449,10 @@ async function importZip(buf, isRestore){ const D = await readArchive(buf);
 
 /* ---------- вхід ---------- */
 const CSS = `
+#zcNewVer{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:10001;display:flex;flex-wrap:wrap;align-items:center;gap:10px;max-width:calc(100vw - 24px);padding:10px 12px 10px 16px;border-radius:12px;background:#1f2a44;color:#fff;box-shadow:0 8px 28px rgba(0,0,0,.3);font-size:14px}
+#zcNewVer .btn{margin:0}#zcNewVer #zcNewVerX{background:transparent;color:#fff;border-color:rgba(255,255,255,.35)}
+#zcNewVerMsg{flex-basis:100%;font-size:12.5px;color:#ffd99a}
+@media print{#zcNewVer{display:none}}
 #zcOv{position:fixed;inset:0;z-index:9999;background:rgba(20,24,35,.55);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px}
 #zcDel{position:fixed;inset:0;z-index:9998;background:rgba(20,24,35,.55);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px}
 #zcLost{position:fixed;inset:0;z-index:9998;background:rgba(20,24,35,.55);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px}
@@ -701,6 +705,29 @@ async function recoverFiles(force){
 async function poll(){ if(!C.ready || st.busy || S.paused || document.visibilityState !== 'visible') return;
   if((Number(S.data._ts) || 0) > (Number(S.data._savedTs) || 0)) return schedulePush(200);
   try { await pull(); st.offline = false; if(panOnly){ mark(); return; } await checkInbox(); await planSync(); await planCheck(); await checkDec(); await npCheck(); await bankCheck(); await prroCheck(); await promCheck(); await rzCheck(); await epCheck(); await chatCheck(); await cbCheck(); await cbrCheck(); await mkCheck(); } catch(e){ if(isNet(e)) st.offline = true; else if(tokMode() && /bad link/i.test(String(e && e.message || ''))){ C.ready = false; return bootPan(); } } mark(); if(!st.offline) fetchUsage().catch(() => {}); }
+
+/* ---------- «Є нова версія» (build 342) ----------
+   tools/build.py записує в сторінку її версію (APPC.ver — хеш вмісту, APPC.verT — час збірки) і кладе поруч version.json з версіями всіх програм.
+   Відкрита програма раз на 2 хвилини й щоразу, коли повертаєтесь у вкладку, читає version.json в обхід кешу браузера й GitHub.
+   Якщо на сайті вже новіша збірка цієї програми — угорі з’являється напис з кнопкою «Оновити». Кнопка спершу дозберігає зміни в хмару,
+   потім відкриває сторінку з ?v=<версія>, щоб браузер точно взяв нову копію (параметр одразу прибирається з адреси). */
+const nv = { at: 0, busy: false, info: null, hidden: '' };
+async function verCheck(force){ if(!APPC.ver || nv.busy || location.protocol === 'file:') return; if(!force && Date.now() - nv.at < 30000) return;
+  nv.busy = true; nv.at = Date.now();
+  try { const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' }); if(!r.ok) return; const j = await r.json(); const x = j && j[APP];
+    if(x && x.v && x.v !== APPC.ver && Number(x.t) > Number(APPC.verT || 0)){ nv.info = x; verBar(); } }
+  catch(e){} finally { nv.busy = false; } }
+function verBar(){ const x = nv.info; if(!x || nv.hidden === x.v) return; let b = $('zcNewVer');
+  if(!b){ b = document.createElement('div'); b.id = 'zcNewVer'; document.body.appendChild(b); }
+  b.innerHTML = `<span>🔄 <b>Є нова версія програми</b>${x.build && (typeof APP_BUILD === 'undefined' || String(x.build) !== String(APP_BUILD)) ? ' (build ' + H(x.build) + ')' : ''}. Оновіть сторінку, щоб працювати з нею.</span><button class="btn primary" id="zcNewVerGo" title="Дозберегти зміни в хмару й відкрити нову версію програми">Оновити</button><button class="btn" id="zcNewVerX" title="Сховати до наступної нової версії">×</button>`;
+  $('zcNewVerGo').onclick = verReload; $('zcNewVerX').onclick = () => { nv.hidden = x.v; b.remove(); }; }
+async function verReload(){ const g = $('zcNewVerGo'); if(g){ g.disabled = true; g.textContent = 'Зберігаю…'; }
+  try { if(C.ready && !S.paused && (Number(S.data._ts) || 0) > (Number(S.data._savedTs) || 0)) await push(); } catch(e){}
+  if(C.ready && !S.paused && (Number(S.data._ts) || 0) > (Number(S.data._savedTs) || 0)){ if(g){ g.disabled = false; g.textContent = 'Оновити'; } verMsg('Зміни ще не збережено в хмару. Дочекайтеся «Збережено в хмарі» і натисніть «Оновити» ще раз.'); return; }
+  try { await fetch(location.pathname, { cache: 'reload' }); } catch(e){}
+  location.replace(location.pathname + '?v=' + encodeURIComponent(nv.info ? nv.info.v : Date.now()) + location.hash); }
+function verMsg(t){ const b = $('zcNewVer'); if(b){ let p = $('zcNewVerMsg'); if(!p){ p = document.createElement('div'); p.id = 'zcNewVerMsg'; b.appendChild(p); } p.textContent = t; } }
+C.verCheck = verCheck;
 
 /* ---------- ліміти тарифу Supabase Pro (розмір бази й сховища) ---------- */
 const LIM = { db: 8 * 1024 ** 3, storage: 100 * 1024 ** 3 };
@@ -1299,7 +1326,9 @@ C.start = async function(){
   window.addEventListener('beforeunload', ev => { if(C.ready && !S.paused && ((Number(S.data._ts) || 0) > (Number(S.data._savedTs) || 0))){ push(); ev.preventDefault(); ev.returnValue = ''; } });
   window.addEventListener('online', () => { st.offline = false; schedulePush(300); setTimeout(poll, 1500); });
   window.addEventListener('offline', () => { st.offline = true; mark(); });
-  document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') poll(); else if((Number(S.data._ts)||0) > (Number(S.data._savedTs)||0)) push(); });
+  try { if(/[?&]v=/.test(location.search)) history.replaceState(null, '', location.pathname + location.hash); } catch(e){}
+  setTimeout(() => verCheck(true), 5000); setInterval(() => { if(document.visibilityState === 'visible') verCheck(true); }, 120000);
+  document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible'){ poll(); verCheck(); } else if((Number(S.data._ts)||0) > (Number(S.data._savedTs)||0)) push(); });
   setInterval(poll, 20000); setInterval(() => { if(C.ready) storeCheck(); }, 300000);
   mark(); renderBannerC(); try { render(); } catch(e){}
   sb = window.supabase.createClient(CONF.url, CONF.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: 'zvcloud-auth' } });
