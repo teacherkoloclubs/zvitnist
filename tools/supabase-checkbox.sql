@@ -121,7 +121,8 @@ begin
     if not public.zv_cb_np_paid_(it) then continue; end if;
     if exists (select 1 from public.zv_cb_np c where c.owner = p_owner and c.ttn = t) then continue; end if;
     -- build 68: чек уже фіскалізовано на самій платформі (Prom / Rozetka / Епіцентр) — другий чек не робимо
-    if p_base or coalesce(o -> 'cb' ->> 'st', '') in ('done', 'send') or jsonb_typeof(o -> 'mkFc') = 'object'
+    -- 9119 build 108: б/г (безготівка за рахунком) не фіскалізується
+    if p_base or coalesce(o -> 'cb' ->> 'st', '') in ('done', 'send') or jsonb_typeof(o -> 'mkFc') = 'object' or coalesce(o ->> 'payT', '') = 'bg'
        or exists (select 1 from public.zv_cb_job j where j.owner = p_owner and j.kind = 'sell' and j.ref = o ->> 'id' and j.st <> 'error') then
       insert into public.zv_cb_np(owner, ttn, st) values (p_owner, t, 'skip') on conflict do nothing; continue;
     end if;
