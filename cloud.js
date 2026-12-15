@@ -32,7 +32,7 @@ const tokMode = () => !!panTok;
 const META_KEY = 'zvcloud-' + APP + (panTok ? '-pan' : ''), ZDIR = (APPC.zipDir || 'data') + '/';
 const C = window.ZV_CLOUD = { app: APP, ready: false };
 /* аудит 12.12.2026: програма сама прибирає записи (напр. дублі акаунтів Poster) — розділ із цим ключем даних не питає «Видалити N записів?» при найближчому збереженні */
-C.allowDel = dataKey => { try { const M = secMap(); Object.keys(M).forEach(k => { if(M[k].includes(dataKey)) (st.allowDelK = st.allowDelK || new Set()).add(k); }); } catch(e){} };
+C.allowDel = dataKey => { try { const M = secMap(); if(dataKey === 'files') M['Скани/скани.json'] = ['files']; /* build 371: перелік сканів і файлів архіву (дублі архіву) */ Object.keys(M).forEach(k => { if(M[k].includes(dataKey)) (st.allowDelK = st.allowDelK || new Set()).add(k); }); } catch(e){} };
 const $ = id => document.getElementById(id);
 const H = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const p2 = n => String(n).padStart(2, '0');
