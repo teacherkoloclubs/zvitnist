@@ -133,13 +133,13 @@ setInterval(() => { if(renderPending && !dialogOpen()) safeRender(); }, 1500);
 
 /* ---------- читання з хмари ---------- */
 async function remoteList(keys){ if(tokMode()){ const { data, error } = await sb.rpc('zv_pan_rows', { p_token: panTok, p_keys: keys || null, p_body: false }); if(error) throw error; return (data || []).map(r => ({ key: r.key, hash: r.hash, ts: r.ts })); } const A = myApps(); let q = sb.from(TABLE).select('key,hash,ts,dev,updated_at').eq('owner', own); q = A.length > 1 ? q.in('app', A) : q.eq('app', A[0]); if(keys) q = q.in('key', keys); const { data, error } = await q; if(error) throw error; return data || []; }
-async function remoteBodies(keys){ if(tokMode()){ const { data, error } = await sb.rpc('zv_pan_rows', { p_token: panTok, p_keys: keys, p_body: true }); if(error) throw error; return data || []; } const out = []; for(let i = 0; i < keys.length; i += 4){ const A = myApps(); let q = sb.from(TABLE).select('key,body,hash,ts').eq('owner', own); q = A.length > 1 ? q.in('app', A) : q.eq('app', A[0]); const { data, error } = await q.in('key', keys.slice(i, i + 4)); if(error) throw error; out.push(...(data || [])); } return out; }
+async function remoteBodies(keys){ if(tokMode()){ const { data, error } = await sb.rpc('zv_pan_rows', { p_token: panTok, p_keys: keys, p_body: true }); if(error) throw error; return data || []; } const out = []; for(let i = 0; i < keys.length; i += 4){ const A = myApps(); let q = sb.from(TABLE).select('key,body,hash,ts,dev').eq('owner', own); q = A.length > 1 ? q.in('app', A) : q.eq('app', A[0]); const { data, error } = await q.in('key', keys.slice(i, i + 4)); if(error) throw error; out.push(...(data || [])); } return out; }
 /* підтягнути зміни з інших пристроїв */
 async function pull(rows){
   rows = rows || await remoteList();
   const need = rows.filter(r => meta.h[r.key] !== r.hash); st.pullAt = Date.now();
   if(!need.length) return false;
-  const local = snapshot().secs, ltsN = Number(S.data._ts) || 0; let merged = 0, lost = [];
+  const local = snapshot().secs, ltsN = Number(S.data._ts) || 0; let merged = 0, lost = [], cfs = [];
   const bodies = await remoteBodies(need.map(r => r.key)); let applied = 0;
   for(const r of bodies){
     const mine = local[r.key], myChanged = mine != null && meta.h[r.key] != null && hash(mine) !== meta.h[r.key]; // розділ, ще не отриманий на цьому пристрої, береться з хмари
@@ -149,13 +149,15 @@ async function pull(rows){
       const base = await baseGet(r.key), mineNewer = ltsN > (Number(r.ts) || 0);
       const m = merge3(base, mine, r.body, mineNewer);
       body = m.body; merged++;
-      if(m.conflicts) lost.push({ key: r.key, body: mineNewer ? r.body : mine, who: mineNewer ? 'інший пристрій' : 'цей пристрій' });
+      if(m.conflicts){ lost.push({ key: r.key, body: mineNewer ? r.body : mine, who: mineNewer ? 'інший пристрій' : 'цей пристрій' });
+        if(!LOST_SKIP.test(r.key)) try { cfs.push(cfEntry(r, m, mineNewer, ltsN)); } catch(e){ console.warn('cfEntry', e); } } // службовий «Журнал змін» не показуємо
     }
     applySection(r.key, body); meta.h[r.key] = r.hash; await baseSet(r.key, r.body); applied++;
     if((Number(r.ts) || 0) > ltsN && !myChanged) S.data._ts = Number(r.ts);
   }
   for(const x of lost) await keepConflict(x).catch(e => console.warn('conflict', e));
-  if(lost.length){ st.note = { kind:'conflict', n: lost.length }; renderBannerC(); }
+  if(cfs.length){ await cfAdd(cfs); st.note = { kind:'conflict', n: lost.length, cfs }; renderBannerC(); }
+  else if(lost.length){ st.note = { kind:'merged' }; renderBannerC(); } // розійшовся лише службовий журнал змін — для користувача це звичайне об’єднання
   else if(merged){ st.note = { kind:'merged' }; renderBannerC(); }
   if(applied){ S.data = norm(S.data); try { if(typeof auditRebase === 'function') auditRebase(); } catch(e){ console.warn(e); } if(!hasLocalChanges()) S.data._savedTs = S.data._ts; else schedulePush(400); lsSave(); saveMeta(); safeRender(); fetchScans().catch(e => console.warn(e)); }
   else saveMeta();
@@ -166,35 +168,36 @@ const J = v => JSON.stringify(v);
 const isRecArr = a => Array.isArray(a) && a.length > 0 && a.every(x => x && typeof x === 'object' && !Array.isArray(x) && x.id != null);
 const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
 function merge3(baseStr, mineStr, theirStr, mineNewer){
-  const ctx = { conflicts: 0, mineNewer };
-  let b, m, t; try { m = JSON.parse(mineStr); t = JSON.parse(theirStr); } catch(e){ return { body: mineNewer ? mineStr : theirStr, conflicts: 1 }; }
+  const ctx = { conflicts: 0, mineNewer, list: [] };
+  let b, m, t; try { m = JSON.parse(mineStr); t = JSON.parse(theirStr); } catch(e){ return { body: mineNewer ? mineStr : theirStr, conflicts: 1, list: [{ p: [], whole: 1 }] }; }
   try { b = baseStr ? JSON.parse(baseStr) : undefined; } catch(e){ b = undefined; }
-  if(b === undefined){ return { body: mineNewer ? mineStr : theirStr, conflicts: 1 }; }
-  const out = mergeVal(b, m, t, ctx);
-  return { body: JSON.stringify(out, null, 1), conflicts: ctx.conflicts };
+  if(b === undefined){ return { body: mineNewer ? mineStr : theirStr, conflicts: 1, list: [{ p: [], whole: 1 }] }; }
+  const out = mergeVal(b, m, t, ctx, []);
+  return { body: JSON.stringify(out, null, 1), conflicts: ctx.conflicts, list: ctx.list };
 }
-function mergeVal(b, m, t, ctx){
+function mergeVal(b, m, t, ctx, p){ p = p || [];
   const jm = J(m), jt = J(t); if(jm === jt) return m; const jb = J(b);
   if(jb === jm) return t; if(jb === jt) return m;
-  if((isRecArr(m) || isRecArr(t) || isRecArr(b)) && Array.isArray(m) && Array.isArray(t)) return mergeArr(Array.isArray(b) ? b : [], m, t, ctx);
+  if((isRecArr(m) || isRecArr(t) || isRecArr(b)) && Array.isArray(m) && Array.isArray(t)) return mergeArr(Array.isArray(b) ? b : [], m, t, ctx, p);
   if(Array.isArray(m) && Array.isArray(t) && [...m, ...t].every(x => x == null || typeof x !== 'object')){ // прості списки (дати тощо)
     const bs = new Set((Array.isArray(b) ? b : []).map(J)), ms = new Set(m.map(J)), ts = new Set(t.map(J)); const out = [], seen = new Set();
     for(const x of [...m, ...t]){ const k = J(x); if(seen.has(k)) continue; seen.add(k); if(bs.has(k) && (!ms.has(k) || !ts.has(k))) continue; out.push(x); } return out; }
   if(isObj(m) && isObj(t)){ const bo = isObj(b) ? b : {}, out = {};
     for(const k of new Set([...Object.keys(m), ...Object.keys(t)])){
       const inM = k in m, inT = k in t, inB = k in bo;
-      if(inM && inT) out[k] = mergeVal(bo[k], m[k], t[k], ctx);
+      if(inM && inT) out[k] = mergeVal(bo[k], m[k], t[k], ctx, p.concat({ k }));
       else if(inM){ if(!(inB && J(bo[k]) === J(m[k]))) out[k] = m[k]; }      // у них видалено, а тут не змінювали — видаляємо
       else if(inT){ if(!(inB && J(bo[k]) === J(t[k]))) out[k] = t[k]; } }
     return out; }
-  ctx.conflicts++; return ctx.mineNewer ? m : t;
+  ctx.conflicts++; if(ctx.list && ctx.list.length < 60) ctx.list.push({ p, m, t }); // що саме розійшлось: шлях до поля, обидва значення
+  return ctx.mineNewer ? m : t;
 }
-function mergeArr(b, m, t, ctx){
+function mergeArr(b, m, t, ctx, p){
   const bm = new Map(b.filter(isObj).map(x => [String(x.id), x])), mm = new Map(m.filter(isObj).map(x => [String(x.id), x])), tm = new Map(t.filter(isObj).map(x => [String(x.id), x]));
   const order = []; const seen = new Set(); [...m, ...t].forEach(x => { const id = isObj(x) ? String(x.id) : null; if(id != null && !seen.has(id)){ seen.add(id); order.push(id); } });
   const out = [];
   for(const id of order){ const bv = bm.get(id), mv = mm.get(id), tv = tm.get(id);
-    if(mv && tv) out.push(mergeVal(bv, mv, tv, ctx));
+    if(mv && tv) out.push(mergeVal(bv, mv, tv, ctx, (p || []).concat({ id, rec: ctx.mineNewer ? mv : tv })));
     else if(mv){ if(!(bv && J(bv) === J(mv))) out.push(mv); }      // інший пристрій видалив незмінений запис
     else if(tv){ if(!(bv && J(bv) === J(tv))) out.push(tv); } }
   return out;
@@ -208,6 +211,64 @@ function hasLocalChanges(){ const s = snapshot(); if(Object.entries(s.secs).some
 /* версію, яку перекрила новіша при одночасній зміні того самого запису, кладемо в хмарні копії */
 async function keepConflict(x){ const enc = new TextEncoder(); const z = makeZip([{ name: ZDIR + x.key, bytes: enc.encode(x.body) }]);
   await sb.storage.from(BUCKET).upload(`${own}/${APP}/backup/${skey(`${ZIPP} ${stamp(new Date())} (${x.who}).zip`)}`, z, { upsert: true, contentType: 'application/zip' }); }
+
+/* ---------- build 378 / 9119 105: які саме записи й поля змінили одночасно, ким і коли ---------- */
+const CF_FLD = { date:'Дата', time:'Час', no:'№', num:'№', number:'№', sum:'Сума', s:'Сума', total:'Сума', amount:'Сума', payDate:'Дата оплати', shipDate:'Дата відвантаження', invDate:'Дата рахунку', paidDate:'Дата оплати', ttn:'№ ТТН', status:'Статус', items:'Товари', qty:'Кількість', price:'Ціна', name:'Назва', title:'Назва', art:'Артикул', unit:'Од.', ukt:'УКТ ЗЕД', note:'Примітка', comment:'Коментар', customerId:'Покупець', supplierId:'Постачальник', empId:'Працівник', paid:'Оплачено', cancel:'Скасовано', reason:'Причина', phone:'Телефон', city:'Місто', branch:'Відділення', region:'Область', courier:'Перевізник', platform:'Платформа', payT:'Тип оплати', noShip:'Без відправлення', done:'Виконано', text:'Текст', t:'Текст', d:'Дата', kind:'Вид', pointId:'Точка', fopId:'ФОП', inBook:'У Книзі', payable:'До оплати', mkFc:'Фіскалізовано', orderId:'Замовлення' };
+const cfFld = k => CF_FLD[k] || String(k);
+function cfRecName(x){ if(!isObj(x)) return '';
+  if(x.customerId != null && x.customerId !== ''){ const c = (S.data.customers || []).find(y => String(y.id) === String(x.customerId)); const d = x.date && typeof fmtD === 'function' && /^\d{4}-\d\d-\d\d/.test(x.date) ? fmtD(x.date.slice(0, 10)) : x.date || '';
+    return [x.no != null && x.no !== '' ? '№ ' + x.no : '', d, c ? 'покупець ' + (c.name || '') : ''].filter(Boolean).join(' · '); }
+  if((x.name || x.art) && x.qty != null) return [x.name || x.art, '× ' + x.qty].join(' ');
+  return typeof recLabel === 'function' ? recLabel(x) : ''; }
+function cfVal(v, k){ if(v === undefined) return '(немає)'; if(v === null || v === '') return '(порожньо)'; if(v === true) return 'так'; if(v === false) return 'ні';
+  if(k === 'customerId' || k === 'supplierId'){ const L = k === 'customerId' ? S.data.customers : S.data.suppliers; const c = (L || []).find(y => String(y.id) === String(v)); if(c && c.name) return c.name; }
+  if(Array.isArray(v)) return v.length ? v.slice(0, 8).map(x => isObj(x) ? (x.name || x.art ? [x.name || x.art, x.qty != null ? '× ' + x.qty : '', x.price != null ? 'по ' + x.price : ''].filter(Boolean).join(' ') : cfRecName(x) || J(x).slice(0, 60)) : String(x)).join('; ') + (v.length > 8 ? '; … ще ' + (v.length - 8) : '') : '(порожньо)';
+  if(isObj(v)) return cfRecName(v) || J(v).slice(0, 120);
+  const s = String(v); return /^\d{4}-\d\d-\d\d$/.test(s) && typeof fmtD === 'function' ? fmtD(s) : s.slice(0, 160); }
+function cfItem(key, c, mineNewer){
+  if(c.whole) return { whole: 1, grp: secTitle(key), label: '', field: 'увесь розділ', keep: '', other: '' };
+  const p = c.p || []; const ri = p.findIndex(x => x.rec); let list = '', rec = null, id = null, fp;
+  if(ri >= 0){ rec = p[ri].rec; id = p[ri].id; for(let i = ri - 1; i >= 0; i--) if(p[i].k != null){ list = p[i].k; break; } fp = p.slice(ri + 1); }
+  else { fp = p; list = p.length && p[0].k != null ? p[0].k : ''; }
+  const lastK = [...fp].reverse().find(x => x.k != null); const fk = lastK ? lastK.k : '';
+  const field = fp.map(x => x.rec ? (cfRecName(x.rec) || 'рядок') : cfFld(x.k)).join(' → ');
+  const keep = mineNewer ? c.m : c.t, other = mineNewer ? c.t : c.m; const raw = J(other);
+  return { list, grp: (typeof REC_GRP !== 'undefined' && REC_GRP[list]) || list || secTitle(key), id, label: rec ? cfRecName(rec) : '', field: field || cfFld(list),
+    keep: cfVal(keep, fk), other: cfVal(other, fk), raw: raw !== undefined && raw.length < 20000 ? other : undefined, path: p.map(x => x.rec ? { id: x.id } : { k: x.k }) }; }
+function cfEntry(r, m, mineNewer, ltsN){
+  const me = { who: ((typeof devName === 'function' && devName()) || deviceLabel()) + (email ? ' · ' + email : ''), at: ltsN }, them = { who: r.dev || 'інший пристрій', at: Number(r.ts) || 0 };
+  const seen = new Set(), items = [];
+  (m.list || []).forEach(c => { const it = cfItem(r.key, c, mineNewer); const sig = J(it.path || []) + it.field; if(seen.has(sig)) return; seen.add(sig); items.push(it); });
+  return { id: 'cf' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: Date.now(), key: r.key, kept: mineNewer ? 'me' : 'them', me, them, items }; }
+const CF_K = () => APP + '|' + own + '|conflicts';
+async function cfLoad(){ try { const db = await bdb(); return await new Promise(res => { const q = db.transaction('kv').objectStore('kv').get(CF_K()); q.onsuccess = () => res(Array.isArray(q.result) ? q.result : []); q.onerror = () => res([]); }); } catch(e){ return []; } }
+async function cfSave(L){ try { const db = await bdb(); db.transaction('kv', 'readwrite').objectStore('kv').put(L, CF_K()); } catch(e){} }
+async function cfAdd(xs){ if(!xs.length) return; const since = Date.now() - 60 * 864e5; const L = (await cfLoad()).filter(x => x.at > since); await cfSave([...xs, ...L].slice(0, 50)); }
+/* повернути «іншу» версію одного поля: шлях від кореня розділу (ключі S.data і id записів) */
+function cfRestore(it){ const P = it.path || []; if(it.raw === undefined || !P.length || P[0].k == null || P[P.length - 1].k == null) return false;
+  let c = S.data; for(let i = 0; i < P.length - 1; i++){ const x = P[i]; c = x.k != null ? (c ? c[x.k] : null) : (Array.isArray(c) ? c.find(y => y && String(y.id) === x.id) : null); if(!c || typeof c !== 'object') return false; }
+  c[P[P.length - 1].k] = JSON.parse(JSON.stringify(it.raw)); save(); safeRender(); return true; }
+const cfCanOpen = it => !!(it.id != null && it.list && typeof window.zvOpenRec === 'function' && window.zvOpenRec(it.list, it.id, true));
+const cfWho = (e, side) => { const x = side === 'me' ? e.me : e.them; return `${side === 'me' ? 'цей пристрій' : 'інший пристрій'}: ${H(x.who || '?')}${x.at ? ', ' + H(dS(x.at)) : ''}`; };
+function cfSum(it){ return `<b>${H(it.grp)}${it.label ? ': ' + H(it.label) : ''}</b>${it.whole ? ' — увесь розділ' : ` — поле «${H(it.field)}»: залишено «${H(it.keep)}», інша версія «${H(it.other)}»`}`; }
+function cfHtml(e){ const other = e.kept === 'me' ? 'them' : 'me';
+  return `<div class="zc-cf" style="border-top:1px solid #e3e6ee;padding:8px 0"><div style="font-weight:700">${H(dS(e.at))} · розділ «${H(secTitle(e.key))}»</div>
+    <div class="hint" style="font-size:12.5px;margin:2px 0 4px">Залишено зміну, яку зробив ${cfWho(e, e.kept)}. Інша версія — ${cfWho(e, other)}; її збережено в «Резервних копіях у хмарі» з позначкою «${e.kept === 'me' ? 'інший пристрій' : 'цей пристрій'}».</div>
+    ${e.items.map((it, i) => `<div style="margin:4px 0 6px 10px">${cfSum(it)}${it.done ? ' <span class="hint">— іншу версію повернуто ' + H(dS(it.done)) + '</span>' : ''}
+      <div style="margin-top:3px;display:flex;gap:6px;flex-wrap:wrap">${cfCanOpen(it) ? `<button class="btn" data-cfo="${H(e.id)}|${i}">Відкрити запис</button>` : ''}${it.raw !== undefined && !it.whole && !it.done ? `<button class="btn" data-cfr="${H(e.id)}|${i}" title="Поставити в це поле значення з іншої версії (решта запису не змінюється)">Повернути іншу версію</button>` : ''}</div></div>`).join('')}</div>`; }
+async function cfUi(only){ const L = only || await cfLoad(); let d = $('zcCf'); if(!d){ d = document.createElement('div'); d.id = 'zcCf'; document.body.appendChild(d); }
+  const close = () => d.remove();
+  d.innerHTML = `<div class="zc-box" style="max-width:820px"><h2>Одночасні зміни записів</h2><p class="hint">Той самий запис змінили на двох пристроях (або двоє користувачів), поки один з них ще не отримав зміни іншого. Залишається пізніша зміна. Тут видно, що саме розійшлось. «Відкрити запис» показує його в програмі, «Повернути іншу версію» ставить у поле значення з іншої версії.</p>
+    <div style="max-height:56vh;overflow:auto;font-size:13px;margin-bottom:12px">${L.length ? L.map(cfHtml).join('') : '<p>Одночасних змін не було.</p>'}</div>
+    <div class="zc-row"><button class="btn primary" id="zcCfX">Закрити</button></div></div>`;
+  $('zcCfX').onclick = close;
+  const find = v => { const [eid, i] = v.split('|'); const e = L.find(x => x.id === eid); return e ? { e, it: e.items[+i] } : {}; };
+  d.querySelectorAll('[data-cfo]').forEach(b => b.onclick = () => { const { it } = find(b.dataset.cfo); if(!it) return; close(); try { if(!window.zvOpenRec(it.list, it.id)) alert('Запис не знайдено: можливо, його видалено.'); } catch(e){ alert(e.message || e); } });
+  d.querySelectorAll('[data-cfr]').forEach(b => b.onclick = async () => { const { e, it } = find(b.dataset.cfr); if(!it) return;
+    if(!b.dataset.armed){ b.dataset.armed = 1; b.textContent = `Поставити «${it.other}»? Ще раз`; return; }
+    if(!cfRestore(it)){ alert('Не вдалося: запису або поля вже немає.'); return; }
+    it.done = Date.now(); const all = await cfLoad(); const x = all.find(y => y.id === e.id); if(x){ x.items = e.items; await cfSave(all); } cfUi(only); }); }
+C.conflicts = cfLoad; C.cfUi = cfUi;
 
 /* ---------- build 322: захист від масового видалення й попередження про пам'ять браузера ---------- */
 /* «кореневі» записи розділу: об’єкти з id, що не лежать усередині іншого запису (рядки товарів замовлення не рахуються окремо) */
@@ -336,7 +397,7 @@ async function push(){
       // хтось інший змінив ці розділи після нашого останнього отримання — спершу підтягнути
       const rem = await remoteList(changed.map(x => x.k));
       if(rem.some(r => r.hash !== meta.h[r.key] && !changed.find(x => x.k === r.key && x.h === r.hash))){ await pull(rem); repeat = true; throw 'repeat'; }
-      const dev = (typeof devName === 'function' && devName()) || deviceLabel();
+      const dev = ((typeof devName === 'function' && devName()) || deviceLabel()) + (email && !tokMode() ? ' · ' + email : ''); // хто зберіг розділ: пристрій і користувач (для повідомлень про одночасні зміни)
       const rows = changed.map(x => ({ owner: own, app: appOf(x.k), key: x.k, body: x.v, hash: x.h, ts: tsAt, dev })); const bodyOf = {}; changed.forEach(x => { bodyOf[x.k] = x.v; });
       if(tokMode()){ for(const r of rows){ if(r.key !== PAN_DIR + 'робоче.json') continue; // описи за посиланням лише читаються
           const { error } = await sb.rpc('zv_pan_put', { p_token: panTok, p_key: r.key, p_body: r.body, p_hash: r.hash, p_ts: r.ts, p_dev: r.dev }); if(error) throw error; meta.h[r.key] = r.hash; await baseSet(r.key, bodyOf[r.key]); } saveMeta(); }
@@ -466,6 +527,11 @@ const CSS = `
 #zcLost .zc-big{width:100%;justify-content:center;padding:11px 14px;font-size:15px}
 #zcLost .zc-steps{margin:4px 0 8px;padding-left:20px;font-size:14px;line-height:1.5}
 #zcLost .hint{font-size:12px;color:var(--muted,#5b6475);line-height:1.45}
+#zcCf{position:fixed;inset:0;z-index:9998;background:rgba(20,24,35,.55);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px}
+#zcCf .zc-box{background:var(--panel,#fff);color:var(--text,#1d2433);border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.3);padding:26px 24px;width:100%;max-width:400px;max-height:calc(100vh - 32px);overflow:auto}
+#zcCf h2{margin:0 0 6px;font-size:20px}#zcCf p{margin:6px 0 14px;line-height:1.45;font-size:14px;color:var(--muted,#5b6475)}
+#zcCf .zc-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;align-items:center}
+#zcCf .hint{font-size:12px;color:var(--muted,#5b6475);line-height:1.45}
 #zcDel .zc-box{background:var(--panel,#fff);color:var(--text,#1d2433);border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.3);padding:26px 24px;width:100%;max-width:400px;max-height:calc(100vh - 32px);overflow:auto}
 #zcDel h2{margin:0 0 6px;font-size:20px}#zcDel p{margin:6px 0 14px;line-height:1.45;font-size:14px;color:var(--muted,#5b6475)}
 #zcDel label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px}
@@ -819,14 +885,16 @@ function mark(){ const el = $('saveState'); if(!el || !C.patched) return; let cl
 function renderBannerC(){ const el = $('fileBanner'); if(!el) return; const n = st.note; let h = '';
   const ban = (cls, text) => `<div class="fbanner${cls}"><span class="fdot"></span><span>${text}</span><button class="btn" id="zcBnX">×</button></div>`;
   if(n && n.kind === 'migrated') h = ban('', `Дані перенесено в хмару (${H(n.what)}). Тепер кожна зміна зберігається автоматично, а програма відкривається на будь-якому пристрої за цим посиланням.`);
-  else if(n && n.kind === 'conflict') h = ban(' warnb', `Той самий запис одночасно змінили на двох пристроях. Залишено пізнішу зміну, а іншу версію збережено в «Дані» → «Резервні копії в хмарі» (позначка «інший пристрій» або «цей пристрій»). Решту змін з обох пристроїв об’єднано.`);
+  else if(n && n.kind === 'conflict'){ const its = (n.cfs || []).flatMap(e => e.items.map(it => ({ e, it }))); const e0 = n.cfs && n.cfs[0];
+    h = `<div class="fbanner warnb"><span class="fdot"></span><span>Той самий запис одночасно змінили на двох пристроях${e0 ? ` (залишено зміну: ${cfWho(e0, e0.kept)})` : ''}. ${its.length ? its.slice(0, 3).map(x => cfSum(x.it)).join('; ') + (its.length > 3 ? `; і ще ${its.length - 3}` : '') + '.' : ''} Іншу версію збережено в «Резервних копіях у хмарі». Решту змін з обох пристроїв об’єднано. <button class="btn" id="zcCfMore">Докладніше</button></span><button class="btn" id="zcBnX">×</button></div>`; }
   else if(n && n.kind === 'merged') h = ban('', `Поки ви працювали, на іншому пристрої теж внесли зміни. Їх об’єднано з вашими, нічого не загубилось.`);
   else if(n && n.kind === 'storage') h = ban(' warnb', `${n.fail ? 'Пам’ять браузера переповнена: копію даних на цьому пристрої не вдалося зберегти, тому під час наступного запуску всі дані завантажаться з хмари (вони там у безпеці).' : `Пам’ять браузера заповнена на ${n.pct}%.`} Щоб звільнити місце: дочекайтесь «Збережено в хмарі», закрийте інші вкладки програми й очистіть дані цього сайту в браузері (Chrome: значок ліворуч від адреси → «Налаштування сайту» → «Видалити дані»), потім увійдіть знову. Докладніше — «Інструкція» → «Збереження даних у хмарі».`);
   else if(n && n.kind === 'pass') h = ban('', 'Пароль змінено.');
   else if(n && n.kind === 'recovered') h = ban('', `Повернуто в «Архів документів» ${n.n} файлів (скани, виписки, звіти), які зникли через помилку попередньої версії програми. Файли докачуються з хмари у фоні.`);
   else if(n && n.kind === 'inbox') h = ban('', 'Отримано звіт з «Постачання та замовлення» (9119): ' + n.got.map(g => { const mt = k => typeof monthTitle === 'function' ? monthTitle(k) : k; const ms = g.months.length > 2 ? mt(g.months[0]) + ' — ' + mt(g.months[g.months.length - 1]) : g.months.map(mt).join(', '); return `${H(ms)} (${g.n} замовл., ${H(g.fop)})`; }).join('; ') + '. Його видно в «Доходи КВВ» → «Онлайн-замовлення 9119».');
   else if(n && n.kind === 'inboxNoFop') h = ban(' warnb', `Надійшов звіт з «Постачання та замовлення» (9119), але ФОП з РНОКПП ${H(n.tin)} не знайдено на вкладці «ФОП і точки». Перевірте код ФОП, і звіт підхопиться сам.`);
-  el.innerHTML = h; const x = $('zcBnX'); if(x) x.onclick = () => { st.note = null; el.innerHTML = ''; }; }
+  el.innerHTML = h; const x = $('zcBnX'); if(x) x.onclick = () => { st.note = null; el.innerHTML = ''; };
+  const cm = $('zcCfMore'); if(cm) cm.onclick = () => cfUi(n.cfs); }
 async function cloudPanel(){
   const view = $('view'); if(!view || S.tab !== 'data') return;
   const old = view.querySelectorAll('.panel'); const drop = ['dSave','dPick','dConn','dZip','zipDl2','bExp','bkList','dRest','zipUl','prevBack'];
@@ -845,10 +913,12 @@ async function cloudPanel(){
     <p class="hint">Щодня під час першого збереження програма сама робить копію даних${MAIN ? ' всіх програм (' + ZV_APPS.map(a => '«' + a.title + '»').join(', ') + '), кожна у своїй папці, без сканів: вони зберігаються в хмарі окремо. «Зробити копію зараз» робить таку саму копію' : ''}. Зберігаються останні ${BK_KEEP} копій. Будь-яку копію можна завантажити собі або відновити.</p>
     <div id="zcBk" class="hint">Завантаження переліку…</div>
     <div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><button class="btn primary" id="zcBkNow">Зробити копію зараз</button><button class="btn" id="zcLostBtn" title="Переглянути хмарні копії за 3 дні й повернути записи, яких зараз немає (нічого не видаляє)">Знайти зниклі записи</button><label class="btn" title="Порівняти з ZIP-копією на цьому пристрої й повернути записи, яких зараз немає (нічого не видаляє)">Знайти зниклі записи в архіві…<input type="file" id="zcLostZip" accept=".zip,application/zip" hidden></label><button class="btn" id="zcZipAll">${MAIN ? 'Завантажити копію всіх програм собі (.zip, зі сканами)' : `Завантажити копію собі (.zip${APP === 'zv' ? ', зі сканами' : ''})`}</button>
-    <label class="btn">Відновити з архіву на пристрої…<input type="file" id="zcRest" accept=".zip,application/zip" hidden></label></div><p class="hint" id="zcZipLast">${zipLastText()}</p><p class="hint" id="zcBkRes"></p></div>`;
+    <label class="btn">Відновити з архіву на пристрої…<input type="file" id="zcRest" accept=".zip,application/zip" hidden></label></div><p class="hint" id="zcZipLast">${zipLastText()}</p><p class="hint" id="zcBkRes"></p></div>
+    <div class="panel zc-cloud"><h2>Одночасні зміни записів</h2><p class="hint" id="zcCfInfo">Завантаження…</p><button class="btn" id="zcCfAll" title="Список одночасних змін того самого запису за 60 днів: що розійшлось, хто й коли змінив">Переглянути</button></div>`;
   view.prepend(...box.children);
   const on = (id, fn) => { const x = $(id); if(x) x.onclick = () => Promise.resolve(fn(x)).catch(e => alert(e.message || e)); };
   on('zcLostBtn', lostUi);
+  on('zcCfAll', () => cfUi()); cfLoad().then(L => { const el = $('zcCfInfo'); if(el) el.innerHTML = L.length ? `За 60 днів на цьому пристрої — ${L.length}, остання ${H(dS(L[0].at))}: ${cfSum(L[0].items[0] || { grp: secTitle(L[0].key), whole: 1, label: '' })}. Видно, які записи й поля змінили одночасно, хто й коли; запис можна відкрити або повернути іншу версію поля.` : 'Одночасних змін того самого запису на цьому пристрої не було (за 60 днів). Якщо вони трапляться, тут буде видно, який запис і яке поле, хто й коли змінив, з кнопками «Відкрити запис» і «Повернути іншу версію».'; });
   { const z = $('zcLostZip'); if(z) z.onchange = async ev => { const f = ev.target.files[0]; ev.target.value = ''; if(f) lostUi(null, [{ name: f.name, buf: await f.arrayBuffer() }]); }; }
   on('zcPassBtn', showNewPassword); on('zcOutBtn', b => { if(!b.dataset.armed){ b.dataset.armed = 1; b.textContent = 'Вийти? Натисніть ще раз'; return; } return signOut(); });
   on('zcZipAll', async b => { b.disabled = true; try { await downloadZipAll(); } finally { b.disabled = false; } });
