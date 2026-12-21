@@ -283,11 +283,18 @@ const DEL_MIN = 2; // стільки й більше записів розділ
 async function delGuard(changed){ if(st.allowDel || panOnly || tokMode()) return changed; st.okDel = st.okDel || {};
   const hits = [];
   for(const x of changed){ if(st.okDel[x.k] === x.h) continue; if(st.allowDelK && st.allowDelK.delete(x.k)) continue; /* дозвіл програми — на одне збереження розділу */ const base = await baseGet(x.k); if(!base) continue;
-    const b = recRoots(base); if(b.size < DEL_MIN) continue; const m = recRoots(x.v); const gone = [...b].filter(([id]) => !m.has(id));
+    const b = recRoots(base); if(b.size < DEL_MIN) continue; const m = recRoots(x.v); let gone = [...b].filter(([id]) => !m.has(id));
+    if(secTitle(x.k) === 'Журнал змін') gone = logTrimOk(base, x.v, gone);
     if(gone.length >= DEL_MIN) hits.push({ ...x, base, gone }); }
   if(!hits.length) return changed;
   const held = new Set(hits.map(x => x.k)); if(!st.delAsk) askDel(hits);
   return changed.filter(x => !held.has(x.k)); }
+/* build 399: «Журнал змін» тримає останні 5000 записів; найстаріші, що відпали при обрізанні, — не видалення */
+function logTrimOk(base, cur, gone){ const ts = e => Number(e && e.t) || Date.parse(e && e.at) || 0;
+  let B, M; try { B = JSON.parse(base).chLog; M = JSON.parse(cur).chLog; } catch(e){ return gone; }
+  if(!Array.isArray(B) || !Array.isArray(M) || !M.length) return gone;
+  const oldest = Math.min(...M.map(ts)), bt = new Map(B.filter(e => e && e.id != null).map(e => [String(e.id), ts(e)]));
+  return gone.filter(([id]) => !(bt.has(id) && bt.get(id) <= oldest)); }
 function secTitle(k){ return String(k).split('/')[0]; }
 const zapN = n => n + ' ' + (n % 10 === 1 && n % 100 !== 11 ? 'запис' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'записи' : 'записів');
 async function keepRemoved(hits){ const enc = new TextEncoder(); const z = makeZip(hits.map(x => ({ name: ZDIR + x.k, bytes: enc.encode(x.base) })));
