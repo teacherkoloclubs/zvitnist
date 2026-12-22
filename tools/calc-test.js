@@ -44,6 +44,17 @@ if(!app){ console.log('usage: node tools/calc-test.js app.html [data.zip golden.
       eq('рахунок-послуга закриває картку точки; інша точка чи інша картка того ж коду — ні', [c(t1, 0), c(t1, 1), c(t1, 2), c(t2, 0), c(t3, 0)], ['i1', 'i1', '', '', '']);
       const pr = invPrevSvc('s1', 'a', PURPOSE_DEF); eq('новий рахунок: суми — лише за тієї самої суми, інакше відсотки', [invPtsFrom(pr, 950).m, invPtsFrom(pr, 1900)], ['sum', { m: 'pct', l: [{ pt: 'p1', v: '26,32' }, { pt: 'p2', v: '' }] }]);
       S.data = keep; }
+    if(typeof autoAkcPay === 'function'){ const keep = S.data; const C = { 'a|2026-11-05': [{ n: 'Пиво', g: 'Пиво', s: 2100, gr: 'Г' }] };
+      const mk = o => S.data = Object.assign(emptyData(), { fops: [{ id: 'a', short: 'ФА', tax: '1' }], expTypes: [{ id: 'tK', cat: 'tax', fopId: 'a', name: 'ФОП (Акцизний збір)', monthly: true, sum: '', comment: 'Акцизний податок за _____' }], payments: [], kvvChecks: JSON.parse(JSON.stringify(C)) }, o);
+      const L = () => payList().map(p => [p.id, p.sum, !!p.paid]); mk(); const az = akcData(S.data.fops[0], '2026-11').azT;
+      autoAkcPay(); const p = payList()[0]; eq('АЗ: платіж ставиться сам, один раз, з місяцем звіту в призначенні', [az, autoAkcPay(), L(), payTaxPeriod(p, S.data.expTypes[0]), payables().map(x => x.purpose)], [100, false, [['akc-a-2026-11', 100, false]], '2026-11', ['Акцизний податок за 11/2026']]);
+      S.data.kvvChecks['a|2026-11-05'][0].s = 4200; autoAkcPay(); eq('АЗ: неоплачена сума йде за звітом', p.sum, 200);
+      p.sum = 150; autoAkcPay(); eq('АЗ: змінену вручну суму не чіпає', p.sum, 150);
+      p.sum = 200; p.paid = true; S.data.kvvChecks['a|2026-11-05'][0].s = 6300; eq('АЗ: оплачене не змінює і не дублює', [autoAkcPay(), L()], [false, [['akc-a-2026-11', 200, true]]]);
+      mk(); autoAkcPay(); akcDelMark(payList()[0]); S.data.payments = []; eq('АЗ: видалений платіж не повертається', [autoAkcPay(), L()], [false, []]);
+      mk({ payments: [{ id: 'm', expTypeId: 'tK', cat: 'tax', fopId: 'a', date: '2026-12-10', sum: 100, paid: true }] }); eq('АЗ: внесений вручну не дублюється', [autoAkcPay(), L().length], [false, 1]);
+      mk(); S.data.expTypes[0].carry = { k: '2026-12', sum: -130 }; autoAkcPay(); eq('АЗ: переплата зменшує платіж, решта — на наступний місяць', [L(), S.data.expTypes[0].carry], [[['akc-a-2026-11', 0, false]], { k: '2027-01', sum: -30 }]);
+      S.data = keep; }
     return R; });
   let bad = 0; unit.forEach(u => { if(!u.ok){ bad++; console.log('✗', u.nm, 'отримано', JSON.stringify(u.a), 'очікувалось', JSON.stringify(u.e)); } });
   console.log(`Синтетичні: ${unit.length - bad} з ${unit.length} OK`);
