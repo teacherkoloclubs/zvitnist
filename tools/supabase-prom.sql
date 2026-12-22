@@ -8,7 +8,7 @@
 -- Другим запитом сервер забирає замовлення, ЗМІНЕНІ за останні 3 дні (last_modified_from), навіть якщо їх створено давно:
 -- так у програму доходять скасування, оплата, ТТН і статус «Виконано» для старіших замовлень.
 -- Статус з програми в Prom: програма просить сервер (zv_prom_status) змінити статус замовлення в Prom
--- (Прийнято / Виконано / Скасовано); сервер надсилає POST /api/v1/orders/set_status і записує результат у zv_prom_job.
+-- (Прийнято / Виконано / Скасовано або власний статус кабінету «custom-N», напр. «Отправлен»); сервер надсилає POST /api/v1/orders/set_status і записує результат у zv_prom_job.
 -- Для цього токену потрібне право «Замовлення: читання та запис».
 -- API-токен Prom лежить у таблиці zv_prom без жодних прав для сайту: прочитати його через сайт не можна,
 -- записати може лише власник даних (функція zv_prom_key).
@@ -225,7 +225,7 @@ begin
         select (z.body::jsonb) -> 'items' into items from public.zv_data z where z.owner = c.owner and z.app = 'z9119-prom' and z.key = 'Prom/замовлення' for update;
       exception when others then items := null; end;
       if items is not null and items ? (c.prom_id::text) then
-        items := jsonb_set(items, array[c.prom_id::text], (items -> (c.prom_id::text)) - 'stn' || jsonb_build_object('st', c.status));
+        items := jsonb_set(items, array[c.prom_id::text], ((items -> (c.prom_id::text)) - 'stn') || jsonb_strip_nulls(jsonb_build_object('st', c.status, 'stn', case when c.status like 'custom-%' then nullif(c.txt, '') end)));
         nowms := (extract(epoch from clock_timestamp()) * 1000)::bigint;
         update public.zv_data z set body = jsonb_set(z.body::jsonb, '{items}', items)::text, hash = md5(items::text || coalesce(z.body::jsonb ->> 'err', '')), ts = nowms
           where z.owner = c.owner and z.app = 'z9119-prom' and z.key = 'Prom/замовлення';
@@ -278,13 +278,15 @@ language plpgsql security definer set search_path = '' as $$
 declare tok text; i bigint; rid bigint; b jsonb; v_oid bigint; rs text;
 begin
   if not public.zv_can(p_owner::text, 'z9119') then raise exception 'no access'; end if;
-  if p_status not in ('pending', 'received', 'delivered', 'canceled', 'paid') or coalesce(p_id, '') !~ '^\d{1,15}$' then raise exception 'bad args'; end if;
+  if (p_status not in ('pending', 'received', 'delivered', 'canceled', 'paid') and coalesce(p_status, '') !~ '^custom-\d{1,12}$') or coalesce(p_id, '') !~ '^\d{1,15}$' then raise exception 'bad args'; end if;
   v_oid := p_id::bigint;
   select z.token into tok from public.zv_prom z where z.owner = p_owner;
   if coalesce(tok, '') = '' then return json_build_object('nokey', true); end if;
   select x.id into i from public.zv_prom_job x where x.owner = p_owner and x.prom_id = v_oid and x.status = p_status and x.st <> 'error' and x.created_at > now() - interval '10 minutes' limit 1;
   if found then return json_build_object('id', i, 'dup', true); end if;
-  b := jsonb_build_object('status', p_status, 'ids', jsonb_build_array(v_oid));
+  -- власний статус кабінету передається окремим полем custom_status_id, без status
+  b := case when p_status like 'custom-%' then jsonb_build_object('custom_status_id', substr(p_status, 8)::bigint, 'ids', jsonb_build_array(v_oid))
+            else jsonb_build_object('status', p_status, 'ids', jsonb_build_array(v_oid)) end;
   if p_status = 'canceled' then
     rs := case when p_reason in ('not_available', 'price_changed', 'buyers_request', 'not_enough_fields', 'duplicate', 'invalid_phone_number', 'less_than_minimal_price') then p_reason else 'another' end;
     b := b || jsonb_build_object('cancellation_reason', rs);
@@ -316,7 +318,7 @@ declare v public.zv_prom;
 begin
   if not public.zv_can(p_owner::text, 'z9119') then raise exception 'no access'; end if;
   select * into v from public.zv_prom z where z.owner = p_owner;
-  return json_build_object('v', 3, 'key', coalesce(v.token, '') <> '', 'start', v.start, 'sent_at', v.sent_at, 'ok_at', v.ok_at, 'ok_n', v.ok_n, 'err', v.err,
+  return json_build_object('v', 4, 'key', coalesce(v.token, '') <> '', 'start', v.start, 'sent_at', v.sent_at, 'ok_at', v.ok_at, 'ok_n', v.ok_n, 'err', v.err,
     'pending', coalesce(cardinality(v.req), 0), 'cron', exists (select 1 from cron.job j where j.jobname = 'zv-prom-send'));
 end $$;
 

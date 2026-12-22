@@ -139,12 +139,12 @@ http.createServer(async (req, res) => {
         const ow = j.p_owner; if(!can(id, ow, 'z9119')) return send(res, 400, { message: 'no access' });
         // build 51: зміна статусу в Prom; відповідь «done» одразу, крім замовлення 999 (помилка); рядок 'Prom/замовлення' отримує новий st
         PR.jobs = PR.jobs || []; PR.log = PR.log || [];
-        if(fn === 'zv_prom_status'){ if(!PR.key) return send(res, 200, { nokey: true }); const jb = { id: PR.jobs.length + 1, oid: +j.p_id, ref: j.p_ref, status: j.p_status, st: +j.p_id === 999 ? 'error' : 'done', err: +j.p_id === 999 ? 'Order status cannot be changed' : null, at: new Date().toISOString() };
+        if(fn === 'zv_prom_status'){ if(!PR.key) return send(res, 200, { nokey: true }); if(PR.old && /^custom-/.test(j.p_status)) return send(res, 400, { message: 'bad args' }); const jb = { id: PR.jobs.length + 1, oid: +j.p_id, ref: j.p_ref, status: j.p_status, st: +j.p_id === 999 ? 'error' : 'done', err: +j.p_id === 999 ? 'Order status cannot be changed' : null, at: new Date().toISOString() };
           PR.jobs.push(jb); PR.log.push({ id: j.p_id, status: j.p_status, reason: j.p_reason, text: j.p_text });
-          const rk = ow + '|z9119-prom|Prom/замовлення', r = rows.get(rk); if(r && jb.st === 'done'){ const B = JSON.parse(r.body); if(B.items[j.p_id]){ B.items[j.p_id].st = j.p_status; delete B.items[j.p_id].stn; r.body = JSON.stringify(B); r.hash = 'pr' + Date.now(); r.ts = Date.now(); } }
+          const rk = ow + '|z9119-prom|Prom/замовлення', r = rows.get(rk); if(r && jb.st === 'done'){ const B = JSON.parse(r.body); if(B.items[j.p_id]){ B.items[j.p_id].st = j.p_status; delete B.items[j.p_id].stn; if(/^custom-/.test(j.p_status) && j.p_text) B.items[j.p_id].stn = j.p_text; r.body = JSON.stringify(B); r.hash = 'pr' + Date.now(); r.ts = Date.now(); } }
           return send(res, 200, { id: jb.id }); }
         if(fn === 'zv_prom_status_res') return send(res, 200, PR.jobs.filter(x => !j.p_ids || j.p_ids.includes(x.id)));
-        if(fn === 'zv_prom_state') return send(res, 200, { v: 2, key: PR.key, start: PR.start, cron: true, sent_at: PR.sent || null, ok_at: PR.sent || null, ok_n: 2, err: null, pending: 0 });
+        if(fn === 'zv_prom_state') return send(res, 200, { v: 4, key: PR.key, start: PR.start, cron: true, sent_at: PR.sent || null, ok_at: PR.sent || null, ok_n: 2, err: null, pending: 0 });
         if(fn === 'zv_prom_pull') return send(res, 200, { got: 0, pending: 0, err: null });
         if(fn === 'zv_prom_refresh'){ if(!PR.key) return send(res, 200, { key: false, got: 0 }); PR.sent = new Date().toISOString(); return send(res, 200, { key: true, got: 0, sent: 1, pending: 0 }); } }
       if(fn.startsWith('zv_bank_')){ // банки API (tools/supabase-bank.sql): рядок zv-bank 'Банк/Приват' сервер «пише» при refresh
