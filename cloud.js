@@ -752,7 +752,7 @@ async function boot(session){
   if(panOnly) return; // працівник «Pan BEERhoff»: лише ця сторінка, без сканів, звітів 9119 і лімітів
   recoverFiles().catch(e => console.warn('recover', e)).finally(() => fetchScans().catch(e => console.warn(e)));
   fetchUsage(true).catch(e => console.warn('usage', e));
-  checkInbox().catch(e => console.warn('inbox', e)).finally(() => planSync().catch(e => console.warn('plan', e))); planCheck().catch(e => console.warn('plan', e)); checkDec().catch(e => console.warn('dec', e)); npCheck().catch(e => console.warn('np', e)); bankCheck().catch(e => console.warn('bank', e)); prroCheck().catch(e => console.warn('prro', e)); promCheck().catch(e => console.warn('prom', e)); rzCheck().catch(e => console.warn('rozetka', e)); epCheck().catch(e => console.warn('epicentr', e)); chatCheck().catch(e => console.warn('chat', e)); cbCheck().then(() => cbrCheck()).catch(e => console.warn('cb', e)); setTimeout(() => mkCheck().catch(e => console.warn('mk', e)), 8000); autoReport().catch(e => console.warn('report', e)); if(S.tab === 'report') safeRender();
+  checkInbox().catch(e => console.warn('inbox', e)).finally(() => planSync().catch(e => console.warn('plan', e))); planCheck().catch(e => console.warn('plan', e)); checkDec().catch(e => console.warn('dec', e)); npCheck().catch(e => console.warn('np', e)).finally(() => nvCheck().catch(e => console.warn('novapay', e))); bankCheck().catch(e => console.warn('bank', e)).finally(() => nvSync().catch(e => console.warn('novapay', e))); prroCheck().catch(e => console.warn('prro', e)); promCheck().catch(e => console.warn('prom', e)); rzCheck().catch(e => console.warn('rozetka', e)); epCheck().catch(e => console.warn('epicentr', e)); chatCheck().catch(e => console.warn('chat', e)); cbCheck().then(() => cbrCheck()).catch(e => console.warn('cb', e)); setTimeout(() => mkCheck().catch(e => console.warn('mk', e)), 8000); autoReport().catch(e => console.warn('report', e)); if(S.tab === 'report') safeRender();
 }
 /* Одноразове відновлення переліку сканів і файлів «Архіву документів» (build 195). До build 194 збереження одразу після відкриття сторінки
    (до того, як файли прочитано з браузера) записувало порожній перелік, і хмара роздавала його всім пристроям; самі файли в сховищі лишалися.
@@ -777,7 +777,7 @@ async function recoverFiles(force){
 /* перевірка змін з інших пристроїв */
 async function poll(){ if(!C.ready || st.busy || S.paused || document.visibilityState !== 'visible') return;
   if((Number(S.data._ts) || 0) > (Number(S.data._savedTs) || 0)) return schedulePush(200);
-  try { await pull(); st.offline = false; if(panOnly){ mark(); return; } await checkInbox(); await planSync(); await planCheck(); await checkDec(); await npCheck(); await bankCheck(); await prroCheck(); await promCheck(); await rzCheck(); await epCheck(); await chatCheck(); await cbCheck(); await cbrCheck(); await mkCheck(); } catch(e){ if(isNet(e)) st.offline = true; else if(tokMode() && /bad link/i.test(String(e && e.message || ''))){ C.ready = false; return bootPan(); } } mark(); if(!st.offline) fetchUsage().catch(() => {}); }
+  try { await pull(); st.offline = false; if(panOnly){ mark(); return; } await checkInbox(); await planSync(); await planCheck(); await checkDec(); await npCheck(); await nvCheck(); await bankCheck(); await nvSync(); await prroCheck(); await promCheck(); await rzCheck(); await epCheck(); await chatCheck(); await cbCheck(); await cbrCheck(); await mkCheck(); } catch(e){ if(isNet(e)) st.offline = true; else if(tokMode() && /bad link/i.test(String(e && e.message || ''))){ C.ready = false; return bootPan(); } } mark(); if(!st.offline) fetchUsage().catch(() => {}); }
 
 /* ---------- «Є нова версія» (build 342) ----------
    tools/build.py записує в сторінку її версію (APPC.ver — хеш вмісту, APPC.verT — час збірки) і кладе поруч version.json з версіями всіх програм.
@@ -1013,6 +1013,19 @@ async function planCheck(){ if(APP !== 'z9119' || !C.ready) return 0;
   const r = (data || [])[0]; if(!r){ if(meta.plan9){ meta.plan9 = null; meta.planHash = ''; saveMeta(); planBarC(); } return 0; }
   if(r.hash === meta.planHash) return 0;
   try { meta.plan9 = JSON.parse(r.body); } catch(e){ return 0; } meta.planHash = r.hash; saveMeta(); planBarC(); return 1; }
+/* реєстри NovaPay: «Звітність» → 9119 (build 429 / 9119 build 119): рядок z9119-out 'Оплати/NovaPay' {type, regs:[{d, r, s}]};
+   9119 ставить за ними дату оплати отриманим замовленням (z9ApplyNv). Замовлення отримують і без нових реєстрів, тому зіставляємо щоразу. */
+const NV_KEY = 'Оплати/NovaPay';
+async function nvSync(){ if(APP !== 'zv' || !C.ready || !isOwner() || typeof npcRegs9119 !== 'function') return 0;
+  const R = npcRegs9119(); if(!R) return 0; const body = JSON.stringify(R), h = hash(body); if(meta.nvOut === h) return 0;
+  const { error } = await sb.from(TABLE).upsert([{ owner: own, app: OUT_APP, key: NV_KEY, body, hash: h, ts: Date.now(), dev: email }], { onConflict: 'owner,app,key' });
+  if(error) throw error; meta.nvOut = h; saveMeta(); return 1; }
+async function nvCheck(){ if(APP !== 'z9119' || !C.ready || typeof z9ApplyNv !== 'function') return 0;
+  const { data, error } = await sb.from(TABLE).select('key,hash').eq('owner', own).eq('app', OUT_APP).in('key', [NV_KEY]); if(error) throw error;
+  const r = (data || [])[0]; if(!r) return 0;
+  if(r.hash !== meta.nvHash){ const { data: rows, error: e2 } = await sb.from(TABLE).select('key,body,hash').eq('owner', own).eq('app', OUT_APP).in('key', [NV_KEY]); if(e2) throw e2;
+    const x = (rows || [])[0]; if(!x) return 0; try { meta.nv = JSON.parse(x.body); } catch(e){ return 0; } meta.nvHash = x.hash; saveMeta(); }
+  const n = z9ApplyNv(meta.nv); if(n){ save(); schedulePush(300); safeRender(); } return n; }
 const planBarC = () => { try { if(typeof z9PlanBar === 'function') z9PlanBar(); } catch(e){ console.warn(e); } };
 C.plan = () => meta.plan9 || null;
 
