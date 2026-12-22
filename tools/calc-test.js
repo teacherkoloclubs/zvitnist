@@ -36,6 +36,14 @@ if(!app){ console.log('usage: node tools/calc-test.js app.html [data.zip golden.
       eq('ліцензія: 1,5 / 0,35 × мін. з/п на 01.01 / 4 (2025, 2027)', [licSum(A, '2025-01'), licSum(T, '2025-04'), licSum(A, '2027-01'), licSum(T, '2027-10'), licSum({ lic: true }, '2027-01')], [3000, 700, 3579.75, 835.28, 0]);
       eq('ліцензія: період і коефіцієнт за назвою', [licPeriod('2026-10'), licPeriod('2027-01'), licKDef('Ліцензія (алкоголь)'), licKDef('Ліцензія (тютюн)')], ['07/11/2026 - 06/02/2027', '07/02/2027 - 06/05/2027', 1.5, 0.35]); }
     if(typeof obSelfTax === 'function') eq('податок самого ФОП за назвою картки', ['ФОП (ВЗ - 01.07.26-31.12.26)', 'ФОП (ВЗ)', 'ФОП (Єдиний податок)', 'ФОП (ЄСВ)', 'ФОП (ВЗ річний)', 'ФОП (ПДФО річний)', 'Працівники (ЄСВ)', 'ФОП (ПДВ)', 'Світло'].map(obSelfTax), ['vz', 'vz', 'ep', 'esv', 'year', 'year', '', '', '']);
+    if(typeof obInvCovers === 'function'){ const keep = S.data; const t1 = { id: 'tA', cat: 'rent', name: 'Охорона', pointId: 'p2', supCode: '11111111', sum: 900 }, t2 = { id: 'tB', cat: 'rent', name: 'Оренда', pointId: 'p1', supCode: '22222222', sum: 5000 }, t3 = { id: 'tC', cat: 'rent', name: 'Світло', pointId: 'p1', supCode: '22222222', sum: '' };
+      const iv = (id, sup, sum, ptS, pur) => ({ id, supplierId: sup, fopId: 'a', date: '2026-12-0' + id.slice(1), no: id, kind: 'рахунок', tk: 'v', pointId: 'p1', sumIn: sum, sumOut: 0, payable: true, ptS, pur });
+      S.data = Object.assign(emptyData(), { points: [{ id: 'p1', name: 'П1' }, { id: 'p2', name: 'П2' }, { id: 'p3', name: 'П3' }], expTypes: [t1, t2, t3], suppliers: [{ id: 's1', name: 'Щит', code: '11111111' }, { id: 's2', name: 'Дім', code: '22222222' }],
+        invoices: [iv('i1', 's1', 950, { m: 'sum', l: [{ pt: 'p1', v: '250' }, { pt: 'p2', v: '' }] }), iv('i2', 's2', 700, null, 'Електроенергія згідно договору')] });
+      const P = S.data.points, c = (t, n) => (obInvCovers(t, P[n], '2026-12') || {}).id || '';
+      eq('рахунок-послуга закриває картку точки; інша точка чи інша картка того ж коду — ні', [c(t1, 0), c(t1, 1), c(t1, 2), c(t2, 0), c(t3, 0)], ['i1', 'i1', '', '', '']);
+      const pr = invPrevSvc('s1', 'a', PURPOSE_DEF); eq('новий рахунок: суми — лише за тієї самої суми, інакше відсотки', [invPtsFrom(pr, 950).m, invPtsFrom(pr, 1900)], ['sum', { m: 'pct', l: [{ pt: 'p1', v: '26,32' }, { pt: 'p2', v: '' }] }]);
+      S.data = keep; }
     return R; });
   let bad = 0; unit.forEach(u => { if(!u.ok){ bad++; console.log('✗', u.nm, 'отримано', JSON.stringify(u.a), 'очікувалось', JSON.stringify(u.e)); } });
   console.log(`Синтетичні: ${unit.length - bad} з ${unit.length} OK`);
