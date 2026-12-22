@@ -75,6 +75,14 @@ http.createServer(async (req, res) => {
         if(![...rows.values()].some(r => r.owner === id)) return send(res, 400, { message: 'no access' });
         const mine = [...rows.values()].filter(r => r.owner === id).reduce((a, r) => a + Buffer.byteLength(r.body), 0), sz = pre => [...objs.entries()].filter(([k]) => k.startsWith('zvitnist/' + id + '/') && k.split('/')[3] && k.split('/')[3].startsWith(pre)).reduce((a, [, v]) => a + v.buf.length, 0);
         return send(res, 200, { db: 30 * 1024 * 1024 + mine, storage: [...objs.values()].reduce((a, v) => a + v.buf.length, 0) + 7 * 1024 * 1024, files: objs.size, my_data: mine, my_scans: sz('scans'), my_backup: sz('backup') }); }
+      if(fn.startsWith('zv_tg_')){ // Telegram (tools/supabase-telegram.sql, build 435): TG.nosql — SQL ще не запущено; Start у боті — /__tg?start
+        global.TG = global.TG || { nosql: true, log: [] }; if(TG.nosql){ TG.nosql = false; return send(res, 404, { code: 'PGRST202', message: 'Could not find the function public.' + fn }); }
+        TG.log.push([fn, j]); if(![...rows.values()].some(r => r.owner === id && r.app === 'zv')) return send(res, 400, { message: 'Підсумок у Telegram налаштовує лише власник даних' });
+        if(fn === 'zv_tg_key'){ if(!j.p_token) TG.v = null; else if(!/^\d{5,15}:[\w-]{30,60}$/.test(j.p_token)) return send(res, 400, { message: 'Це не схоже на токен бота.' }); else TG.v = { bot: 'test_bot', code: 'abc123', at: '08:30', wd: false, on: true }; }
+        if(fn === 'zv_tg_link' && TG.v){ TG.tries = (TG.tries || 0) + 1; if(TG.tries > 1) Object.assign(TG.v, { chat: true, who: 'Тест', code: null, err: null }); else TG.v.err = 'Бот ще не отримав команду Start'; }
+        if(fn === 'zv_tg_set') Object.assign(TG.v, { at: j.p_at, wd: j.p_wd, on: j.p_on }); if(fn === 'zv_tg_test') TG.v.ok_at = '2026-12-22T19:00';
+        if(fn === 'zv_tg_state') return send(res, 200, Object.assign({ v: 1, key: !!TG.v, at: '08:30', wd: false, on: true, chat: false, pending: false, cron: true }, TG.v || {}));
+        require('fs').writeFileSync('/tmp/mock-tg.json', JSON.stringify(TG.log)); return send(res, 200, { ok: true }); }
       if(fn.startsWith('zv_po_')){ // Poster через сервер (tools/supabase-poster.sql, build 297): PO.nosql — SQL ще не запущено; PO.fake[method] — відповідь Poster
         if(PO.nosql) return send(res, 404, { code: 'PGRST202', message: 'Could not find the function public.' + fn });
         const ow = j.p_owner; if(fn !== 'zv_po_key' && !can(id, ow, 'zv')) return send(res, 400, { message: 'no access' });
