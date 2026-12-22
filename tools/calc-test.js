@@ -44,6 +44,16 @@ if(!app){ console.log('usage: node tools/calc-test.js app.html [data.zip golden.
       eq('рахунок-послуга закриває картку точки; інша точка чи інша картка того ж коду — ні', [c(t1, 0), c(t1, 1), c(t1, 2), c(t2, 0), c(t3, 0)], ['i1', 'i1', '', '', '']);
       const pr = invPrevSvc('s1', 'a', PURPOSE_DEF); eq('новий рахунок: суми — лише за тієї самої суми, інакше відсотки', [invPtsFrom(pr, 950).m, invPtsFrom(pr, 1900)], ['sum', { m: 'pct', l: [{ pt: 'p1', v: '26,32' }, { pt: 'p2', v: '' }] }]);
       S.data = keep; }
+    if(typeof cardPer === 'function'){ const keep = S.data; const vz = { id: 'v', cat: 'tax', fopId: 'a', name: 'ФОП (ВЗ - 01.07.26-31.12.26)', monthly: true, sum: 864.7, planDay: 15 }, ep = { id: 'e', cat: 'tax', fopId: 'a', name: 'ФОП (Єдиний податок)', monthly: true, sum: 1729.4, planDay: 15 };
+      const mk = (k, o) => S.data = Object.assign(emptyData(), { fops: [{ id: 'a', short: 'ФА', tax: '2' }], expTypes: [{ ...vz, planDate: k + '-15' }, { ...ep, planDate: k + '-15' }], payments: [{ id: 'p1', expTypeId: 'v', cat: 'tax', fopId: 'a', date: '2026-11-15', sum: 864.7, paid: true }, { id: 'p2', expTypeId: 'e', cat: 'tax', fopId: 'a', date: '2026-11-15', sum: 1729.4, paid: true }] }, o || {});
+      const due = () => S.data.expTypes.map(t => (expDue(t) || {}).sum || 0);
+      mk('2026-12'); const d26 = due(); mk('2027-01'); const d27 = due(); S.data.expTypes[1].sum = 1800; const own = due();
+      eq('ЄП/ВЗ: торішня законна сума в картці з січня рахується від нової мінімалки, своя — ні', [d26, d27, own], [[864.7, 1729.4], [954.6, 1909.2], [954.6, 1800]]);
+      mk('2027-01'); const T = S.data.expTypes; const ev = []; const run = () => { ev.length = 0; taxEvents((d, t) => { if(/IBAN/.test(t)) ev.push(d); }, '2026-12-20', '2027-01-31'); return ev.length; };
+      const r = [cardExpired(T[0], '2026-12-31'), cardExpired(T[0], '2027-01-01'), run()]; T.push({ id: 'n', cat: 'tax', fopId: 'a', name: 'ФОП (ВЗ - 01.01.27-31.12.27)', monthly: true, sum: '', planDate: '2027-01-15' });
+      eq('строк рахунку в назві картки: позначка, подія, перехід на нову картку', [...r, due(), run()], ['', '2026-12-31', 1, [0, 1909.2, 954.6], 0]);
+      T.push({ id: 'w0', cat: 'tax', fopId: 'a', name: 'Працівники (ВЗ - 01.07.26-31.12.26)', iban: 'x' }, { id: 'w1', cat: 'tax', fopId: 'a', name: 'Працівники (ВЗ)', iban: 'y' }); const w = payrollTaxCard('a', 'ВЗ', '2027-01-15').id; T.push({ id: 'w2', cat: 'tax', fopId: 'a', name: 'Працівники (ВЗ - 01.01.27-31.12.27)' });
+      eq('податок із зарплати йде на картку, рахунок якої діє', [w, payrollTaxCard('a', 'ВЗ', '2026-12-31').id, payrollTaxCard('a', 'ВЗ', '2027-01-15').id], ['w0', 'w0', 'w2']); S.data = keep; }
     if(typeof autoAkcPay === 'function'){ const keep = S.data; const C = { 'a|2026-11-05': [{ n: 'Пиво', g: 'Пиво', s: 2100, gr: 'Г' }] };
       const mk = o => S.data = Object.assign(emptyData(), { fops: [{ id: 'a', short: 'ФА', tax: '1' }], expTypes: [{ id: 'tK', cat: 'tax', fopId: 'a', name: 'ФОП (Акцизний збір)', monthly: true, sum: '', comment: 'Акцизний податок за _____' }], payments: [], kvvChecks: JSON.parse(JSON.stringify(C)) }, o);
       const L = () => payList().map(p => [p.id, p.sum, !!p.paid]); mk(); const az = akcData(S.data.fops[0], '2026-11').azT;
