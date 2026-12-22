@@ -44,6 +44,18 @@ if(!app){ console.log('usage: node tools/calc-test.js app.html [data.zip golden.
       eq('рахунок-послуга закриває картку точки; інша точка чи інша картка того ж коду — ні', [c(t1, 0), c(t1, 1), c(t1, 2), c(t2, 0), c(t3, 0)], ['i1', 'i1', '', '', '']);
       const pr = invPrevSvc('s1', 'a', PURPOSE_DEF); eq('новий рахунок: суми — лише за тієї самої суми, інакше відсотки', [invPtsFrom(pr, 950).m, invPtsFrom(pr, 1900)], ['sum', { m: 'pct', l: [{ pt: 'p1', v: '26,32' }, { pt: 'p2', v: '' }] }]);
       S.data = keep; }
+    if(typeof tdCollect === 'function'){ const keep = S.data, kL = EVB.L, sv = window.save; window.save = () => {}; // помічник зі списком справ
+      const inv = (id, date, sumIn, sumOut) => ({ id, supplierId: 's1', fopId: 'a', date, planDate: date, no: id, kind: 'накладна', sumIn, sumOut, payable: true });
+      S.data = Object.assign(emptyData(), { fops: [{ id: 'a', short: 'ФА', tax: '2' }], suppliers: [{ id: 's1', name: 'Дім' }], invoices: [inv('i1', '2026-12-01', 100, 0), inv('i2', '2026-12-01', 0, 30)],
+        expTypes: [{ id: 'e', cat: 'tax', fopId: 'a', name: 'ФОП (Єдиний податок)' }], payments: [{ id: 'p1', expTypeId: 'e', cat: 'tax', fopId: 'a', date: '2026-12-07', planDate: '2026-12-07', sum: 1729.4 }] });
+      const e = (key, date, cat) => ({ key: key + '@' + date, date, cat, title: key }); EVB.L = [e('own:1', '2026-12-05', 'own'), e('own:2', '2026-12-07', 'own'), e('own:3', '2026-12-09', 'own'), e('pbd:1', '2026-12-06', 'bday')];
+      const R = () => tdCollect().map(x => [x.lvl, x.k.split(':').slice(0, 2).join(':')]).filter(x => x[1] !== 'ev:tx-zip'); const P = () => tdCollect().find(x => /^pay:now/.test(x.k)), a = R(), pl = tdCollect().find(x => /^pay:late/.test(x.k));
+      eq('помічник: прострочене й завтра — терміново, далі — тиждень, дні народження не справи', a, [[0, 'pay:late'], [0, 'ev:own'], [0, 'ev:own'], [0, 'pay:now'], [1, 'ev:own']]);
+      eq('помічник: накладна мінус повернення', /70,00/.test(pl.t), true);
+      EVB.L.push(e('tx-ep:a:2026-12', '2026-12-07', 'pay')); eq('помічник: податок не двічі (подія закриває платіж)', !!P(), false);
+      tdMark(pl.k, 'snz'); const s1 = tdState(pl, '2026-12-06'), s2 = tdState(pl, '2026-12-07'); tdMark(pl.k, 'hide'); const s3 = tdState(pl, '2026-12-30'); S.data.invoices.push(inv('i3', '2026-12-02', 5, 0));
+      const nw = tdCollect().find(x => /^pay:late/.test(x.k)); eq('помічник: відкласти до завтра, приховати, новий платіж показує справу знову', [s1, s2, s3, tdState(nw, '2026-12-06')], ['snz', '', 'hide', '']);
+      S.data = keep; EVB.L = kL; window.save = sv; }
     if(typeof cardPer === 'function'){ const keep = S.data; const vz = { id: 'v', cat: 'tax', fopId: 'a', name: 'ФОП (ВЗ - 01.07.26-31.12.26)', monthly: true, sum: 864.7, planDay: 15 }, ep = { id: 'e', cat: 'tax', fopId: 'a', name: 'ФОП (Єдиний податок)', monthly: true, sum: 1729.4, planDay: 15 };
       const mk = (k, o) => S.data = Object.assign(emptyData(), { fops: [{ id: 'a', short: 'ФА', tax: '2' }], expTypes: [{ ...vz, planDate: k + '-15' }, { ...ep, planDate: k + '-15' }], payments: [{ id: 'p1', expTypeId: 'v', cat: 'tax', fopId: 'a', date: '2026-11-15', sum: 864.7, paid: true }, { id: 'p2', expTypeId: 'e', cat: 'tax', fopId: 'a', date: '2026-11-15', sum: 1729.4, paid: true }] }, o || {});
       const due = () => S.data.expTypes.map(t => (expDue(t) || {}).sum || 0);

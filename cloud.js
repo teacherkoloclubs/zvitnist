@@ -777,7 +777,7 @@ async function recoverFiles(force){
 /* перевірка змін з інших пристроїв */
 async function poll(){ if(!C.ready || st.busy || S.paused || document.visibilityState !== 'visible') return;
   if((Number(S.data._ts) || 0) > (Number(S.data._savedTs) || 0)) return schedulePush(200);
-  try { await pull(); st.offline = false; if(panOnly){ mark(); return; } await checkInbox(); await planSync(); await planCheck(); await checkDec(); await npCheck(); await nvCheck(); await bankCheck(); await nvSync(); await prroCheck(); await promCheck(); await rzCheck(); await epCheck(); await chatCheck(); await cbCheck(); await cbrCheck(); await mkCheck(); } catch(e){ if(isNet(e)) st.offline = true; else if(tokMode() && /bad link/i.test(String(e && e.message || ''))){ C.ready = false; return bootPan(); } } mark(); if(!st.offline) fetchUsage().catch(() => {}); }
+  try { await pull(); st.offline = false; if(panOnly){ mark(); return; } await checkInbox(); await planSync(); await planCheck(); await checkDec(); await npCheck(); await nvCheck(); await bankCheck(); await nvSync(); await prroCheck(); await promCheck(); await rzCheck(); await epCheck(); await chatCheck(); await cbCheck(); await cbrCheck(); await mkCheck(); autoTodo().catch(e => console.warn('todo9', e)); } catch(e){ if(isNet(e)) st.offline = true; else if(tokMode() && /bad link/i.test(String(e && e.message || ''))){ C.ready = false; return bootPan(); } } mark(); if(!st.offline) fetchUsage().catch(() => {}); }
 
 /* ---------- «Є нова версія» (build 342) ----------
    tools/build.py записує в сторінку її версію (APPC.ver — хеш вмісту, APPC.verT — час збірки) і кладе поруч version.json з версіями всіх програм.
@@ -970,6 +970,7 @@ async function checkInbox(){
   for(const r of rows || []){ let R; try { R = JSON.parse(r.body); } catch(e){ meta.inbox[r.key] = r.hash; continue; }
     if(R && R.type === 'z9119-results'){ S.data.z9res = R; meta.inbox[r.key] = r.hash; resGot = true; continue; }
     if(R && R.type === 'z9119-activity'){ S.data.z9act = R; meta.inbox[r.key] = r.hash; resGot = true; continue; }
+    if(R && R.type === 'z9119-todo'){ meta.todo9 = R; meta.inbox[r.key] = r.hash; try { if(window.zvTodoDraw) window.zvTodoDraw(); } catch(e){ console.warn(e); } continue; } // помічник: у дані програми не пишеться
     /* далі лише звіти для Книги: рядки 'План/9119' (months — об’єкт) і 'Рішення/видалення' сюди не належать — раніше на «Плані» checkInbox падав, і новіші рядки (Результати, Активність) не доходили */
     if(!R || (R.type && R.type !== 'z9119-report') || !Array.isArray(R.months) || !/^Звіт\//.test(r.key)){ meta.inbox[r.key] = r.hash; continue; }
     const tin = String((R.seller || {}).tin || '').replace(/\D/g, '');
@@ -1341,6 +1342,12 @@ async function autoAct(){ const R = act9Out(); if(!R) return; const sig = hash(J
   const body = JSON.stringify(R);
   const { error } = await sb.from(TABLE).upsert([{ owner: own, app: OUT_APP, key: 'Активність/усі', body, hash: hash(body), ts: Date.now(), dev: email }], { onConflict: 'owner,app,key' });
   if(error) throw error; meta.actSig = sig; saveMeta(); }
+/* build 430 / 9119 build 120: справи 9119 для помічника «Звітності» (todo9Out — лише кількості). Окремий рядок z9119-out 'Справи/9119';
+   надсилається після повної перевірки в poll() (чати й чеки каси вже завантажені), коли змінився. Читає checkInbox(), тримає в meta.todo9. */
+async function autoTodo(){ if(APP !== 'z9119' || !C.ready || typeof todo9Out !== 'function') return; const body = JSON.stringify(todo9Out()), h = hash(body); if(meta.todoSig === h) return;
+  const { error } = await sb.from(TABLE).upsert([{ owner: own, app: OUT_APP, key: 'Справи/9119', body, hash: h, ts: Date.now(), dev: email }], { onConflict: 'owner,app,key' });
+  if(error) throw error; meta.todoSig = h; saveMeta(); }
+C.todo9 = () => meta.todo9 || null;
 /* build 338: «Звітність» → «Журнал змін» показує і журнал програми 9119 (зміни працівника інтернет-магазину тощо).
    Лише читання рядка 9119 «Журнал змін/журнал-змін.json»; у дані «Звітності» не копіюється. Тіло тягнеться, лише коли змінився hash. */
 const Z9LOG_KEY = 'Журнал змін/журнал-змін.json'; let z9logC = null;
