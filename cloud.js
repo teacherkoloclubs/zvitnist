@@ -777,7 +777,7 @@ async function recoverFiles(force){
 /* перевірка змін з інших пристроїв */
 async function poll(){ if(!C.ready || st.busy || S.paused || document.visibilityState !== 'visible') return;
   if((Number(S.data._ts) || 0) > (Number(S.data._savedTs) || 0)) return schedulePush(200);
-  try { await pull(); st.offline = false; if(panOnly){ mark(); return; } await checkInbox(); await planSync(); await planCheck(); await checkDec(); await npCheck(); await nvCheck(); await bankCheck(); await nvSync(); await prroCheck(); await promCheck(); await rzCheck(); await epCheck(); await chatCheck(); await cbCheck(); await cbrCheck(); await mkCheck(); autoTodo().catch(e => console.warn('todo9', e)); } catch(e){ if(isNet(e)) st.offline = true; else if(tokMode() && /bad link/i.test(String(e && e.message || ''))){ C.ready = false; return bootPan(); } } mark(); if(!st.offline) fetchUsage().catch(() => {}); }
+  try { await pull(); st.offline = false; if(panOnly){ mark(); return; } await checkInbox(); await planSync(); await planCheck(); await checkDec(); await npCheck(); await nvCheck(); await bankCheck(); await nvSync(); await prroCheck(); await promCheck(); await rzCheck(); await epCheck(); await chatCheck(); await cbCheck(); await cbrCheck(); await mkCheck(); autoTodo().catch(e => console.warn('todo9', e)); tgSync().catch(e => console.warn('telegram', e)); } catch(e){ if(isNet(e)) st.offline = true; else if(tokMode() && /bad link/i.test(String(e && e.message || ''))){ C.ready = false; return bootPan(); } } mark(); if(!st.offline) fetchUsage().catch(() => {}); }
 
 /* ---------- «Є нова версія» (build 342) ----------
    tools/build.py записує в сторінку її версію (APPC.ver — хеш вмісту, APPC.verT — час збірки) і кладе поруч version.json з версіями всіх програм.
@@ -1348,6 +1348,24 @@ async function autoTodo(){ if(APP !== 'z9119' || !C.ready || typeof todo9Out !==
   const { error } = await sb.from(TABLE).upsert([{ owner: own, app: OUT_APP, key: 'Справи/9119', body, hash: h, ts: Date.now(), dev: email }], { onConflict: 'owner,app,key' });
   if(error) throw error; meta.todoSig = h; saveMeta(); }
 C.todo9 = () => meta.todo9 || null;
+/* build 435: ранковий підсумок помічника в Telegram (tools/supabase-telegram.sql). «Звітність» власника віддає серверу tdDigest() — назви й дати справ без сум;
+   надсилає повідомлення сервер за розкладом. Токен бота в браузер не повертається. Список передається, коли змінився, і щогодини, щоб у повідомленні стояв свіжий час даних. */
+const tg = { st: null, sig: '', at: 0, busy: false };
+const tgErr = r => { if(r && r.nosql) throw new Error('спочатку виконайте SQL у Supabase'); return r; };
+async function tgSync(force){ if(APP !== 'zv' || !C.ready || !isOwner() || panOnly || tokMode() || typeof tdDigest !== 'function' || tg.busy) return false;
+  tg.busy = true; try {
+    if(!tg.st || force) tg.st = await npRpc('zv_tg_state'); if(!tg.st.key) return false;
+    const L = tdDigest(); if(!L) return false; const sig = hash(JSON.stringify(L)); if(!force && sig === tg.sig && Date.now() - tg.at < 3600e3) return false;
+    await npRpc('zv_tg_put', { p_items: L }); tg.sig = sig; tg.at = Date.now(); return true; } finally { tg.busy = false; } }
+C.tg = {
+  state: async () => (tg.st = await npRpc('zv_tg_state')),
+  key: async k => { const r = tgErr(await npRpc('zv_tg_key', { p_token: k || '' })); tg.st = null; tg.sig = ''; return r; },
+  link: async () => { await tgSync(true); return tgErr(await npRpc('zv_tg_link')); },
+  set: async (at, wd, on) => tgErr(await npRpc('zv_tg_set', { p_at: at, p_wd: !!wd, p_on: !!on })),
+  test: async () => { await tgSync(true); return tgErr(await npRpc('zv_tg_test')); },
+  copySql: () => copySqlFile('tools/supabase-telegram.sql', /zv_tg_tick/),
+  sqlUrl: () => { const ref = (String(CONF.url || '').match(/^https:\/\/([a-z0-9]+)\.supabase\.co/) || [])[1]; return 'https://supabase.com/dashboard' + (ref ? `/project/${ref}/sql/new` : ''); },
+};
 /* build 338: «Звітність» → «Журнал змін» показує і журнал програми 9119 (зміни працівника інтернет-магазину тощо).
    Лише читання рядка 9119 «Журнал змін/журнал-змін.json»; у дані «Звітності» не копіюється. Тіло тягнеться, лише коли змінився hash. */
 const Z9LOG_KEY = 'Журнал змін/журнал-змін.json'; let z9logC = null;
