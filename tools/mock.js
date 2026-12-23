@@ -23,6 +23,14 @@ const PO = { nosql: false, key: '', toks: {}, n: 0, calls: new Map(), log: [], f
     return [{ transaction_id: 1, category_id: 3, type: '0', amount: sl ? '-2000' : '-5000', date: d + '-10 12:00:00', comment: sl ? 'миючі' : 'лампочки' }, { transaction_id: 2, category_id: 4, type: '0', amount: '-259246', date: d + '-09 10:00:00', comment: 'Постачання №410' },
       { transaction_id: 3, category_id: 5, type: '1', amount: '191700', date: d + '-10 22:00:00', comment: 'Закриття готівкової каси' }, { transaction_id: 4, category_id: 6, type: '2', amount: '200000', date: d + '-10 22:05:00' },
       { transaction_id: 5, category_id: 7, type: '0', amount: '-30000', date: d + '-11 09:00:00', comment: 'листівки' }, { transaction_id: 6, category_id: 3, type: '0', amount: '-1000', date: d + '-12 09:00:00', delete: '1' }]; } } };
+// build 442: «Термін КЕГ» (PO.keg = true): дати постачань — від сьогодні; PO.kegOld = true — на сервері старий SQL без методів постачань
+{ const day = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10) + ' 12:00:00', prod = PO.fake['menu.getProducts'];
+  const K = [['1', 35, '21', 30], ['2', 25, '21', 30], ['3', 35, '22', 30], ['4', 20, '23', 10], ['5', 60, '21', 50], ['6', 3, '21', 30, '1'], ['7', 80, '22', 30], ['8', 5, '99', 7]];
+  PO.fake['menu.getProducts'] = () => PO.keg ? [['1', '21', 'Пиво "Старе"'], ['2', '22', 'Сидр "Яблуко"'], ['3', '23', 'Вино "Каберне"']].map(x => ({ product_id: x[0], ingredient_id: x[1], product_name: x[2], type: '3', menu_category_id: x[0] === '3' ? '8' : '7', category_name: x[0] === '3' ? 'Вино' : 'Панська Книга пінних традицій' })).concat({ product_id: '9', ingredient_id: '99', product_name: 'Круасан', type: '3', menu_category_id: '1', category_name: 'Випічка' }) : prod;
+  PO.fake['menu.getCategories'] = () => [{ category_id: '7', category_name: 'Панська Книга пінних традицій', parent_category: '0' }, { category_id: '8', category_name: 'Вино', parent_category: '7' }, { category_id: '1', category_name: 'Випічка', parent_category: '0' }];
+  PO.fake['storage.getSupplies'] = () => K.map(x => ({ supply_id: x[0], date: day(x[1]), supply_sum: '100', supplier_name: 'Постачальник', delete: x[4] || '0' }));
+  PO.fake['storage.getSupply'] = P => { const x = K.find(y => y[0] === String(P.supply_id)); return { supply_id: x[0], ingredients: [{ ingredient_id: x[2], supply_ingredient_num: x[3] + '.0000000', ingredient_unit: 'l', type: 1 }] }; };
+  PO.fake['storage.getStorageLeftovers'] = () => [['21', 40], ['22', 30], ['23', 10], ['99', 5]].map(x => ({ ingredient_id: x[0], ingredient_left: x[1] + '.00000', ingredient_unit: 'l' })); }
 const NP = { key: false, sent: null, n: 0, fake: [{ c: 11, s: 'Відправлення отримано. Грошовий переказ видано одержувачу', cod: 1200, gmd: '05.12.2026 15:10:00', rd: '04.12.2026 12:00:00' }, { c: 7, s: 'Прибув у відділення', ap: 530, sd: '07-12-2026 13:00:00' }, { c: 9, s: 'Відправлення отримано', rd: '03.12.2026 11:00:00' }, { c: 103, s: 'Відмова одержувача', ur: 'Відмова від отримання' }] };
 const b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url');
 function jwt(uid){ return b64({ alg: 'HS256', typ: 'JWT' }) + '.' + b64({ sub: uid, exp: Math.floor(Date.now()/1000) + 3600, role: 'authenticated' }) + '.sig'; }
@@ -88,7 +96,7 @@ http.createServer(async (req, res) => {
         const ow = j.p_owner; if(fn !== 'zv_po_key' && !can(id, ow, 'zv')) return send(res, 400, { message: 'no access' });
         if(fn === 'zv_po_state') return send(res, 200, { key: !!PO.key });
         if(fn === 'zv_po_key'){ PO.key = j.p_token || ''; return send(res, 200, { ok: true }); }
-        if(fn === 'zv_po_ask'){ if(j.p_token && id === ow) PO.key = j.p_token; if(!PO.key) return send(res, 200, { nokey: true });
+        if(fn === 'zv_po_ask'){ if(PO.kegOld && /menu.getCategories|storage.get(Suppl|StorageL)/.test(j.p_method)) return send(res, 400, { message: 'method not allowed' }); if(j.p_token && id === ow) PO.key = j.p_token; if(!PO.key) return send(res, 200, { nokey: true });
           const acc = j.p_acc || ''; if(j.p_token && id === ow) PO.toks[acc] = j.p_token; const tk = j.p_token || PO.toks[acc] || PO.key;
           PO.log.push({ m: j.p_method, P: j.p_params, acc }); const cid = ++PO.n; PO.calls.set(cid, { m: j.p_method, P: Object.assign({}, j.p_params || {}, { _tok: tk }) }); return send(res, 200, { id: cid }); }
         if(fn === 'zv_po_cached'){ // build 304: відповідь розкладу (PO.cache = true — розклад уже приніс дані)
