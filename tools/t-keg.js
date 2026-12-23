@@ -31,6 +31,7 @@ const A = '11111111-1111-1111-1111-111111111111';
  await sleep(4000);
  const w = await login('b@test.ua'); await open(w); await sleep(300);
  ok(await w.locator('tr[data-keg]').count() === 4 && await w.locator('#kegGo').count() === 0 && await w.locator('[data-kegtp],[data-kegs]').count() === 0, 'працівник бачить список без «Оновити» і зміни строків');
+ await w.click('[data-kegv="sold"]'); ok(await w.locator('tr[data-keg]').count() > 0 && await w.locator('[data-kegback]').count() === 0, 'працівник не має «Повернути» в архіві'); await w.click('[data-kegv="all"]');
  await w.locator('[data-kegdone]').first().click(); await sleep(4000); ok(await w.evaluate(() => !ZV_CLOUD.state.err), 'працівник переносить в архів, збережено');
  await p.waitForFunction(() => Object.values(kegR().done).some(x => x.who === "b@test.ua"), null, { timeout:40000 }).then(() => ok(true, 'власник бачить архівування працівника'), () => ok(false, 'власник бачить архівування працівника'));
  await br.close(); console.log(bad ? `ПОМИЛОК: ${bad}` : 'усе OK'); process.exit(bad ? 1 : 0); })();
