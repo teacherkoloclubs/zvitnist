@@ -8,6 +8,9 @@
 --   2) сервер сам читає теперішню ціну з Poster і перевіряє, що товар із категорії «Панська книга пінних традицій», а ціна — звичайна;
 --   3) нова ціна = звичайна мінус 20 грн × об’єм; після підтвердження сервер змінює її і перечитує, чи справді змінилася.
 -- Повернути звичайну ціну, змінити іншу ціну чи повторити знижку продавець не може. Ключ Poster у браузер не потрапляє.
+-- build 457, правило користувача: одночасно знижка діє щонайбільше на 2 напої, для власника й продавців однаково. Місце звільняється, коли КЕГ
+-- зі знижкою перенесено в архів (або її продано за залишком Poster). Зайнятим вважається напій, що потребує уваги і чия ціна в Poster нижча за звичайну,
+-- хоч би хто й де її знизив (zv_keg_busy_).
 -- Кожна спроба записується (zv_keg_sale); журнал бачить власник.
 
 create table if not exists public.zv_keg_ok (
@@ -59,17 +62,56 @@ begin
     insert into public.zv_keg_ok(owner, items, form, updated_at) values (me, p_items, p_form, now())
       on conflict (owner) do update set items = excluded.items, form = excluded.form, updated_at = now();
   end if;
-  return json_build_object('ok', true, 'sales', (select coalesce(json_agg(json_build_object('i', s.item, 'n', s.name, 'who', s.who, 'at', s.updated_at, 'st', s.st, 'cur', s.cur, 'goal', s.goal, 'err', s.err) order by s.id desc), '[]'::json)
+  return json_build_object('ok', true, 'v', 2, 'sales', (select coalesce(json_agg(json_build_object('i', s.item, 'n', s.name, 'who', s.who, 'at', s.updated_at, 'st', s.st, 'cur', s.cur, 'goal', s.goal, 'err', s.err) order by s.id desc), '[]'::json)
     from (select * from public.zv_keg_sale x where x.owner = me and not x.same and x.posts is not null order by x.id desc limit 50) s));
 end $$;
+
+-- які КЕГ ще в наявності: {ключ КЕГ: 1}; null — даних немає. Той самий розрахунок, що kegRows у програмі: залишок лягає на найновіші постачання, перенесене в архів — ні
+create or replace function public.zv_keg_live_(p_owner uuid) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare k jsonb;
+begin
+  select (d.body::jsonb -> 'panWork' -> 'keg') into k from public.zv_data d where d.owner = p_owner and d.app = 'pan' and d.key = 'Pan BEERhoff/робоче.json';
+  if jsonb_typeof(k -> 'b') is distinct from 'object' then return null; end if;
+  return (select coalesce(jsonb_object_agg(q.key, 1), '{}'::jsonb) from (
+    select b.key, k -> 'done' -> b.key dn, least((b.value ->> 'q')::numeric, coalesce((k -> 'left' ->> (b.value ->> 'i'))::numeric, 0)
+      - coalesce(sum((b.value ->> 'q')::numeric) over (partition by b.value ->> 'i' order by b.value ->> 'd' desc, b.key desc rows between unbounded preceding and 1 preceding), 0)) rest
+    from jsonb_each(k -> 'b') b) q where case when jsonb_typeof(q.dn) = 'object' then q.dn ? 'on' else q.rest > 0.05 end);
+exception when others then return null;
+end $$;
+
+-- чи потребує напій уваги сьогодні: є КЕГ у наявності, для якої настала дата нагадування
+create or replace function public.zv_keg_need_(p_item jsonb, p_live jsonb) returns boolean
+language sql stable set search_path = '' as $$
+  select case when jsonb_typeof(p_item -> 'k') = 'object' and p_live is not null
+    then exists (select 1 from jsonb_each_text(p_item -> 'k') e where e.value <= to_char(now() at time zone 'Europe/Kyiv', 'YYYY-MM-DD') and p_live ? e.key)
+    else coalesce(p_item ->> 'from' <= to_char(now() at time zone 'Europe/Kyiv', 'YYYY-MM-DD'), false) end $$;
+
+-- напої, на які зараз діє знижка (за щойно прочитаними цінами Poster), крім p_skip: [{i, n}]
+create or replace function public.zv_keg_busy_(p_owner uuid, p_acc text, p_res text, p_skip text) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  with live as materialized (select public.zv_keg_live_(p_owner) l),
+  px as materialized (select z ->> 'dish_modification_id' mid, (z ->> 'price')::numeric pr
+    from jsonb_array_elements(p_res::jsonb -> 'response') y,
+      jsonb_array_elements(case when jsonb_typeof(y -> 'group_modifications') = 'array' then y -> 'group_modifications' else '[]'::jsonb end) g,
+      jsonb_array_elements(case when jsonb_typeof(g -> 'modifications') = 'array' then g -> 'modifications' else '[]'::jsonb end) z
+    where coalesce(z ->> 'price', '') ~ '^[0-9]+([.][0-9]+)?$')
+  select coalesce(jsonb_agg(jsonb_build_object('i', e.x ->> 'i', 'n', left(e.x ->> 'n', 200)) order by e.x ->> 'n'), '[]'::jsonb)
+    from public.zv_keg_ok k cross join live, jsonb_array_elements(k.items) e(x)
+    where k.owner = p_owner and coalesce(e.x ->> 'acc', '') = p_acc and e.x ->> 'i' <> p_skip and public.zv_keg_need_(e.x, live.l)
+      and exists (select 1 from jsonb_each_text(e.x -> 'm') m join px on px.mid = m.value
+        where case when px.pr / m.key::numeric > 1000 then px.pr / 100 else px.pr end < (e.x -> 'r' ->> m.key)::numeric - 0.5) $$;
+
+create or replace function public.zv_keg_full_(p_busy jsonb) returns text language sql immutable set search_path = '' as $$
+  select 'Знижка вже діє на 2 напої: ' || (select string_agg(y ->> 'n', '; ') from jsonb_array_elements(p_busy) y) || '. Нова стане доступна, коли КЕГ одного з них перенесуть в архів.' $$;
 
 -- продавець: які напої зараз дозволено (лише номери, без цін)
 create or replace function public.zv_keg_list(p_token text, p_owner uuid default null) returns json
 language plpgsql stable security definer set search_path = '' as $$
-declare o uuid := public.zv_keg_who_(p_token, p_owner); d text := to_char(now() at time zone 'Europe/Kyiv', 'YYYY-MM-DD');
+declare o uuid := public.zv_keg_who_(p_token, p_owner); l jsonb := public.zv_keg_live_(o);
 begin
   return coalesce((select json_agg(e.x ->> 'i') from public.zv_keg_ok k, jsonb_array_elements(k.items) e(x)
-    where k.owner = o and k.form is not null and e.x ->> 'from' <= d), '[]'::json);
+    where k.owner = o and k.form is not null and public.zv_keg_need_(e.x, l)), '[]'::json);
 end $$;
 
 -- один запит читання до Poster від імені власника
@@ -88,17 +130,17 @@ end $$;
 -- продавець натиснув кнопку: сервер починає читати теперішню ціну. У касі ще нічого не змінюється
 create or replace function public.zv_keg_start(p_token text, p_item text, p_owner uuid default null) returns json
 language plpgsql security definer set search_path = '' as $$
-declare o uuid := public.zv_keg_who_(p_token, p_owner); it jsonb; d text := to_char(now() at time zone 'Europe/Kyiv', 'YYYY-MM-DD'); i bigint; w text;
+declare o uuid := public.zv_keg_who_(p_token, p_owner); it jsonb; l jsonb := public.zv_keg_live_(o); i bigint; w text;
 begin
   perform pg_advisory_xact_lock(hashtext('zv_keg' || o::text));
-  select e.x into it from public.zv_keg_ok k, jsonb_array_elements(k.items) e(x) where k.owner = o and k.form is not null and e.x ->> 'i' = p_item and e.x ->> 'from' <= d limit 1;
+  select e.x into it from public.zv_keg_ok k, jsonb_array_elements(k.items) e(x) where k.owner = o and k.form is not null and e.x ->> 'i' = p_item and public.zv_keg_need_(e.x, l) limit 1;
   if it is null then return json_build_object('err', 'Для цього напою знижка зараз не дозволена. Попросіть власника відкрити «Термін КЕГ» і оновити дані.'); end if;
   if exists (select 1 from public.zv_keg_sale s where s.owner = o and s.item = p_item and s.st in ('sent', 'check') and s.updated_at > now() - interval '3 minutes') then
     return json_build_object('err', 'Ціну цього напою саме змінюють. Зачекайте хвилину.'); end if;
   if (select count(*) from public.zv_keg_sale s where s.owner = o and s.created_at > now() - interval '1 minute') >= 6
      or (select count(*) from public.zv_keg_sale s where s.owner = o and s.created_at > now() - interval '1 day') >= 100 then
     return json_build_object('err', 'Забагато спроб. Спробуйте за хвилину.'); end if;
-  w := case when coalesce(p_token, '') <> '' then 'продавець (за посиланням)' else coalesce((select u.email from auth.users u where u.id = auth.uid()), 'працівник') end;
+  w := case when coalesce(p_token, '') <> '' then 'продавець (за посиланням)' when auth.uid() = o then 'власник' else coalesce((select u.email from auth.users u where u.id = auth.uid()), 'працівник') end;
   insert into public.zv_keg_sale(owner, item, name, who, by_user, data, call_id, cat_id)
     values (o, p_item, left(it ->> 'n', 200), w, auth.uid(), it, public.zv_keg_get_(o, coalesce(it ->> 'acc', ''), 'menu.getProducts'), public.zv_keg_get_(o, coalesce(it ->> 'acc', ''), 'menu.getCategories'))
     returning id into i;
@@ -182,7 +224,7 @@ end $$;
 -- наступний крок. p_go = true — продавець підтвердив у вікні; лише тоді ціна змінюється
 create or replace function public.zv_keg_step(p_token text, p_id bigint, p_go boolean default false, p_owner uuid default null) returns json
 language plpgsql security definer set search_path = '' as $$
-declare o uuid := public.zv_keg_who_(p_token, p_owner); s public.zv_keg_sale; c public.zv_po_call; k public.zv_po_call; r jsonb; v text; reg numeric; now_ numeric; g numeric; e text; form jsonb;
+declare o uuid := public.zv_keg_who_(p_token, p_owner); s public.zv_keg_sale; c public.zv_po_call; k public.zv_po_call; r jsonb; v text; reg numeric; now_ numeric; g numeric; e text; form jsonb; low boolean := false; busy jsonb;
 begin
   select * into s from public.zv_keg_sale x where x.id = p_id and x.owner = o for update;
   if not found then raise exception 'not found'; end if;
@@ -204,13 +246,17 @@ begin
         if coalesce(s.data -> 'r' ->> v, '') !~ '^[0-9]+([.][0-9]+)?$' then e := 'Немає звичайної ціни для цього напою. Попросіть власника натиснути «Оновити з Poster».'; exit; end if;
         reg := (s.data -> 'r' ->> v)::numeric; now_ := (s.cur ->> v)::numeric; g := round(reg - 20 * v::numeric, 2); s.goal := s.goal || jsonb_build_object(v, g);
         if g < 1 or g > 5000 then e := 'Нова ціна виходить за розумні межі.'; exit; end if;
+        if now_ < reg - 0.5 then low := true; end if;
         if abs(now_ - g) < 0.5 then continue; end if;
         if abs(now_ - reg) >= 0.5 then e := 'Ціна в Poster інша, ніж звичайна на сторінці. Її має перевірити власник.'; exit; end if;
         s.chg := s.chg || v;
       end loop;
       -- «звичайна» ціна дорівнює ціні після попередньої знижки продавця: це була б знижка на знижку
-      if e is null and s.chg <> '{}' and exists (select 1 from (select x.goal from public.zv_keg_sale x where x.owner = o and x.item = s.item and x.posts is not null order by x.id desc limit 1) l, unnest(s.chg) y
+      if e is null and s.chg <> '{}' and not (coalesce(p_token, '') = '' and auth.uid() = o) and exists (select 1 from (select x.goal from public.zv_keg_sale x where x.owner = o and x.item = s.item and x.posts is not null order by x.id desc limit 1) l, unnest(s.chg) y
         where abs((l.goal ->> y)::numeric - (s.cur ->> y)::numeric) < 0.5) then e := 'На цей напій уже діє знижка. Другу знижку поспіль може зробити лише власник.'; end if;
+      -- не більше двох знижок одночасно; завершити неповну знижку на цей самий напій можна завжди
+      if e is null and s.chg <> '{}' and not low then busy := public.zv_keg_busy_(o, coalesce(s.data ->> 'acc', ''), c.res, s.item); s.data := s.data || jsonb_build_object('busy', busy);
+        if jsonb_array_length(busy) >= 2 then e := public.zv_keg_full_(busy); end if; end if;
       if e is not null then s.st := 'error'; s.err := e; elsif s.chg = '{}' then s.st := 'done'; s.same := true; else s.st := 'ready'; end if;
     end if;
   elsif s.st = 'ready' and p_go then
@@ -222,7 +268,14 @@ begin
       perform pg_advisory_xact_lock(hashtext('zv_keg' || o::text));
       if exists (select 1 from public.zv_keg_sale x where x.owner = o and x.item = s.item and x.id <> s.id and x.posts is not null and x.updated_at > s.created_at) then
         s.st := 'error'; s.err := 'Ціну цього напою щойно змінив інший продавець.';
-      else s.posts := public.zv_keg_post_(o, s.data, form, s.data -> 'sp', s.goal, s.chg); s.st := 'sent'; end if;
+      end if;
+      -- за час, поки було відкрите вікно, знижку могли застосувати до іншого напою; спільний замок не дає зробити третю одночасно
+      if s.st = 'ready' and s.data ? 'busy' then
+        select coalesce(jsonb_agg(q.y), '[]'::jsonb) into busy from (select distinct on (y ->> 'i') y from (
+          select y from jsonb_array_elements(s.data -> 'busy') y union all
+          select jsonb_build_object('i', x.item, 'n', x.name) from public.zv_keg_sale x where x.owner = o and x.item <> s.item and x.posts is not null and x.st <> 'error' and x.updated_at > s.created_at) u(y)) q;
+        if jsonb_array_length(busy) >= 2 then s.st := 'error'; s.err := public.zv_keg_full_(busy); end if; end if;
+      if s.st = 'ready' then s.posts := public.zv_keg_post_(o, s.data, form, s.data -> 'sp', s.goal, s.chg); s.st := 'sent'; end if;
     end if;
   elsif s.st = 'sent' then
     perform public.zv_po_collect_(y) from unnest(s.posts) y;
@@ -237,6 +290,10 @@ begin
 end $$;
 
 revoke all on function public.zv_keg_who_(text, uuid) from public, anon, authenticated;
+revoke all on function public.zv_keg_live_(uuid) from public, anon, authenticated;
+revoke all on function public.zv_keg_need_(jsonb, jsonb) from public, anon, authenticated;
+revoke all on function public.zv_keg_busy_(uuid, text, text, text) from public, anon, authenticated;
+revoke all on function public.zv_keg_full_(jsonb) from public, anon, authenticated;
 revoke all on function public.zv_keg_get_(uuid, text, text) from public, anon, authenticated;
 revoke all on function public.zv_keg_norm_(text) from public, anon, authenticated;
 revoke all on function public.zv_keg_read_(text, text, jsonb) from public, anon, authenticated;

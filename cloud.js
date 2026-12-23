@@ -1062,7 +1062,7 @@ async function npCall(method, props, ref, wait){ const r = await npRpc('zv_np_as
     if(x && x.st !== 'sent'){ if(x.st === 'error') throw new Error(x.err || 'Нова пошта відповіла помилкою'); return x.res || {}; } }
   throw new Error('Нова пошта не відповіла за ' + Math.round(lim / 1000) + ' секунд. Спробуйте ще раз за хвилину.'); }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-async function copySqlFile(path, mark){ const t = await (await fetch(path, { cache: 'no-store' })).text(); if(!mark.test(t)) throw new Error('не вдалося завантажити SQL');
+async function copySqlFile(path, mark){ const L = [].concat(path), t = (await Promise.all(L.map(async x => { const r = await fetch(x, { cache: 'no-store' }); if(!r.ok) throw new Error('не вдалося завантажити SQL'); return r.text(); }))).join('\n\n'); if(!mark.test(t)) throw new Error('не вдалося завантажити SQL'); // кілька файлів — одним запуском
   try { await navigator.clipboard.writeText(t); return true; } catch(e){ const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch(_){} ta.remove(); return ok; } }
 C.np = {
   data: () => meta.np || null,
@@ -1316,10 +1316,11 @@ C.keg = {
   start: async i => kegWait(await npRpc('zv_keg_start', { ...kegWho(), p_item: i })),
   go: async id => kegWait(await npRpc('zv_keg_step', { ...kegWho(), p_id: id, p_go: true })),
   sync: (items, form) => npRpc('zv_keg_sync', { p_items: items, p_form: form }),
-  copySql: () => copySqlFile('tools/supabase-keg.sql', /zv_keg_step/),
+  /* build 457: обидві кнопки «Терміну КЕГ» копіюють знижки й щогодинне оновлення разом, щоб запускати один раз */
+  copySql: () => copySqlFile(['tools/supabase-keg.sql', 'tools/supabase-kegfeed.sql'], /zv_kf_tick/),
   /* build 455: знімок даних Poster, який сервер збирає щогодини (tools/supabase-kegfeed.sql) */
   feed: since => npRpc('zv_kf_get', { ...kegWho(), p_since: since || {} }),
-  copyFeedSql: () => copySqlFile('tools/supabase-kegfeed.sql', /zv_kf_tick/)
+  copyFeedSql: () => copySqlFile(['tools/supabase-keg.sql', 'tools/supabase-kegfeed.sql'], /zv_kf_tick/)
 };
 /* build 454: «Націнка» за товаром Poster (tools/supabase-markup.sql): перелік товарів, поточна ціна, зміна на вищу ціну. Роздрібну ціну рахує сервер */
 async function markWait(j){ if(j.nosql) throw new Error('SQL націнки ще не запущено.'); if(!j.id) return j; const t0 = Date.now(); let w = 700;
