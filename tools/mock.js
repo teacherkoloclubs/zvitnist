@@ -114,6 +114,14 @@ http.createServer(async (req, res) => {
         if(fn === 'zv_po_res') return send(res, 200, (j.p_ids || []).map(i => { const c = PO.calls.get(i); if(!c) return null; const f = PO.fake[c.m]; const r = typeof f === 'function' ? f(c.P) : f;
           return r === undefined ? { id: i, st: 'error', err: 'HTTP 404' } : { id: i, st: 'done', res: JSON.stringify(r && r.__err ? { error: r.__err } : { response: r }), err: null }; }).filter(Boolean));
       }
+      if(fn.startsWith('zv_mk_')){ // build 454: «Націнка» — справжній SQL у тестовому PostgreSQL (tools/pgsim.js); PO.mk = true — SQL запущено
+        if(!PO.mk) return send(res, 404, { code: 'PGRST202', message: 'Could not find the function public.' + fn });
+        const G = require('./pgsim.js'); if(PO.goods){ G.P.goods = PO.goods; delete PO.goods; }
+        if(!PO.mkReady){ PO.mkReady = true; G.setup(); G.psql(Object.entries(USERS).map(([e, x]) => `insert into auth.users values('${x.id}', '${e}');`).join('')); }
+        G.psql(`truncate zv_pan_link, zv_access; ` + [...(global.PANL || new Map()).entries()].map(([o, v]) => `insert into zv_pan_link(owner, token) values('${o}', '${v.token}');`).join('') + ACCESS.map(a => `insert into zv_access values('${a.owner}', '${a.member}', '${a.app}');`).join('')
+          + [...rows.values()].filter(r => r.app === 'pan' || r.app === 'zv').map(r => `insert into zv_data(owner, app, key, body) values('${r.owner}', '${r.app}', ${G.lit(r.key)}, ${r.app === 'pan' ? G.lit(r.body) : "'{}'"}) on conflict (owner, app, key) do update set body = excluded.body;`).join('')
+          + (PO.mkSeed ? PO.mkSeed : '')); PO.mkSeed = '';
+        PO.log.push({ m: fn, j }); G.pump(); try { return send(res, 200, JSON.stringify(G.rpc(fn, j, id)), 'application/json'); } catch(e){ return send(res, 400, { message: e.message }); } }
       if(fn.startsWith('zv_keg_')){ // build 452: знижка від продавця (tools/supabase-keg.sql), спрощено; PO.kegSaleSql = true — SQL запущено, PO.kegSkip — Poster не змінив ціну
         if(!PO.kegSaleSql) return send(res, 404, { code: 'PGRST202', message: 'Could not find the function public.' + fn });
         global.KS = global.KS || { ok: null, form: null, L: [] };
