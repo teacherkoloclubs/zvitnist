@@ -1,4 +1,4 @@
--- «Націнка» (Pan BEERhoff): пошук товару Poster, роздрібна ціна за правилом націнки і зміна ціни в Poster (build 454).
+-- «Націнка» (Pan BEERhoff): пошук товару Poster, роздрібна ціна за правилом націнки і зміна ціни в Poster (build 454, товари з варіантами — build 458).
 -- Вставте весь текст у Supabase → SQL Editor → New query і натисніть Run. Повторний запуск безпечний.
 -- Спершу мають бути запущені SQL Poster, SQL «Pan BEERhoff» і SQL знижок («Термін КЕГ»).
 --
@@ -32,6 +32,8 @@ create table if not exists public.zv_mk_sale (
   created_at timestamptz not null default now(), updated_at timestamptz not null default now()
 );
 create index if not exists zv_mk_sale_owner on public.zv_mk_sale(owner, created_at);
+alter table public.zv_mk_cfg add column if not exists vform jsonb;  -- як Poster приймає ціну варіанта товару: {f: вигляд запиту, u: 1 | 100}; null — ще не перевірено
+alter table public.zv_mk_sale add column if not exists f text;
 alter table public.zv_mk_cfg enable row level security;
 alter table public.zv_mk_sale enable row level security;
 revoke all on public.zv_mk_cfg from anon, authenticated;
@@ -66,6 +68,21 @@ begin
   else k := case when p ->> 'weight_flag' = '1' then 'kg' else 'one' end; cur := case when hi > 0 then jsonb_build_object('1', trim_scale(round(hi / 100, 2))) else '{}'::jsonb end; end if;
   return jsonb_build_object('n', left(trim(coalesce(p ->> 'product_name', '')), 200), 'c', coalesce(p ->> 'category_name', ''), 'k', k, 'cur', cur, 'm', ids, 'sp', sp, 'base', coalesce(hi, 0) <> 0, 'diff', coalesce(lo <> hi, false),
     'b', (select coalesce(jsonb_agg(distinct z.b), '[]'::jsonb) from (select nullif(trim(p ->> 'barcode'), '') b union select nullif(trim(y ->> 'modificator_barcode'), '') from jsonb_array_elements(pm) y) z where z.b is not null));
+end $$;
+
+-- один варіант товару (модифікація, напр. «0,5 л») у вигляді звичайного товару з власною назвою, штрихкодом і ціною; null — такого варіанта немає
+create or replace function public.zv_mk_var_(p jsonb, p_mid text) returns jsonb language sql immutable set search_path = '' as $$
+  select (p - 'modifications' - 'group_modifications') || jsonb_build_object('product_name', concat(trim(p ->> 'product_name'), ', ', z.v), 'v', z.v, 'barcode', coalesce(y ->> 'modificator_barcode', ''), 'spots', coalesce(y -> 'spots', '[]'::jsonb))
+    from jsonb_array_elements(public.zv_mk_arr_(p -> 'modifications')) y, lateral (select coalesce(nullif(trim(y ->> 'modificator_name'), ''), 'варіант ' || p_mid) v) z where y ->> 'modificator_id' = p_mid limit 1 $$;
+-- товар за номером із переліку: «акаунт|товар» або «акаунт|товар|варіант». oth — ціни решти варіантів, щоб помітити, якщо Poster змінить і їх
+create or replace function public.zv_mk_item_(p jsonb, p_mid text) returns jsonb language plpgsql immutable set search_path = '' as $$
+declare x jsonb;
+begin
+  if coalesce(p_mid, '') = '' then return public.zv_mk_prod_(p); end if;
+  x := public.zv_mk_var_(p, p_mid); if x is null then return null; end if;
+  return public.zv_mk_prod_(x) || jsonb_build_object('v', x ->> 'v', 'oth', (select coalesce(jsonb_object_agg(y ->> 'modificator_id', jsonb_build_object('n', coalesce(y ->> 'modificator_name', ''), 'p',
+      (select coalesce(jsonb_object_agg(z ->> 'spot_id', trim_scale(round(public.zv_mk_num_(z ->> 'price') / 100, 2))), '{}'::jsonb) from jsonb_array_elements(public.zv_mk_arr_(y -> 'spots')) z where z ->> 'spot_id' is not null))), '{}'::jsonb)
+    from jsonb_array_elements(public.zv_mk_arr_(p -> 'modifications')) y where y ->> 'modificator_id' is not null and y ->> 'modificator_id' <> p_mid));
 end $$;
 
 -- акаунти Poster, де є категорія «Панська книга пінних традицій» (це Pan BEERhoff), з останнім переліком товарів
@@ -124,9 +141,9 @@ declare o uuid := public.zv_keg_who_(p_token, p_owner); c public.zv_mk_cfg; r js
 begin
   select * into c from public.zv_mk_cfg x where x.owner = o;
   select json_build_object('at', min(a.at), 'items', coalesce(json_agg(q.x) filter (where q.x is not null), '[]'::json)) into r from public.zv_mk_accs_(o) a
-    left join lateral (select jsonb_build_object('i', a.acc || '|' || (y ->> 'product_id')) || (public.zv_mk_prod_(y) - 'm' - 'sp' - 'base' - 'diff') x
-      from jsonb_array_elements(a.prods) y where coalesce(y ->> 'hidden', '0') <> '1' and y ->> 'product_id' ~ '^[0-9]{1,12}$') q on true;
-  return json_build_object('at', r -> 'at', 'items', r -> 'items', 'rules', c.rules, 'one', c.unit is not null, 'vol', exists (select 1 from public.zv_keg_ok k where k.owner = o and k.form is not null));
+    left join lateral (select jsonb_build_object('i', concat_ws('|', a.acc, y ->> 'product_id', w.mid)) || (public.zv_mk_item_(y, w.mid) - 'm' - 'sp' - 'base' - 'diff' - 'oth') x
+      from jsonb_array_elements(a.prods) y left join lateral (select distinct q.m ->> 'modificator_id' mid from jsonb_array_elements(public.zv_mk_arr_(y -> 'modifications')) q(m) where q.m ->> 'modificator_id' ~ '^[0-9]{1,12}$') w on true where coalesce(y ->> 'hidden', '0') <> '1' and y ->> 'product_id' ~ '^[0-9]{1,12}$') q on true;
+  return json_build_object('at', r -> 'at', 'items', r -> 'items', 'rules', c.rules, 'one', c.unit is not null, 'mod', c.vform is not null, 'ver', 2, 'vol', exists (select 1 from public.zv_keg_ok k where k.owner = o and k.form is not null));
 end $$;
 
 -- оновити перелік товарів з Poster (не частіше ніж раз на хвилину); pending — відповідь ще не прийшла
@@ -147,15 +164,15 @@ end $$;
 -- вибрано товар: сервер починає читати теперішню ціну. У касі нічого не змінюється
 create or replace function public.zv_mk_start(p_token text, p_item text, p_owner uuid default null) returns json
 language plpgsql security definer set search_path = '' as $$
-declare o uuid := public.zv_keg_who_(p_token, p_owner); a text := split_part(coalesce(p_item, ''), '|', 1); pid text := split_part(coalesce(p_item, ''), '|', 2); i bigint; w text;
+declare o uuid := public.zv_keg_who_(p_token, p_owner); a text := split_part(coalesce(p_item, ''), '|', 1); pid text := split_part(coalesce(p_item, ''), '|', 2); mid text := split_part(coalesce(p_item, ''), '|', 3); i bigint; w text;
 begin
-  if a !~ '^[a-z0-9]{0,12}$' or pid !~ '^[0-9]{1,12}$' or not exists (select 1 from public.zv_mk_accs_(o) x, jsonb_array_elements(x.prods) y where x.acc = a and y ->> 'product_id' = pid) then
+  if a !~ '^[a-z0-9]{0,12}$' or pid !~ '^[0-9]{1,12}$' or mid !~ '^[0-9]{0,12}$' or not exists (select 1 from public.zv_mk_accs_(o) x, jsonb_array_elements(x.prods) y where x.acc = a and y ->> 'product_id' = pid and (mid = '' or public.zv_mk_var_(y, mid) is not null)) then
     return json_build_object('err', 'Цього товару немає в переліку Poster. Натисніть «Оновити перелік».'); end if;
   perform pg_advisory_xact_lock(hashtext('zv_mk' || o::text));
   if (select count(*) from public.zv_mk_sale s where s.owner = o and s.created_at > now() - interval '1 minute') >= 20
      or (select count(*) from public.zv_mk_sale s where s.owner = o and s.created_at > now() - interval '1 day') >= 600 then return json_build_object('err', 'Забагато запитів. Спробуйте за хвилину.'); end if;
   w := case when coalesce(p_token, '') <> '' then 'продавець (за посиланням)' when auth.uid() = o then 'власник' else coalesce((select u.email from auth.users u where u.id = auth.uid()), 'працівник') end;
-  insert into public.zv_mk_sale(owner, item, who, by_user, own, call_id) values (o, a || '|' || pid, w, auth.uid(), coalesce(p_token, '') = '' and auth.uid() = o, public.zv_keg_get_(o, a, 'menu.getProducts')) returning id into i;
+  insert into public.zv_mk_sale(owner, item, who, by_user, own, call_id) values (o, concat_ws('|', a, pid, nullif(mid, '')), w, auth.uid(), coalesce(p_token, '') = '' and auth.uid() = o, public.zv_keg_get_(o, a, 'menu.getProducts')) returning id into i;
   delete from public.zv_mk_sale s where s.owner = o and (s.created_at < now() - interval '400 days' or (s.posts is null and s.created_at < now() - interval '2 days'));
   return json_build_object('id', i, 'st', 'read');
 end $$;
@@ -178,16 +195,21 @@ end $$;
 create or replace function public.zv_mk_out_(s public.zv_mk_sale) returns json language sql stable set search_path = '' as $$
   select json_build_object('id', s.id, 'st', s.st, 'i', s.item, 'n', s.name, 'k', s.data ->> 'k', 'cur', s.cur, 'reg', s.reg, 'goal', s.goal, 'chg', s.chg, 'err', s.err, 'diff', (s.data ->> 'diff')::boolean, 'at', s.updated_at) $$;
 
--- звичайна ціна товару: один запит на кожну точку
-create or replace function public.zv_mk_post_(p_owner uuid, p_item text, p_sp jsonb, p_price numeric) returns bigint[]
+-- звичайна ціна товару: один запит на кожну точку. Ціна варіанта — теж, у вигляді p_form: a — modificator_id поруч із товаром, b — масив modifications, c — товар і масив modifications
+drop function if exists public.zv_mk_post_(uuid, text, jsonb, numeric);
+create or replace function public.zv_mk_post_(p_owner uuid, p_item text, p_sp jsonb, p_price numeric, p_form text) returns bigint[]
 language plpgsql security definer set search_path = '' as $$
-declare a text := split_part(p_item, '|', 1); tok text; s text; rid bigint; i bigint; ids bigint[] := '{}';
+declare a text := split_part(p_item, '|', 1); tok text; s text; rid bigint; i bigint; ids bigint[] := '{}'; mid bigint := coalesce(nullif(split_part(p_item, '|', 3), ''), '0')::bigint; pid bigint := split_part(p_item, '|', 2)::bigint; b jsonb;
 begin
   tok := coalesce((select t.token from public.zv_po_tok t where t.owner = p_owner and t.acc = a and coalesce(t.token, '') <> ''), case when a = '' then (select z.token from public.zv_po z where z.owner = p_owner) end);
   if coalesce(tok, '') = '' then raise exception 'no poster token'; end if;
   if jsonb_array_length(p_sp) not between 1 and 20 then raise exception 'bad spots'; end if;
   for s in select jsonb_array_elements_text(p_sp) loop
-    rid := net.http_post(url => 'https://joinposter.com/api/menu.updateProductPrice', body => jsonb_build_object('product_id', split_part(p_item, '|', 2)::bigint, 'spot_id', s::bigint, 'modificator_id', 0, 'price', trim_scale(p_price)),
+    b := jsonb_build_object('modifications', jsonb_build_array(jsonb_build_object('id', mid, 'spot_id', s::bigint, 'price', trim_scale(p_price))));
+    if mid = 0 or p_form = 'a' then b := jsonb_build_object('product_id', pid, 'spot_id', s::bigint, 'modificator_id', mid, 'price', trim_scale(p_price));
+    elsif p_form = 'c' then b := b || jsonb_build_object('product_id', pid, 'spot_id', s::bigint);
+    elsif p_form is distinct from 'b' then raise exception 'bad form'; end if;
+    rid := net.http_post(url => 'https://joinposter.com/api/menu.updateProductPrice', body => b,
       params => jsonb_build_object('token', tok), headers => '{"Content-Type": "application/json"}'::jsonb, timeout_milliseconds => 60000);
     insert into public.zv_po_call(owner, method, req, by_user) values (p_owner, 'menu.updateProductPrice', rid, auth.uid()) returning id into i; ids := ids || i;
   end loop;
@@ -206,7 +228,7 @@ begin
   own := coalesce(p_token, '') = '' and auth.uid() = o;
   if s.own is distinct from own or s.by_user is distinct from auth.uid() then raise exception 'not found'; end if;
   if s.updated_at < now() - interval '30 minutes' then return json_build_object('err', 'Минуло понад 30 хвилин. Виберіть товар ще раз, щоб прочитати свіжу ціну.', 'old', true); end if;
-  if exists (select 1 from public.zv_mk_sale q where q.owner = o and q.item = s.item and q.st in ('reread', 'sent', 'check') and q.updated_at > now() - interval '3 minutes') then return json_build_object('err', 'Ціну цього товару саме змінюють. Зачекайте хвилину.'); end if;
+  if exists (select 1 from public.zv_mk_sale q where q.owner = o and split_part(q.item, '|', 1) = split_part(s.item, '|', 1) and split_part(q.item, '|', 2) = split_part(s.item, '|', 2) and q.st in ('reread', 'sent', 'check') and q.updated_at > now() - interval '3 minutes') then return json_build_object('err', 'Ціну цього товару саме змінюють. Зачекайте хвилину.'); end if;
   select * into c from public.zv_mk_cfg q where q.owner = o;
   if c.rules -> p_def is null then return json_build_object('err', 'Для цього типу товару ще немає коефіцієнтів: власник має один раз відкрити «Націнку».'); end if;
   if p_price is null or p_price <= 0 or p_price > 1000000 or (p_weight is not null and (p_weight <= 0 or p_weight > 1000)) then return json_build_object('err', 'Перевірте ціну закупівлі.'); end if;
@@ -233,7 +255,8 @@ begin
     elsif (form ->> 'f' <> 'q' and jsonb_array_length(s.data -> 'sp') = 0) or (form ->> 'f' in ('a', 'b', 'p') and (s.data ->> 'base')::boolean) then e := 'Ціну цього напою можна змінити лише в Poster.'; end if;
   elsif e is null then
     if jsonb_array_length(s.data -> 'sp') = 0 then e := 'Ціну цього товару можна змінити лише в Poster.';
-    elsif c.unit is null and not own then e := 'Першу зміну ціни звичайного товару має зробити власник: програма тоді перевірить, як Poster приймає ціни.'; end if;
+    elsif split_part(s.item, '|', 3) <> '' and c.vform is null and not own then e := 'Першу зміну ціни товару з варіантами має зробити власник: програма тоді перевірить, як Poster приймає ціни варіантів.';
+    elsif split_part(s.item, '|', 3) = '' and c.unit is null and not own then e := 'Першу зміну ціни звичайного товару має зробити власник: програма тоді перевірить, як Poster приймає ціни.'; end if;
   end if;
   if e is not null then return json_build_object('err', e); end if;
   update public.zv_mk_sale q set st = 'reread', def = p_def, inp = jsonb_strip_nulls(jsonb_build_object('p', p_price, 'w', p_weight, 'c', c.rules -> p_def)), goal = g, chg = s.chg, was = s.cur, updated_at = now(),
@@ -244,11 +267,13 @@ end $$;
 -- наступний крок: забрати відповідь Poster і рухатися далі
 create or replace function public.zv_mk_step(p_token text, p_id bigint, p_owner uuid default null) returns json
 language plpgsql security definer set search_path = '' as $$
-declare o uuid := public.zv_keg_who_(p_token, p_owner); s public.zv_mk_sale; c public.zv_po_call; p jsonb; d jsonb; e text; un int; was0 text;
+declare o uuid := public.zv_keg_who_(p_token, p_owner); s public.zv_mk_sale; c public.zv_po_call; p jsonb; d jsonb; e text; un int; was0 text; vf jsonb; mid text; ch text;
 begin
   select * into s from public.zv_mk_sale x where x.id = p_id and x.owner = o for update;
   if not found then raise exception 'not found'; end if;
-  was0 := s.st;
+  was0 := s.st; mid := split_part(s.item, '|', 3);
+  -- un — у чому Poster приймає ціну; vf — перевірений вигляд запиту для варіантів
+  select case when mid = '' then x.unit else (x.vform ->> 'u')::int end, x.vform into un, vf from public.zv_mk_cfg x where x.owner = o;
   if s.st in ('read', 'reread', 'check') then
     perform public.zv_po_collect_(s.call_id); select * into c from public.zv_po_call x where x.id = s.call_id;
     if c.st = 'sent' then return public.zv_mk_out_(s); end if;
@@ -257,7 +282,7 @@ begin
       begin
         if jsonb_typeof(c.res::jsonb -> 'response') is distinct from 'array' then e := 'Poster не віддав перелік товарів' || coalesce(' (код ' || substring(c.res from '"error"\s*:\s*"?([0-9]+)') || ')', '') || '.';
         else select y into p from jsonb_array_elements(c.res::jsonb -> 'response') y where y ->> 'product_id' = split_part(s.item, '|', 2) limit 1;
-          if p is null then e := 'У Poster не знайдено цей товар.'; else d := public.zv_mk_prod_(p); end if; end if;
+          if p is null then e := 'У Poster не знайдено цей товар.'; else d := public.zv_mk_item_(p, mid); if d is null then e := 'У Poster більше немає цього варіанта товару. Натисніть «Оновити перелік».'; end if; end if; end if;
       exception when others then e := 'Не вдалося прочитати відповідь Poster.'; end;
     end if;
     if s.st = 'read' then
@@ -268,16 +293,23 @@ begin
       elsif d -> 'cur' <> s.cur or d ->> 'k' <> s.data ->> 'k' or d -> 'm' <> s.data -> 'm' then s.st := 'error'; s.err := 'Поки ви рахували, ціна в Poster змінилася. Нічого не змінено: виберіть товар ще раз.'; s.cur := d -> 'cur';
       else s.data := d;
         if d ->> 'k' = 'vol' then s.posts := public.zv_keg_post_(o, jsonb_build_object('acc', split_part(s.item, '|', 1), 'p', split_part(s.item, '|', 2), 'm', d -> 'm'), (select z.form from public.zv_keg_ok z where z.owner = o), d -> 'sp', s.goal, s.chg);
-        else select x.unit into un from public.zv_mk_cfg x where x.owner = o; s.u := coalesce(un, 1); s.posts := public.zv_mk_post_(o, s.item, d -> 'sp', (s.goal ->> '1')::numeric * s.u); end if;
+        else s.u := coalesce(un, 1); s.f := coalesce(vf ->> 'f', 'a'); s.posts := public.zv_mk_post_(o, s.item, d -> 'sp', (s.goal ->> '1')::numeric * s.u, s.f); end if;
         s.st := 'sent'; end if;
     else
       if e is not null then s.st := 'error'; s.err := 'Ціну надіслано, але перевірити її не вдалося. ' || e;
-      else s.cur := d -> 'cur'; select x.unit into un from public.zv_mk_cfg x where x.owner = o;
-        if not exists (select 1 from jsonb_each_text(s.goal) y where abs(public.zv_mk_num_(s.cur ->> y.key) - y.value::numeric) >= 0.005) and not (d ->> 'k' <> 'vol' and (d ->> 'diff')::boolean) then s.st := 'done'; s.err := null;
-          if d ->> 'k' <> 'vol' and un is null then update public.zv_mk_cfg x set unit = s.u, updated_at = now() where x.owner = o; end if;
+      else s.cur := d -> 'cur';
+        select string_agg(format('%s — було %s', y.value ->> 'n', (select string_agg(distinct replace(z.value, '.', ','), ' / ') || ' грн' from jsonb_each_text(y.value -> 'p') z)), '; ' order by y.value ->> 'n') into ch
+          from jsonb_each(coalesce(s.data -> 'oth', '{}'::jsonb)) y where d -> 'oth' -> y.key -> 'p' is distinct from y.value -> 'p';
+        if ch is not null then s.st := 'error'; s.err := 'Разом із цим варіантом у Poster змінилися ціни інших: ' || ch || '. Перевірте їх у Poster.';
+        elsif not exists (select 1 from jsonb_each_text(s.goal) y where abs(public.zv_mk_num_(s.cur ->> y.key) - y.value::numeric) >= 0.005) and not (d ->> 'k' <> 'vol' and (d ->> 'diff')::boolean) then s.st := 'done'; s.err := null;
+          if d ->> 'k' <> 'vol' and un is null then
+            update public.zv_mk_cfg x set unit = case when mid = '' then s.u else x.unit end, vform = case when mid = '' then x.vform else jsonb_build_object('f', s.f, 'u', s.u) end, updated_at = now() where x.owner = o; end if;
         -- перша зміна звичайного товару: Poster сприйняв число як копійки — одразу надсилаємо в копійках
         elsif d ->> 'k' <> 'vol' and un is null and s.u = 1 and abs(public.zv_mk_num_(s.cur ->> '1') * 100 - (s.goal ->> '1')::numeric) < 1.01 then
-          s.u := 100; s.posts := public.zv_mk_post_(o, s.item, d -> 'sp', (s.goal ->> '1')::numeric * 100); s.st := 'sent';
+          s.u := 100; s.posts := public.zv_mk_post_(o, s.item, d -> 'sp', (s.goal ->> '1')::numeric * 100, s.f); s.st := 'sent';
+        -- перша зміна варіанта: Poster не прийняв цей вигляд запиту й нічого не змінив — пробуємо наступний
+        elsif mid <> '' and vf is null and s.cur = s.was and s.f in ('a', 'b') then
+          s.f := case s.f when 'a' then 'b' else 'c' end; s.u := 1; s.posts := public.zv_mk_post_(o, s.item, d -> 'sp', (s.goal ->> '1')::numeric, s.f); s.st := 'sent';
         else s.st := 'error'; s.err := coalesce(s.err || ' ', '') || case when s.cur = s.was then 'Ціна в касі не змінилася.' else 'Ціна в касі змінилася не так, як треба. Перевірте її в Poster.' end; end if; end if;
     end if;
   elsif s.st = 'sent' then
@@ -287,7 +319,7 @@ begin
       from public.zv_po_call x where x.id = any(s.posts) and (x.st <> 'done' or x.res ~ '"error"\s*:');
     s.call_id := public.zv_keg_get_(o, split_part(s.item, '|', 1), 'menu.getProducts'); s.st := 'check';
   end if;
-  update public.zv_mk_sale x set st = s.st, name = s.name, data = s.data, call_id = s.call_id, posts = s.posts, u = s.u, cur = s.cur, reg = s.reg, err = s.err, updated_at = case when was0 = s.st then x.updated_at else now() end where x.id = s.id returning * into s;
+  update public.zv_mk_sale x set st = s.st, name = s.name, data = s.data, call_id = s.call_id, posts = s.posts, u = s.u, f = s.f, cur = s.cur, reg = s.reg, err = s.err, updated_at = case when was0 = s.st then x.updated_at else now() end where x.id = s.id returning * into s;
   return public.zv_mk_out_(s);
 end $$;
 
@@ -298,7 +330,9 @@ revoke all on function public.zv_mk_accs_(uuid) from public, anon, authenticated
 revoke all on function public.zv_mk_calc_(text, jsonb, numeric, numeric, jsonb) from public, anon, authenticated;
 revoke all on function public.zv_mk_reg_(uuid, text) from public, anon, authenticated;
 revoke all on function public.zv_mk_out_(public.zv_mk_sale) from public, anon, authenticated;
-revoke all on function public.zv_mk_post_(uuid, text, jsonb, numeric) from public, anon, authenticated;
+revoke all on function public.zv_mk_var_(jsonb, text) from public, anon, authenticated;
+revoke all on function public.zv_mk_item_(jsonb, text) from public, anon, authenticated;
+revoke all on function public.zv_mk_post_(uuid, text, jsonb, numeric, text) from public, anon, authenticated;
 revoke all on function public.zv_mk_sync(jsonb) from public, anon;
 revoke all on function public.zv_mk_list(text, uuid) from public;
 revoke all on function public.zv_mk_refresh(text, uuid, boolean) from public;
