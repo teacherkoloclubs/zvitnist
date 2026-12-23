@@ -122,6 +122,12 @@ http.createServer(async (req, res) => {
           + [...rows.values()].filter(r => r.app === 'pan' || r.app === 'zv').map(r => `insert into zv_data(owner, app, key, body) values('${r.owner}', '${r.app}', ${G.lit(r.key)}, ${r.app === 'pan' ? G.lit(r.body) : "'{}'"}) on conflict (owner, app, key) do update set body = excluded.body;`).join('')
           + (PO.mkSeed ? PO.mkSeed : '')); PO.mkSeed = '';
         PO.log.push({ m: fn, j }); G.pump(); try { return send(res, 200, JSON.stringify(G.rpc(fn, j, id)), 'application/json'); } catch(e){ return send(res, 400, { message: e.message }); } }
+      if(fn === 'zv_kf_get'){ // build 455: знімок сервера (tools/supabase-kegfeed.sql), спрощено; PO.kegFeed = час знімка (ISO) — SQL запущено, PO.kegFeedPx — ціну змінили після збору
+        if(!PO.kegFeed) return send(res, 404, { code: 'PGRST202', message: 'Could not find the function public.' + fn });
+        const lk = j.p_token ? [...(global.PANL || new Map()).entries()].find(([, v]) => v.token === j.p_token) : null; if(j.p_token ? !lk : !id || !can(id, j.p_owner, 'pan')) return send(res, 400, { message: j.p_token ? 'bad link' : 'no access' });
+        const F = PO.fake, sig = s => '#' + Math.round((Number(s) || 0) * 100) % 9973, sups = F['storage.getSupplies']().filter(x => x.delete !== '1'), at = PO.kegFeed; PO.log.push({ m: fn, j });
+        const lines = x => F['storage.getSupply']({ supply_id: x.supply_id }).ingredients.map(({ supply_ingredient_sum, ...y }) => ({ ...y, supply_ingredient_num: +y.supply_ingredient_num * (supply_ingredient_sum ? 50 : 1) }));
+        return send(res, 200, { v: 1, err: null, busy: false, accs: [{ acc: '', at, px: !!PO.kegFeedPx, data: at > ((j.p_since || {})[''] || '') ? { prods: F['menu.getProducts'](), cats: F['menu.getCategories'](), left: F['storage.getStorageLeftovers']().map(x => ({ ingredient_id: x.ingredient_id, ingredient_left: x.ingredient_left })), sups: sups.map(x => ({ supply_id: x.supply_id, date: x.date, sig: sig(x.supply_sum) })), det: Object.fromEntries(sups.map(x => [x.supply_id, lines(x)])) } : null }] }); }
       if(fn.startsWith('zv_keg_')){ // build 452: знижка від продавця (tools/supabase-keg.sql), спрощено; PO.kegSaleSql = true — SQL запущено, PO.kegSkip — Poster не змінив ціну
         if(!PO.kegSaleSql) return send(res, 404, { code: 'PGRST202', message: 'Could not find the function public.' + fn });
         global.KS = global.KS || { ok: null, form: null, L: [] };

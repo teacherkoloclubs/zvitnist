@@ -177,6 +177,8 @@ function merge3(baseStr, mineStr, theirStr, mineNewer){
 }
 function mergeVal(b, m, t, ctx, p){ p = p || [];
   const jm = J(m), jt = J(t); if(jm === jt) return m; const jb = J(b);
+  /* «Термін КЕГ» (build 455): дані Poster тепер оновлюють кілька пристроїв; коли вони розійшлися, береться новіше читання, без повідомлення про одночасні зміни */
+  if(!ctx.keg && p.length && p[p.length - 1].k === 'keg' && isObj(m) && isObj(t)){ const am = String(m.at || ''), at = String(t.at || ''); return mergeVal(b, m, t, { conflicts: 0, list: [], keg: 1, mineNewer: am === at ? ctx.mineNewer : am > at }, p); }
   if(jb === jm) return t; if(jb === jt) return m;
   if((isRecArr(m) || isRecArr(t) || isRecArr(b)) && Array.isArray(m) && Array.isArray(t)) return mergeArr(Array.isArray(b) ? b : [], m, t, ctx, p);
   if(Array.isArray(m) && Array.isArray(t) && [...m, ...t].every(x => x == null || typeof x !== 'object')){ // прості списки (дати тощо)
@@ -777,7 +779,7 @@ async function recoverFiles(force){
 /* перевірка змін з інших пристроїв */
 async function poll(){ if(!C.ready || st.busy || S.paused || document.visibilityState !== 'visible') return;
   if((Number(S.data._ts) || 0) > (Number(S.data._savedTs) || 0)) return schedulePush(200);
-  try { await pull(); st.offline = false; if(panOnly){ mark(); if(typeof kegOkLoad === 'function') kegOkLoad(); return; } await checkInbox(); await planSync(); await planCheck(); await checkDec(); await npCheck(); await nvCheck(); await bankCheck(); await nvSync(); await prroCheck(); await promCheck(); await rzCheck(); await epCheck(); await chatCheck(); await cbCheck(); await cbrCheck(); await mkCheck(); autoTodo().catch(e => console.warn('todo9', e)); tgSync().catch(e => console.warn('telegram', e)); if(APP === 'zv' && isOwner() && typeof kegSync === 'function') kegSync(); } catch(e){ if(isNet(e)) st.offline = true; else if(tokMode() && /bad link/i.test(String(e && e.message || ''))){ C.ready = false; return bootPan(); } } mark(); if(!st.offline) fetchUsage().catch(() => {}); }
+  try { await pull(); st.offline = false; if(panOnly){ mark(); if(typeof kegOkLoad === 'function') kegOkLoad(); if(typeof kegFeed === 'function') kegFeed(); return; } await checkInbox(); await planSync(); await planCheck(); await checkDec(); await npCheck(); await nvCheck(); await bankCheck(); await nvSync(); await prroCheck(); await promCheck(); await rzCheck(); await epCheck(); await chatCheck(); await cbCheck(); await cbrCheck(); await mkCheck(); autoTodo().catch(e => console.warn('todo9', e)); tgSync().catch(e => console.warn('telegram', e)); if(APP === 'zv' && isOwner() && typeof kegSync === 'function') kegSync(); if(APP === 'zv' && isOwner() && typeof kegFeed === 'function') kegFeed(); } catch(e){ if(isNet(e)) st.offline = true; else if(tokMode() && /bad link/i.test(String(e && e.message || ''))){ C.ready = false; return bootPan(); } } mark(); if(!st.offline) fetchUsage().catch(() => {}); }
 
 /* ---------- «Є нова версія» (build 342) ----------
    tools/build.py записує в сторінку її версію (APPC.ver — хеш вмісту, APPC.verT — час збірки) і кладе поруч version.json з версіями всіх програм.
@@ -1314,7 +1316,10 @@ C.keg = {
   start: async i => kegWait(await npRpc('zv_keg_start', { ...kegWho(), p_item: i })),
   go: async id => kegWait(await npRpc('zv_keg_step', { ...kegWho(), p_id: id, p_go: true })),
   sync: (items, form) => npRpc('zv_keg_sync', { p_items: items, p_form: form }),
-  copySql: () => copySqlFile('tools/supabase-keg.sql', /zv_keg_step/)
+  copySql: () => copySqlFile('tools/supabase-keg.sql', /zv_keg_step/),
+  /* build 455: знімок даних Poster, який сервер збирає щогодини (tools/supabase-kegfeed.sql) */
+  feed: since => npRpc('zv_kf_get', { ...kegWho(), p_since: since || {} }),
+  copyFeedSql: () => copySqlFile('tools/supabase-kegfeed.sql', /zv_kf_tick/)
 };
 /* build 454: «Націнка» за товаром Poster (tools/supabase-markup.sql): перелік товарів, поточна ціна, зміна на вищу ціну. Роздрібну ціну рахує сервер */
 async function markWait(j){ if(j.nosql) throw new Error('SQL націнки ще не запущено.'); if(!j.id) return j; const t0 = Date.now(); let w = 700;
