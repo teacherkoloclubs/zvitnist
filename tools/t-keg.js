@@ -1,0 +1,36 @@
+// «Термін КЕГ» Pan BEERhoff (build 442): категорія з Poster, строки 30/60, залишок на найновіші постачання, лічильник, архів, старий SQL, працівник (node tools/mock.js <сайт> 8787; node tools/t-keg.js)
+const { chromium } = require('playwright'); const sleep = ms => new Promise(r => setTimeout(r, ms)); const BASE = process.env.BASE || 'http://localhost:8787/';
+const A = '11111111-1111-1111-1111-111111111111';
+(async()=>{
+ await fetch(BASE + '__seed', { method:'POST', body: JSON.stringify([{owner:A, app:'zv', key:'ФОП і точки/фоп-і-точки.json', body: JSON.stringify({fops:[{id:'f2', name:'ФОП Два', short:'КВВ', tax:'g', code:'2234567890'}], points:[{id:'pp', name:'Pan BEERhoff', ownerFopId:'f2', hours:12}]}), hash:'k1'}]) });
+ await fetch(BASE + '__po', { method:'POST', body: JSON.stringify({ key:'111:8888abc', toks:{ '':'111:8888abc' }, keg: true, kegOld: true }) });
+ const tok = (await (await fetch(BASE + 'sb/auth/v1/token?grant_type=password', { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({email:'a@test.ua', password:'secret123'}) })).json()).access_token;
+ await fetch(BASE + 'sb/rest/v1/rpc/zv_grant', { method:'POST', headers:{'content-type':'application/json', authorization:'Bearer ' + tok}, body: JSON.stringify({p_email:'b@test.ua', p_app:'pan'}) });
+ const br = await chromium.launch({ args:['--no-proxy-server'] }); let bad = 0; const ok = (c, m) => { console.log((c ? 'OK  ' : 'FAIL') + ' ' + m); if(!c) bad++; };
+ const login = async em => { const c = await br.newContext({ viewport:{ width:1400, height:900 } }), p = await c.newPage(); p.on('pageerror', e => { console.log('PAGEERROR', e.message); bad++; });
+  if(em[0]==='a') await p.addInitScript(() => { if(!localStorage.getItem('grafik-poster')) localStorage.setItem('grafik-poster', JSON.stringify({ token:'111:8888abc', accs:[{ id:'', tok:'111:8888abc', name:'Pan Beerhoff' }] })); });
+  await p.goto(BASE + 'index.html'); await p.fill('#zcEmail', em); await p.fill('#zcPass', 'secret123'); await p.click('#zcGo'); await p.waitForFunction(() => ZV_CLOUD.ready && !document.getElementById('zcOv'), null, { timeout:60000 }); await sleep(1500); return p; };
+ const p = await login('a@test.ua'); const open = q => q.evaluate(() => { S.tab = 'pan'; S.panSec = 'keg'; render(); });
+ await open(p); await p.click('#kegGo'); await p.waitForFunction(() => !S.kegBusy && S.kegMsg, null, { timeout:60000 });
+ ok(await p.locator('#kegMsg [data-posql]').count() === 1, 'старий SQL: пояснення й кнопка «Скопіювати SQL Poster»');
+ await fetch(BASE + '__po', { method:'POST', body: JSON.stringify({ kegOld: false }) });
+ await p.click('#kegGo'); await p.waitForFunction(() => !S.kegBusy && kegR().at, null, { timeout:90000 });
+ const R = await p.evaluate(() => { const r = kegRows(); return { a: r.active.map(x => [x.n, x.tp, x.n2, x.rest]), s: r.sold.map(x => x.n + ' ' + x.d), need: r.need.length, late: r.late.length, extra: r.extra.length }; }); console.log(JSON.stringify(R));
+ ok(JSON.stringify(R.a) === JSON.stringify([['Пиво "Старе"','b',-5,10], ['Пиво "Старе"','b',5,30], ['Сидр "Яблуко"','c',25,30], ['Вино "Каберне"','',undefined,10]]), 'лишилися 4 рядки: пиво прострочене на 5 днів, пиво 5 днів, сидр 25 днів, вино без виду');
+ ok(R.s.length === 2 && R.need === 2 && R.late === 1, 'продане — в архіві, видалене постачання й круасан не потрапили, нагадувань 2');
+ ok(await p.locator('#panNav [data-pans="keg"] .nav-badge').innerText() === '2', 'лічильник 2 біля «Термін КЕГ»');
+ await p.screenshot({ path:'/tmp/w/keg.png' });
+ await p.evaluate(() => { S.tab = 'events'; render(); }); ok(await p.locator('#panBadge').isVisible() && await p.locator('#panBadge').innerText() === '2', 'лічильник 2 біля «Pan BEERhoff» на інших сторінках');
+ await open(p); await p.locator('[data-kegdone]').first().click(); ok(await p.locator('#panNav .nav-badge').innerText() === '1', 'після «В архів» лічильник 1');
+ await p.click('[data-kegv="sold"]'); ok(await p.locator('[data-kegback]').count() === 3, 'КЕГ у списку «Архів» разом із двома проданими'); await p.screenshot({ path:'/tmp/w/keg-arch.png' });
+ await p.locator('tr:has-text("в архіві з") [data-kegback]').click(); ok(await p.locator('#panNav .nav-badge').innerText() === '2', '«Повернути» повертає');
+ await p.locator('[data-kegback]').first().click(); ok(await p.locator('#panNav .nav-badge').innerText() === '3', 'продану за залишком КЕГ теж можна повернути'); await p.click('[data-kegv="all"]'); await p.locator('tr:has-text("прострочено 30") [data-kegdone]').click();
+ await p.click('[data-kegv="all"]'); await p.selectOption('tr:has-text("Каберне") select', 'x'); ok(await p.evaluate(() => kegRows().active.find(x => /Каберне/.test(x.n)).tp) === 'x', 'вид «Не стежити» збережено');
+ const n1 = (await (await fetch(BASE + '__po', { method:'POST', body:'{}' })).json()).log.filter(x => x.m === 'storage.getSupply').length;
+ await p.evaluate(async () => { await kegLoad(false); }); const n2 = (await (await fetch(BASE + '__po', { method:'POST', body:'{}' })).json()).log.filter(x => x.m === 'storage.getSupply').length; ok(n1 > 0 && n1 === n2, `уже прочитані постачання вдруге не читаються (${n1} → ${n2})`);
+ await sleep(4000);
+ const w = await login('b@test.ua'); await open(w); await sleep(300);
+ ok(await w.locator('tr[data-keg]').count() === 4 && await w.locator('#kegGo').count() === 0 && await w.locator('[data-kegtp],[data-kegs]').count() === 0, 'працівник бачить список без «Оновити» і зміни строків');
+ await w.locator('[data-kegdone]').first().click(); await sleep(4000); ok(await w.evaluate(() => !ZV_CLOUD.state.err), 'працівник переносить в архів, збережено');
+ await p.waitForFunction(() => Object.values(kegR().done).some(x => x.who === "b@test.ua"), null, { timeout:40000 }).then(() => ok(true, 'власник бачить архівування працівника'), () => ok(false, 'власник бачить архівування працівника'));
+ await br.close(); console.log(bad ? `ПОМИЛОК: ${bad}` : 'усе OK'); process.exit(bad ? 1 : 0); })();

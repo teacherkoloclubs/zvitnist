@@ -7,7 +7,8 @@
 -- програма за секунду-дві забирає відповідь (zv_po_res).
 -- Токен Poster лежить у таблиці zv_po без жодних прав для сайту; записати його може лише власник даних
 -- (програма передає токен, який власник вставив у вікні Poster). Дозволено лише читання: точки, працівники,
--- товари меню, чеки, зміни каси, склади, списання, фінансові транзакції та їх категорії.
+-- товари й категорії меню, чеки, зміни каси, склади, списання, постачання й залишки (build 442, «Термін КЕГ»),
+-- фінансові транзакції та їх категорії.
 --
 -- build 304: розклад (pg_cron). Кожні 3 години сервер сам питає Poster для кожного збереженого токена:
 -- чеки поточного місяця (у перші 3 дні — і минулого), списання та фінансові транзакції за минулий і поточний місяць,
@@ -82,7 +83,8 @@ begin
   if not public.zv_can(p_owner::text, 'zv') then raise exception 'no access'; end if;
   if p_method not in ('access.getSpots', 'access.getEmployees', 'menu.getProducts', 'dash.getTransactions',
                       'finance.getCashShifts', 'storage.getStorages', 'storage.getWastes',
-                      'finance.getTransactions', 'finance.getCategories') then
+                      'finance.getTransactions', 'finance.getCategories',
+                      'menu.getCategories', 'storage.getSupplies', 'storage.getSupply', 'storage.getStorageLeftovers') then
     raise exception 'method not allowed';
   end if;
   if a !~ '^[a-z0-9]{0,12}$' then raise exception 'bad account'; end if;
