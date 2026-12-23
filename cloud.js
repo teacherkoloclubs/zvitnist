@@ -1316,6 +1316,18 @@ C.keg = {
   sync: (items, form) => npRpc('zv_keg_sync', { p_items: items, p_form: form }),
   copySql: () => copySqlFile('tools/supabase-keg.sql', /zv_keg_step/)
 };
+/* build 454: «Націнка» за товаром Poster (tools/supabase-markup.sql): перелік товарів, поточна ціна, зміна на вищу ціну. Роздрібну ціну рахує сервер */
+async function markWait(j){ if(j.nosql) throw new Error('SQL націнки ще не запущено.'); if(!j.id) return j; const t0 = Date.now(); let w = 700;
+  while(['read', 'reread', 'sent', 'check'].includes(j.st)){ if(Date.now() - t0 > 150000) throw new Error('Poster не відповів вчасно.'); await sleep(w); w = Math.min(2000, w + 250);
+    try { const r = await npRpc('zv_mk_step', { ...kegWho(), p_id: j.id }); if(r.st) j = r; } catch(e){ if(!isNet(e)) throw e; } } return j; }
+C.mk = {
+  list: () => npRpc('zv_mk_list', kegWho()),
+  start: async i => markWait(await npRpc('zv_mk_start', { ...kegWho(), p_item: i })),
+  go: async (id, o) => markWait(await npRpc('zv_mk_go', { ...kegWho(), p_id: id, p_def: o.def, p_price: o.p, p_weight: o.w, p_seen: o.seen, p_big: !!o.big })),
+  refresh: ask => npRpc('zv_mk_refresh', { ...kegWho(), p_ask: !!ask }),
+  sync: rules => npRpc('zv_mk_sync', { p_rules: rules || null }),
+  copySql: () => copySqlFile('tools/supabase-markup.sql', /zv_mk_step/)
+};
 /* build 51: стан і ТТН з програми в маркетплейси (програма сама вирішує, що передати) */
 async function mkCheck(){ if(APP !== 'z9119' || !C.ready || typeof z9MkSync !== 'function') return 0; const n = await z9MkSync(); if(n) schedulePush(300); return n || 0; }
 C.cb = {
