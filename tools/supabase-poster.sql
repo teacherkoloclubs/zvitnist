@@ -6,9 +6,12 @@
 -- просять сервер виконати запит (функція zv_po_ask): сервер додає токен і надсилає запит через pg_net,
 -- програма за секунду-дві забирає відповідь (zv_po_res).
 -- Токен Poster лежить у таблиці zv_po без жодних прав для сайту; записати його може лише власник даних
--- (програма передає токен, який власник вставив у вікні Poster). Дозволено лише читання: точки, працівники,
+-- (програма передає токен, який власник вставив у вікні Poster). Функція zv_po_ask дозволяє лише читання: точки, працівники,
 -- товари й категорії меню, чеки, зміни каси, склади, списання, постачання й залишки (build 442, «Термін КЕГ»),
 -- фінансові транзакції та їх категорії.
+--
+-- build 447: окрема функція zv_po_price змінює ціни модифікаторів техкарт (menu.updateProductPrice). Викликати її може
+-- лише власник даних; програма робить це тільки після підтвердження у вікні «Термін КЕГ». Розклад цін не змінює.
 --
 -- build 304: розклад (pg_cron). Кожні 3 години сервер сам питає Poster для кожного збереженого токена:
 -- чеки поточного місяця (у перші 3 дні — і минулого), списання та фінансові транзакції за минулий і поточний місяць,
@@ -108,6 +111,35 @@ begin
   delete from public.zv_po_call c where c.owner = p_owner and c.created_at < now() - interval '1 day';
   return json_build_object('id', i);
 end $$;
+
+-- build 447: змінити ціни модифікаторів техкарт. p_items — [{"id": "123", "price": 40}], до 10 рядків, ціна 1–5000 грн.
+-- Лише власник і лише збереженим токеном його акаунта. Відповідь забирати zv_po_res.
+create or replace function public.zv_po_price(p_acc text, p_items jsonb) returns json
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid(); a text := coalesce(p_acc, ''); tok text; n int; i bigint; rid bigint; e jsonb; mods jsonb := '[]'::jsonb;
+begin
+  if me is null then raise exception 'not authenticated'; end if;
+  if not exists (select 1 from public.zv_data d where d.owner = me and d.app = 'zv') then raise exception 'no access'; end if;
+  if a !~ '^[a-z0-9]{0,12}$' then raise exception 'bad account'; end if;
+  if jsonb_typeof(p_items) is distinct from 'array' then raise exception 'bad items'; end if;
+  if jsonb_array_length(p_items) not between 1 and 10 then raise exception 'bad items'; end if;
+  for e in select x from jsonb_array_elements(p_items) x loop
+    if coalesce(e ->> 'id', '') !~ '^[0-9]{1,12}$' or coalesce(e ->> 'price', '') !~ '^[0-9]{1,4}([.][0-9]{1,2})?$' then raise exception 'bad items'; end if;
+    if (e ->> 'price')::numeric not between 1 and 5000 then raise exception 'bad price'; end if;
+    mods := mods || jsonb_build_object('id', (e ->> 'id')::bigint, 'price', (e ->> 'price')::numeric);
+  end loop;
+  tok := coalesce((select t.token from public.zv_po_tok t where t.owner = me and t.acc = a),
+                  case when a = '' then (select z.token from public.zv_po z where z.owner = me) end);
+  if coalesce(tok, '') = '' then return json_build_object('nokey', true); end if;
+  select count(*) into n from public.zv_po_call c where c.owner = me and c.created_at > now() - interval '1 minute';
+  if n >= 60 then return json_build_object('err', 'Забагато запитів до Poster. Спробуйте за хвилину.'); end if;
+  rid := net.http_post(url => 'https://joinposter.com/api/menu.updateProductPrice', body => jsonb_build_object('modifications', mods),
+                       params => jsonb_build_object('token', tok), headers => '{"Content-Type": "application/json"}'::jsonb, timeout_milliseconds => 60000);
+  insert into public.zv_po_call(owner, method, req, by_user) values (me, 'menu.updateProductPrice', rid, me) returning id into i;
+  return json_build_object('id', i);
+end $$;
+revoke all on function public.zv_po_price(text, jsonb) from public, anon;
+grant execute on function public.zv_po_price(text, jsonb) to authenticated;
 
 create or replace function public.zv_po_collect_(p_id bigint) returns void
 language plpgsql security definer set search_path = '' as $$
