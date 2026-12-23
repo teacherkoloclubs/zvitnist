@@ -777,7 +777,7 @@ async function recoverFiles(force){
 /* перевірка змін з інших пристроїв */
 async function poll(){ if(!C.ready || st.busy || S.paused || document.visibilityState !== 'visible') return;
   if((Number(S.data._ts) || 0) > (Number(S.data._savedTs) || 0)) return schedulePush(200);
-  try { await pull(); st.offline = false; if(panOnly){ mark(); return; } await checkInbox(); await planSync(); await planCheck(); await checkDec(); await npCheck(); await nvCheck(); await bankCheck(); await nvSync(); await prroCheck(); await promCheck(); await rzCheck(); await epCheck(); await chatCheck(); await cbCheck(); await cbrCheck(); await mkCheck(); autoTodo().catch(e => console.warn('todo9', e)); tgSync().catch(e => console.warn('telegram', e)); } catch(e){ if(isNet(e)) st.offline = true; else if(tokMode() && /bad link/i.test(String(e && e.message || ''))){ C.ready = false; return bootPan(); } } mark(); if(!st.offline) fetchUsage().catch(() => {}); }
+  try { await pull(); st.offline = false; if(panOnly){ mark(); return; } await checkInbox(); await planSync(); await planCheck(); await checkDec(); await npCheck(); await nvCheck(); await bankCheck(); await nvSync(); await prroCheck(); await promCheck(); await rzCheck(); await epCheck(); await chatCheck(); await cbCheck(); await cbrCheck(); await mkCheck(); autoTodo().catch(e => console.warn('todo9', e)); tgSync().catch(e => console.warn('telegram', e)); if(APP === 'zv' && isOwner() && typeof kegSync === 'function') kegSync(); } catch(e){ if(isNet(e)) st.offline = true; else if(tokMode() && /bad link/i.test(String(e && e.message || ''))){ C.ready = false; return bootPan(); } } mark(); if(!st.offline) fetchUsage().catch(() => {}); }
 
 /* ---------- «Є нова версія» (build 342) ----------
    tools/build.py записує в сторінку її версію (APPC.ver — хеш вмісту, APPC.verT — час збірки) і кладе поруч version.json з версіями всіх програм.
@@ -1303,6 +1303,18 @@ C.poster = {
   state: async () => npRpc('zv_po_state', { p_owner: own }),
   saveKey: async k => { if(!isOwner()) throw new Error('Токен може змінити лише власник даних'); const r = await npRpc('zv_po_key', { p_token: k }); if(r.nosql) throw new Error('спочатку виконайте SQL Poster у Supabase'); return r; },
   copySql: () => copySqlFile('tools/supabase-poster.sql', /zv_po_ask/)
+};
+/* build 452: «Термін КЕГ» — знижка від продавця (tools/supabase-keg.sql). Продавець передає лише номер напою й підтвердження, ціни рахує сервер */
+const kegWho = () => ({ p_token: tokMode() ? panTok : null, p_owner: tokMode() ? null : own });
+async function kegWait(j){ if(j.nosql) throw new Error('Знижку для продавців ще не ввімкнено.'); if(!j.id) return j; const t0 = Date.now(); let w = 700;
+  while(['read', 'sent', 'check'].includes(j.st)){ if(Date.now() - t0 > 150000) throw new Error('Poster не відповів вчасно.'); await sleep(w); w = Math.min(2000, w + 250);
+    try { const r = await npRpc('zv_keg_step', { ...kegWho(), p_id: j.id, p_go: false }); if(r.st) j = r; } catch(e){ if(!isNet(e)) throw e; } } return j; }
+C.keg = {
+  list: async () => { const r = await npRpc('zv_keg_list', kegWho()); return Array.isArray(r) ? r : []; },
+  start: async i => kegWait(await npRpc('zv_keg_start', { ...kegWho(), p_item: i })),
+  go: async id => kegWait(await npRpc('zv_keg_step', { ...kegWho(), p_id: id, p_go: true })),
+  sync: (items, form) => npRpc('zv_keg_sync', { p_items: items, p_form: form }),
+  copySql: () => copySqlFile('tools/supabase-keg.sql', /zv_keg_step/)
 };
 /* build 51: стан і ТТН з програми в маркетплейси (програма сама вирішує, що передати) */
 async function mkCheck(){ if(APP !== 'z9119' || !C.ready || typeof z9MkSync !== 'function') return 0; const n = await z9MkSync(); if(n) schedulePush(300); return n || 0; }
