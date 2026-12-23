@@ -52,7 +52,7 @@ http.createServer(async (req, res) => {
   if(p === '/__chat'){ global.CH = global.CH || { out: [], n: 900, fail: false, read: 0 }; if(u.query.fail != null) CH.fail = u.query.fail === '1'; return send(res, 200, CH); }
   if(p === '/__cbauto'){ const id = '4a1b2c3d-0000-4000-8000-' + String(Date.now()).slice(-12); CB.jobs.set(id, { id, kind: 'sell', ref: u.query.ref, auto: true, st: 'new', at: new Date().toISOString(), payload: { goods: [{ good: { code: 'A1', name: 'Товар', price: 10000 }, quantity: 1000 }], payments: [{ type: 'CASHLESS', value: 10000, label: 'Післяплата Нова пошта' }] } }); return send(res, 200, { id }); }
   if(p === '/__usage'){ usageFn = u.query.on !== '0'; return send(res, 200, { ok: 1 }); }
-  if(p === '/__po' && req.method === 'POST'){ Object.assign(PO, JSON.parse(await body(req))); return send(res, 200, { ok: true, log: PO.log }); }
+  if(p === '/__po' && req.method === 'POST'){ Object.assign(PO, JSON.parse(await body(req))); return send(res, 200, { ok: true, log: PO.log, kegBase: PO.kegBase || '0' }); }
   if(p === '/__seed' && req.method === 'POST'){ const arr = JSON.parse(await body(req)); arr.forEach(r => rows.set(r.owner + '|' + r.app + '|' + r.key, Object.assign({ ts: Date.now(), dev: 'seed' }, r))); return send(res, 200, { ok: arr.length }); }
   if(p === '/__fail'){ failNext = +u.query.n || 1; return send(res, 200, { ok: 1 }); }
   if(p.startsWith('/sb/')){
@@ -94,9 +94,12 @@ http.createServer(async (req, res) => {
         require('fs').writeFileSync('/tmp/mock-tg.json', JSON.stringify(TG.log)); return send(res, 200, { ok: true }); }
       if(fn.startsWith('zv_po_')){ // Poster через сервер (tools/supabase-poster.sql, build 297): PO.nosql — SQL ще не запущено; PO.fake[method] — відповідь Poster
         if(PO.nosql) return send(res, 404, { code: 'PGRST202', message: 'Could not find the function public.' + fn });
-        if(fn === 'zv_po_price'){ // build 447: PO.pxOld — старий SQL, PO.pxDeny — ключ без права, PO.pxSkip — Poster прийняв, але не змінив, PO.px32 = 'p' | 's' | 'all' — код 32, доки в запиті немає товару / точки / завжди
+        if(fn === 'zv_po_price'){ // build 447: PO.pxOld — старий SQL, PO.pxDeny — ключ без права, PO.pxSkip — Poster прийняв, але не змінив, PO.pxForm — єдиний вигляд запиту, який приймається (a, b, s, q, p), інші дають код 32; '' — усі; 'pi' — modificator_id ігнорується; PO.pxCent — ціна в копійках
           if(PO.pxOld) return send(res, 404, { code: 'PGRST202', message: 'Could not find the function public.' + fn }); if(!rows.size || ![...rows.values()].some(r => r.owner === id && r.app === 'zv')) return send(res, 400, { message: 'no access' });
-          PO.log.push({ m: 'price', P: j.p_items, pr: j.p_products, tok: j.p_token }); const n32 = PO.px32 === 'all' || PO.px32 === 'p' && !(j.p_products || []).length || PO.px32 === 's' && !j.p_items[0].spot_id; PO.fake['menu.updateProductPrice'] = () => PO.pxDeny ? undefined : n32 ? { __err: 32 } : { success: 1 }; if(!PO.pxDeny && !PO.pxSkip && !n32) j.p_items.forEach(x => Object.keys(PO.kegPr).forEach(v => { if(500 + v * 10 === +x.id) PO.kegPr[v] = x.price; }));
+          { const B = j.p_body, q = j.p_params || {}, m0 = (B.modifications || [])[0]; const form = q['modifications[0][id]'] ? 'q' : B.modificator_id !== undefined ? 'p' : B.product_id ? (m0.spot_id ? 'b' : 'a') : typeof m0.id === 'string' ? 's' : 'old'; const F0 = PO.pxForm || '';
+            PO.log.push({ m: 'price', form, B, q, tok: j.p_token }); let ls = form === 'q' ? Object.keys(q).filter(x => /\[id\]$/.test(x)).map(x => ({ id: q[x], price: q[x.replace('[id]', '[price]')] })) : form === 'p' ? [{ id: B.modificator_id, price: B.price }] : B.modifications;
+            const known = ls.every(x => +x.id === 0 && form === 'p' || Object.keys(PO.kegPr).some(v => 500 + v * 10 === +x.id)); let bad = F0 && F0[0] !== form || (!known && F0 !== 'pi'); if(!PO.pxDeny && !PO.pxSkip && !bad && F0 !== 'pi') ls.forEach(x => Object.keys(PO.kegPr).forEach(v => { if(500 + v * 10 === +x.id) PO.kegPr[v] = PO.pxCent ? x.price / 100 : +x.price; })); if(F0 === 'pi' && form === 'p') PO.kegBase = String(B.price * 100);
+            const ans = PO.pxDeny ? undefined : bad ? { __err: 32 } : { success: 1 }; PO.fake['menu.updateProductPrice'] = () => ans; }
           const cid = ++PO.n; PO.calls.set(cid, { m: 'menu.updateProductPrice', P: {} }); return send(res, 200, { id: cid }); }
         const ow = j.p_owner; if(fn !== 'zv_po_key' && !can(id, ow, 'zv')) return send(res, 400, { message: 'no access' });
         if(fn === 'zv_po_state') return send(res, 200, { key: !!PO.key });
