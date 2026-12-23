@@ -1281,6 +1281,8 @@ C.prro = { data: () => meta.prro || null, check: f => prroCheck(f) };
    браузер не пускає сторінку напряму до joinposter.com (CORS). Токен з вікна програми передається серверу (запам’ятовує лише для власника). */
 async function poCall(method, params, token, acc, wait){ const prm = {}; Object.entries(params || {}).forEach(([k, v]) => { if(v != null) prm[k] = String(v); });
   const r = await npRpc('zv_po_ask', { p_owner: own, p_method: method, p_params: prm, p_token: token || null, p_acc: acc || '' });
+  return poWait(r, wait); }
+async function poWait(r, wait){
   if(r.nosql){ const e = new Error('Запити до Poster у веб-версії йдуть через сервер, а його ще не налаштовано: власник має один раз запустити SQL Poster (кнопка «Скопіювати SQL Poster» → Supabase → SQL Editor → Run).'); e.sql = true; throw e; }
   if(r.nokey) throw new Error(isOwner() ? 'Сервер ще не має токена Poster: вставте токен у поле «Токен Poster» і повторіть.' : 'Сервер ще не має токена Poster: його має один раз вставити власник даних.');
   if(r.err) throw new Error(r.err);
@@ -1291,6 +1293,10 @@ async function poCall(method, params, token, acc, wait){ const prm = {}; Object.
   throw new Error('Poster не відповів за ' + Math.round(lim / 1000) + ' секунд. Спробуйте ще раз за хвилину.'); }
 C.poster = {
   get: (method, params, token, acc) => poCall(method, params, token, acc),
+  /* build 447: змінити ціни модифікаторів техкарти [{id, price}] — лише власник (zv_po_price), викликається тільки після підтвердження у вікні */
+  price: async (acc, items) => { const r = await npRpc('zv_po_price', { p_acc: acc || '', p_items: items });
+    if(r.nosql){ const e = new Error('Сервер ще не вміє змінювати ціни в Poster, у касі нічого не змінено. Один раз оновіть SQL Poster: кнопка «Скопіювати SQL Poster» → Supabase → SQL Editor → New query → вставити → Run.'); e.sql = true; throw e; }
+    return poWait(r); },
   /* build 304: готова відповідь розкладу сервера (zv_po_cache) для такого самого запиту; null — немає або SQL ще старий */
   cached: async (method, params, acc) => { const prm = {}; Object.entries(params || {}).forEach(([k, v]) => { if(v != null) prm[k] = String(v); });
     try { const r = await npRpc('zv_po_cached', { p_owner: own, p_acc: acc || '', p_method: method, p_params: prm }); return r && r.res ? r : null; } catch(e){ return null; } },
