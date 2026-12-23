@@ -1293,8 +1293,8 @@ async function poWait(r, wait){
   throw new Error('Poster не відповів за ' + Math.round(lim / 1000) + ' секунд. Спробуйте ще раз за хвилину.'); }
 C.poster = {
   get: (method, params, token, acc) => poCall(method, params, token, acc),
-  /* build 447: змінити ціни модифікаторів техкарти [{id, price}] — лише власник (zv_po_price), викликається тільки після підтвердження у вікні */
-  price: async (acc, items, products, token) => { const r = await npRpc('zv_po_price', { p_acc: acc || '', p_items: items, p_products: products || [], p_token: token || null });
+  /* build 447: змінити ціни модифікаторів техкарти (тіло запиту menu.updateProductPrice) — лише власник (zv_po_price), викликається тільки після підтвердження у вікні */
+  price: async (acc, body, params, token) => { const r = await npRpc('zv_po_price', { p_acc: acc || '', p_body: body || {}, p_params: params || {}, p_token: token || null });
     if(r.nosql){ const e = new Error('Для зміни цін потрібен новіший SQL Poster, у касі нічого не змінено. Запустіть його ще раз: кнопка «Скопіювати SQL Poster» → Supabase → SQL Editor → New query → вставити → Run.'); e.sql = true; throw e; }
     return poWait(r); },
   /* build 304: готова відповідь розкладу сервера (zv_po_cache) для такого самого запиту; null — немає або SQL ще старий */

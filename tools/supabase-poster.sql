@@ -112,41 +112,44 @@ begin
   return json_build_object('id', i);
 end $$;
 
--- build 447: змінити ціни модифікаторів техкарт. p_items — [{"id": "123", "price": 40}], до 40 рядків, ціна 1–5000 грн.
--- build 448: у рядку може бути spot_id; p_products — [{"id", "spot_id", "price": 0}]: товар, якому належать модифікатори,
--- лише з основною ціною 0 (іншу основну ціну функція не приймає); p_token — той самий токен, яким програма прочитала ціну.
--- Лише власник. Відповідь забирати zv_po_res.
+-- build 447, 449: змінити ціни в Poster (лише menu.updateProductPrice, лише власник). p_body — тіло запиту, p_params — ті самі поля в адресі;
+-- вигляд запиту вибирає програма, тож нові вигляди не потребують повторного запуску SQL. Приймаються лише поля цього методу з числами.
+-- p_token — той самий токен, яким програма прочитала ціну. Відповідь забирати zv_po_res.
 drop function if exists public.zv_po_price(text, jsonb);
-create or replace function public.zv_po_price(p_acc text, p_items jsonb, p_products jsonb default '[]'::jsonb, p_token text default null) returns json
+drop function if exists public.zv_po_price(text, jsonb, jsonb, text);
+create or replace function public.zv_po_price(p_acc text, p_body jsonb, p_params jsonb default '{}'::jsonb, p_token text default null) returns json
 language plpgsql security definer set search_path = '' as $$
-declare me uuid := auth.uid(); a text := coalesce(p_acc, ''); tok text; n int; i bigint; rid bigint; e jsonb; mods jsonb := '[]'::jsonb; prods jsonb := '[]'::jsonb; k text := nullif(trim(coalesce(p_token, '')), ''); bd jsonb;
+declare me uuid := auth.uid(); a text := coalesce(p_acc, ''); k text := nullif(trim(coalesce(p_token, '')), ''); tok text; n int; i bigint; rid bigint; e record; x jsonb; f record;
+  b jsonb := coalesce(p_body, '{}'::jsonb); q jsonb := coalesce(p_params, '{}'::jsonb); num constant text := '^[0-9]{1,12}([.][0-9]{1,2})?$';
 begin
   if me is null then raise exception 'not authenticated'; end if;
   if not exists (select 1 from public.zv_data d where d.owner = me and d.app = 'zv') then raise exception 'no access'; end if;
   if a !~ '^[a-z0-9]{0,12}$' then raise exception 'bad account'; end if;
-  if jsonb_typeof(p_items) is distinct from 'array' then raise exception 'bad items'; end if;
-  if jsonb_array_length(p_items) not between 1 and 40 then raise exception 'bad items'; end if;
-  for e in select x from jsonb_array_elements(p_items) x loop
-    if coalesce(e ->> 'id', '') !~ '^[0-9]{1,12}$' or coalesce(e ->> 'price', '') !~ '^[0-9]{1,4}([.][0-9]{1,2})?$' or coalesce(e ->> 'spot_id', '1') !~ '^[0-9]{1,9}$' then raise exception 'bad items'; end if;
-    if (e ->> 'price')::numeric not between 1 and 5000 then raise exception 'bad price'; end if;
-    mods := mods || jsonb_build_array(jsonb_build_object('id', (e ->> 'id')::bigint, 'price', (e ->> 'price')::numeric)
-      || case when e ->> 'spot_id' is null then '{}'::jsonb else jsonb_build_object('spot_id', (e ->> 'spot_id')::bigint) end);
-  end loop;
-  if jsonb_typeof(coalesce(p_products, '[]'::jsonb)) <> 'array' then raise exception 'bad products'; end if;
-  if jsonb_array_length(coalesce(p_products, '[]'::jsonb)) > 10 then raise exception 'bad products'; end if;
-  for e in select x from jsonb_array_elements(coalesce(p_products, '[]'::jsonb)) x loop
-    if coalesce(e ->> 'id', '') !~ '^[0-9]{1,12}$' or coalesce(e ->> 'spot_id', '') !~ '^[0-9]{1,9}$' or coalesce(e ->> 'price', '') <> '0' then raise exception 'bad products'; end if;
-    prods := prods || jsonb_build_object('id', (e ->> 'id')::bigint, 'spot_id', (e ->> 'spot_id')::bigint, 'price', 0);
-  end loop;
-  bd := jsonb_build_object('modifications', mods) || case when jsonb_array_length(prods) = 0 then '{}'::jsonb else jsonb_build_object('products', prods) end;
   if k is not null and k !~ '^[0-9]+:[0-9A-Za-z]+$' then return json_build_object('err', 'Токен Poster має вигляд 123456:abcdef…'); end if;
+  if jsonb_typeof(b) <> 'object' or jsonb_typeof(q) <> 'object' or length(b::text) + length(q::text) > 6000 then raise exception 'bad body'; end if;
+  for e in select * from jsonb_each(b) loop
+    if e.key in ('product_id', 'spot_id', 'modificator_id', 'price') then
+      if jsonb_typeof(e.value) not in ('number', 'string') or (e.value #>> '{}') !~ num then raise exception 'bad body'; end if;
+    elsif e.key in ('products', 'modifications') and jsonb_typeof(e.value) = 'array' then
+      for x in select y from jsonb_array_elements(e.value) y loop
+        if jsonb_typeof(x) <> 'object' then raise exception 'bad body'; end if;
+        for f in select * from jsonb_each(x) loop
+          if f.key not in ('id', 'spot_id', 'price') or jsonb_typeof(f.value) not in ('number', 'string') or (f.value #>> '{}') !~ num then raise exception 'bad body'; end if;
+        end loop;
+      end loop;
+    else raise exception 'bad body'; end if;
+  end loop;
+  for e in select * from jsonb_each(q) loop
+    if e.key !~ '^(product_id|spot_id|modificator_id|price|(products|modifications)[[][0-9]{1,2}[]][[](id|spot_id|price)[]])$' or jsonb_typeof(e.value) <> 'string' or (e.value #>> '{}') !~ num then raise exception 'bad params'; end if;
+  end loop;
+  if b = '{}'::jsonb and q = '{}'::jsonb then raise exception 'bad body'; end if;
   tok := coalesce(k, (select t.token from public.zv_po_tok t where t.owner = me and t.acc = a),
                   case when a = '' then (select z.token from public.zv_po z where z.owner = me) end);
   if coalesce(tok, '') = '' then return json_build_object('nokey', true); end if;
   select count(*) into n from public.zv_po_call c where c.owner = me and c.created_at > now() - interval '1 minute';
   if n >= 60 then return json_build_object('err', 'Забагато запитів до Poster. Спробуйте за хвилину.'); end if;
-  rid := net.http_post(url => 'https://joinposter.com/api/menu.updateProductPrice', body => bd,
-                       params => jsonb_build_object('token', tok), headers => '{"Content-Type": "application/json"}'::jsonb, timeout_milliseconds => 60000);
+  rid := net.http_post(url => 'https://joinposter.com/api/menu.updateProductPrice', body => b,
+                       params => q || jsonb_build_object('token', tok), headers => '{"Content-Type": "application/json"}'::jsonb, timeout_milliseconds => 60000);
   insert into public.zv_po_call(owner, method, req, by_user) values (me, 'menu.updateProductPrice', rid, me) returning id into i;
   return json_build_object('id', i);
 end $$;
