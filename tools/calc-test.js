@@ -49,7 +49,7 @@ if(!app){ console.log('usage: node tools/calc-test.js app.html [data.zip golden.
       S.data = Object.assign(emptyData(), { fops: [{ id: 'a', short: 'ФА', tax: '2' }], suppliers: [{ id: 's1', name: 'Дім' }], invoices: [inv('i1', '2026-12-01', 100, 0), inv('i2', '2026-12-01', 0, 30)],
         expTypes: [{ id: 'e', cat: 'tax', fopId: 'a', name: 'ФОП (Єдиний податок)' }], payments: [{ id: 'p1', expTypeId: 'e', cat: 'tax', fopId: 'a', date: '2026-12-07', planDate: '2026-12-07', sum: 1729.4 }] });
       const e = (key, date, cat) => ({ key: key + '@' + date, date, cat, title: key }); EVB.L = [e('own:1', '2026-12-05', 'own'), e('own:2', '2026-12-07', 'own'), e('own:3', '2026-12-09', 'own'), e('pbd:1', '2026-12-06', 'bday')];
-      const R = () => tdCollect().map(x => [x.lvl, x.k.split(':').slice(0, 2).join(':')]).filter(x => x[1] !== 'ev:tx-zip'); const P = () => tdCollect().find(x => /^pay:now/.test(x.k)), a = R(), pl = tdCollect().find(x => /^pay:late/.test(x.k));
+      const R = () => tdCollect().map(x => [x.lvl, x.k.split(':').slice(0, 2).join(':')]).filter(x => x[1] !== 'ev:tx-zip' && !/^fix:/.test(x[1])); const P = () => tdCollect().find(x => /^pay:now/.test(x.k)), a = R(), pl = tdCollect().find(x => /^pay:late/.test(x.k));
       eq('помічник: прострочене й завтра — терміново, далі — тиждень, дні народження не справи', a, [[0, 'pay:late'], [0, 'ev:own'], [0, 'ev:own'], [0, 'pay:now'], [1, 'ev:own']]);
       eq('помічник: накладна мінус повернення', /70,00/.test(pl.t), true);
       EVB.L.push(e('tx-ep:a:2026-12', '2026-12-07', 'pay')); eq('помічник: податок не двічі (подія закриває платіж)', !!P(), false);

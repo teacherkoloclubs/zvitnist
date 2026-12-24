@@ -291,5 +291,5 @@ http.createServer(async (req, res) => {
   }
   if(p === '/config.js') return send(res, 200, `window.ZV_CLOUD_CONF = { url: 'http://localhost:${PORT}/sb', key: 'anon', bucket: 'zvitnist', table: 'zv_data' };`, 'text/javascript');
   let f = path.join(SITE, p === '/' ? 'index.html' : p); if(!f.startsWith(SITE)) return send(res, 403, 'no');
-  fs.readFile(f, (e, d) => { if(e) return send(res, 404, 'not found', 'text/plain'); const ext = path.extname(f); send(res, 200, d, { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json' }[ext] || 'application/octet-stream'); });
+  fs.readFile(f, (e, d) => { if(e) return send(res, 404, 'not found', 'text/plain'); const ext = path.extname(f); send(res, 200, d, { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.json': 'application/json' }[ext] || 'application/octet-stream'); });
 }).listen(PORT, () => console.log('mock on', PORT));

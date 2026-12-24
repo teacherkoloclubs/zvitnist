@@ -8,6 +8,7 @@
 --   2) дозволяє зміну, лише якщо нова ціна ВИЩА за поточну; якщо на напій діє знижка «Терміну КЕГ», порівнює зі звичайною ціною;
 --   3) перед зміною читає ціну ще раз, після зміни перевіряє, чи вона справді стала такою.
 -- Зростання понад 20% треба підтвердити окремо; понад 2 рази — лише власник; понад 5 разів — ніхто (це помилка в цифрі).
+-- Для продавців ці 20% і 2 рази рахуються від ціни на початок останніх 24 годин (build 464): кілька змін поспіль не обходять межу. Зміна, яку зробив власник, починає відлік заново.
 -- Кожна зміна записується (zv_mk_sale); журнал бачить лише власник. Ключ Poster у браузер не потрапляє.
 
 do $$ begin
@@ -143,7 +144,7 @@ begin
   select json_build_object('at', min(a.at), 'items', coalesce(json_agg(q.x) filter (where q.x is not null), '[]'::json)) into r from public.zv_mk_accs_(o) a
     left join lateral (select jsonb_build_object('i', concat_ws('|', a.acc, y ->> 'product_id', w.mid)) || (public.zv_mk_item_(y, w.mid) - 'm' - 'sp' - 'base' - 'diff' - 'oth') x
       from jsonb_array_elements(a.prods) y left join lateral (select distinct q.m ->> 'modificator_id' mid from jsonb_array_elements(public.zv_mk_arr_(y -> 'modifications')) q(m) where q.m ->> 'modificator_id' ~ '^[0-9]{1,12}$') w on true where coalesce(y ->> 'hidden', '0') <> '1' and y ->> 'product_id' ~ '^[0-9]{1,12}$') q on true;
-  return json_build_object('at', r -> 'at', 'items', r -> 'items', 'rules', c.rules, 'one', c.unit is not null, 'mod', c.vform is not null, 'ver', 2, 'vol', exists (select 1 from public.zv_keg_ok k where k.owner = o and k.form is not null));
+  return json_build_object('at', r -> 'at', 'items', r -> 'items', 'rules', c.rules, 'one', c.unit is not null, 'mod', c.vform is not null, 'ver', 3, 'vol', exists (select 1 from public.zv_keg_ok k where k.owner = o and k.form is not null));
 end $$;
 
 -- оновити перелік товарів з Poster (не частіше ніж раз на хвилину); pending — відповідь ще не прийшла
@@ -192,6 +193,14 @@ begin
     from (select * from jsonb_each_text(case when jsonb_typeof(r) = 'object' then r else '{}'::jsonb end) union all select * from jsonb_each_text(case when jsonb_typeof(q) = 'object' then q else '{}'::jsonb end)) e group by e.key) z where z.x > 0);
 end $$;
 
+-- від якої ціни рахувати зростання для продавця: ціна (чи звичайна ціна за знижки) перед першою його зміною за останні 24 години після останньої зміни власника; {} — таких змін не було
+create or replace function public.zv_mk_day_(p_owner uuid, p_item text) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select coalesce((select (select coalesce(jsonb_object_agg(y.key, greatest(public.zv_mk_num_(y.value), public.zv_mk_num_(s.reg ->> y.key))), '{}'::jsonb) from jsonb_each_text(s.was) y)
+    from public.zv_mk_sale s where s.owner = p_owner and s.item = p_item and s.posts is not null and not s.own and s.was is not null and s.updated_at > now() - interval '24 hours'
+      and s.id > coalesce((select max(z.id) from public.zv_mk_sale z where z.owner = p_owner and z.item = p_item and z.own and z.posts is not null and z.st <> 'error'), 0)
+    order by s.id limit 1), '{}'::jsonb) $$;
+
 create or replace function public.zv_mk_out_(s public.zv_mk_sale) returns json language sql stable set search_path = '' as $$
   select json_build_object('id', s.id, 'st', s.st, 'i', s.item, 'n', s.name, 'k', s.data ->> 'k', 'cur', s.cur, 'reg', s.reg, 'goal', s.goal, 'chg', s.chg, 'err', s.err, 'diff', (s.data ->> 'diff')::boolean, 'at', s.updated_at) $$;
 
@@ -219,7 +228,7 @@ end $$;
 -- людина підтвердила зміну у вікні. p_seen — ціни, які вона бачила: якщо сервер порахував інакше, нічого не змінюється
 create or replace function public.zv_mk_go(p_token text, p_id bigint, p_def text, p_price numeric, p_weight numeric default null, p_seen jsonb default null, p_big boolean default false, p_owner uuid default null) returns json
 language plpgsql security definer set search_path = '' as $$
-declare o uuid := public.zv_keg_who_(p_token, p_owner); s public.zv_mk_sale; c public.zv_mk_cfg; g jsonb; v text; b numeric; x numeric; mx numeric := 0; up boolean := false; e text; own boolean; form jsonb;
+declare o uuid := public.zv_keg_who_(p_token, p_owner); s public.zv_mk_sale; c public.zv_mk_cfg; g jsonb; v text; b numeric; x numeric; mx numeric := 0; up boolean := false; e text; own boolean; form jsonb; dy jsonb := '{}'::jsonb; d0 numeric; dx numeric := 0;
 begin
   perform pg_advisory_xact_lock(hashtext('zv_mk' || o::text));
   select * into s from public.zv_mk_sale q where q.id = p_id and q.owner = o for update;
@@ -237,18 +246,19 @@ begin
   if p_seen is null or exists (select 1 from jsonb_each_text(g) y where abs(coalesce(public.zv_mk_num_(p_seen ->> y.key), 0) - y.value::numeric) >= 0.005) then
     return json_build_object('err', 'Коефіцієнти націнки щойно змінилися. Оновіть сторінку й перевірте нову ціну.'); end if;
   if (s.data ->> 'diff')::boolean and s.data ->> 'k' <> 'vol' then return json_build_object('err', 'У точках Poster різні ціни на цей товар. Змініть ціну в Poster.'); end if;
-  s.chg := '{}';
+  s.chg := '{}'; if not own then dy := public.zv_mk_day_(o, s.item); end if;
   for v, x in select y.key, y.value::numeric from jsonb_each_text(g) y loop
     b := greatest(public.zv_mk_num_(s.cur ->> v), public.zv_mk_num_(s.reg ->> v));
     if b <= 0 then e := 'У Poster немає поточної ціни цього товару. Першу ціну поставте в Poster.'; exit; end if;
     if x < b - 0.005 then e := 'Нова ціна нижча за поточну. Змінити в Poster можна лише на вищу.'; exit; end if;
-    if x > b + 0.005 then up := true; end if; mx := greatest(mx, x / b);
+    if x > b + 0.005 then up := true; end if; mx := greatest(mx, x / b); d0 := public.zv_mk_num_(dy ->> v); if d0 > 0 then dx := greatest(dx, x / d0); end if;
     if abs(x - public.zv_mk_num_(s.cur ->> v)) >= 0.005 then s.chg := s.chg || v; end if;
   end loop;
   if e is null and not up then e := 'Нова ціна така сама, як поточна. Змінити в Poster можна лише на вищу.'; end if;
   if e is null and mx > 5 then e := 'Нова ціна більш ніж у 5 разів вища за поточну. Перевірте ціну закупівлі й тип товару.'; end if;
   if e is null and mx > 2 and not own then e := 'Нова ціна більш ніж удвічі вища за поточну. Перевірте ціну закупівлі; якщо все правильно, таку зміну робить власник.'; end if;
-  if e is null and mx > 1.2 and not coalesce(p_big, false) then e := 'Ціна зростає більш ніж на 20%. Підтвердьте, що ціну закупівлі перевірено.'; end if;
+  if e is null and dx > 2 then e := 'За останню добу ціна цього товару зросла б більш ніж удвічі. Перевірте ціну закупівлі; якщо все правильно, таку зміну робить власник.'; end if;
+  if e is null and greatest(mx, dx) > 1.2 and not coalesce(p_big, false) then e := case when mx > 1.2 then 'Ціна зростає більш ніж на 20%. Підтвердьте, що ціну закупівлі перевірено.' else 'Разом зі змінами за останню добу ціна зростає більш ніж на 20%. Підтвердьте, що ціну закупівлі перевірено.' end; end if;
   if e is null and s.data ->> 'k' = 'vol' then
     select z.form into form from public.zv_keg_ok z where z.owner = o;
     if form is null or coalesce(form ->> 'f', '') not in ('a', 'b', 's', 'q', 'p') then e := 'Програма ще не знає, як змінювати ціну розливу. Власник має один раз змінити ціну в «Термін КЕГ».';
@@ -330,6 +340,7 @@ revoke all on function public.zv_mk_accs_(uuid) from public, anon, authenticated
 revoke all on function public.zv_mk_calc_(text, jsonb, numeric, numeric, jsonb) from public, anon, authenticated;
 revoke all on function public.zv_mk_reg_(uuid, text) from public, anon, authenticated;
 revoke all on function public.zv_mk_out_(public.zv_mk_sale) from public, anon, authenticated;
+revoke all on function public.zv_mk_day_(uuid, text) from public, anon, authenticated;
 revoke all on function public.zv_mk_var_(jsonb, text) from public, anon, authenticated;
 revoke all on function public.zv_mk_item_(jsonb, text) from public, anon, authenticated;
 revoke all on function public.zv_mk_post_(uuid, text, jsonb, numeric, text) from public, anon, authenticated;
