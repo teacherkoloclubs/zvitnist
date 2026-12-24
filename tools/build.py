@@ -118,7 +118,8 @@ for name, a in APPS.items():
     s = re.sub(r"const FUEL_SEED = \{.*", "const FUEL_SEED = null;", s, count=1)  # заправки (витрата пального) — лише в локальній програмі
     s = re.sub(r"const PPF_SEED = \{.*", "const PPF_SEED = null;", s, count=1)  # особисті пенсійні накопичення (Приват ПФ) — лише в локальній програмі
     m = re.search(r"const SELLER_DEF = \{[\s\S]*?\};", s)
-    if m: s = s[:m.start()] + re.sub(r"\b(tin|ipn|iban):'[^']*'", r"\1:''", m.group(0)) + s[m.end():]
+    # ПІБ і адреса ФОП (build 464) — теж: у документи вони йдуть із «Реквізитів ФОП» у хмарі
+    if m: s = s[:m.start()] + re.sub(r"\b(tin|ipn|iban|name|short|person|address):'[^']*'", r"\1:''", m.group(0)) + s[m.end():]
     # ?v= — хеш вмісту файлу (а не час зміни): однакові файли дають однакову збірку на будь-якому комп’ютері
     fv = lambda f: hashlib.sha256(open(os.path.join(out, f), 'rb').read()).hexdigest()[:10]
     # ver/verT — версія сторінки для напису «Є нова версія» (cloud.js порівнює з version.json); __ZV_VER__ підставляється нижче
