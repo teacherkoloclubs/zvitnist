@@ -23,7 +23,7 @@ const A = '11111111-1111-1111-1111-111111111111', OUT = process.env.OUT || '';
  await p.fill('#rqE', '3012345678'); await p.fill('#rqA', 'м. Чернігів, вул. Прикладна, 1'); await p.fill('#rqI', 'ua12 345'); await p.uncheck('#rqV');
  if(OUT) await p.screenshot({path: OUT + 'req.png'});
  await p.click('#rqS'); await sleep(600);
- let t = await doc(); has(t, 'Видаткова накладна № 411 від 24 грудня 2026 р.', 'ФОП Приклад Іван', 'РНОКПП 3012345678', 'П/р UA12345', 'ФОП Тестовий Покупець', '343,00', 'без ПДВ', 'Від постачальника: ____'); assert(!/Склад/.test(t)); assert(!/у т\.ч\. ПДВ/.test(t));
+ let t = await doc(); has(t, 'Видаткова накладна № 411 від 24 грудня 2026 р.', 'ФОП Приклад Іван', 'РНОКПП 3012345678', 'П/р UA12345', 'ФОП Тестовий Покупець', '343,00', 'без ПДВ', 'Від постачальника: ____'); assert(!/Склад|Бланк підготовлено/.test(t)); assert(!/у т\.ч\. ПДВ/.test(t));
  if(OUT) await p.screenshot({path: OUT + 'doc.png'});
  if(process.env.H2P){ const d = p.waitForEvent('download', {timeout: 60000}); await p.evaluate(() => { window.showSaveFilePicker = undefined; }); await p.click('#pfPdf'); await (await d).saveAs(OUT + 'doc.pdf'); }
  await p.click('#pfEx0'); await sleep(300); assert.equal(await p.inputValue('#rqE'), '3012345678'); await p.click('#rqX'); await sleep(200);
