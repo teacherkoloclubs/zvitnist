@@ -64,7 +64,7 @@ language sql immutable set search_path = '' as $$ select trim(regexp_replace(coa
 
 create or replace function public.zv_br_price_(p_owner uuid, p_sid text, p_target int) returns int
 language plpgsql security definer set search_path = '' as $$
-declare j jsonb; t text; n int; b text; x text;
+declare j jsonb; t text; n int; b text; x text; s jsonb; q jsonb; r record; ra numeric[] := '{}'; rate numeric; cats jsonb := '{}'::jsonb;
 begin
   j := public.zv_br_api_('GET', 'pricelists/' || p_target || '/json/' || p_sid || '?lang=ua&full=0');
   t := public.zv_br_http_('GET', coalesce(j ->> 'url', j -> 'result' ->> 'url', ''), null, 80);
@@ -77,19 +77,42 @@ begin
       exit when x is null; j := j -> x;
     end if;
   end loop;
-  with e as (
-    select v from jsonb_array_elements(case when jsonb_typeof(j) = 'array' then j else '[]'::jsonb end) v
-    union all select value from jsonb_each(case when jsonb_typeof(j) = 'object' then j else '{}'::jsonb end)
-  ), l as (
-    select (select jsonb_object_agg(lower(k.key), k.value) from jsonb_each(e.v) k) o from e where jsonb_typeof(e.v) = 'object'
+  -- до масиву; перший товар показує, які поля є у файлі (у JSON їх менше, ніж у xlsx: гривневої ціни й назв груп може не бути)
+  if jsonb_typeof(j) = 'object' then select jsonb_agg(value) into j from jsonb_each(j) where jsonb_typeof(value) = 'object'; end if;
+  if jsonb_typeof(j) is distinct from 'array' or jsonb_array_length(j) = 0 then raise exception 'Brain: у прайсі не знайдено товарів. Початок відповіді: %', left(t, 150); end if;
+  select jsonb_object_agg(lower(k.key), k.value) into s from jsonb_each(j -> 0) k;
+  if not (s ?| array['priceuah', 'price_uah']) then
+    -- курс Brain: гривнева ціна трьох найдорожчих товарів, поділена на їхню ціну в прайсі (середнє з трьох значень)
+    for r in select v ->> 'ProductID' pid, (v ->> 'PriceUSD')::numeric usd from jsonb_array_elements(j) v
+        where v ->> 'ProductID' ~ '^\d+$' and v ->> 'PriceUSD' ~ '^\d+(\.\d+)?$' order by 2 desc limit 3 loop
+      begin
+        perform pg_sleep(0.5);
+        q := public.zv_br_api_('GET', 'product/' || r.pid || '/' || p_sid) -> 'result';
+        if (q ->> 'price_uah')::numeric > 0 and r.usd > 0 then ra := ra || (q ->> 'price_uah')::numeric / r.usd; end if;
+      exception when others then x := sqlerrm; end;
+    end loop;
+    select percentile_disc(0.5) within group (order by u) into rate from unnest(ra) u;
+    if rate is null then raise exception 'Brain: у прайсі немає гривневої ціни, і курс дізнатися не вдалося. % Поля прайсу: %', coalesce(x, ''), (select string_agg(k, ', ') from jsonb_object_keys(s) k); end if;
+  end if;
+  if not s ? 'categoryname' and s ? 'categoryid' then
+    begin
+      perform pg_sleep(0.5);
+      select coalesce(jsonb_object_agg(c ->> 'categoryID', c ->> 'name'), '{}'::jsonb) into cats from jsonb_array_elements(public.zv_br_api_('GET', 'categories/' || p_sid || '?lang=ua') -> 'result') c where c ->> 'categoryID' is not null;
+    exception when others then cats := '{}'::jsonb; end;
+  end if;
+  with l as (
+    select (select jsonb_object_agg(lower(k.key), k.value) from jsonb_each(e.v) k) o from jsonb_array_elements(j) e(v) where jsonb_typeof(e.v) = 'object'
   ), f as (
-    select public.zv_br_txt_(coalesce(o ->> 'code', o ->> 'product_code')) code, public.zv_br_txt_(o ->> 'name') nm,
-      public.zv_br_txt_(coalesce(o ->> 'priceuah', o ->> 'price_uah')) buy, public.zv_br_txt_(coalesce(o ->> 'retailprice', o ->> 'retail_price_uah')) rrp,
-      public.zv_br_txt_(coalesce(o ->> 'available', o ->> 'stock')) st, public.zv_br_txt_(o ->> 'categoryname') g, public.zv_br_txt_(o ->> 'vendor') br,
+    select public.zv_br_txt_(coalesce(o ->> 'code', o ->> 'product_code')) code,
+      coalesce(nullif(public.zv_br_txt_(o ->> 'name'), ''), public.zv_br_txt_(concat_ws(' ', o ->> 'classname', o ->> 'vendor', o ->> 'model', o ->> 'article'))) nm,
+      public.zv_br_txt_(coalesce(o ->> 'priceuah', o ->> 'price_uah', case when rate is not null and o ->> 'priceusd' ~ '^\d+(\.\d+)?$' then round((o ->> 'priceusd')::numeric * rate, 2)::text end)) buy,
+      public.zv_br_txt_(coalesce(o ->> 'retailprice', o ->> 'retail_price_uah', nullif(regexp_replace(coalesce(o ->> 'recommendedprice', ''), '^0+(\.0+)?$', ''), ''))) rrp,
+      public.zv_br_txt_(coalesce(o ->> 'available', o ->> 'stock')) st,
+      public.zv_br_txt_(coalesce(o ->> 'categoryname', cats ->> (o ->> 'categoryid'), o ->> 'classname')) g, public.zv_br_txt_(o ->> 'vendor') br,
       public.zv_br_txt_(o ->> 'productid') pid from l
   )
-  select count(*), string_agg(concat_ws(E'\t', code, nm, buy, rrp, st, g, br, pid), E'\n' order by code) into n, b from f where code <> '' and buy <> '';
-  if n = 0 then raise exception 'Brain: у прайсі не знайдено товарів. Початок відповіді: %', left(t, 150); end if;
+  select count(*), string_agg(concat_ws(E'\t', code, nm, buy, rrp, st, g, br, pid), E'\n' order by code) into n, b from f where code <> '' and nm <> '' and buy <> '' and st !~ '^0+(\.0+)?$';
+  if n = 0 then raise exception 'Brain: у прайсі немає товарів у наявності або бракує потрібних полів. Поля прайсу: %', (select string_agg(k, ', ') from jsonb_object_keys(s) k); end if;
   perform public.zv_br_put_(p_owner, 'Brain/прайс', jsonb_build_object('at', to_char(now() at time zone 'Europe/Kyiv', 'YYYY-MM-DD"T"HH24:MI:SS'), 'n', n, 'rows', b));
   return n;
 end $$;
@@ -187,7 +210,7 @@ declare v public.zv_brain;
 begin
   if not public.zv_can(p_owner::text, 'z9119') then raise exception 'no access'; end if;
   select * into v from public.zv_brain z where z.owner = p_owner;
-  return json_build_object('v', 1, 'key', coalesce(v.login, '') <> '', 'bad', coalesce(v.bad, false), 'target', v.target, 'targets', v.targets, 'want', coalesce(v.want, false),
+  return json_build_object('v', 2, 'key', coalesce(v.login, '') <> '', 'bad', coalesce(v.bad, false), 'target', v.target, 'targets', v.targets, 'want', coalesce(v.want, false),
     'ids', coalesce(cardinality(v.ids), 0), 'ok_at', v.ok_at, 'ok_n', v.ok_n, 'err', v.err);
 end $$;
 
@@ -224,3 +247,5 @@ grant execute on function public.zv_br_state(uuid) to authenticated;
 grant execute on function public.zv_br_ask(uuid, int[]) to authenticated;
 
 select cron.schedule('zv-brain', '* * * * *', $$select public.zv_br_tick()$$);
+-- якщо попередня версія не змогла прочитати прайс, одразу пробуємо знову
+update public.zv_brain set want = true, err = null where target is not null and err like '%прайс%';
