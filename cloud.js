@@ -1228,7 +1228,7 @@ C.brain = {
   price: async () => npRpc('zv_br_ask', { p_owner: own, p_ids: null }),
   cards: async ids => { const r = await npRpc('zv_br_ask', { p_owner: own, p_ids: ids }); if(r.key && !r.bad) C.brain.soon(); return r; },
   copySql: () => copySqlFile(['tools/supabase-brain.sql', 'tools/supabase-tariffs.sql'], /zv_br_tick[^]*zv_tr_tick/),
-  soon: async () => { try { for(let i = 0; i < 40; i++){ await sleep(10000); const s = await C.brain.state(); await brCheck(); if(s.err || s.bad || (!s.want && !s.ids && !s.full_go && s.targets)) break; } } catch(e){ console.warn('brain', e); } },
+  soon: async cb => { try { for(let i = 0; i < 180; i++){ await sleep(i < 40 ? 10000 : 20000); const s = await C.brain.state(); await brCheck(); if(cb) cb(s); if(s.err || s.bad || (!s.want && !s.ids && !s.full_go && s.targets)) break; } } catch(e){ console.warn('brain', e); } },
 };
 /* ---------- 9119 build 138: комісії Prom і Rozetka (tools/supabase-tariffs.sql: раз на тиждень) ----------
    Рядки z9119-tariff 'Комісії/prom' і 'Комісії/rozetka' {at, rows}; коли змінився hash, їх отримує програма (z9Tariff). */
