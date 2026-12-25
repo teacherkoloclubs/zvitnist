@@ -225,6 +225,11 @@ http.createServer(async (req, res) => {
         if(fn === 'zv_rz_state') return send(res, 200, { key: RZ.key, api: !!RZ.api, login: RZ.key && !RZ.api, bad: false, token: RZ.key, start: RZ.start, cron: true, sent_at: RZ.sent || null, ok_at: RZ.sent || null, ok_n: 1, err: null, pending: 0 });
         if(fn === 'zv_rz_pull') return send(res, 200, { got: 0, pending: 0, err: null });
         if(fn === 'zv_rz_refresh'){ if(!RZ.key) return send(res, 200, { key: false, got: 0 }); RZ.sent = new Date().toISOString(); return send(res, 200, { key: true, got: 0, sent: 1, pending: 0 }); } }
+      if(fn.startsWith('zv_br_')){ // Brain (tools/supabase-brain.sql, build 136): спрощена імітація; рядки z9119-brain тест кладе через /__seed
+        global.BR = global.BR || { nosql: true, log: [] }; if(BR.nosql){ BR.nosql = false; return send(res, 404, { code: 'PGRST202', message: 'Could not find the function public.' + fn }); } BR.log.push([fn, j]); require('fs').writeFileSync('/tmp/mock-br.json', JSON.stringify(BR.log));
+        if(fn === 'zv_br_key'){ if(j.p_login === '') BR.key = false; else if(j.p_login) BR.key = true; if(j.p_target) BR.target = j.p_target; return send(res, 200, { ok: true }); }
+        if(fn === 'zv_br_state') return send(res, 200, { v: 1, key: !!BR.key, bad: false, target: BR.target || null, targets: BR.key ? [{ id: '7', name: 'Склад', region: 'Місто' }] : null, want: false, ids: 0, ok_at: null, ok_n: null, err: null });
+        return send(res, 200, { key: !!BR.key }); }
       if(fn.startsWith('zv_ep_')){ // Епіцентр (tools/supabase-epicentr.sql): спрощена імітація; рядок z9119-epicentr тест кладе через /__seed
         global.EP = global.EP || { key: false, start: null };
         if(fn === 'zv_ep_key'){ if(![...rows.values()].some(r => r.owner === id)) return send(res, 400, { message: 'Токен може зберегти лише власник даних' }); if(j.p_token !== null) EP.key = !!(j.p_token || '').trim(); if(j.p_start) EP.start = j.p_start; return send(res, 200, { ok: true, sent: EP.key ? 1 : 0 }); }
