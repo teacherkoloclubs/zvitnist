@@ -27,6 +27,8 @@ const rz = wbk('rz.xlsx', { 'Каталог': [['ID', 'Категорія', 'Н�
  await ev(() => { const s = S.data.prSup[0]; s.com = 20; s.rule = { src: 'buy', tiers: [[100, 2], [100.01, 1.8]], add: 0, d1: 10, d2: '', min: '' }; save(); });
  const c = code => ev(code => { const x = prIndex().get(prKey(code)), q = prCalc(x.sup, x.row); return [q.old, q.price, q.prof]; }, code); assert.deepEqual(await c('А-1'), [20, 18, 4.4]); assert.deepEqual(await c('А-2'), [200, 180, 44]);
  await ev(() => { S.data.prSup[0].rule.floor = 10; }); assert.deepEqual(await c('А-1'), [28, 25, 10]); await ev(() => { S.data.prSup[0].rule.floor = ''; });
+ // прайс Brain: англійські заголовки, ціна з гривневого стовпчика, а не з доларового
+ assert.deepEqual(await ev(() => prGuess([{ n: 'S', rows: [['CategoryID', 'Code', 'Article', 'Vendor', 'Model', 'Name', 'PriceUSD', 'PriceUAH', 'CategoryName', 'RecommendedPrice', 'Stock', 'Available', 'RetailPrice'], [1]] }]).cols), { code: 1, name: 5, stock: 11, brand: 3, grp: 8, rrp: 12, buy: 7 });
  // другий прайс: той самий формат, новинка, зникнення, подорожчання
  await tab('prsup'); await up('[data-up]', P2); await p.waitForSelector('#puR h4'); assert((await p.textContent('#puR h4')).includes('новинок 1, зникло 1, подорожчало 1')); await p.click('#puOk'); await sleep(400);
  // Prom
