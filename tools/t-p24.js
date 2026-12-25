@@ -30,13 +30,22 @@ const ok = (c, m) => { console.log((c ? 'OK   ' : 'FAIL ') + m); if(!c) process.
  await p.click('#bpGo'); await sleep(2500);
  const m1 = await p.textContent('#bpMsg'); ok(/Створено в Приват24, документ № 8165001/.test(m1), 'повідомлення: ' + m1);
  const mk = await p.evaluate(() => Object.values(S.data.bankPays || {})); ok(mk.length === 1 && mk[0].no === '8165001' && mk[0].sum === 1234.5, 'позначка в даних: ' + JSON.stringify(mk));
+ // build 472: «Відкрити Приват24 для бізнесу» — сусідня вкладка, та сама при повторному натисканні, номер документа в буфері
+ await c.grantPermissions(['clipboard-read', 'clipboard-write']); await c.route('https://otp24.privatbank.ua/**', r => r.fulfill({ contentType: 'text/html', body: '<title>bank</title>bank' }));
+ await p.screenshot({ path: '/tmp/wt/p24-open.png' });
+ const [bk] = await Promise.all([c.waitForEvent('page'), p.click('#bpOpen')]); await bk.waitForURL(/otp24\.privatbank\.ua/); await bk.evaluate(() => { window.mark = 1; });
+ ok(bk.url() === 'https://otp24.privatbank.ua/v3/#!/login', 'відкрито кабінет банку: ' + bk.url());
+ ok(await p.evaluate(() => navigator.clipboard.readText()) === '8165001' && /8165001 скопійовано/.test(await p.textContent('#bpMsg')), 'номер документа скопійовано');
+ await p.click('#bpOpen'); await sleep(500); ok(c.pages().length === 2 && await bk.evaluate(() => window.mark) === 1, 'повторно — та сама вкладка без перезавантаження');
+ await bk.close(); const [bk2] = await Promise.all([c.waitForEvent('page'), p.click('#bpOpen')]); await bk2.waitForURL(/otp24/); ok(true, 'після закриття вкладки відкривається нова'); await bk2.close();
+ await p.evaluate(() => { window._wo = window.open; window.open = () => null; }); await p.click('#bpOpen'); ok(/заблокував/.test(await p.textContent('#bpMsg')), 'заблоковане вікно — пояснення'); await p.evaluate(() => { window.open = window._wo; });
  await p.click('#dCancel'); await sleep(300);
  ok(/✓/.test(await p.locator('tr', { hasText: 'ТОВ "Постачальник"' }).locator('[data-p24]').first().textContent()), 'кнопка стала «✓ Приват24»');
  await p.locator('tr', { hasText: 'ТОВ "Постачальник"' }).locator('[data-p24]').first().click(); await sleep(300);
- ok(/уже створено/.test(await p.textContent('#dlgForm')) && (await p.textContent('#bpGo')) === 'Створити ще раз', 'повторне відкриття попереджає');
+ ok(/уже створено/.test(await p.textContent('#dlgForm')) && (await p.textContent('#bpGo')) === 'Створити ще раз', 'повторне відкриття попереджає'); ok(await p.isVisible('#bpOpen'), 'у вже створеному платежі кнопка банку є');
  await p.click('#dCancel'); await sleep(200);
  // без IBAN: помилка перевірки, потім дописати й запам’ятати
- await p.locator('tr', { hasText: 'Без IBAN' }).locator('[data-p24]').first().click(); await sleep(300);
+ await p.locator('tr', { hasText: 'Без IBAN' }).locator('[data-p24]').first().click(); await sleep(300); ok(!await p.isVisible('#bpOpen'), 'до створення кнопки банку немає');
  await p.click('#bpGo'); await sleep(300); const m2 = await p.textContent('#bpMsg'); ok(/код отримувача/.test(m2) && /IBAN/.test(m2), 'перевірка порожніх полів: ' + m2);
  await p.fill('#bpCode', '87654321'); await p.fill('#bpIban', 'UA21 3223 1300 0002 6007 2335 6600 0'); await p.click('#bpGo'); await sleep(300);
  ok(/контрольних цифр/.test(await p.textContent('#bpMsg')), 'IBAN з помилкою відхилено');
