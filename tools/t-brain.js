@@ -17,7 +17,7 @@ const P1 = [row('U1', 'Кабель USB Vinga 1 м', 100, 200, 'Кабелі', 1
   const codes = () => ev(() => prRows('prbrain').filter(prLive).map(r => r.code).sort().join()), sup = () => ev(() => { const s = prBrSup(); return [s.supplierId, s.api, s.rule.src, s.sel.m, s.sel.g]; });
   assert.deepEqual(await sup(), ['vb', 'brain', 'rrp', 10, 50]); assert.equal(await codes(), 'U1,U5'); assert.equal(await ev(() => prCalc(prBrSup(), prRows('prbrain')[0]).price), 200); // ціна = роздрібна
   // інший поріг застосовується одразу
-  await tab('prsup'); await p.click('[data-ru="prbrain"]'); await p.fill('#prsG', '0'); await shot('br-rule'); await p.click('#prOk'); await p.waitForFunction(() => prRows('prbrain').filter(prLive).length === 3); assert.equal(await codes(), 'U1,U4,U5');
+  await tab('prsup'); assert.equal(await p.locator('[data-up="prbrain"]').count(), 0); await p.click('[data-ru="prbrain"]'); await p.fill('#prsG', '0'); await shot('br-rule'); await p.click('#prOk'); await p.waitForFunction(() => prRows('prbrain').filter(prLive).length === 3); assert.equal(await codes(), 'U1,U4,U5');
   // картка: вміст замовлено за ProductID, приходить пізніше й не затирає заповнене
   await tab('prnew'); await p.click('[data-s="u1"]'); await p.click('[data-s="u4"]'); await p.click('#pnMk'); await sleep(1500); const ask = JSON.parse(fs.readFileSync('/tmp/mock-br.json')).filter(x => x[0] === 'zv_br_ask' && x[1].p_ids).pop(); assert.deepEqual(ask[1].p_ids.sort(), [11, 14]);
   await ev(() => { prD().prCards.u4.desc = 'Мій опис'; save(); }); const it = { t: '2026-12-25', p: ['https://i.test/1.jpg'], d: '<p>Опис від Brain</p>', a: [['Довжина', '', '1 м']], c: 'Китай' };
