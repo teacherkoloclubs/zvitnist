@@ -39,6 +39,7 @@ alter table public.zv_brain enable row level security;
 revoke all on public.zv_brain from anon, authenticated;
 -- відібрані товари повного прайсу, доки він читається частинами
 create table if not exists public.zv_brain_part (owner uuid not null references auth.users(id) on delete cascade, code text not null, line text not null, primary key (owner, code));
+alter table public.zv_brain_part add column if not exists sg boolean not null default true; -- у файлі є ознака наявності (залишок або строк доставки)
 alter table public.zv_brain_part enable row level security;
 revoke all on public.zv_brain_part from anon, authenticated;
 
@@ -109,8 +110,9 @@ begin
   return jsonb_build_object('rate', rate, 'cats', cats, 'keys', (select string_agg(k, ', ') from jsonb_object_keys(s) k));
 end $$;
 
--- zv_br_l → zv_br_f: однакові стовпчики незалежно від вигляду файлу, лише товари в наявності
-create or replace function public.zv_br_norm_(p_ctx jsonb) returns void
+-- zv_br_l → zv_br_f: однакові стовпчики незалежно від вигляду файлу. Локальний прайс — лише товари в наявності; повний (full=1, «вся наявність») — усі, з ознакою sg
+drop function if exists public.zv_br_norm_(jsonb);
+create or replace function public.zv_br_norm_(p_ctx jsonb, p_full boolean) returns void
 language plpgsql security definer set search_path = '' as $$
 declare rate numeric := (p_ctx ->> 'rate')::numeric; cats jsonb := coalesce(p_ctx -> 'cats', '{}'::jsonb);
 begin
@@ -119,12 +121,14 @@ begin
   select public.zv_br_txt_(coalesce(o ->> 'code', o ->> 'product_code')) code,
       coalesce(nullif(public.zv_br_txt_(o ->> 'name'), ''), public.zv_br_txt_(concat_ws(' ', o ->> 'classname', o ->> 'vendor', o ->> 'model', o ->> 'article'))) nm,
       public.zv_br_txt_(coalesce(o ->> 'priceuah', o ->> 'price_uah', case when rate is not null and o ->> 'priceusd' ~ '^\d+(\.\d+)?$' then round((o ->> 'priceusd')::numeric * rate, 2)::text end)) buy,
-      public.zv_br_txt_(coalesce(o ->> 'retailprice', o ->> 'retail_price_uah', nullif(regexp_replace(coalesce(o ->> 'recommendedprice', ''), '^0+(\.0+)?$', ''), ''))) rrp,
+      public.zv_br_txt_(coalesce(nullif(regexp_replace(coalesce(o ->> 'retailprice', o ->> 'retail_price_uah', ''), '^\s*0+(\.0+)?\s*$', ''), ''), nullif(regexp_replace(coalesce(o ->> 'recommendedprice', ''), '^\s*0+(\.0+)?\s*$', ''), ''))) rrp,
+      (concat_ws(' ', o ->> 'available', o ->> 'stock', o ->> 'daydelivery') ~ '[1-9]') sg,
       -- «Stock 0» разом зі строком доставки означає: на локальному складі немає, але привезти можна
       public.zv_br_txt_(coalesce(o ->> 'available', case when o ->> 'stock' ~ '^0+(\.0+)?$' and o ->> 'daydelivery' ~ '[1-9]' then '1' else o ->> 'stock' end)) st,
       public.zv_br_txt_(coalesce(o ->> 'categoryname', cats ->> (o ->> 'categoryid'), o ->> 'classname')) g, public.zv_br_txt_(o ->> 'vendor') br,
       public.zv_br_txt_(o ->> 'productid') pid, coalesce(substring(o ->> 'daydelivery' from '^\d{1,3}'), '') dd from l;
-  delete from pg_temp.zv_br_f f where f.code = '' or f.nm = '' or f.buy !~ '^\d+(\.\d+)?$' or f.st ~ '^0+(\.0+)?$';
+  delete from pg_temp.zv_br_f f where f.code = '' or f.nm = '' or f.buy !~ '^\d+(\.\d+)?$' or (not p_full and f.st ~ '^0+(\.0+)?$');
+  if p_full then update pg_temp.zv_br_f f set st = '1' where f.st !~ '[1-9]'; end if;
 end $$;
 
 -- прайс локального складу: невеликий, читається цілим файлом
@@ -153,7 +157,7 @@ begin
   select count(*) into tot from pg_temp.zv_br_l;
   if tot = 0 then raise exception 'Brain: у прайсі не знайдено товарів. Початок відповіді: %', hd; end if;
   c := public.zv_br_ctx_(p_sid);
-  perform public.zv_br_norm_(c);
+  perform public.zv_br_norm_(c, false);
   select count(*), string_agg(concat_ws(E'\t', code, nm, buy, rrp, st, g, br, pid), E'\n' order by code) into n, b from pg_temp.zv_br_f;
   if n = 0 then raise exception 'Brain: у прайсі немає товарів у наявності або бракує потрібних полів. Поля прайсу: %', c ->> 'keys'; end if;
   perform public.zv_br_put_(p_owner, 'Brain/прайс', jsonb_build_object('at', to_char(now() at time zone 'Europe/Kyiv', 'YYYY-MM-DD"T"HH24:MI:SS'), 'n', n, 'tot', tot, 'rows', b));
@@ -213,7 +217,13 @@ begin
     if k = 0 then raise exception 'Brain: у прайсі не знайдено товарів. Початок файлу: %', left(a[1], 150); end if;
     v.full_ctx := public.zv_br_ctx_(p_sid);
   end if;
-  perform public.zv_br_norm_(v.full_ctx);
+  perform public.zv_br_norm_(v.full_ctx, true);
+  -- підсумки для пояснення, якщо нічого не підійде: скільки з ціною, без роздрібної ціни, з ознакою наявності, приклади полів наявності
+  select jsonb_build_object('n', count(*), 'rrp', count(*) filter (where f.rrp ~ '[1-9]'), 'sg', count(*) filter (where f.sg)) into sl from pg_temp.zv_br_f f;
+  select v.full_ctx || jsonb_build_object('stat', (select jsonb_object_agg(e.key, e.value::text::int + coalesce((v.full_ctx -> 'stat' ->> e.key)::int, 0)) from jsonb_each(sl) e),
+    'av', (select jsonb_object_agg(q.k, q.c) from (select u.k, sum(u.c) c from (select concat_ws('/', coalesce(l.v ->> 'Stock', '-'), coalesce(l.v ->> 'Available', '-'), coalesce(l.v ->> 'DayDelivery', '-')) k, 1 c from pg_temp.zv_br_l l
+      union all select e.key, e.value::text::int from jsonb_each(coalesce(v.full_ctx -> 'av', '{}'::jsonb)) e) u group by u.k order by 2 desc limit 30) q)) into v.full_ctx;
+  sl := null;
     -- відбір, заданий у «Націнці» Brain; комісія — та, яку програма записала для групи (tg), для незнайомої групи 5%, понад 10 000 грн 2%; остаточно відбирає програма
     begin
       select e -> 'sel', e -> 'tg' into sl, tg from public.zv_data z, jsonb_array_elements(z.body::jsonb -> 'prSup') e where z.owner = p_owner and z.app = 'z9119' and z.key = 'Прайси/прайси.json' and e ->> 'api' = 'brain' limit 1;
@@ -231,12 +241,12 @@ begin
     exception when others then null; end;
     insert into pg_temp.zv_br_loc select distinct split_part(l, E'\t', 1) from public.zv_data z, regexp_split_to_table(z.body::jsonb ->> 'rows', E'\n') l where z.owner = p_owner and z.app = 'z9119-brain' and z.key = 'Brain/прайс';
   end if;
-  insert into public.zv_brain_part(owner, code, line)
-    select distinct on (f.code) p_owner, f.code, concat_ws(E'\t', code, nm, buy, rrp, st, g, br, pid, dd) from (select x.*, case when x.rrp ~ '^\d{5,}(\.\d+)?$' and x.rrp::numeric > 10000 then 2 when tg ->> x.g ~ '^\d+(\.\d+)?$' then (tg ->> x.g)::numeric else 5 end cm from pg_temp.zv_br_f x) f
+  insert into public.zv_brain_part(owner, code, line, sg)
+    select distinct on (f.code) p_owner, f.code, concat_ws(E'\t', code, nm, buy, rrp, st, g, br, pid, dd), f.sg from (select x.*, case when x.rrp ~ '^\d{5,}(\.\d+)?$' and x.rrp::numeric > 10000 then 2 when tg ->> x.g ~ '^\d+(\.\d+)?$' then (tg ->> x.g)::numeric else 5 end cm from pg_temp.zv_br_f x) f
       where not exists (select 1 from pg_temp.zv_br_loc l where l.c = f.code) and (exists (select 1 from pg_temp.zv_br_have h where h.c = lower(f.code))
         or (not exists (select 1 from unnest(sk) w where position(w in lower(f.g) || ' ') > 0)
           and case when f.rrp ~ '^\d+(\.\d+)?$' then f.rrp::numeric * (1 - f.cm / 100 - mm / 100) >= f.buy::numeric and f.rrp::numeric * (1 - f.cm / 100) - f.buy::numeric >= mg else false end))
-    on conflict (owner, code) do update set line = excluded.line;
+    on conflict (owner, code) do update set line = excluded.line, sg = excluded.sg;
   update public.zv_brain z set full_ctx = v.full_ctx, full_tot = coalesce(z.full_tot, 0) + k where z.owner = p_owner;
   return m;
 end $$;
@@ -279,9 +289,12 @@ begin
       end loop;
       if er is null and v.full_pos >= v.full_len then
         select * into v from public.zv_brain z where z.owner = o;
+        -- якщо файл розрізняє наявні й відсутні товари, беремо наявні; якщо ознаки немає ні в кого, то весь перелік — це наявність
+        if exists (select 1 from public.zv_brain_part d where d.owner = o and d.sg) then delete from public.zv_brain_part d where d.owner = o and not d.sg; end if;
         select count(*), string_agg(d.line, E'\n' order by d.code) into n, b from public.zv_brain_part d where d.owner = o;
         if n = 0 then
-          raise exception 'Brain: у повному прайсі % товарів, але жоден не з іншого складу або не проходить відбір. Поля: %', v.full_tot, v.full_ctx ->> 'keys';
+          raise exception 'Brain: у повному прайсі % товарів, але жоден не з іншого складу або не проходить відбір. З ціною: %, з роздрібною: %, з наявністю: %. Курс: %. Stock/Available/DayDelivery: %', v.full_tot, v.full_ctx -> 'stat' ->> 'n', v.full_ctx -> 'stat' ->> 'rrp', v.full_ctx -> 'stat' ->> 'sg', round((v.full_ctx ->> 'rate')::numeric, 2),
+            (select string_agg(q.k || ' — ' || q.v, '; ') from (select e.key k, e.value::text v from jsonb_each(v.full_ctx -> 'av') e order by e.value::text::int desc limit 8) q);
         end if;
         perform public.zv_br_put_(o, 'Brain/повний', jsonb_build_object('at', to_char(now() at time zone 'Europe/Kyiv', 'YYYY-MM-DD"T"HH24:MI:SS'), 'n', n, 'tot', v.full_tot, 'rows', b));
         delete from public.zv_brain_part d where d.owner = o;
@@ -394,7 +407,7 @@ declare v public.zv_brain;
 begin
   if not public.zv_can(p_owner::text, 'z9119') then raise exception 'no access'; end if;
   select * into v from public.zv_brain z where z.owner = p_owner;
-  return json_build_object('v', 4, 'full_pos', v.full_pos, 'full_len', v.full_len, 'full_go', coalesce(v.full_go, false), 'full_ok', v.full_ok, 'full_n', v.full_n, 'full_err', v.full_err, 'key', coalesce(v.login, '') <> '', 'bad', coalesce(v.bad, false), 'target', v.target, 'targets', v.targets, 'want', coalesce(v.want, false),
+  return json_build_object('v', 5, 'full_pos', v.full_pos, 'full_len', v.full_len, 'full_go', coalesce(v.full_go, false), 'full_ok', v.full_ok, 'full_n', v.full_n, 'full_err', v.full_err, 'key', coalesce(v.login, '') <> '', 'bad', coalesce(v.bad, false), 'target', v.target, 'targets', v.targets, 'want', coalesce(v.want, false),
     'ids', coalesce(cardinality(v.ids), 0), 'ok_at', v.ok_at, 'ok_n', v.ok_n, 'err', v.err);
 end $$;
 
@@ -421,7 +434,7 @@ revoke all on function public.zv_br_put_(uuid, text, jsonb) from public, anon, a
 revoke all on function public.zv_br_txt_(text) from public, anon, authenticated;
 revoke all on function public.zv_br_price_(uuid, text, int) from public, anon, authenticated;
 revoke all on function public.zv_br_ctx_(text) from public, anon, authenticated;
-revoke all on function public.zv_br_norm_(jsonb) from public, anon, authenticated;
+revoke all on function public.zv_br_norm_(jsonb, boolean) from public, anon, authenticated;
 revoke all on function public.zv_br_range_(text, bigint, int) from public, anon, authenticated;
 revoke all on function public.zv_br_piece_(uuid, text, bytea, boolean) from public, anon, authenticated;
 revoke all on function public.zv_br_full() from public, anon, authenticated;
@@ -438,4 +451,4 @@ grant execute on function public.zv_br_ask(uuid, int[]) to authenticated;
 select cron.schedule('zv-brain', '* * * * *', $$select public.zv_br_tick()$$);
 select cron.schedule('zv-brain-full', '* * * * *', $$set statement_timeout = '5min'; select public.zv_br_full()$$);
 -- якщо попередня версія не змогла прочитати прайс, одразу пробуємо знову
-update public.zv_brain set want = true, err = null where target is not null and (err like '%прайс%' or full_ok is null);
+update public.zv_brain set want = true, err = null where target is not null and (err like '%прайс%' or full_ok is null or full_err is not null);
