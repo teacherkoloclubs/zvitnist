@@ -51,7 +51,7 @@ begin
     r := extensions.http(row('GET', p_url, null, null, null)::extensions.http_request);
   exception when character_not_in_repertoire or untranslatable_character then raise exception 'файл не в кодуванні UTF-8';
     when others then
-      if sqlerrm ~* 'timed out|timeout|refused|could not connect|couldn.t connect' then raise exception 'сайт постачальника не відповідає серверу (%). Перевірте, чи відкривається посилання у вашому браузері.', left(replace(sqlerrm, p_url, '…'), 120); end if;
+      if sqlerrm ~* 'timed out|timeout|refused|could not connect|couldn.t connect' then raise exception 'сайт постачальника не відповідає серверу (%). Перевірте, чи відкривається посилання у вашому браузері.', left(replace(sqlerrm, p_url, '…'), 120) using errcode = 'ZF001', hint = '86400'; end if;
       raise exception 'не вдалося завантажити файл: %', left(replace(sqlerrm, p_url, '…'), 200); end;
   -- відмова сайту: не повторюємо щохвилини. HINT — скільки секунд чекати (Retry-After, інакше доба для сторінки перевірки і 3 години для решти)
   if r.status in (401, 403, 429, 503) then
@@ -178,7 +178,7 @@ create or replace function public.zv_fd_state(p_owner uuid) returns json
 language plpgsql stable security definer set search_path = '' as $$
 begin
   if not public.zv_can(p_owner::text, 'z9119') then raise exception 'no access'; end if;
-  return json_build_object('v', 3, 'L', (select coalesce(json_agg(json_build_object('sup', f.sup, 'host', substring(f.url from '^https?://([^/:?#]+)'), 'two', f.url2 is not null, 'want', f.want, 'stage', f.stage, 'go', f.go_at is not null, 'ok_at', f.ok_at, 'n', f.n, 'tot', f.tot, 'ru_n', f.ru_n, 'low', f.low, 'wait_at', case when f.wait_at > now() then f.wait_at end, 'err', f.err) order by f.sup), '[]'::json) from public.zv_feed f where f.owner = p_owner));
+  return json_build_object('v', 4, 'L', (select coalesce(json_agg(json_build_object('sup', f.sup, 'host', substring(f.url from '^https?://([^/:?#]+)'), 'two', f.url2 is not null, 'want', f.want, 'stage', f.stage, 'go', f.go_at is not null, 'ok_at', f.ok_at, 'n', f.n, 'tot', f.tot, 'ru_n', f.ru_n, 'low', f.low, 'wait_at', case when f.wait_at > now() then f.wait_at end, 'err', f.err) order by f.sup), '[]'::json) from public.zv_feed f where f.owner = p_owner));
 end $$;
 
 create or replace function public.zv_fd_ask(p_owner uuid, p_sup text) returns json
