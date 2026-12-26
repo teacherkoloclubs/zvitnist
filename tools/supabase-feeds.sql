@@ -30,6 +30,7 @@ create table if not exists public.zv_feed (
   err text,
   primary key (owner, sup)
 );
+alter table public.zv_feed add column if not exists wait_at timestamptz;  -- сайт просить не звертатися раніше
 create table if not exists public.zv_feed_item (
   owner uuid not null, sup text not null, lang text not null, id text not null, gen int not null,
   h text, x text,                  -- частина XML товару для картки: назва, опис, фото, характеристики
@@ -42,13 +43,23 @@ revoke all on public.zv_feed, public.zv_feed_item from anon, authenticated;
 
 create or replace function public.zv_fd_get_(p_url text) returns text
 language plpgsql security definer set search_path = '' as $$
-declare r extensions.http_response;
+declare r extensions.http_response; w int;
 begin
   perform extensions.http_set_curlopt('CURLOPT_TIMEOUT', '110');
   begin
     r := extensions.http(row('GET', p_url, null, null, null)::extensions.http_request);
   exception when character_not_in_repertoire or untranslatable_character then raise exception 'файл не в кодуванні UTF-8';
     when others then raise exception 'не вдалося завантажити файл: %', left(replace(sqlerrm, p_url, '…'), 200); end;
+  -- відмова сайту: не повторюємо щохвилини. HINT — скільки секунд чекати (Retry-After, інакше доба для сторінки перевірки і 3 години для решти)
+  if r.status in (401, 403, 429, 503) then
+    select least(substring(h.value from '^\d{1,7}$')::int, 604800) into w from unnest(r.headers) h where lower(h.field) = 'retry-after' limit 1;
+    if r.content ~* 'перевірка безпеки|проверка безопасности|security check|captcha|just a moment' then
+      raise exception 'сайт постачальника не віддає файл автоматичним запитам: замість нього показує сторінку «Перевірка безпеки». Попросіть постачальника дозволити автоматичне завантаження цього посилання. Поки що відкрийте посилання в браузері, збережіть файл і завантажте його кнопкою «Оновити прайс».' using errcode = 'ZF001', hint = greatest(coalesce(w, 0), 86400)::text;
+    elsif r.status in (429, 503) then
+      raise exception 'сайт постачальника зараз не приймає запитів (HTTP %). Сервер сам спробує пізніше.', r.status using errcode = 'ZF001', hint = greatest(coalesce(w, 0), 10800)::text;
+    end if;
+    raise exception 'сайт постачальника закрив доступ до файлу (HTTP %). Перевірте посилання або ключ у ньому.', r.status using errcode = 'ZF001', hint = '86400';
+  end if;
   if r.status <> 200 then raise exception 'сайт постачальника відповів HTTP %', r.status; end if;
   return r.content;
 end $$;
@@ -93,7 +104,7 @@ end $$;
 -- один крок: файл одного постачальника. Черговість призначає zv_fd_tick; якщо сервер упаде посередині, розклад не повторюватиме спробу по колу
 create or replace function public.zv_fd_run() returns void
 language plpgsql security definer set search_path = '' as $$
-declare v public.zv_feed; m jsonb; k int; b text; g int;
+declare v public.zv_feed; m jsonb; k int; b text; g int; w text;
 begin
   select * into v from public.zv_feed f where f.want and f.go_at > now() - interval '150 seconds' order by f.go_at limit 1 for update skip locked;
   if not found then return; end if;
@@ -118,7 +129,10 @@ begin
       if k = 0 then raise exception 'номери товарів не збігаються з українським файлом'; end if;
       update public.zv_feed f set ru_n = k, want = false, stage = 1, tries = 0, err = null, go_at = null where f.owner = v.owner and f.sup = v.sup;
     end if;
-  exception when others then
+  exception when sqlstate 'ZF001' then
+    get stacked diagnostics w = pg_exception_hint;
+    update public.zv_feed f set want = false, stage = 1, tries = 0, go_at = null, wait_at = now() + make_interval(secs => w::int), err = left(case when v.stage = 2 then 'Російська версія: ' else '' end || sqlerrm, 500) where f.owner = v.owner and f.sup = v.sup;
+  when others then
     -- ще три спроби, потім — завтра або за кнопкою
     update public.zv_feed f set tries = f.tries + 1, want = f.tries < 3, stage = case when f.tries < 3 then f.stage else 1 end, go_at = null, err = left(case when v.stage = 2 then 'Російська версія: ' else '' end || sqlerrm, 400) where f.owner = v.owner and f.sup = v.sup;
   end;
@@ -128,7 +142,7 @@ create or replace function public.zv_fd_tick() returns void
 language plpgsql security definer set search_path = '' as $$
 declare k timestamp := now() at time zone 'Europe/Kyiv';
 begin
-  update public.zv_feed set want = true, stage = 1, tries = 0, asked = now() where not want and not low and extract(hour from k) >= 7 and (ok_at is null or (ok_at at time zone 'Europe/Kyiv')::date < k::date) and asked < now() - interval '3 hours';
+  update public.zv_feed set want = true, stage = 1, tries = 0, asked = now() where not want and not low and extract(hour from k) >= 7 and (ok_at is null or (ok_at at time zone 'Europe/Kyiv')::date < k::date) and asked < now() - interval '3 hours' and (wait_at is null or wait_at < now());
   update public.zv_feed set tries = tries + 1, want = tries < 1, stage = 1, go_at = null, err = 'Сервер не впорався з файлом: він завеликий або сайт постачальника не відповідає.' where want and go_at < now() - interval '6 minutes';
   if not exists (select 1 from public.zv_feed where want and go_at is not null) then
     update public.zv_feed f set go_at = now() from (select owner, sup from public.zv_feed where want order by stage, tries, asked limit 1) q where f.owner = q.owner and f.sup = q.sup;
@@ -152,7 +166,7 @@ begin
     if not found then raise exception 'Впишіть посилання'; end if;
   else
     insert into public.zv_feed as f (owner, sup, url, url2) values (me, p_sup, u, case when u2 in ('', '-') then null else u2 end)
-      on conflict (owner, sup) do update set url = excluded.url, url2 = case when u2 = '' then f.url2 else excluded.url2 end, want = true, stage = 1, tries = 0, go_at = null, asked = now(), err = null, low = false, force = true;
+      on conflict (owner, sup) do update set url = excluded.url, url2 = case when u2 = '' then f.url2 else excluded.url2 end, want = true, stage = 1, tries = 0, go_at = null, asked = now(), err = null, low = false, force = true, wait_at = null;
   end if;
   return json_build_object('ok', true);
 end $$;
@@ -161,14 +175,14 @@ create or replace function public.zv_fd_state(p_owner uuid) returns json
 language plpgsql stable security definer set search_path = '' as $$
 begin
   if not public.zv_can(p_owner::text, 'z9119') then raise exception 'no access'; end if;
-  return json_build_object('v', 1, 'L', (select coalesce(json_agg(json_build_object('sup', f.sup, 'host', substring(f.url from '^https?://([^/:?#]+)'), 'two', f.url2 is not null, 'want', f.want, 'stage', f.stage, 'go', f.go_at is not null, 'ok_at', f.ok_at, 'n', f.n, 'tot', f.tot, 'ru_n', f.ru_n, 'low', f.low, 'err', f.err) order by f.sup), '[]'::json) from public.zv_feed f where f.owner = p_owner));
+  return json_build_object('v', 2, 'L', (select coalesce(json_agg(json_build_object('sup', f.sup, 'host', substring(f.url from '^https?://([^/:?#]+)'), 'two', f.url2 is not null, 'want', f.want, 'stage', f.stage, 'go', f.go_at is not null, 'ok_at', f.ok_at, 'n', f.n, 'tot', f.tot, 'ru_n', f.ru_n, 'low', f.low, 'wait_at', case when f.wait_at > now() then f.wait_at end, 'err', f.err) order by f.sup), '[]'::json) from public.zv_feed f where f.owner = p_owner));
 end $$;
 
 create or replace function public.zv_fd_ask(p_owner uuid, p_sup text) returns json
 language plpgsql security definer set search_path = '' as $$
 begin
   if not public.zv_can(p_owner::text, 'z9119') then raise exception 'no access'; end if;
-  update public.zv_feed f set want = true, stage = 1, tries = 0, asked = now(), err = null, force = f.low, low = false, go_at = null where f.owner = p_owner and f.sup = p_sup and not f.want;
+  update public.zv_feed f set want = true, stage = 1, tries = 0, asked = now(), err = null, force = f.low, low = false, go_at = null, wait_at = null where f.owner = p_owner and f.sup = p_sup and not f.want;
   return json_build_object('ok', true);
 end $$;
 
