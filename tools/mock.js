@@ -53,6 +53,7 @@ http.createServer(async (req, res) => {
   if(p === '/__cbauto'){ const id = '4a1b2c3d-0000-4000-8000-' + String(Date.now()).slice(-12); CB.jobs.set(id, { id, kind: 'sell', ref: u.query.ref, auto: true, st: 'new', at: new Date().toISOString(), payload: { goods: [{ good: { code: 'A1', name: 'Товар', price: 10000 }, quantity: 1000 }], payments: [{ type: 'CASHLESS', value: 10000, label: 'Післяплата Нова пошта' }] } }); return send(res, 200, { id }); }
   if(p === '/__usage'){ usageFn = u.query.on !== '0'; return send(res, 200, { ok: 1 }); }
   if(p === '/__po' && req.method === 'POST'){ Object.assign(PO, JSON.parse(await body(req))); return send(res, 200, { ok: true, log: PO.log, kegBase: PO.kegBase || '0' }); }
+  if(p === '/__promsync' && req.method === 'POST'){ global.PS = Object.assign(global.PS || { nosql: true, log: [] }, JSON.parse(await body(req))); return send(res, 200, { ok: 1, log: PS.log }); }
   if(p === '/__rzfile' && req.method === 'POST'){ global.RF = Object.assign(global.RF || { nosql: true, log: [] }, JSON.parse(await body(req))); return send(res, 200, { ok: 1, log: RF.log }); }
   if(p === '/__feed' && req.method === 'POST'){ global.FD = global.FD || { nosql: true, L: [], cards: {} }; Object.assign(FD.cards, JSON.parse(await body(req))); return send(res, 200, { ok: 1 }); }
   if(p === '/__seed' && req.method === 'POST'){ const arr = JSON.parse(await body(req)); arr.forEach(r => rows.set(r.owner + '|' + r.app + '|' + r.key, Object.assign({ ts: Date.now(), dev: 'seed' }, r))); return send(res, 200, { ok: arr.length }); }
@@ -231,6 +232,12 @@ http.createServer(async (req, res) => {
         global.TR = global.TR || { nosql: true }; if(TR.nosql){ TR.nosql = false; return send(res, 404, { code: 'PGRST202', message: 'Could not find the function public.' + fn }); }
         if(fn === 'zv_tr_ask'){ TR.on = true; return send(res, 200, { ok: true }); }
         if(fn === 'zv_tr_state') return send(res, 200, { v: 1, want: false, ok_at: TR.on ? '2026-12-25T10:00:00Z' : null, ok_n: 3, err: null, rz_at: null, rz_n: null, rz_err: null }); }
+      if(fn.startsWith('zv_ps_')){ // ціни на Prom через API (tools/supabase-promsync.sql, build 159): стан, коди й відмінності тест кладе через /__promsync
+        global.PS = global.PS || { nosql: true, log: [] }; if(PS.nosql) return send(res, 404, { code: 'PGRST202', message: 'Could not find the function public.' + fn }); PS.log.push([fn, j]);
+        if(fn === 'zv_ps_ask' && j.p_what === 'read') PS.P = Object.assign({ live: false, cfg: {}, n: 5, on: 0, left: 0, hold: 0, jump: 0 }, PS.P, { reading: false, list_at: new Date().toISOString() });
+        if(fn === 'zv_ps_ask' && j.p_what === 'off') PS.P.hold = 0; if(fn === 'zv_ps_ask' && j.p_what === 'jump') PS.P.jump = 0; if(fn === 'zv_ps_live') PS.P.live = j.p_on;
+        if(fn === 'zv_ps_set'){ PS.P = PS.P || {}; if(j.p_cfg) PS.P.cfg = j.p_cfg; if(j.p_rows !== null){ PS.P.rows_at = new Date().toISOString(); Object.assign(PS.P, PS.after); } }
+        if(fn === 'zv_ps_info') return send(res, 200, { v: 1, key: !!PS.key, P: PS.P || null }); if(fn === 'zv_ps_codes') return send(res, 200, { k: PS.codes }); if(fn === 'zv_ps_list') return send(res, 200, { rows: PS.rows }); return send(res, 200, { ok: true }); }
       if(fn.startsWith('zv_rf_')){ // Rozetka за посиланням (tools/supabase-rzfile.sql, build 158): товари, картки й характеристики тест кладе через /__rzfile
         global.RF = global.RF || { nosql: true, log: [] }; if(RF.nosql){ RF.nosql = false; return send(res, 404, { code: 'PGRST202', message: 'Could not find the function public.' + fn }); } RF.log.push([fn, j]);
         if(fn === 'zv_rf_save') RF.S = j.p_url === null ? null : { host: 'p.test', two: !!j.p_url2, want: false, stage: 1, ok_at: new Date().toISOString(), n: 5, tot: 9, err: null, key: 'KEY1' };
