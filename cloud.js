@@ -756,7 +756,7 @@ async function boot(session){
   fetchUsage(true).catch(e => console.warn('usage', e));
   /* нова версія 9119 може рахувати для «Звітності» більше: передати результати й без змін у замовленнях (незмінні не надсилаються) */
   if(APP === 'z9119') setTimeout(() => { if(typeof resultsFile === 'function' && !st.offline) autoResults().catch(e => console.warn('results', e)); }, 6000);
-  checkInbox().catch(e => console.warn('inbox', e)).finally(() => planSync().catch(e => console.warn('plan', e))); planCheck().catch(e => console.warn('plan', e)); checkDec().catch(e => console.warn('dec', e)); npCheck().catch(e => console.warn('np', e)).finally(() => nvCheck().catch(e => console.warn('novapay', e))); bankCheck().catch(e => console.warn('bank', e)).finally(() => nvSync().catch(e => console.warn('novapay', e))); prroCheck().catch(e => console.warn('prro', e)); promCheck().catch(e => console.warn('prom', e)); rzCheck().catch(e => console.warn('rozetka', e)); epCheck().catch(e => console.warn('epicentr', e)); brCheck().catch(e => console.warn('brain', e)); trCheck().catch(e => console.warn('tariff', e)); chatCheck().catch(e => console.warn('chat', e)); cbCheck().then(() => cbrCheck()).catch(e => console.warn('cb', e)); setTimeout(() => mkCheck().catch(e => console.warn('mk', e)), 8000); autoReport().catch(e => console.warn('report', e)); if(S.tab === 'report') safeRender();
+  checkInbox().catch(e => console.warn('inbox', e)).finally(() => planSync().catch(e => console.warn('plan', e))); planCheck().catch(e => console.warn('plan', e)); checkDec().catch(e => console.warn('dec', e)); npCheck().catch(e => console.warn('np', e)).finally(() => nvCheck().catch(e => console.warn('novapay', e))); bankCheck().catch(e => console.warn('bank', e)).finally(() => nvSync().catch(e => console.warn('novapay', e))); prroCheck().catch(e => console.warn('prro', e)); promCheck().catch(e => console.warn('prom', e)); rzCheck().catch(e => console.warn('rozetka', e)); epCheck().catch(e => console.warn('epicentr', e)); brCheck().catch(e => console.warn('brain', e)); fdCheck().catch(e => console.warn('feed', e)); trCheck().catch(e => console.warn('tariff', e)); chatCheck().catch(e => console.warn('chat', e)); cbCheck().then(() => cbrCheck()).catch(e => console.warn('cb', e)); setTimeout(() => mkCheck().catch(e => console.warn('mk', e)), 8000); autoReport().catch(e => console.warn('report', e)); if(S.tab === 'report') safeRender();
 }
 /* Одноразове відновлення переліку сканів і файлів «Архіву документів» (build 195). До build 194 збереження одразу після відкриття сторінки
    (до того, як файли прочитано з браузера) записувало порожній перелік, і хмара роздавала його всім пристроям; самі файли в сховищі лишалися.
@@ -781,7 +781,7 @@ async function recoverFiles(force){
 /* перевірка змін з інших пристроїв */
 async function poll(){ if(!C.ready || st.busy || S.paused || document.visibilityState !== 'visible') return;
   if((Number(S.data._ts) || 0) > (Number(S.data._savedTs) || 0)) return schedulePush(200);
-  try { await pull(); st.offline = false; if(panOnly){ mark(); if(typeof kegOkLoad === 'function') kegOkLoad(); if(typeof kegFeed === 'function') kegFeed(); return; } await checkInbox(); await planSync(); await planCheck(); await checkDec(); await npCheck(); await nvCheck(); await bankCheck(); await nvSync(); await prroCheck(); await promCheck(); await rzCheck(); await epCheck(); await brCheck(); await trCheck(); await chatCheck(); await cbCheck(); await cbrCheck(); await mkCheck(); autoTodo().catch(e => console.warn('todo9', e)); tgSync().catch(e => console.warn('telegram', e)); if(APP === 'zv' && isOwner() && typeof kegSync === 'function') kegSync(); if(APP === 'zv' && isOwner() && typeof kegFeed === 'function') kegFeed(); } catch(e){ if(isNet(e)) st.offline = true; else if(tokMode() && /bad link/i.test(String(e && e.message || ''))){ C.ready = false; return bootPan(); } } mark(); if(!st.offline) fetchUsage().catch(() => {}); }
+  try { await pull(); st.offline = false; if(panOnly){ mark(); if(typeof kegOkLoad === 'function') kegOkLoad(); if(typeof kegFeed === 'function') kegFeed(); return; } await checkInbox(); await planSync(); await planCheck(); await checkDec(); await npCheck(); await nvCheck(); await bankCheck(); await nvSync(); await prroCheck(); await promCheck(); await rzCheck(); await epCheck(); await brCheck(); await fdCheck(); await trCheck(); await chatCheck(); await cbCheck(); await cbrCheck(); await mkCheck(); autoTodo().catch(e => console.warn('todo9', e)); tgSync().catch(e => console.warn('telegram', e)); if(APP === 'zv' && isOwner() && typeof kegSync === 'function') kegSync(); if(APP === 'zv' && isOwner() && typeof kegFeed === 'function') kegFeed(); } catch(e){ if(isNet(e)) st.offline = true; else if(tokMode() && /bad link/i.test(String(e && e.message || ''))){ C.ready = false; return bootPan(); } } mark(); if(!st.offline) fetchUsage().catch(() => {}); }
 
 /* ---------- «Є нова версія» (build 342) ----------
    tools/build.py записує в сторінку її версію (APPC.ver — хеш вмісту, APPC.verT — час збірки) і кладе поруч version.json з версіями всіх програм.
@@ -1231,6 +1231,26 @@ C.brain = {
   cards: async ids => { const r = await npRpc('zv_br_ask', { p_owner: own, p_ids: ids }); if(r.key && !r.bad) C.brain.soon(); return r; },
   copySql: () => copySqlFile(['tools/supabase-brain.sql', 'tools/supabase-tariffs.sql'], /zv_br_tick[^]*zv_tr_tick/),
   soon: async cb => { try { for(let i = 0; i < 180; i++){ await sleep(i < 40 ? 10000 : 20000); const s = await C.brain.state(); await brCheck(); if(cb) cb(s); if(s.err || s.bad || (!s.want && !s.ids && !s.full_go && s.targets)) break; } } catch(e){ console.warn('brain', e); } },
+};
+/* ---------- 9119 build 153: прайси постачальників за посиланням (tools/supabase-feeds.sql) ----------
+   Рядки z9119-feed 'Прайс/<постачальник>' {at, n, tot, cur, buyf, rows}; коли змінився hash, рядок отримує програма (z9FeedPrice). Адреси назад із сервера не повертаються. */
+const FD_APP = 'z9119-feed';
+async function fdCheck(){ if(APP !== 'z9119' || !C.ready || typeof z9FeedPrice !== 'function') return 0;
+  const { data, error } = await sb.from(TABLE).select('key,hash').eq('owner', own).eq('app', FD_APP); if(error) throw error;
+  meta.fd = meta.fd || {}; let n = 0;
+  for(const x of data || []){ if(!x.hash || x.hash === meta.fd[x.key]) continue;
+    const { data: rows, error: e2 } = await sb.from(TABLE).select('body,hash').eq('owner', own).eq('app', FD_APP).in('key', [x.key]); if(e2) throw e2; const r = (rows || [])[0]; if(!r) continue; let B; try { B = JSON.parse(r.body); } catch(e){ continue; }
+    const k = await z9FeedPrice(x.key.replace(/^Прайс\//, ''), B, r.hash); if(k == null) continue; // постачальника ще немає на цьому комп’ютері
+    n += k; meta.fd[x.key] = r.hash; saveMeta(); }
+  if(n) schedulePush(300); return n; }
+C.feed = {
+  state: async () => npRpc('zv_fd_state', { p_owner: own }),
+  save: async (sup, url, url2) => { if(!isOwner()) throw new Error('Посилання може змінити лише власник даних'); const r = await npRpc('zv_fd_save', { p_sup: sup, p_url: url, p_url2: url2 }); if(r.nosql) throw new Error('спочатку виконайте SQL у Supabase'); if(url === null && meta.fd){ delete meta.fd['Прайс/' + sup]; saveMeta(); } return r; },
+  ask: async sup => npRpc('zv_fd_ask', { p_owner: own, p_sup: sup }),
+  cards: async (sup, ids) => npRpc('zv_fd_cards', { p_owner: own, p_sup: sup, p_ids: ids }),
+  copySql: () => copySqlFile('tools/supabase-feeds.sql', /zv_fd_tick/),
+  check: () => fdCheck(),
+  soon: async cb => { try { for(let i = 0; i < 90; i++){ await sleep(10000); const s = await C.feed.state(); await fdCheck(); if(cb) cb(s); if(!(s.L || []).some(x => x.want)) break; } } catch(e){ console.warn('feed', e); } },
 };
 /* ---------- 9119 build 138: комісії Prom і Rozetka (tools/supabase-tariffs.sql: раз на тиждень) ----------
    Рядки z9119-tariff 'Комісії/prom' і 'Комісії/rozetka' {at, rows}; коли змінився hash, їх отримує програма (z9Tariff). */
