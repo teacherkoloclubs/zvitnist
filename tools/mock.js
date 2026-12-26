@@ -53,6 +53,7 @@ http.createServer(async (req, res) => {
   if(p === '/__cbauto'){ const id = '4a1b2c3d-0000-4000-8000-' + String(Date.now()).slice(-12); CB.jobs.set(id, { id, kind: 'sell', ref: u.query.ref, auto: true, st: 'new', at: new Date().toISOString(), payload: { goods: [{ good: { code: 'A1', name: 'Товар', price: 10000 }, quantity: 1000 }], payments: [{ type: 'CASHLESS', value: 10000, label: 'Післяплата Нова пошта' }] } }); return send(res, 200, { id }); }
   if(p === '/__usage'){ usageFn = u.query.on !== '0'; return send(res, 200, { ok: 1 }); }
   if(p === '/__po' && req.method === 'POST'){ Object.assign(PO, JSON.parse(await body(req))); return send(res, 200, { ok: true, log: PO.log, kegBase: PO.kegBase || '0' }); }
+  if(p === '/__feed' && req.method === 'POST'){ global.FD = global.FD || { nosql: true, L: [], cards: {} }; Object.assign(FD.cards, JSON.parse(await body(req))); return send(res, 200, { ok: 1 }); }
   if(p === '/__seed' && req.method === 'POST'){ const arr = JSON.parse(await body(req)); arr.forEach(r => rows.set(r.owner + '|' + r.app + '|' + r.key, Object.assign({ ts: Date.now(), dev: 'seed' }, r))); return send(res, 200, { ok: arr.length }); }
   if(p === '/__fail'){ failNext = +u.query.n || 1; return send(res, 200, { ok: 1 }); }
   if(p.startsWith('/sb/')){
@@ -229,6 +230,12 @@ http.createServer(async (req, res) => {
         global.TR = global.TR || { nosql: true }; if(TR.nosql){ TR.nosql = false; return send(res, 404, { code: 'PGRST202', message: 'Could not find the function public.' + fn }); }
         if(fn === 'zv_tr_ask'){ TR.on = true; return send(res, 200, { ok: true }); }
         if(fn === 'zv_tr_state') return send(res, 200, { v: 1, want: false, ok_at: TR.on ? '2026-12-25T10:00:00Z' : null, ok_n: 3, err: null, rz_at: null, rz_n: null, rz_err: null }); }
+      if(fn.startsWith('zv_fd_')){ // прайс за посиланням (tools/supabase-feeds.sql, build 153): рядки z9119-feed тест кладе через /__seed, вміст карток — через /__feed
+        global.FD = global.FD || { nosql: true, L: [], cards: {} }; if(FD.nosql){ FD.nosql = false; return send(res, 404, { code: 'PGRST202', message: 'Could not find the function public.' + fn }); } const now = new Date().toISOString();
+        if(fn === 'zv_fd_save'){ let x = FD.L.find(f => f.sup === j.p_sup); if(j.p_url === null){ FD.L = FD.L.filter(f => f !== x); return send(res, 200, { ok: true }); } if(!x) FD.L.push(x = { sup: j.p_sup }); if(j.p_url) x.host = new URL(j.p_url).host; x.two = !!j.p_url2 && j.p_url2 !== '-'; Object.assign(x, { want: true, stage: 1, go: true, ok_at: null, n: null, tot: null, err: null }); return send(res, 200, { ok: true }); }
+        if(fn === 'zv_fd_state'){ FD.L.forEach(f => { if([...rows.values()].some(r => r.app === 'z9119-feed' && r.key === 'Прайс/' + f.sup) && f.want){ Object.assign(f, { want: false, go: false, ok_at: now, n: 4, tot: 9 }); } }); return send(res, 200, { v: 1, L: FD.L }); }
+        if(fn === 'zv_fd_cards') return send(res, 200, (j.p_ids || []).filter(i => FD.cards[i]).map(i => Object.assign({ id: i }, FD.cards[i])));
+        return send(res, 200, { ok: true }); }
       if(fn.startsWith('zv_br_')){ // Brain (tools/supabase-brain.sql, build 136): спрощена імітація; рядки z9119-brain тест кладе через /__seed
         global.BR = global.BR || { nosql: true, log: [] }; if(BR.nosql){ BR.nosql = false; return send(res, 404, { code: 'PGRST202', message: 'Could not find the function public.' + fn }); } BR.log.push([fn, j]); require('fs').writeFileSync('/tmp/mock-br.json', JSON.stringify(BR.log));
         if(fn === 'zv_br_key'){ if(j.p_login === '') BR.key = false; else if(j.p_login) BR.key = true; if(j.p_target) BR.target = j.p_target; return send(res, 200, { ok: true }); }
