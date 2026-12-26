@@ -233,7 +233,7 @@ http.createServer(async (req, res) => {
       if(fn.startsWith('zv_fd_')){ // прайс за посиланням (tools/supabase-feeds.sql, build 153): рядки z9119-feed тест кладе через /__seed, вміст карток — через /__feed
         global.FD = global.FD || { nosql: true, L: [], cards: {} }; if(FD.nosql){ FD.nosql = false; return send(res, 404, { code: 'PGRST202', message: 'Could not find the function public.' + fn }); } const now = new Date().toISOString();
         if(fn === 'zv_fd_save'){ let x = FD.L.find(f => f.sup === j.p_sup); if(j.p_url === null){ FD.L = FD.L.filter(f => f !== x); return send(res, 200, { ok: true }); } if(!x) FD.L.push(x = { sup: j.p_sup }); if(j.p_url) x.host = new URL(j.p_url).host; x.two = !!j.p_url2 && j.p_url2 !== '-'; Object.assign(x, { want: true, stage: 1, go: true, ok_at: null, n: null, tot: null, err: null }); return send(res, 200, { ok: true }); }
-        if(fn === 'zv_fd_state'){ FD.L.forEach(f => { if([...rows.values()].some(r => r.app === 'z9119-feed' && r.key === 'Прайс/' + f.sup) && f.want){ Object.assign(f, { want: false, go: false, ok_at: now, n: 4, tot: 9 }); } }); return send(res, 200, { v: 1, L: FD.L }); }
+        if(fn === 'zv_fd_state'){ FD.L.forEach(f => { if([...rows.values()].some(r => r.app === 'z9119-feed' && r.key === 'Прайс/' + f.sup) && f.want){ Object.assign(f, { want: false, go: false, ok_at: now, n: 4, tot: 9 }); } }); return send(res, 200, { v: 2, L: FD.L }); }
         if(fn === 'zv_fd_cards') return send(res, 200, (j.p_ids || []).filter(i => FD.cards[i]).map(i => Object.assign({ id: i }, FD.cards[i])));
         return send(res, 200, { ok: true }); }
       if(fn.startsWith('zv_br_')){ // Brain (tools/supabase-brain.sql, build 136): спрощена імітація; рядки z9119-brain тест кладе через /__seed
