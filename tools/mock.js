@@ -53,6 +53,7 @@ http.createServer(async (req, res) => {
   if(p === '/__cbauto'){ const id = '4a1b2c3d-0000-4000-8000-' + String(Date.now()).slice(-12); CB.jobs.set(id, { id, kind: 'sell', ref: u.query.ref, auto: true, st: 'new', at: new Date().toISOString(), payload: { goods: [{ good: { code: 'A1', name: 'Товар', price: 10000 }, quantity: 1000 }], payments: [{ type: 'CASHLESS', value: 10000, label: 'Післяплата Нова пошта' }] } }); return send(res, 200, { id }); }
   if(p === '/__usage'){ usageFn = u.query.on !== '0'; return send(res, 200, { ok: 1 }); }
   if(p === '/__po' && req.method === 'POST'){ Object.assign(PO, JSON.parse(await body(req))); return send(res, 200, { ok: true, log: PO.log, kegBase: PO.kegBase || '0' }); }
+  if(p === '/__rzfile' && req.method === 'POST'){ global.RF = Object.assign(global.RF || { nosql: true, log: [] }, JSON.parse(await body(req))); return send(res, 200, { ok: 1, log: RF.log }); }
   if(p === '/__feed' && req.method === 'POST'){ global.FD = global.FD || { nosql: true, L: [], cards: {} }; Object.assign(FD.cards, JSON.parse(await body(req))); return send(res, 200, { ok: 1 }); }
   if(p === '/__seed' && req.method === 'POST'){ const arr = JSON.parse(await body(req)); arr.forEach(r => rows.set(r.owner + '|' + r.app + '|' + r.key, Object.assign({ ts: Date.now(), dev: 'seed' }, r))); return send(res, 200, { ok: arr.length }); }
   if(p === '/__fail'){ failNext = +u.query.n || 1; return send(res, 200, { ok: 1 }); }
@@ -230,6 +231,12 @@ http.createServer(async (req, res) => {
         global.TR = global.TR || { nosql: true }; if(TR.nosql){ TR.nosql = false; return send(res, 404, { code: 'PGRST202', message: 'Could not find the function public.' + fn }); }
         if(fn === 'zv_tr_ask'){ TR.on = true; return send(res, 200, { ok: true }); }
         if(fn === 'zv_tr_state') return send(res, 200, { v: 1, want: false, ok_at: TR.on ? '2026-12-25T10:00:00Z' : null, ok_n: 3, err: null, rz_at: null, rz_n: null, rz_err: null }); }
+      if(fn.startsWith('zv_rf_')){ // Rozetka за посиланням (tools/supabase-rzfile.sql, build 158): товари, картки й характеристики тест кладе через /__rzfile
+        global.RF = global.RF || { nosql: true, log: [] }; if(RF.nosql){ RF.nosql = false; return send(res, 404, { code: 'PGRST202', message: 'Could not find the function public.' + fn }); } RF.log.push([fn, j]);
+        if(fn === 'zv_rf_save') RF.S = j.p_url === null ? null : { host: 'p.test', two: !!j.p_url2, want: false, stage: 1, ok_at: new Date().toISOString(), n: 5, tot: 9, err: null, key: 'KEY1' };
+        if(fn === 'zv_rf_set'){ if(j.p_cfg) RF.cfg = j.p_cfg; if(j.p_fl) RF.fl = j.p_fl; } if(fn === 'zv_rf_token') RF.S.key = 'KEY2';
+        if(fn === 'zv_rf_info') return send(res, 200, { v: 1, cfg: RF.cfg || null, dirty: false, S: RF.S || null, rzl: !!RF.rzl, O: RF.S ? { n: 3, off: 0, size: 2097152, at: null } : null });
+        if(fn === 'zv_rf_list') return send(res, 200, { cats: RF.cats, rows: RF.rows }); if(fn === 'zv_rf_pars') return send(res, 200, RF.pars); if(fn === 'zv_rf_card') return send(res, 200, (RF.card || {})[j.p_id] || null); return send(res, 200, { ok: true }); }
       if(fn.startsWith('zv_fd_')){ // прайс за посиланням (tools/supabase-feeds.sql, build 153): рядки z9119-feed тест кладе через /__seed, вміст карток — через /__feed
         global.FD = global.FD || { nosql: true, L: [], cards: {} }; if(FD.nosql){ FD.nosql = false; return send(res, 404, { code: 'PGRST202', message: 'Could not find the function public.' + fn }); } const now = new Date().toISOString();
         if(fn === 'zv_fd_save'){ let x = FD.L.find(f => f.sup === j.p_sup); if(j.p_url === null){ FD.L = FD.L.filter(f => f !== x); return send(res, 200, { ok: true }); } if(!x) FD.L.push(x = { sup: j.p_sup }); if(j.p_url) x.host = new URL(j.p_url).host; x.two = !!j.p_url2 && j.p_url2 !== '-'; Object.assign(x, { want: true, stage: 1, go: true, ok_at: null, n: null, tot: null, err: null }); return send(res, 200, { ok: true }); }
