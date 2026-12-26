@@ -17,7 +17,15 @@ const A = '11111111-1111-1111-1111-111111111111', OUT = process.env.OUT || '';
  const doc = () => p.frameLocator('#pfFrame').locator('body').innerText(); const has = (t, ...a) => a.forEach(x => assert(t.replace(/\s+/g,' ').includes(x), `немає «${x}» у:\n${t}`));
  await p.evaluate(() => { S.tab = 'n9supplies'; render(); }); await sleep(400);
  assert.equal(await p.locator('tr[data-id="s3"] [data-sprn]').count(), 0); // корекція — без накладної
+ // build 151: «Друк» лише для відмічених постачальників; блок згорнутий, стан запам’ятовується
+ const vis = id => p.locator(`tr[data-id="${id}"] [data-sprn]`).isVisible();
+ assert(!(await vis('s1')) && !(await vis('s2'))); assert(!(await p.locator('.sup-prn-l').isVisible()));
+ await p.evaluate(() => supplyDialog(S.data.n9supplies.find(s=>s.id==='s1'))); assert(!(await p.locator('#sPr').isVisible())); await p.click('#sC');
+ await p.click('#sPrn summary'); await p.check('.sup-prn-l input[value="v1"]'); assert((await vis('s1')) && !(await vis('s2'))); assert.equal(await p.textContent('#sPrnN'), '1');
+ await p.evaluate(() => render()); assert((await vis('s1')) && await p.locator('.sup-prn-l').isVisible());
  if(OUT) await p.screenshot({path: OUT + 'list.png'});
+ await p.check('.sup-prn-l input[value="v2"]'); await p.uncheck('.sup-prn-l input[value="v1"]'); assert(!(await vis('s1')) && await vis('s2')); await p.check('.sup-prn-l input[value="v1"]');
+ await p.click('#sPrn summary'); await sleep(100); await p.evaluate(() => render()); assert(!(await p.locator('.sup-prn-l').isVisible()));
  await p.click('tr[data-id="s1"] [data-sprn]'); await sleep(300);
  assert.equal(await p.inputValue('#rqN'), 'ФОП Приклад Іван'); // приписка в дужках не друкується
  await p.fill('#rqE', '3012345678'); await p.fill('#rqA', 'м. Чернігів, вул. Прикладна, 1'); await p.fill('#rqI', 'ua12 345'); await p.uncheck('#rqV');
@@ -36,6 +44,7 @@ const A = '11111111-1111-1111-1111-111111111111', OUT = process.env.OUT || '';
  // нове надходження й корекція: де є кнопка «Зберегти і друкувати»
  await p.evaluate(() => supplyDialog(S.data.n9supplies.find(s=>s.id==='s3'))); assert.equal(await p.locator('#sPr').count(), 0); await p.click('#sC');
  await p.evaluate(() => supplierDialog(supBy('v1'))); assert.equal(await p.inputValue('#sF'), 'ФОП Приклад Іван'); await p.click('#sSv'); await sleep(200);
- assert.equal(await p.evaluate(() => supBy('v1').iban), 'UA12345');
+ assert.equal(await p.evaluate(() => supBy('v1').iban), 'UA12345'); assert.equal(await p.evaluate(() => supBy('v1').prn), true);
+ await p.evaluate(() => supplierDialog(supBy('v1'))); await p.uncheck('#sPn'); await p.click('#sSv'); assert.equal(await p.evaluate(() => supPrn('v1')), false);
  assert.deepEqual(errs, []); console.log('t-supdoc: усе гаразд'); await br.close();
 })().catch(e => { console.error('ПОМИЛКА', e.message); process.exit(1); });
