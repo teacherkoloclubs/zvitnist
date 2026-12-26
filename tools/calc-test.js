@@ -41,7 +41,11 @@ if(!app){ console.log('usage: node tools/calc-test.js app.html [data.zip golden.
       const Q = seaBudParse([['Платіж', '30 14010100 UA1'], ['Дата операції', 'Код операції', 'Назва операції', 'Сума операції', 'Нараховано / зменшено', 'Сплачено / повернуто', 'Податковий борг / Заборгованість'], [null, 'Всього', null, null, 5000, 4500, 500],
         ['30.12.2026', '191', ' Нараховано ПДВ по декларацiї  N 900000001 вiд 18.12.2026 терм.спл. 30.12.2026', 1000, 1000, null, 500], ['22.12.2026', '242', 'Зараховано 22.12.2026', 200, null, 200, null]]);
       seaBudImport(Q, { name: 'x' }, o); eq('ПДВ: стан розрахунків — переплата врахована, списання не двічі', D(), ['bud', 1000, 200, 300, 500]);
-      o.tr.push(tr('2026-12-29 10:00', 500, 0)); eq('ПДВ: пізніше списання закриває борг', D().slice(-1), [0]); S.data = keep; }
+      o.tr.push(tr('2026-12-29 10:00', 500, 0)); eq('ПДВ: пізніше списання закриває борг', D().slice(-1), [0]);
+      if(typeof autoVatPay === 'function'){ o.tr.pop(); S.data.fops = [F]; const pay = { id: 'vat-v-2026-11', fopId: 'v', cat: 'tax', date: '2026-12-30', sum: 900, adj: 50, paid: false }; S.data.payments = [pay]; const A = () => { autoVatPay(); return [pay.sum, pay.adj || 0]; }; // build 483
+        eq('План оплат: ПДВ — за декларацією, різниця не двічі', A(), [500, 0]); pay.sum = 450; pay.adj = -50; eq('План оплат: змінене вручну лишається', A(), [450, -50]);
+        o.man.push({ id: 'm', d: '2026-12-28', sum: 100 }); eq('План оплат: нові дані оновлюють суму', A(), [400, 0]); pay.paid = true; o.man = []; eq('План оплат: оплачене не змінюється', A(), [400, 0]); }
+      S.data = keep; }
     if(typeof obSelfTax === 'function') eq('податок самого ФОП за назвою картки', ['ФОП (ВЗ - 01.07.26-31.12.26)', 'ФОП (ВЗ)', 'ФОП (Єдиний податок)', 'ФОП (ЄСВ)', 'ФОП (ВЗ річний)', 'ФОП (ПДФО річний)', 'Працівники (ЄСВ)', 'ФОП (ПДВ)', 'Світло'].map(obSelfTax), ['vz', 'vz', 'ep', 'esv', 'year', 'year', '', '', '']);
     if(typeof obInvCovers === 'function'){ const keep = S.data; const t1 = { id: 'tA', cat: 'rent', name: 'Охорона', pointId: 'p2', supCode: '11111111', sum: 900 }, t2 = { id: 'tB', cat: 'rent', name: 'Оренда', pointId: 'p1', supCode: '22222222', sum: 5000 }, t3 = { id: 'tC', cat: 'rent', name: 'Світло', pointId: 'p1', supCode: '22222222', sum: '' };
       const iv = (id, sup, sum, ptS, pur) => ({ id, supplierId: sup, fopId: 'a', date: '2026-12-0' + id.slice(1), no: id, kind: 'рахунок', tk: 'v', pointId: 'p1', sumIn: sum, sumOut: 0, payable: true, ptS, pur });
