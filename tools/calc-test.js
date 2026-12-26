@@ -51,6 +51,15 @@ if(!app){ console.log('usage: node tools/calc-test.js app.html [data.zip golden.
       eq('рахунок-послуга закриває картку точки; інша точка чи інша картка того ж коду — ні', [c(t1, 0), c(t1, 1), c(t1, 2), c(t2, 0), c(t3, 0)], ['i1', 'i1', '', '', '']);
       const pr = invPrevSvc('s1', 'a', PURPOSE_DEF); eq('новий рахунок: суми — лише за тієї самої суми, інакше відсотки', [invPtsFrom(pr, 950).m, invPtsFrom(pr, 1900)], ['sum', { m: 'pct', l: [{ pt: 'p1', v: '26,32' }, { pt: 'p2', v: '' }] }]);
       S.data = keep; }
+    if(typeof bxFeeParts === 'function'){ const keep = S.data; // build 482: комісія за платіж → точка накладної (вигадані дані)
+      const iv = (no, sup, sum, pt) => ({ id: 'i' + no, supplierId: sup, fopId: 'a', date: '2026-12-01', no, kind: 'видатк.накл.', tk: 't', pointId: pt, sumIn: sum, sumOut: 0, payable: true }), d = (id, s, t, day) => ({ id, d: day || '2026-12-10', s, t, bank: 'П' });
+      const y = (c, s) => d(c, 5, `${c}Y 14:22 Комiсiя за виконання платежiв в нацiональнiй валютi у сумi ${s} грн вiд 10.12.2026`), z = (c, v, s, day) => d(c + 'z', v, `${c}Z 14:22 Ком i с i я 3% за виконання платежу за рахунок кредитного лiмiту, вiд суми <${s} грн.>, без ПДВ`, day);
+      S.data = Object.assign(emptyData(), { fops: [{ id: 'a', short: 'ФА', tax: '2' }], points: [{ id: 'p1', name: 'П1', ownerFopId: 'a' }, { id: 'p2', name: 'П2', ownerFopId: 'a' }], suppliers: [{ id: 's1', name: 'Дім', code: '11111111' }, { id: 's2', name: 'Щит', code: '22222222' }],
+        invoices: [iv('1001', 's1', 1000, 'p2'), iv('1002', 's1', 600, 'p1'), iv('1003', 's1', 200, 'p2'), iv('2001', 's2', 400, 'p1')],
+        bankDb: { a: [d('x1', 1000, '1 14:22 Оплата згідно накладної № 1001 від 01.12.2026, на суму 1 000,00 грн Дім 11111111'), y('AAAA1', '1000.00'), z('AAAA1', 18, '600.00'), d('x2', 800, '2 14:22 Оплата згідно накладних № 1002, № 1003 від 01.12.2026 Дім 11111111'), z('BBBB2', 24, '800.00'), z('CCCC3', 12, '400.00', '2026-12-11'), z('DDDD4', 9, '300.00', '2026-12-12')] } });
+      const f = {}; bxEval('a', '2026-12').forEach(o => { if(/Ком/.test(o.d.t)) f[o.d.id] = [o.parts.map(x => x.pt + ':' + x.sum).join(), o.fee.replace(/\s/g, ' ')]; });
+      eq('комісія 3% і 5 грн — на точку накладної; частина кредитом — за парною; кілька накладних — пропорційно; без платежу — за сумою; не знайдено — за виручкою', f, { AAAA1: ['p2:5', 'за платіж 1 000,00 · Дім № 1001'], AAAA1z: ['p2:18', '3% від 600,00 · Дім № 1001'], BBBB2z: ['p1:18,p2:6', '3% від 800,00 · Дім № 1002, 1003'], CCCC3z: ['p1:12', '3% від 400,00 · Щит № 2001'], DDDD4z: ['p1:4.5,p2:4.5', '3% від 300,00'] });
+      S.data = keep; }
     if(typeof tdCollect === 'function'){ const keep = S.data, kL = EVB.L, sv = window.save; window.save = () => {}; // помічник зі списком справ
       const inv = (id, date, sumIn, sumOut) => ({ id, supplierId: 's1', fopId: 'a', date, planDate: date, no: id, kind: 'накладна', sumIn, sumOut, payable: true });
       S.data = Object.assign(emptyData(), { fops: [{ id: 'a', short: 'ФА', tax: '2' }], suppliers: [{ id: 's1', name: 'Дім' }], invoices: [inv('i1', '2026-12-01', 100, 0), inv('i2', '2026-12-01', 0, 30)],
