@@ -28,7 +28,7 @@ const { chromium } = require('playwright'); const path = require('path'), fs = r
  const [head, ...docs] = t.trimEnd().split('\r\n\r\n').map(x => x.split('\r\n')); const D = docs.map(x => Object.fromEntries(x.map(l => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)])));
  const I = await p.evaluate(() => IB); eq([head, D.length], [['Content-Type=doc/ua_payment'], 2], 'заголовок і два документи');
  eq([D[0].DATE_DOC, D[0].NUM_DOC.slice(0, 6), D[0].AMOUNT, D[0].CLN_OKPO, D[0].CLN_ACCOUNT, D[0].RCPT_NAME, D[0].RCPT_OKPO, D[0].RCPT_ACCOUNT, D[0].BP_ADD_INFO], ['28.12.2026', '281403', '1234.50', '1234567899', I.me, 'ТОВ "Ґанок’Є"', '31316718', I.s, ''], 'звичайний платіж'); eq(/№ 101/.test(D[0].PAYMENT_DETAILS), true, 'призначення з номером накладної');
- eq([D[1].NUM_DOC - D[0].NUM_DOC, D[1].AMOUNT, D[1].PAYMENT_DETAILS, D[1].BP_ADD_INFO], [1, '455.66', '', '1234567899;Сплата 30 11011000;;;; Військовий збір'], 'бюджет: текст у BP_ADD_INFO');
+ eq([D[1].NUM_DOC - D[0].NUM_DOC, D[1].AMOUNT, D[1].PAYMENT_DETAILS, D[1].BP_TAXCODE, D[0].BP_TAXCODE, D[1].BP_ADD_INFO], [1, '455.66', '', '101', '', '1234567899;Сплата 30 11011000;;;; Військовий збір'], 'бюджет: код виду сплати 101, текст у BP_ADD_INFO');
  eq(await p.evaluate(() => S.data.suppliers[0].name.length > 40), true, 'повна назва в картці не змінилась');
  await p.click('#dCancel'); eq(await p.locator('tr.pp-sent').count(), 2, 'рядки позначено'); eq(await p.evaluate(() => S._ppRes['a|Р'].sum), 1690.16, 'резерв Райффайзену');
  if(shots) await p.screenshot({ path: path.join(shots, 'raif-after.png'), fullPage: true });
@@ -39,6 +39,9 @@ const { chromium } = require('playwright'); const path = require('path'), fs = r
  eq(await p.evaluate(() => [...document.querySelectorAll('.pp-act')].every(t => t.lastElementChild.getBoundingClientRect().right <= t.getBoundingClientRect().right + 1)), true, 'кнопки не виходять за колонку');
  if(shots) await p.locator('table.pp-t').first().screenshot({ path: path.join(shots, 'raif-colors.png') });
  await p.evaluate(() => { const x = payables().find(q => /Без IBAN/.test(q.name)); delete bankPays()[bankPayId(x)]; render(); });
- await open('Ґанок'); eq(/уже записано у файл/.test(await p.textContent('#dlg')), true, 'повторно — попередження'); await p.click('#rfUnres'); eq(await p.locator('tr.pp-sent').count(), 1, '«Зняти з резерву»');
+ await open('Ґанок'); eq(/уже записано у файл/.test(await p.textContent('#dlg')), true, 'повторно — попередження'); eq(await p.locator('#rfTaxL').isVisible(), false, 'звичайний платіж — без коду виду сплати'); await p.click('#rfUnres'); eq(await p.locator('tr.pp-sent').count(), 1, '«Зняти з резерву»');
+ await open('Податок');
+ eq([await p.locator('#rfTaxL').isVisible(), await p.inputValue('#rfTax')], [true, '101'], 'податок — поле з кодом 101'); if(shots) await p.screenshot({ path: path.join(shots, 'raif-tax.png') });
+ await p.fill('#rfTax', ''); await p.click('#rfGo'); eq(/код виду сплати/.test(await p.textContent('#rfMsg')), true, 'без коду файл не створюється');
  await b.close(); console.log(bad ? 'ПОМИЛОК: ' + bad : 'усе гаразд'); process.exit(bad ? 1 : 0);
 })();
