@@ -32,6 +32,13 @@ const { chromium } = require('playwright'); const path = require('path'), fs = r
  eq(await p.evaluate(() => S.data.suppliers[0].name.length > 40), true, 'повна назва в картці не змінилась');
  await p.click('#dCancel'); eq(await p.locator('tr.pp-sent').count(), 2, 'рядки позначено'); eq(await p.evaluate(() => S._ppRes['a|Р'].sum), 1690.16, 'резерв Райффайзену');
  if(shots) await p.screenshot({ path: path.join(shots, 'raif-after.png'), fullPage: true });
+ await p.evaluate(() => { window.ZV_CLOUD = { ready: true, bank: { pay: () => {}, data: () => ({ st: { a: { bal: { UA643052990000026001234567890: { b: 1 } } } } }) } }; const x = payables().find(q => /Без IBAN/.test(q.name)); bankPays()[bankPayId(x)] = { at: '2026-12-28', no: '1', sum: x.sum }; render(); });
+ const css = (t, s, k) => row(t).locator(s).first().evaluate((e, k) => getComputedStyle(e)[k], k);
+ eq([await css('Ґанок', '[data-rf]', 'backgroundColor'), await css('Ґанок', 'td', 'backgroundColor')], ['rgb(224, 176, 0)', 'rgb(253, 245, 211)'], '«✓ Райф» і рядок — жовті');
+ eq([await css('Ґанок', '[data-p24]', 'borderTopColor'), await css('Без IBAN', '[data-p24]', 'backgroundColor'), await css('Без IBAN', 'td', 'backgroundColor')], ['rgb(46, 125, 50)', 'rgb(46, 125, 50)', 'rgb(230, 244, 232)'], '«Приват24»: зелена межа, створений — зелений');
+ eq(await p.evaluate(() => [...document.querySelectorAll('.pp-act')].every(t => t.lastElementChild.getBoundingClientRect().right <= t.getBoundingClientRect().right + 1)), true, 'кнопки не виходять за колонку');
+ if(shots) await p.locator('table.pp-t').first().screenshot({ path: path.join(shots, 'raif-colors.png') });
+ await p.evaluate(() => { const x = payables().find(q => /Без IBAN/.test(q.name)); delete bankPays()[bankPayId(x)]; render(); });
  await open('Ґанок'); eq(/уже записано у файл/.test(await p.textContent('#dlg')), true, 'повторно — попередження'); await p.click('#rfUnres'); eq(await p.locator('tr.pp-sent').count(), 1, '«Зняти з резерву»');
  await b.close(); console.log(bad ? 'ПОМИЛОК: ' + bad : 'усе гаразд'); process.exit(bad ? 1 : 0);
 })();
