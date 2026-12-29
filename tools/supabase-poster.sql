@@ -84,7 +84,7 @@ language plpgsql security definer set search_path = '' as $$
 declare me uuid := auth.uid(); tok text; n int; i bigint; rid bigint; prm jsonb; k text := nullif(trim(coalesce(p_token, '')), ''); a text := coalesce(p_acc, '');
 begin
   if not public.zv_can(p_owner::text, 'zv') then raise exception 'no access'; end if;
-  if p_method not in ('access.getSpots', 'access.getEmployees', 'menu.getProducts', 'dash.getTransactions',
+  if p_method not in ('access.getSpots', 'access.getEmployees', 'menu.getProducts', 'dash.getTransactions', 'dash.getWaitersSales',
                       'finance.getCashShifts', 'storage.getStorages', 'storage.getWastes',
                       'finance.getTransactions', 'finance.getCategories',
                       'menu.getCategories', 'storage.getSupplies', 'storage.getSupply', 'storage.getStorageLeftovers') then
