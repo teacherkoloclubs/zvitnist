@@ -7,6 +7,7 @@ psql(`do $$ begin create role anon; exception when others then null; end $$; do 
 create schema auth; create table auth.users(id uuid primary key); create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('t.uid', true), '')::uuid $$; grant usage on schema auth to authenticated;
 create schema net; create table net._http_response(id bigint, status_code int, content text, timed_out bool, error_msg text); create table net.q(id bigserial, url text, body jsonb);
 create function net.http_post(url text, body jsonb, headers jsonb, timeout_milliseconds int) returns bigint language sql as $$ insert into net.q(url, body) values (url, body) returning id $$;
+create schema extensions; create type extensions.http_header as (field varchar, value varchar); create type extensions.http_request as (method text, uri varchar, headers extensions.http_header[], content_type varchar, content varchar); create type extensions.http_response as (status int, content_type varchar, headers extensions.http_header[], content varchar);
 create schema cron; create table cron.job(jobname text); create function cron.schedule(a text, b text, c text) returns bigint language sql as $$ delete from cron.job where jobname = a; insert into cron.job values (a); select 1::bigint $$;
 create table public.zv_data(owner uuid, app text, key text, body text); insert into auth.users values ('${U}'); insert into public.zv_data values ('${U}', 'zv', 'x', '{}');`);
 const SQL = fs.readFileSync(path.join(__dirname, 'supabase-telegram.sql'), 'utf8').replace(/^create extension.*$/mg, ''); psql(SQL); psql(SQL); // повторний запуск безпечний
@@ -18,7 +19,7 @@ let s = text(0); console.log(s + '\n'); ok('гроші лише на цей ра
 ok('справи на місці: прострочене й завтра', /Прострочено:\n• Оплати за планом: 1 на 5,00 грн \(до /.test(s) && /Завтра:\n• Звіт/.test(s) && s.indexOf('Гроші:') < s.indexOf('Прострочено:'), s); ok('наступного ранку — текст наступного дня', text(1).includes(M(D[2])), text(1));
 put([{ t: 'x'.repeat(1400), d: D[1], k: 'm' }]); s = text(0); ok('довгий текст грошей не обрізано до 200', s.includes('x'.repeat(1400)), s.length); ok('без справ — «Термінових справ немає»', s.includes('Термінових справ немає.'), s);
 put([{ t: 'Звіт', d: D[1] }]); s = text(0); ok('без грошей — як раніше', !s.includes('Гроші') && /Сьогодні:\n• Звіт/.test(s), s);
-ok('стан: версія 2', JSON.parse(psql(`${me} set role authenticated; select public.zv_tg_state();`).split('\n').pop()).v === 2);
+ok('стан: версія 3', JSON.parse(psql(`${me} set role authenticated; select public.zv_tg_state();`).split('\n').pop()).v === 3);
 put([{ t: M(D[1]), d: D[1], k: 'm' }]); psql(`update public.zv_tg set send_at = ((now() at time zone 'Europe/Kyiv')::time - interval '1 minute')::time; select public.zv_tg_tick();`);
 ok('розклад надіслав повідомлення з грошима', psql(`select body ->> 'text' from net.q order by id desc limit 1`).includes('не вистачає 50,00 грн'));
 console.log(bad ? 'ПОМИЛОК: ' + bad : 'УСЕ ДОБРЕ'); process.exit(bad ? 1 : 0);
