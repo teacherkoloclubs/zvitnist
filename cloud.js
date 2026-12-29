@@ -1475,14 +1475,14 @@ async function autoTodo(){ if(APP !== 'z9119' || !C.ready || typeof todo9Out !==
   const { error } = await sb.from(TABLE).upsert([{ owner: own, app: OUT_APP, key: 'Справи/9119', body, hash: h, ts: Date.now(), dev: email }], { onConflict: 'owner,app,key' });
   if(error) throw error; meta.todoSig = h; saveMeta(); }
 C.todo9 = () => meta.todo9 || null;
-/* build 435: ранковий підсумок помічника в Telegram (tools/supabase-telegram.sql). «Звітність» власника віддає серверу tdDigest() — назви й дати справ без сум;
+/* build 435: ранковий підсумок помічника в Telegram (tools/supabase-telegram.sql). «Звітність» власника віддає серверу tdDigest() — назви й дати справ і суми «Гроші» за ФОП;
    надсилає повідомлення сервер за розкладом. Токен бота в браузер не повертається. Список передається, коли змінився, і щогодини, щоб у повідомленні стояв свіжий час даних. */
 const tg = { st: null, sig: '', at: 0, busy: false };
 const tgErr = r => { if(r && r.nosql) throw new Error('спочатку виконайте SQL у Supabase'); return r; };
 async function tgSync(force){ if(APP !== 'zv' || !C.ready || !isOwner() || panOnly || tokMode() || typeof tdDigest !== 'function' || tg.busy) return false;
   tg.busy = true; try {
     if(!tg.st || force) tg.st = await npRpc('zv_tg_state'); if(!tg.st.key) return false;
-    const L = tdDigest(); if(!L) return false; const sig = hash(JSON.stringify(L)); if(!force && sig === tg.sig && Date.now() - tg.at < 3600e3) return false;
+    let L = tdDigest(); if(!L) return false; if(!(tg.st.v >= 2)) L = L.filter(x => !x.k); /* SQL версії 1 показав би рядки «Гроші» як справи */ const sig = hash(JSON.stringify(L)); if(!force && sig === tg.sig && Date.now() - tg.at < 3600e3) return false;
     await npRpc('zv_tg_put', { p_items: L }); tg.sig = sig; tg.at = Date.now(); return true; } finally { tg.busy = false; } }
 C.tg = {
   state: async () => (tg.st = await npRpc('zv_tg_state')),
@@ -1491,6 +1491,7 @@ C.tg = {
   set: async (at, wd, on) => tgErr(await npRpc('zv_tg_set', { p_at: at, p_wd: !!wd, p_on: !!on })),
   test: async () => { await tgSync(true); return tgErr(await npRpc('zv_tg_test')); },
   copySql: () => copySqlFile('tools/supabase-telegram.sql', /zv_tg_tick/),
+  old: () => !!(tg.st && tg.st.key && tg.st.chat && !(tg.st.v >= 2)), /* бота підключено, але SQL ще без «Гроші» */
   sqlUrl: () => { const ref = (String(CONF.url || '').match(/^https:\/\/([a-z0-9]+)\.supabase\.co/) || [])[1]; return 'https://supabase.com/dashboard' + (ref ? `/project/${ref}/sql/new` : ''); },
 };
 /* build 338: «Звітність» → «Журнал змін» показує і журнал програми 9119 (зміни працівника інтернет-магазину тощо).
