@@ -781,7 +781,7 @@ async function recoverFiles(force){
 /* перевірка змін з інших пристроїв */
 async function poll(){ if(!C.ready || st.busy || S.paused || document.visibilityState !== 'visible') return;
   if((Number(S.data._ts) || 0) > (Number(S.data._savedTs) || 0)) return schedulePush(200);
-  try { await pull(); st.offline = false; if(panOnly){ mark(); if(typeof kegOkLoad === 'function') kegOkLoad(); if(typeof kegFeed === 'function') kegFeed(); return; } await checkInbox(); await planSync(); await planCheck(); await checkDec(); await npCheck(); await nvCheck(); await bankCheck(); await nvSync(); await prroCheck(); await promCheck(); await rzCheck(); await epCheck(); await brCheck(); await fdCheck(); await trCheck(); await rfCheck(); await psCheck(); await chatCheck(); await cbCheck(); await cbrCheck(); await mkCheck(); autoTodo().catch(e => console.warn('todo9', e)); tgSync().catch(e => console.warn('telegram', e)); if(APP === 'zv' && isOwner() && typeof kegSync === 'function') kegSync(); if(APP === 'zv' && isOwner() && typeof kegFeed === 'function') kegFeed(); } catch(e){ if(isNet(e)) st.offline = true; else if(tokMode() && /bad link/i.test(String(e && e.message || ''))){ C.ready = false; return bootPan(); } } mark(); if(!st.offline) fetchUsage().catch(() => {}); }
+  try { await pull(); st.offline = false; if(panOnly){ mark(); if(typeof kegOkLoad === 'function') kegOkLoad(); if(typeof kegFeed === 'function') kegFeed(); return; } await checkInbox(); await planSync(); await planCheck(); await checkDec(); await npCheck(); await nvCheck(); await bankCheck(); await nvSync(); await prroCheck(); await promCheck(); await rzCheck(); await epCheck(); await brCheck(); await fdCheck(); await trCheck(); await rfCheck(); await psCheck(); await chatCheck(); await cbCheck(); await cbrCheck(); await mkCheck(); autoTodo().catch(e => console.warn('todo9', e)); tgTake().catch(e => console.warn('telegram', e)).then(() => tgSync()).catch(e => console.warn('telegram', e)); if(APP === 'zv' && isOwner() && typeof kegSync === 'function') kegSync(); if(APP === 'zv' && isOwner() && typeof kegFeed === 'function') kegFeed(); } catch(e){ if(isNet(e)) st.offline = true; else if(tokMode() && /bad link/i.test(String(e && e.message || ''))){ C.ready = false; return bootPan(); } } mark(); if(!st.offline) fetchUsage().catch(() => {}); }
 
 /* ---------- «Є нова версія» (build 342) ----------
    tools/build.py записує в сторінку її версію (APPC.ver — хеш вмісту, APPC.verT — час збірки) і кладе поруч version.json з версіями всіх програм.
@@ -1476,22 +1476,30 @@ async function autoTodo(){ if(APP !== 'z9119' || !C.ready || typeof todo9Out !==
   if(error) throw error; meta.todoSig = h; saveMeta(); }
 C.todo9 = () => meta.todo9 || null;
 /* build 435: ранковий підсумок помічника в Telegram (tools/supabase-telegram.sql). «Звітність» власника віддає серверу tdDigest() — назви й дати справ і суми «Гроші» за ФОП;
-   надсилає повідомлення сервер за розкладом. Токен бота в браузер не повертається. Список передається, коли змінився, і щогодини, щоб у повідомленні стояв свіжий час даних. */
-const tg = { st: null, sig: '', at: 0, busy: false };
+   надсилає повідомлення сервер за розкладом. build 492 (SQL версії 3): натиснуті в Telegram кнопки забирає tgTake() і записує в дані tgApply() (68-todo.js). Токен бота в браузер не повертається. Список передається, коли змінився, і щогодини, щоб у повідомленні стояв свіжий час даних. */
+const tg = { st: null, sig: '', at: 0, busy: false, tk: 0 };
 const tgErr = r => { if(r && r.nosql) throw new Error('спочатку виконайте SQL у Supabase'); return r; };
 async function tgSync(force){ if(APP !== 'zv' || !C.ready || !isOwner() || panOnly || tokMode() || typeof tdDigest !== 'function' || tg.busy) return false;
   tg.busy = true; try {
     if(!tg.st || force) tg.st = await npRpc('zv_tg_state'); if(!tg.st.key) return false;
-    let L = tdDigest(); if(!L) return false; if(!(tg.st.v >= 2)) L = L.filter(x => !x.k); /* SQL версії 1 показав би рядки «Гроші» як справи */ const sig = hash(JSON.stringify(L)); if(!force && sig === tg.sig && Date.now() - tg.at < 3600e3) return false;
+    let L = tdDigest(); if(!L) return false; if(!(tg.st.v >= 3)) L = L.filter(x => !x.k || (x.k === 'm' && tg.st.v >= 2)).map(x => { if(!x.j) return x; const y = Object.assign({}, x); delete y.j; return y; }); /* SQL версії 1 показав би рядки «Гроші» як справи, версії 2 — рядки з кнопками; назв отримувачів старому SQL не даємо */ const sig = hash(JSON.stringify(L)); if(!force && sig === tg.sig && Date.now() - tg.at < 3600e3) return false;
     await npRpc('zv_tg_put', { p_items: L }); tg.sig = sig; tg.at = Date.now(); return true; } finally { tg.busy = false; } }
+/* натиснуті кнопки: раз на хвилину, лише власник; поки відкрите вікно редагування — чекаємо. Підтвердження — після save(); не дійшло — сервер видасть рядки ще раз, повторно вони нічого не змінять */
+async function tgTake(){ if(APP !== 'zv' || !C.ready || !isOwner() || panOnly || tokMode() || typeof tgApply !== 'function' || !tg.st || !tg.st.key || !(tg.st.v >= 3) || dialogOpen() || Date.now() - tg.tk < 55e3) return 0;
+  tg.tk = Date.now(); const r = await npRpc('zv_tg_take'), L = Array.isArray(r.rows) ? r.rows : []; if(!L.length) return 0;
+  const msg = tgApply(L); save(); schedulePush(300); safeRender(); if(msg && typeof tdAddHint === 'function') try { tdAddHint(); } catch(e){}
+  await npRpc('zv_tg_ok', { p_ids: L.map(x => x.id) }); tg.sig = ''; return L.length; }
 C.tg = {
   state: async () => (tg.st = await npRpc('zv_tg_state')),
   key: async k => { const r = tgErr(await npRpc('zv_tg_key', { p_token: k || '' })); tg.st = null; tg.sig = ''; return r; },
   link: async () => { await tgSync(true); return tgErr(await npRpc('zv_tg_link')); },
-  set: async (at, wd, on) => tgErr(await npRpc('zv_tg_set', { p_at: at, p_wd: !!wd, p_on: !!on })),
+  set: async (at, wd, on, eve, eon) => tgErr(await npRpc('zv_tg_set', Object.assign({ p_at: at, p_wd: !!wd, p_on: !!on }, eve ? { p_eve: eve, p_eon: !!eon } : null))),
+  resync: () => tgSync(true),
+  take: () => { tg.tk = 0; return tgTake(); },
+  eve: async () => { await tgSync(true); return tgErr(await npRpc('zv_tg_eve_test')); },
   test: async () => { await tgSync(true); return tgErr(await npRpc('zv_tg_test')); },
   copySql: () => copySqlFile('tools/supabase-telegram.sql', /zv_tg_tick/),
-  old: () => !!(tg.st && tg.st.key && tg.st.chat && !(tg.st.v >= 2)), /* бота підключено, але SQL ще без «Гроші» */
+  old: () => !!(tg.st && tg.st.key && tg.st.chat && !(tg.st.v >= 3)), /* бота підключено, але SQL ще без кнопок і вечірнього звіту */
   sqlUrl: () => { const ref = (String(CONF.url || '').match(/^https:\/\/([a-z0-9]+)\.supabase\.co/) || [])[1]; return 'https://supabase.com/dashboard' + (ref ? `/project/${ref}/sql/new` : ''); },
 };
 /* build 338: «Звітність» → «Журнал змін» показує і журнал програми 9119 (зміни працівника інтернет-магазину тощо).

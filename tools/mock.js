@@ -92,8 +92,9 @@ http.createServer(async (req, res) => {
         TG.log.push([fn, j]); if(![...rows.values()].some(r => r.owner === id && r.app === 'zv')) return send(res, 400, { message: 'Підсумок у Telegram налаштовує лише власник даних' });
         if(fn === 'zv_tg_key'){ if(!j.p_token) TG.v = null; else if(!/^\d{5,15}:[\w-]{30,60}$/.test(j.p_token)) return send(res, 400, { message: 'Це не схоже на токен бота.' }); else TG.v = { bot: 'test_bot', code: 'abc123', at: '08:30', wd: false, on: true }; }
         if(fn === 'zv_tg_link' && TG.v){ TG.tries = (TG.tries || 0) + 1; if(TG.tries > 1) Object.assign(TG.v, { chat: true, who: 'Тест', code: null, err: null }); else TG.v.err = 'Бот ще не отримав команду Start'; }
-        if(fn === 'zv_tg_set') Object.assign(TG.v, { at: j.p_at, wd: j.p_wd, on: j.p_on }); if(fn === 'zv_tg_test') TG.v.ok_at = '2026-12-22T19:00';
-        if(fn === 'zv_tg_state') return send(res, 200, Object.assign({ v: TG.ver || 2, key: !!TG.v, at: '08:30', wd: false, on: true, chat: false, pending: false, cron: true }, TG.v || {}));
+        if(fn === 'zv_tg_set') Object.assign(TG.v, Object.assign({ at: j.p_at, wd: j.p_wd, on: j.p_on }, j.p_eve ? { eve_at: j.p_eve, eve_on: j.p_eon } : null)); if(fn === 'zv_tg_test') TG.v.ok_at = '2026-12-22T19:00';
+        if(fn === 'zv_tg_state') return send(res, 200, Object.assign({ v: TG.ver || 3, eve_at: '21:30', eve_on: true, key: !!TG.v, at: '08:30', wd: false, on: true, chat: false, pending: false, cron: true }, TG.v || {}));
+        if(fn === 'zv_tg_take'){ let L = []; try { L = JSON.parse(require('fs').readFileSync('/tmp/mock-tg-acts.json', 'utf8')); require('fs').unlinkSync('/tmp/mock-tg-acts.json'); } catch(e){} require('fs').writeFileSync('/tmp/mock-tg.json', JSON.stringify(TG.log)); return send(res, 200, { rows: L }); } // натиснуті кнопки (build 492) — з файлу
         require('fs').writeFileSync('/tmp/mock-tg.json', JSON.stringify(TG.log)); return send(res, 200, { ok: true }); }
       if(fn.startsWith('zv_po_')){ // Poster через сервер (tools/supabase-poster.sql, build 297): PO.nosql — SQL ще не запущено; PO.fake[method] — відповідь Poster
         if(PO.nosql) return send(res, 404, { code: 'PGRST202', message: 'Could not find the function public.' + fn });
