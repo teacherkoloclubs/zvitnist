@@ -1,9 +1,10 @@
 -- Ранковий підсумок помічника «Звітності» у Telegram.
 -- Вставте весь текст у Supabase → SQL Editor → New query і натисніть Run. Повторний запуск безпечний.
 --
--- Як працює: «Звітність» (лише у власника) передає серверу короткий список справ на найближчі 7 днів: назва і дата, без сум,
--- постачальників і покупців (функція zv_tg_put). Розклад pg_cron кожні 5 хвилин перевіряє, чи настав вибраний час за Києвом,
--- складає повідомлення (прострочене, сьогодні, завтра + кількості термінових справ 9119) і надсилає його в Telegram через pg_net.
+-- Як працює: «Звітність» (лише у власника) передає серверу короткий список справ на найближчі 7 днів: назва і дата, без
+-- постачальників і покупців, і готовий текст «Гроші» на кожен ранок: доступно на рахунках, до оплати, нестача за ФОП
+-- (функція zv_tg_put). Розклад pg_cron кожні 5 хвилин перевіряє, чи настав вибраний час за Києвом,
+-- складає повідомлення (гроші, прострочене, сьогодні, завтра + кількості термінових справ 9119) і надсилає його в Telegram через pg_net.
 -- Програма при цьому може бути закрита.
 -- Токен бота лежить у таблиці zv_tg без жодних прав для сайту: прочитати його через сайт не можна, записати може лише власник даних.
 -- Бот пише лише в той чат, з якого прийшла команда /start з одноразовим кодом із програми.
@@ -52,17 +53,19 @@ end $$;
 -- текст підсумку на день p_day
 create or replace function public.zv_tg_text_(p_owner uuid, p_day date) returns text
 language plpgsql stable security definer set search_path = '' as $$
-declare v public.zv_tg; z9 jsonb; s text; out text; n int := 0; at timestamp;
+declare v public.zv_tg; z9 jsonb; s text; hdr text; out text := ''; n int := 0; at timestamp;
   dn text[] := array['понеділок','вівторок','середу','четвер','п’ятницю','суботу','неділю'];
 begin
   select * into v from public.zv_tg z where z.owner = p_owner;
-  out := 'Доброго ранку! Справи на ' || dn[extract(isodow from p_day)::int] || ', ' || to_char(p_day, 'DD.MM.YYYY');
+  hdr := 'Доброго ранку! Справи на ' || dn[extract(isodow from p_day)::int] || ', ' || to_char(p_day, 'DD.MM.YYYY');
+  select string_agg(e ->> 't', E'\n') into s from jsonb_array_elements(coalesce(v.items, '[]'::jsonb)) e where e ->> 'k' = 'm' and (e ->> 'd')::date = p_day;
+  if s is not null then hdr := hdr || E'\n\nГроші:\n' || s; end if;
   select string_agg('• ' || (e ->> 't') || ' (до ' || to_char((e ->> 'd')::date, 'DD.MM') || ')', E'\n' order by e ->> 'd'), count(*) into s, n
-    from jsonb_array_elements(coalesce(v.items, '[]'::jsonb)) e where (e ->> 'd')::date < p_day and (e ->> 'd')::date >= p_day - 14 and coalesce((e ->> 'f')::date, p_day) <= p_day;
+    from jsonb_array_elements(coalesce(v.items, '[]'::jsonb)) e where e ->> 'k' is null and (e ->> 'd')::date < p_day and (e ->> 'd')::date >= p_day - 14 and coalesce((e ->> 'f')::date, p_day) <= p_day;
   if n > 0 then out := out || E'\n\nПрострочено:\n' || s; end if;
   for i in 0 .. 1 loop
     select string_agg('• ' || (e ->> 't'), E'\n'), count(*) into s, n
-      from jsonb_array_elements(coalesce(v.items, '[]'::jsonb)) e where (e ->> 'd')::date = p_day + i and coalesce((e ->> 'f')::date, p_day) <= p_day;
+      from jsonb_array_elements(coalesce(v.items, '[]'::jsonb)) e where e ->> 'k' is null and (e ->> 'd')::date = p_day + i and coalesce((e ->> 'f')::date, p_day) <= p_day;
     if n > 0 then out := out || E'\n\n' || (array['Сьогодні:','Завтра:'])[i + 1] || E'\n' || s; end if;
   end loop;
   begin
@@ -71,12 +74,12 @@ begin
       from jsonb_array_elements(case when jsonb_typeof(z9 -> 'items') = 'array' then z9 -> 'items' else '[]'::jsonb end) e where e ->> 'lvl' = '0';
     if n > 0 then out := out || E'\n\nІнтернет-магазин 9119' || case when (z9 ->> 'd')::date < p_day - 1 then ' (дані на ' || to_char((z9 ->> 'd')::date, 'DD.MM') || ')' else '' end || E':\n' || s; end if;
   exception when others then null; end;
-  if position(E'\n' in out) = 0 then out := out || E'\n\nТермінових справ немає.'; end if;
+  if out = '' then out := E'\n\nТермінових справ немає.'; end if;
   at := v.items_at at time zone 'Europe/Kyiv';
   if at is null then out := out || E'\n\nСписок справ ще не передано: відкрийте «Звітність».';
   elsif at < p_day - 7 then out := out || E'\n\nУвага: «Звітність» не відкривали з ' || to_char(at, 'DD.MM') || ', список може бути неповним.';
   else out := out || E'\n\nЗа даними «Звітності» на ' || to_char(at, 'DD.MM HH24:MI') || '.'; end if;
-  return left(out, 4000);
+  return left(hdr || out, 4000);
 end $$;
 
 -- забрати відповідь Telegram на поточний запит
@@ -143,7 +146,7 @@ declare me uuid := public.zv_tg_me_(); v public.zv_tg;
 begin
   perform public.zv_tg_collect_(me);
   select * into v from public.zv_tg z where z.owner = me;
-  return json_build_object('v', 1, 'key', coalesce(v.token, '') <> '', 'bot', v.bot, 'code', v.code, 'chat', v.chat is not null, 'who', v.who,
+  return json_build_object('v', 2, 'key', coalesce(v.token, '') <> '', 'bot', v.bot, 'code', v.code, 'chat', v.chat is not null, 'who', v.who,
     'at', to_char(coalesce(v.send_at, '08:30'::time), 'HH24:MI'), 'wd', coalesce(v.wd, false), 'on', coalesce(v.active, true), 'pending', v.req is not null,
     'ok_at', to_char(v.ok_at at time zone 'Europe/Kyiv', 'YYYY-MM-DD"T"HH24:MI'), 'err', v.err, 'cron', exists (select 1 from cron.job j where j.jobname = 'zv-tg'));
 end $$;
@@ -182,13 +185,13 @@ begin
   return json_build_object('ok', true);
 end $$;
 
--- список справ від програми: [{t назва, d дата, f показувати з дати}]
+-- список справ від програми: [{t назва, d дата, f показувати з дати, k 'm' — текст «Гроші» на ранок дня d}]
 create or replace function public.zv_tg_put(p_items jsonb) returns json
 language plpgsql security definer set search_path = '' as $$
 declare me uuid := public.zv_tg_me_(); a jsonb;
 begin
   if jsonb_typeof(p_items) is distinct from 'array' then raise exception 'bad items'; end if;
-  select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object('t', left(e ->> 't', 200), 'd', (e ->> 'd')::date, 'f', (e ->> 'f')::date))), '[]'::jsonb) into a
+  select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object('t', left(e ->> 't', case when e ->> 'k' = 'm' then 1500 else 200 end), 'd', (e ->> 'd')::date, 'f', (e ->> 'f')::date, 'k', case when e ->> 'k' = 'm' then 'm' end))), '[]'::jsonb) into a
     from (select x.e from jsonb_array_elements(p_items) with ordinality x(e, i) where coalesce(x.e ->> 't', '') <> '' and x.e ->> 'd' is not null order by x.i limit 100) q;
   update public.zv_tg z set items = a, items_at = now() where z.owner = me;
   return json_build_object('ok', found);
