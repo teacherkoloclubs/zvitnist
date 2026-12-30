@@ -1111,7 +1111,7 @@ async function npzLoad(){ if(npzCache && Date.now() - npzCache.t < 60000) return
   const v = { items: {}, at: '', err: '', orders: [] };
   for(const r of data || []){ let B; try { B = JSON.parse(r.body); } catch(e){ continue; }
     if(r.app === NP_APP){ v.items = B.items || {}; v.at = B.at || ''; v.err = B.err || ''; }
-    else (r.key === 'Замовлення/замовлення.json' ? (B.orders || []) : (B.n9orders || [])).forEach(o => { if(o && o.ttn && !o.cancel) v.orders.push({ no: o.no, date: o.date, ttn: String(o.ttn).replace(/\D/g, ''), platform: o.platform || '', payDate: o.payDate || '', sum: (o.items || []).reduce((a, i) => a + (Number(i.qty || i.q || 0) * Number(i.price || i.pr || 0) || Number(i.sum || 0) || 0), 0) }); }); }
+    else (r.key === 'Замовлення/замовлення.json' ? (B.orders || []) : (B.n9orders || [])).forEach(o => { if(o && o.ttn && !o.cancel) v.orders.push({ no: o.no, date: o.date, ttn: String(o.ttn).replace(/\D/g, ''), platform: o.platform || '', payDate: o.payDate || '', rcv: o.rcvDate || '', bg: o.payT === 'bg' ? 1 : 0, n9: r.key === 'Замовлення/замовлення.json' ? 0 : 1, nv: o.npAuto && o.npAuto.nv || null, sum: (o.items || []).reduce((a, i) => a + (Number(i.qty || i.q || 0) * Number(i.price || i.pr || 0) || Number(i.sum || 0) || 0), 0) }); }); }
   npzCache = { t: Date.now(), v }; return v; }
 C.bank = {
   data: () => meta.bank || null,
@@ -1123,7 +1123,7 @@ C.bank = {
     let err = ''; for(let i = 0; i < 30; i++){ await sleep(2500); const p = await npRpc('zv_bank_pull', { p_owner: own }); err = p.err || ''; if(!p.pending) break; }
     const applied = await bankCheck(true); return Object.assign(r, { err, applied }); },
   check: f => bankCheck(f),
-  np: () => npzLoad(),
+  np: f => { if(f) npzCache = null; return npzLoad(); },
   /* build 270: створити платіж у Приват24 (непідписаний; підписує власник у банку). pay = {payer, iban, code, name, sum, purpose, again} */
   pay: async (fop, id, pay, onWait) => { if(!isOwner()) throw new Error('Платіж може створити лише власник даних');
     const r = await npRpc('zv_bank_pay', { p_fop: fop, p_id: id, p_pay: pay }); if(r.nosql) throw new Error('спершу ще раз виконайте SQL банків у Supabase («Банки (API)» → «Скопіювати SQL»)');
