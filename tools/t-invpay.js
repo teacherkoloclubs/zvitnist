@@ -36,5 +36,16 @@ const { chromium } = require('playwright'); const path = require('path'); const 
  await p.evaluate(() => { S.sort.inv = { c: 10, d: 'asc' }; render(); }); eq(await p.evaluate(() => [...document.querySelectorAll('tr[data-inv]')].pop().dataset.inv), 'd1', 'сортування «План»: без дати — в кінці');
  await p.setViewportSize({ width: 1280, height: 800 }); await p.waitForTimeout(300); eq(await p.evaluate(() => [...document.querySelectorAll('.inv-pay')].every(t => t.getBoundingClientRect().right <= t.parentNode.getBoundingClientRect().right + 1)), true, 'вузьке вікно: кнопка в межах колонки'); await p.waitForTimeout(300); if(shots) await p.screenshot({ path: path.join(shots, 'inv-pay-1280.png') });
  await p.evaluate(() => { ZV_CLOUD.isOwner = () => false; render(); }); eq(await p.locator('[data-ipay]').count(), 0, 'не власник — без кнопки');
+ // build 495: нова накладна після створення платежу не скидає позначку
+ const st = () => p.evaluate(() => { const R = invPayRows(), o = {}; Object.keys(R.by).sort().forEach(k => o[k] = [bankPayBk(R.by[k]), R.by[k].sum]); return o; });
+ await p.evaluate(() => { ZV_CLOUD.isOwner = () => true; Object.values(bankPays()).forEach(w => delete w.refs); render(); S.data.invoices.push(Object.assign({}, S.data.invoices.find(i => i.id === 'g2'), { id: 'g4', no: '1700', sumIn: 200 })); render(); });
+ eq(await st(), { g1: ['Р', 1832.72], g2: ['Р', 1832.72], g3: ['Р', 1832.72], g4: ['', 200], i1: ['', 3650.28] }, 'додано накладну: платіж лишився відправленим, нова — окремо (і для старого запису)');
+ eq([await txt('g1'), await txt('g4')], ['✓ Райф', 'Оплатити'], 'кнопки в «Накладних»');
+ eq(await p.evaluate(() => tdPays([], todayS(), [], true).flatMap(r => r.pays || []).filter(x => /Кілька/.test(x.name)).map(x => x.sum)), [200], '«Помічник» нагадує лише про нову');
+ await p.evaluate(() => { S.tab = 'payplan'; render(); }); eq(await p.evaluate(() => S._ppRes['a|Р'].sum), 1832.72, 'резерв не змінився'); if(shots) await p.screenshot({ path: path.join(shots, 'inv-pay-add.png'), fullPage: true });
+ await p.evaluate(() => { const i = S.data.invoices.find(x => x.id === 'g1'); i.paid = true; i.paidDate = '2026-12-30'; render(); });
+ { const s = await st(); eq([s.g1, s.g2, s.g4], [undefined, ['Р', 385.76], ['', 200]], 'частину відмічено «Оплачено» — решта відправлена'); }
+ await p.evaluate(() => { S.data.invoices.find(x => x.id === 'g1').paid = false; S.data.invoices.find(x => x.id === 'g2').sumIn = 501; render(); }); eq((await st()).g1[0], '', 'сума накладної змінилась — позначки немає');
+ await p.evaluate(() => { S.data.invoices.find(x => x.id === 'g2').sumIn = 500; render(); ppMoveApply(invPayRows().by.g1, '2027-01-11', 500); render(); }); eq((await st()).g1[0], '', 'платіж розділено — позначки немає');
  await b.close(); console.log(bad ? 'ПОМИЛОК: ' + bad : 'усе гаразд'); process.exit(bad ? 1 : 0);
 })();
