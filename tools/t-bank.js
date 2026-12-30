@@ -26,6 +26,9 @@ const A = '11111111-1111-1111-1111-111111111111';
  await p.screenshot({ path: '/tmp/wt/cloud-npcod.png' });
  { const t = await p.evaluate(() => { S.data.incOps = incOps().concat({id:'nv1', fopId:'f1', bank:'Н', date:'2026-12-04', sum:300, net:298.5, text:'Переказ коштів по платежам, прийнятим від населення згідно реєстру № 555 від 03.12.2026'}, {id:'nv2', fopId:'f1', bank:'Н', date:'2026-12-05', sum:90, net:89, text:'Переказ коштів по платежам, прийнятим від населення згідно реєстру № 556 від 05.12.2026'}); render();
     const g = d => { const r = document.querySelector('tr[data-npcd="' + d + '"]'); return r ? r.cells[5].innerText.trim() + ' | ' + r.cells[6].innerText.trim() : ''; }; return [g('2026-12-02'), g('2026-12-03'), g('2026-12-05'), !!document.getElementById('npcHow').open]; });
+   /* build 502: число в меню, справи «Помічника», «Перевірено» */
+   const u = await p.evaluate(() => { S.data._ts = (S.data._ts || 0) + 1; const n = () => { npcBadge(); return document.getElementById('npcBadge').textContent; }, D = d => { const v = npcOpen().L.find(x => x.d === d); return { d, got: v.v, exp: 0 }; }, a = n(), td = tdNpc().length; npcMark('f1', D('2026-12-05'), true); S.data._ts = (S.data._ts || 0) + 1; return [a, td, n()]; });
+   console.log(u[0] === '2' && u[1] === 2 && u[2] === '1' ? 'OK' : 'FAIL', 'число НП:', JSON.stringify(u));
    console.log(/^-700/.test(t[0]) && /^✓/.test(t[1]) && /^\+90/.test(t[2]) && t[3] ? 'OK' : 'FAIL', 'звірка НП:', JSON.stringify(t)); }
  await sleep(2500); const st = await (await fetch(BASE + '__body?k=' + encodeURIComponent(A + '|zv|Доходи/доходи.json'))).json(); console.log('cloud incOps:', JSON.stringify((st && st.incOps || []).map(o => o.id)));
  await br.close(); })().catch(e => { console.error('FAIL', e); process.exit(1); });
