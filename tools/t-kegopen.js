@@ -26,4 +26,15 @@ const A = '11111111-1111-1111-1111-111111111111';
  await p.evaluate(async () => { ZV_CLOUD.keg.feed = async () => ({ accs:[], err:'' }); window.saPosAuto = async () => { throw new Error('збій'); }; await posterAutoAll(); }); ok(await nSup() > n, 'збій чеків Poster не зупиняє «Термін КЕГ»');
  /* введення в пошуку не збивається */
  await p.evaluate(() => { kegW().at = kegW().da = '2026-01-01T00:00:00Z'; S.kegTry = 0; }); await p.fill('#panQ', 'Сид'); await p.evaluate(() => kegStale()); ok(await p.evaluate(() => document.activeElement.id) === 'panQ' && await p.inputValue('#panQ') === 'Сид', 'тихе читання не збиває введення');
+ /* build 504: вхід у хмару ще не завершено, сторінка вже з кешу — напряму до Poster не ходимо, помилки немає */
+ const dir = []; p.on('request', r => { if(/joinposter\.com/.test(r.url())) dir.push(r.url().split('?')[0]); });
+ await sleep(1000); await idle(); await p.evaluate(() => { document.activeElement.blur(); S.kegMsg = null; kegW().at = kegW().da = '2026-01-01T00:00:00Z'; S.kegTry = 0; S.kegMiss = false; ZV_CLOUD.ready = false; render(); }); await sleep(1500);
+ ok(!dir.length && await p.evaluate(() => !S.kegMsg && !S.kegTry) && !/Браузер не пускає/.test(await p.locator('main').innerText()), 'до завершення входу прямих запитів і попередження немає');
+ await p.evaluate(() => { ZV_CLOUD.ready = true; render(); }); await p.waitForFunction(() => kegR().at > '2026-06', null, { timeout:60000 }); await idle(); ok(true, 'після входу дані оновилися самі');
+ /* справжнє перезавантаження з відкритим «Терміном КЕГ» */
+ await p.evaluate(() => { kegW().at = kegW().da = '2026-01-01T00:00:00Z'; save(); }); await sleep(3500); await p.reload(); await p.evaluate(() => { S.tab = 'pan'; S.panSec = 'keg'; render(); }); await p.waitForFunction(() => ZV_CLOUD.ready, null, { timeout:60000 }); await p.evaluate(() => { S.tab = 'pan'; S.panSec = 'keg'; render(); });
+ await p.waitForFunction(() => kegR().at > '2026-06', null, { timeout:60000 }); await idle(); ok(!dir.length && !await p.evaluate(() => S.kegMsg && S.kegMsg.bad), 'після перезавантаження сторінки дані оновилися, попередження немає');
+ /* тихе читання не вдалося — старі дані лишаються, без попередження; кнопка помилку показує */
+ await p.evaluate(async () => { ZV_CLOUD.poster.get = async () => { throw new Error('немає зв’язку'); }; kegW().at = kegW().da = '2026-01-01T00:00:00Z'; S.kegTry = 0; S.kegMsg = null; await kegStale(); }); ok(await p.evaluate(() => !S.kegMsg) && await p.locator('[data-keg]').count() > 0, 'невдале тихе читання: список на місці, попередження немає');
+ await p.evaluate(() => kegLoad(true)); ok(/немає зв/.test(await p.locator('#kegMsg').innerText()), 'невдале читання кнопкою помилку показує');
  await br.close(); console.log(bad ? `ПОМИЛОК: ${bad}` : 'усе OK'); process.exit(bad ? 1 : 0); })().catch(e => { console.error(e); process.exit(1); });
