@@ -1,0 +1,35 @@
+// Вкладки розділів: закріплення, перетягування, меню вкладки (build 505 / 9119 build 162)
+// node tools/t-apttabs.js <zvitnist.html | zamovlennia-9119.html> [знімок.png]
+const { chromium } = require('playwright'); const path = require('path');
+(async () => { const b = await chromium.launch({ args: ['--no-proxy-server'] }); const cx = await b.newContext({ viewport: { width: 1300, height: 800 }, deviceScaleFactor: 2, hasTouch: true }); const p = await cx.newPage(); p.setDefaultTimeout(5000);
+  let bad = 0; const ok = (c, m) => { console.log((c ? 'OK  ' : 'FAIL') + ' ' + m); if(!c) bad++; };
+  p.on('pageerror', e => { console.log('PAGEERROR', e.message); bad++; });
+  const url = 'file://' + path.resolve(process.argv[2]); await p.goto(url); await p.waitForTimeout(700);
+  const T = await p.evaluate(() => { const z = APT.cfg.key === 'grafik-apptabs'; const T = z ? ['schedule','timesheet','invoices','payplan','suppliers','expenses'].filter(t => APT.cfg.ok(t)) : ['orders','stock','n9orders','n9stock','products','suppliers','supplies','returns'].filter(t => APT.cfg.ok(t)); return T.slice(0, 5); });
+  ok(T.length === 5, 'розділи: ' + T);
+  await p.evaluate(T => { APT.list = []; APT.cur = ''; T.forEach(t => APT.cfg.go(t)); }, T);
+  const dom = () => p.evaluate(() => [...document.querySelectorAll('#appTabs .apt')].map(e => e.dataset.apt + (e.classList.contains('pin') ? '*' : '')).join());
+  const cur = () => p.evaluate(() => APT.cur), tab = t => p.locator(`#appTabs [data-apt="${t}"]`), eq = async (w, m) => { const d = await dom(); ok(d === w, `${m}: ${d}`); };
+  const drag = async (a, x, keep) => { const r = await tab(a).boundingBox(); await p.mouse.move(r.x + 20, r.y + 12); await p.mouse.down(); await p.mouse.move(r.x + 40, r.y + 12, { steps: 3 }); await p.mouse.move(x, r.y + 12, { steps: 12 }); if(!keep) await p.mouse.up(); await p.waitForTimeout(40); };
+  const [A, B, C, D, E] = T; await eq(T.join(), 'початок'); ok(await cur() === E, 'поточна ' + E);
+  const rb = await tab(C).boundingBox(); await drag(A, rb.x + 40); await eq([B, C, A, D, E].join(), 'перетягнуто праворуч'); ok(await cur() === E, 'перетягування не перемикає вкладку');
+  await drag(A, 0); await eq(T.join(), 'перетягнуто на початок');
+  await drag(D, 0, true); await p.evaluate(() => { aptBar(); render(); }); ok(await p.locator('.apt-drag').count() === 1, 'render під час перетягування не збиває його'); if(process.argv[3]) await p.screenshot({ path: process.argv[3].replace('.png', '-drag.png'), clip: { x: 0, y: 0, width: 1300, height: 220 } });
+  await p.keyboard.press('Escape'); await p.mouse.up(); await eq(T.join(), 'Esc скасовує перетягування');
+  await tab(B).click(); ok(await cur() === B, 'звичайний клік перемикає');
+  await tab(B).locator('.apt-p').click(); await eq([B + '*', A, C, D, E].join(), 'шпилька закріплює');
+  await tab(D).click({ button: 'right' }); if(process.argv[3]) await p.screenshot({ path: process.argv[3], clip: { x: 0, y: 0, width: 1300, height: 260 } });
+  await p.locator('#aptMenu [data-a=pin]').click(); await eq([B + '*', D + '*', A, C, E].join(), 'закріплено з меню'); ok(await tab(D).locator('.apt-x').count() === 0, 'у закріпленої немає ×');
+  await drag(E, 0); await eq([B + '*', D + '*', E, A, C].join(), 'звичайна не стає перед закріпленими'); await drag(B, 1290); await eq([D + '*', B + '*', E, A, C].join(), 'закріплена лишається серед закріплених');
+  await tab(A).click({ button: 'right' }); await p.locator('#aptMenu [data-a=l]').click(); await eq([D + '*', B + '*', A, E, C].join(), 'меню: ліворуч');
+  await tab(A).click({ button: 'right' }); ok(await p.locator('#aptMenu [data-a=l]').isDisabled(), 'ліворуч недоступне на межі групи'); await p.keyboard.press('Escape'); ok(await p.locator('#aptMenu').count() === 0, 'Esc закриває меню');
+  await tab(D).click({ button: 'middle' }); await p.evaluate(t => aptClose(t), D); await eq([D + '*', B + '*', A, E, C].join(), 'закріплена не закривається');
+  await p.reload(); await p.waitForTimeout(700); await eq([D + '*', B + '*', A, E, C].join(), 'після перезавантаження');
+  await p.evaluate(t => APT.cfg.go(t), A); await p.locator('[data-aptall]').click(); await eq([D + '*', B + '*', A].join(), 'Закрити інші лишає закріплені');
+  await tab(D).locator('.apt-p').click(); await eq([B + '*', D, A].join(), 'відкріплено');
+  await p.evaluate(t => { APT.max = 2; APT.cfg.go(t); }, C); await p.evaluate(t => APT.cfg.go(t), E); ok((await dom()).includes(B + '*'), 'ліміт не закриває закріплену: ' + await dom()); await p.evaluate(() => { APT.max = 12; });
+  await p.evaluate(() => { const d = document.querySelector('dialog'); d.showModal(); }); await tab(B).click({ button: 'right' }); ok(await p.locator('#aptMenu').isVisible(), 'меню працює з відкритим вікном'); await p.keyboard.press('Escape'); ok(await p.evaluate(() => aptHasDlg()), 'Esc закрив меню, а не вікно'); await p.evaluate(() => aptDlgs().forEach(d => d.close()));
+  await p.waitForTimeout(200);
+  const r = await tab(B).boundingBox(), cd = await cx.newCDPSession(p), pt = [{ x: r.x + 20, y: r.y + 12 }], c0 = await cur(); await cd.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pt }); await p.waitForTimeout(750); await cd.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await p.waitForTimeout(100);
+  ok(await p.locator('#aptMenu').count() === 1 && await cur() === c0, 'довгий дотик відкриває меню, вкладку не перемикає');
+  await b.close(); console.log(bad ? `ПОМИЛОК: ${bad}` : 'усе OK'); process.exit(bad ? 1 : 0); })().catch(e => { console.log(e); process.exit(1); });
