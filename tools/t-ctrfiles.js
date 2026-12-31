@@ -40,4 +40,12 @@ const A = '11111111-1111-1111-1111-111111111111', shot = process.argv[2];
  if(shot) await p.screenshot({ path: shot.replace('.png', '-add.png') });
  await sleep(5000); await p.reload(); await p.waitForFunction(() => window.ZV_CLOUD && ZV_CLOUD.ready && !document.getElementById('zcOv'), null, { timeout: 30000 }); await sleep(2000);
  eq(await p.evaluate(() => ctrFiles({ id: 'c3' }).map(f => atob(f.data.split(',')[1]))), ['%PDF-n1', '%PDF-n2'], 'після перезавантаження з хмари додані файли на місці');
+ await p.evaluate(() => { S.tab = 'contracts'; S.ctrOpen = new Set(['c2']); S.data.files.find(f => f.id === 'b2').payRefs.push('inv:x'); render(); });
+ const del = id => p.locator(`[data-ctrfx=${id}]`), ids = () => p.evaluate(() => ctrFiles({ id: 'c2' }).map(f => f.id));
+ await del('b1').click(); eq([await del('b1').innerText(), (await ids()).length], ['Точно видалити?', 3], '«Видалити»: перше натискання лише перепитує'); if(shot){ await sleep(500); await p.screenshot({ path: shot.replace('.png', '-del.png') }); }
+ await p.click('.ctr-fh b'); await p.evaluate(() => document.activeElement.blur()); eq(await del('b1').innerText(), 'Видалити', 'клік деінде скасовує');
+ await del('b1').click(); await del('b1').click(); eq(await ids(), ['b2', 'b3'], 'друге натискання видаляє лише цей файл'); eq(await p.evaluate(() => ctrList().length), 3, 'договори на місці');
+ await del('b2').click(); await del('b2').click(); eq([await ids(), await p.evaluate(() => S.data.files.find(f => f.id === 'b2').payRefs)], [['b3'], ['inv:x']], 'файл, прикріплений ще десь, лише відкріплено'); eq(await p.locator('.ctr-fr').count(), 0, 'лишився один файл — перелік згорнувся');
+ await sleep(5000); await p.reload(); await p.waitForFunction(() => window.ZV_CLOUD && ZV_CLOUD.ready && !document.getElementById('zcOv'), null, { timeout: 30000 }); await sleep(2000);
+ eq([await ids(), await p.evaluate(() => ctrFiles({ id: 'c3' }).length)], [['b3'], 2], 'після перезавантаження з хмари видалений файл не повернувся, інші на місці');
  await br.close(); console.log(bad ? 'ПОМИЛОК: ' + bad : 'Усе гаразд'); process.exit(bad ? 1 : 0); })().catch(e => { console.log(e.message); process.exit(1); });
