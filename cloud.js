@@ -435,6 +435,7 @@ function deviceLabel(){ const u = navigator.userAgent; return /iPhone/.test(u) ?
 /* ---------- хмарні резервні копії ---------- */
 async function zipNow(withScans){ if(typeof ensureFiles === 'function') await ensureFiles(); const files = dataToFiles(), enc = new TextEncoder(), ents = [];
   for(const [k, v] of Object.entries(files)){ if(SCAN_RE.test(k)){ if(withScans && v && v.data) ents.push({ name: ZDIR + k, bytes: dataUrlBytes(v.data) }); continue; } ents.push({ name: ZDIR + k, bytes: enc.encode(v) }); }
+  if(withScans && APP === 'z9119') await addScans(cretScans(files[CRET_KEY]), APP, ZDIR.slice(0, -1), ents);
   return makeZip(ents); }
 async function dailyBackup(force){ const today = dayKey(new Date()); if(!force && meta.bkDay === today) return;
   let z, name; if(MAIN){ z = (await zipAllApps(false)).zip; name = `${ALLZIP} ${stamp(new Date())}.zip`; } else { z = await zipNow(false); name = `${ZIPP} ${stamp(new Date())}.zip`; }
@@ -447,11 +448,20 @@ async function listBackups(){ const { data, error } = await sb.storage.from(BUCK
 async function downloadCloudBackup(name){ const { data, error } = await sb.storage.from(BUCKET).download(`${own}/${APP}/backup/${skey(name)}`); if(error) throw error; saveBlob(data, name); }
 async function restoreCloudBackup(name){ const { data, error } = await sb.storage.from(BUCKET).download(`${own}/${APP}/backup/${skey(name)}`); if(error) throw error; await importZip(await data.arrayBuffer(), true); }
 function saveBlob(b, name){ const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
+/* 9119 build 164: скани документів повернень від покупців (n9cret[].files) лежать лише в сховищі й читаються, коли їх відкривають */
+const CRET_KEY = 'Замовлення 9119/замовлення-9119.json', scanPath = (app, n) => `${own}/${app}/scans/${skey(n)}`;
+const cretScans = body => { try { return (JSON.parse(body).n9cret || []).flatMap(r => (r && r.files) || []).filter(f => f && f.file); } catch(e){ return []; } };
+C.scan = {
+  put: async (n, blob, type) => { const { error } = await sb.storage.from(BUCKET).upload(scanPath(APP, n), blob.type === type ? blob : new Blob([blob], { type }), { upsert: true, contentType: type }); if(error) throw error; },
+  get: async n => { const { data, error } = await sb.storage.from(BUCKET).download(scanPath(APP, n)); if(error) throw error; return data; },
+  del: async n => { const { error } = await sb.storage.from(BUCKET).remove([scanPath(APP, n)]); if(error) throw error; } };
+async function addScans(list, app, dir, ents){ let n = 0; for(const m of list){ try { const { data: b } = await sb.storage.from(BUCKET).download(scanPath(app, m.file)); if(b){ ents.push({ name: dir + '/Скани/' + m.file, bytes: new Uint8Array(await b.arrayBuffer()) }); n++; } } catch(e){ console.warn('scan zip', m.file, e); } } return n; }
 /* одна ZIP-копія всіх програм: поточна — з пристрою (зі сканами), інші — з хмари, кожна у своїй папці */
 async function appEntries(a, ents, enc, withScans){ const { data, error } = await sb.from(TABLE).select('key').eq('owner', own).eq('app', a.app); if(error) throw error;
-  const keys = (data || []).map(r => r.key); let n = 0, sc = 0, idx = null;
+  const keys = (data || []).map(r => r.key); let n = 0, sc = 0, idx = null, crS = [];
   for(let i = 0; i < keys.length; i += 4){ const { data: rows, error: e2 } = await sb.from(TABLE).select('key,body').eq('owner', own).eq('app', a.app).in('key', keys.slice(i, i + 4)); if(e2) throw e2;
-    (rows || []).forEach(r => { if(r.body == null) return; ents.push({ name: a.zipDir + '/' + r.key, bytes: enc.encode(r.body) }); n++; if(isScanIdx(r.key)) idx = r.body; }); }
+    (rows || []).forEach(r => { if(r.body == null) return; ents.push({ name: a.zipDir + '/' + r.key, bytes: enc.encode(r.body) }); n++; if(isScanIdx(r.key)) idx = r.body; if(a.app === 'z9119' && r.key === CRET_KEY) crS = cretScans(r.body); }); }
+  if(withScans) sc += await addScans(crS, a.app, a.zipDir, ents);
   if(idx && withScans){ let list = []; try { list = JSON.parse(idx); } catch(e){}
     for(const m of (Array.isArray(list) ? list : [])){ if(!m || !m.file) continue; try { const { data: b } = await sb.storage.from(BUCKET).download(`${own}/${a.app}/scans/${skey(m.file)}`); if(b){ ents.push({ name: a.zipDir + '/Скани/' + m.file, bytes: new Uint8Array(await b.arrayBuffer()) }); sc++; } } catch(e){} } }
   return { files: n, scans: sc }; }
@@ -499,13 +509,14 @@ function zipChip(){ const ss = $('saveState'); if(!ss || !meta) return; let b = 
   checkBkAt(); }
 
 /* ---------- імпорт архіву (перенесення даних і відновлення) ---------- */
+let arcScans = []; // 9119: скани з архіву — після відновлення повертаються у сховище
 async function readArchive(buf){ const raw = await readZip(buf), files = {}; const mine = Object.keys(raw).some(k => k.startsWith(ZDIR)); // у спільній копії всіх програм — лише своя папка
   Object.keys(raw).forEach(k => { if(mine && !k.startsWith(ZDIR)) return; files[k.replace(/^data(-9119)?\//, '')] = raw[k]; });
   // скани, яких немає в архіві (хмарна копія без сканів), беремо з хмари
   const idxRaw = files['Скани/скани.json']; let D;
   if(idxRaw && sb && own){ let idx = []; try { idx = JSON.parse(new TextDecoder().decode(idxRaw)); } catch(e){}
     for(const m of idx){ const p = 'Скани/' + m.file; if(!files[p]){ try { const { data } = await sb.storage.from(BUCKET).download(`${own}/${APP}/scans/${skey(m.file)}`); if(data) files[p] = new Uint8Array(await data.arrayBuffer()); } catch(e){} } } }
-  D = norm(filesToData(p => files[p]));
+  D = norm(filesToData(p => files[p])); arcScans = Object.keys(files).filter(k => APP === 'z9119' && SCAN_RE.test(k)).map(k => [k.slice(k.indexOf('/') + 1), files[k]]);
   return D; }
 function summary(D){ const n = (k) => Array.isArray(D[k]) ? D[k].length : 0;
   return APPC.summary ? APPC.summary(D, n) : [['ФОП', n('fops')], ['працівників', n('employees')], ['документів', n('documents')], ['накладних', n('invoices')], ['платежів', n('payments')], ['сканів', n('files')]].filter(x => x[1]).map(x => x[0] + ' ' + x[1]).join(', '); }
@@ -515,6 +526,7 @@ async function importZip(buf, isRestore){ const D = await readArchive(buf);
   if(isRestore && C.ready){ try { await dailyBackup(true); } catch(e){} }
   try { localStorage.setItem(APPC.prevKey || 'grafik-data-prev', JSON.stringify(S.data, (k, v) => k === 'files' ? undefined : v)); } catch(e){}
   st.allowDel = true; S.data = D; S.data._savedTs = 0; save(); try { if(typeof markStart === 'function') markStart(); } catch(e){}
+  for(const [n, b] of arcScans){ const f = cretScans(JSON.stringify(D)).find(x => x.file === n); if(!f) continue; try { await C.scan.put(n, new Blob([b]), { pdf:'application/pdf', png:'image/png', webp:'image/webp', heic:'image/heic' }[n.split('.').pop()] || 'image/jpeg'); } catch(e){ console.warn('scan restore', n, e); } }
   safeRender(); return D; }
 
 /* ---------- вхід ---------- */
