@@ -1127,12 +1127,13 @@ async function npRegCheck(){ if(APP !== 'zv' || !C.ready || !isOwner() || typeof
   if(n){ save(); schedulePush(300); } safeRender(); return n; }
 let npzCache = null;
 async function npzLoad(){ if(npzCache && Date.now() - npzCache.t < 60000) return npzCache.v;
-  const { data, error } = await sb.from(TABLE).select('app,key,body').eq('owner', own).in('app', ['z9119', NP_APP]).in('key', [NP_KEY, 'Замовлення/замовлення.json', 'Замовлення 9119/замовлення-9119.json']); if(error) throw error;
-  const v = { items: {}, at: '', err: '', orders: [] };
+  const { data, error } = await sb.from(TABLE).select('app,key,body').eq('owner', own).in('app', ['z9119', NP_APP]).in('key', [NP_KEY, 'Замовлення/замовлення.json', 'Замовлення 9119/замовлення-9119.json', 'Покупці/покупці.json']); if(error) throw error;
+  const v = { items: {}, at: '', err: '', orders: [] }; const cc = {}; /* ЄДРПОУ покупця: звірка оплат на ПриватБанк */
   for(const r of data || []){ let B; try { B = JSON.parse(r.body); } catch(e){ continue; }
+    if(r.key === 'Покупці/покупці.json'){ (B.customers || []).forEach(c => { const k = String(c && c.edrpou || '').replace(/\D/g, ''); if(k.length === 8) cc[c.id] = k; }); continue; }
     if(r.app === NP_APP){ v.items = B.items || {}; v.at = B.at || ''; v.err = B.err || ''; }
-    else (r.key === 'Замовлення/замовлення.json' ? (B.orders || []) : (B.n9orders || [])).forEach(o => { if(o && !o.cancel && (o.ttn || r.key !== 'Замовлення/замовлення.json')) v.orders.push({ no: o.no, ext: o.ext || '', date: o.date, ttn: String(o.ttn || '').replace(/\D/g, ''), platform: o.platform || '', payDate: o.payDate || '', rcv: o.rcvDate || '', bg: o.payT === 'bg' ? 1 : 0, n9: r.key === 'Замовлення/замовлення.json' ? 0 : 1, nv: o.npAuto && o.npAuto.nv || null, sum: (o.items || []).reduce((a, i) => a + (Number(i.qty || i.q || 0) * Number(i.price || i.pr || 0) || Number(i.sum || 0) || 0), 0) }); }); }
-  npzCache = { t: Date.now(), v }; return v; }
+    else (r.key === 'Замовлення/замовлення.json' ? (B.orders || []) : (B.n9orders || [])).forEach(o => { if(o && !o.cancel && (o.ttn || r.key !== 'Замовлення/замовлення.json')) v.orders.push({ cid: o.customerId || '', no: o.no, ext: o.ext || '', date: o.date, ttn: String(o.ttn || '').replace(/\D/g, ''), platform: o.platform || '', payDate: o.payDate || '', rcv: o.rcvDate || '', bg: o.payT === 'bg' ? 1 : 0, n9: r.key === 'Замовлення/замовлення.json' ? 0 : 1, nv: o.npAuto && o.npAuto.nv || null, sum: (o.items || []).reduce((a, i) => a + (Number(i.qty || i.q || 0) * Number(i.price || i.pr || 0) || Number(i.sum || 0) || 0), 0) }); }); }
+  v.orders.forEach(o => { if(cc[o.cid]) o.cc = cc[o.cid]; delete o.cid; }); npzCache = { t: Date.now(), v }; return v; }
 C.bank = {
   data: () => meta.bank || null,
   state: async () => npRpc('zv_bank_state', { p_owner: own }),
