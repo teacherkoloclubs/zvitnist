@@ -1,0 +1,41 @@
+// Сервер реєстрів NovaPay (tools/supabase-bank.sql) у справжньому PostgreSQL з імітацією банку. PGT="-h … -p … -U postgres" — локальна тестова база, не Supabase.
+const { execFileSync } = require('child_process'), fs = require('fs'), path = require('path');
+const ARG = (process.env.PGT || '-h /tmp/pg -p 5544 -U postgres').split(' '), DB = 'zvnpreg', U = '11111111-1111-1111-1111-111111111111';
+const psql = (sql, db = DB) => execFileSync('psql', [...ARG, '-d', db, '-v', 'ON_ERROR_STOP=1', '-qAtX', '-f', '-'], { input: sql, encoding: 'utf8', maxBuffer: 1e9 }).trim();
+const ok = (c, t, x = '') => { console.log(c ? 'OK' : 'FAIL', t, x); if(!c) process.exitCode = 1; };
+try { psql(`drop database if exists ${DB}`, 'postgres'); } catch(e){} psql(`create database ${DB}`, 'postgres');
+const X = (a, b) => `<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body><${a}Response xmlns="http://tempuri.org/"><r>${b}</r></${a}Response></s:Body></s:Envelope>`;
+psql(`do $$ begin create role anon; exception when others then null; end $$; do $$ begin create role authenticated; exception when others then null; end $$;
+create schema auth; create table auth.users(id uuid primary key); create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('t.uid', true), '')::uuid $$;
+create schema net; create table net._http_response(id bigint primary key, status_code int, content text, timed_out bool, error_msg text);
+create function net.http_get(url text, headers jsonb, timeout_milliseconds int) returns bigint language sql as 'select 1::bigint';
+create schema cron; create table cron.job(jobname text); create function cron.schedule(a text, b text, c text) returns bigint language sql as 'select 1::bigint';
+create schema extensions; create type extensions.http_header as (field varchar, value varchar);
+create type extensions.http_request as (method varchar, uri varchar, headers extensions.http_header[], content_type varchar, content varchar);
+create type extensions.http_response as (status int, content_type varchar, headers extensions.http_header[], content varchar);
+create function extensions.http_set_curlopt(a varchar, b varchar) returns boolean language sql as 'select true';
+create function extensions.text_to_bytea(a text) returns bytea language sql as $$ select convert_to(a, 'UTF8') $$;
+create table public.fake(act text primary key, body text, status int default 200); create table public.flog(id serial, act text, body text);
+create function extensions.http(q extensions.http_request) returns extensions.http_response language plpgsql as $$ declare a text; f public.fake; begin
+  a := case when q.method = 'GET' then 'FILE' else substring(q.headers[1].value from 'Service/(\\w+)') end; insert into public.flog(act, body) values(a, q.content);
+  select * into f from public.fake where act = a; return row(coalesce(f.status, 500), case when a = 'FILE' then 'text/csv' else 'text/xml' end, null, coalesce(f.body, ''))::extensions.http_response; end $$;
+create table public.zv_data(owner uuid, app text, key text, body text, hash text default '', ts bigint default 0, dev text, updated_at timestamptz default now(), primary key(owner, app, key));
+create function public.zv_can(a text, b text) returns boolean language sql as 'select true';
+insert into auth.users values('${U}'); insert into public.zv_data(owner, app, key, body) values('${U}', 'zv', 'x', '{}');
+insert into public.fake(act, body) values ('GetAccountRest', $x$${X('GetAccountRest', '<result>ok</result><available_balance>10</available_balance>')}$x$), ('GetAccountExtract', $x$${X('GetAccountExtract', '<result>ok</result>')}$x$),
+ ('GetRegister', $x$${X('GetRegister', '<result>ok</result><statement_id>327</statement_id>')}$x$), ('DownloadRegister', $x$${X('DownloadRegister', '<result>ok</result><status>processing</status>')}$x$), ('FILE', 'ТТН;Сума');`);
+const SQL = fs.readFileSync(path.join(__dirname, 'supabase-bank.sql'), 'utf8').replace(/^create extension.*$/mg, ''); psql(SQL); psql(SQL); ok(true, 'SQL виконується двічі');
+psql(`insert into public.zv_bank(owner, fop, bank, token, np) values('${U}', 'f1', 'novapay', '{"login":"a","rt":"x"}', jsonb_build_object('jwt', 'J&1', 'jwt_exp', now() + interval '1 hour', 'accs_at', now(), 'accs', '[{"id":"5","iban":"UA1","cur":"UAH","cl":"8"}]'::jsonb))`);
+const run = () => psql('call public.zv_bank_np_run()'), rows = () => JSON.parse(psql(`select coalesce(json_agg(r order by f), '[]') from public.zv_np_reg r`)), cnt = a => Number(psql(`select count(*) from public.flog where act = '${a}'`));
+run(); let R = rows(); ok(R.length >= 1 && R.every(r => r.st === 'wait' && r.sid === '327'), 'файли замовлено', R.map(r => r.f + ' ' + r.st).join(', '));
+const req = psql(`select body from public.flog where act = 'GetRegister' order by id desc limit 1`); ok(/<Type>1<\/Type><ClientId>8<\/ClientId><From>01\.\d\d\.\d{4}<\/From><Into>\d\d\.\d\d\.\d{4}<\/Into><FileExtension>CSV<\/FileExtension><jwt>J&amp;1<\/jwt>/.test(req), 'запит GetRegister');
+run(); R = rows(); ok(R.every(r => r.st === 'wait' && r.n === 1), 'файл ще не готовий: чекаємо');
+psql(`update public.fake set body = $x$${X('DownloadRegister', '<result>ok</result><status>created</status><url>https://files.novapay.ua/a?x=1&amp;y=2</url><file_name>Реєстр.csv</file_name>')}$x$ where act = 'DownloadRegister'`);
+run(); R = rows(); ok(R.every(r => r.st === 'ok' && Buffer.from(r.body, 'base64').toString() === 'ТТН;Сума'), 'файл забрано');
+const pub = JSON.parse(psql(`select body from public.zv_data where key = 'Банк/Реєстри НП'`)); ok(pub.files.length === R.length && pub.st.f1.ok && !pub.st.f1.err, 'рядок для програми', JSON.stringify(pub.st));
+const g = cnt('GetRegister'); run(); ok(cnt('GetRegister') === g, 'раніше ніж за 3 години не повторюється');
+psql(`update public.zv_np_reg set at = now() - interval '4 hours'; update public.zv_bank set sent_at = null; update public.fake set body = $x$${X('GetRegister', '<result>error</result><error><title>Access Denied</title></error>')}$x$ where act = 'GetRegister'`);
+run(); R = rows(); const z = JSON.parse(psql('select row_to_json(z) from public.zv_bank z')); const E = R.filter(r => r.st === 'err');
+ok(E.length && E.every(r => r.ext === 'XLS' && /Denied/.test(r.err) && r.body), 'помилка реєстру: наступного разу XLS, старий файл лишився'); ok(!z.err && z.ok_at && z.np.jwt, 'виписка й ключ не постраждали');
+ok(psql(`select has_table_privilege('authenticated', 'public.zv_np_reg', 'select')`) === 'f' && psql(`select has_function_privilege('authenticated', 'public.zv_bank_np_reg_(uuid, text, text)', 'execute')`) === 'f', 'доступу із сайту немає');
+psql(`set t.uid = '${U}'; select public.zv_bank_np_key('f1', null, '', null, null)`); ok(rows().length === 0, 'відключення видаляє реєстри');
