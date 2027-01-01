@@ -768,7 +768,7 @@ async function boot(session){
   fetchUsage(true).catch(e => console.warn('usage', e));
   /* нова версія 9119 може рахувати для «Звітності» більше: передати результати й без змін у замовленнях (незмінні не надсилаються) */
   if(APP === 'z9119') setTimeout(() => { if(typeof resultsFile === 'function' && !st.offline) autoResults().catch(e => console.warn('results', e)); }, 6000);
-  checkInbox().catch(e => console.warn('inbox', e)).finally(() => planSync().catch(e => console.warn('plan', e))); planCheck().catch(e => console.warn('plan', e)); checkDec().catch(e => console.warn('dec', e)); npCheck().catch(e => console.warn('np', e)).finally(() => nvCheck().catch(e => console.warn('novapay', e))); bankCheck().catch(e => console.warn('bank', e)).finally(() => nvSync().catch(e => console.warn('novapay', e))); prroCheck().catch(e => console.warn('prro', e)); promCheck().catch(e => console.warn('prom', e)); rzCheck().catch(e => console.warn('rozetka', e)); epCheck().catch(e => console.warn('epicentr', e)); brCheck().catch(e => console.warn('brain', e)); fdCheck().catch(e => console.warn('feed', e)).then(() => rfCheck()).catch(e => console.warn('rzfile', e)).then(() => psCheck()).catch(e => console.warn('promsync', e)); trCheck().catch(e => console.warn('tariff', e)); chatCheck().catch(e => console.warn('chat', e)); cbCheck().then(() => cbrCheck()).catch(e => console.warn('cb', e)); setTimeout(() => mkCheck().catch(e => console.warn('mk', e)), 8000); autoReport().catch(e => console.warn('report', e)); if(S.tab === 'report') safeRender();
+  checkInbox().catch(e => console.warn('inbox', e)).finally(() => planSync().catch(e => console.warn('plan', e))); planCheck().catch(e => console.warn('plan', e)); checkDec().catch(e => console.warn('dec', e)); npCheck().catch(e => console.warn('np', e)).finally(() => nvCheck().catch(e => console.warn('novapay', e))); bankCheck().catch(e => console.warn('bank', e)).then(() => npRegCheck()).catch(e => console.warn('npreg', e)).finally(() => nvSync().catch(e => console.warn('novapay', e))); prroCheck().catch(e => console.warn('prro', e)); promCheck().catch(e => console.warn('prom', e)); rzCheck().catch(e => console.warn('rozetka', e)); epCheck().catch(e => console.warn('epicentr', e)); brCheck().catch(e => console.warn('brain', e)); fdCheck().catch(e => console.warn('feed', e)).then(() => rfCheck()).catch(e => console.warn('rzfile', e)).then(() => psCheck()).catch(e => console.warn('promsync', e)); trCheck().catch(e => console.warn('tariff', e)); chatCheck().catch(e => console.warn('chat', e)); cbCheck().then(() => cbrCheck()).catch(e => console.warn('cb', e)); setTimeout(() => mkCheck().catch(e => console.warn('mk', e)), 8000); autoReport().catch(e => console.warn('report', e)); if(S.tab === 'report') safeRender();
 }
 /* Одноразове відновлення переліку сканів і файлів «Архіву документів» (build 195). До build 194 збереження одразу після відкриття сторінки
    (до того, як файли прочитано з браузера) записувало порожній перелік, і хмара роздавала його всім пристроям; самі файли в сховищі лишалися.
@@ -793,7 +793,7 @@ async function recoverFiles(force){
 /* перевірка змін з інших пристроїв */
 async function poll(){ if(!C.ready || st.busy || S.paused || document.visibilityState !== 'visible') return;
   if((Number(S.data._ts) || 0) > (Number(S.data._savedTs) || 0)) return schedulePush(200);
-  try { await pull(); st.offline = false; if(panOnly){ mark(); if(typeof kegOkLoad === 'function') kegOkLoad(); if(typeof kegFeed === 'function') kegFeed(); return; } await checkInbox(); await planSync(); await planCheck(); await checkDec(); await npCheck(); await nvCheck(); await bankCheck(); await nvSync(); await prroCheck(); await promCheck(); await rzCheck(); await epCheck(); await brCheck(); await fdCheck(); await trCheck(); await rfCheck(); await psCheck(); await chatCheck(); await cbCheck(); await cbrCheck(); await mkCheck(); autoTodo().catch(e => console.warn('todo9', e)); tgTake().catch(e => console.warn('telegram', e)).then(() => tgSync()).catch(e => console.warn('telegram', e)); if(APP === 'zv' && isOwner() && typeof kegSync === 'function') kegSync(); if(APP === 'zv' && isOwner() && typeof kegFeed === 'function') kegFeed(); } catch(e){ if(isNet(e)) st.offline = true; else if(tokMode() && /bad link/i.test(String(e && e.message || ''))){ C.ready = false; return bootPan(); } } mark(); if(!st.offline) fetchUsage().catch(() => {}); }
+  try { await pull(); st.offline = false; if(panOnly){ mark(); if(typeof kegOkLoad === 'function') kegOkLoad(); if(typeof kegFeed === 'function') kegFeed(); return; } await checkInbox(); await planSync(); await planCheck(); await checkDec(); await npCheck(); await nvCheck(); await bankCheck(); await npRegCheck().catch(e => console.warn('npreg', e)); await nvSync(); await prroCheck(); await promCheck(); await rzCheck(); await epCheck(); await brCheck(); await fdCheck(); await trCheck(); await rfCheck(); await psCheck(); await chatCheck(); await cbCheck(); await cbrCheck(); await mkCheck(); autoTodo().catch(e => console.warn('todo9', e)); tgTake().catch(e => console.warn('telegram', e)).then(() => tgSync()).catch(e => console.warn('telegram', e)); if(APP === 'zv' && isOwner() && typeof kegSync === 'function') kegSync(); if(APP === 'zv' && isOwner() && typeof kegFeed === 'function') kegFeed(); } catch(e){ if(isNet(e)) st.offline = true; else if(tokMode() && /bad link/i.test(String(e && e.message || ''))){ C.ready = false; return bootPan(); } } mark(); if(!st.offline) fetchUsage().catch(() => {}); }
 
 /* ---------- «Є нова версія» (build 342) ----------
    tools/build.py записує в сторінку її версію (APPC.ver — хеш вмісту, APPC.verT — час збірки) і кладе поруч version.json з версіями всіх програм.
@@ -1106,34 +1106,42 @@ C.np = {
    Токени в браузер не потрапляють: записує лише RPC zv_bank_key (власник), читає тільки сервер.
    Звірка післяплати НП: C.bank.np() приносить статуси НП (z9119-np 'НП/статуси') і замовлення 9119 з хмари. */
 /* build 264: ще й NovaPay — рядок 'Банк/НоваПей' (tools/supabase-bank.sql, процедура zv_bank_np_run щохвилини, SOAP через розширення http) */
-const BANK_APP = 'zv-bank', BANK_KEYS = ['Банк/Приват', 'Банк/НоваПей'];
+const BANK_APP = 'zv-bank', BANK_KEYS = ['Банк/Приват', 'Банк/НоваПей'], NPREG_KEY = 'Банк/Реєстри НП'; /* build 515: файли реєстрів NovaPay (склад за ТТН) */
 async function bankCheck(force){ if(APP !== 'zv' || !C.ready || !isOwner()) return 0;
   const { data, error } = await sb.from(TABLE).select('key,hash').eq('owner', own).eq('app', BANK_APP).in('key', BANK_KEYS); if(error) throw error;
   const h = (data || []).map(r => r.key + ':' + r.hash).sort().join('|'); if(!h || (h === meta.bankHash && !force)) return 0;
   const { data: rows, error: e2 } = await sb.from(TABLE).select('key,body,hash').eq('owner', own).eq('app', BANK_APP).in('key', BANK_KEYS); if(e2) throw e2;
-  const D = { st: {}, stN: {}, at: '' }; const Bs = [];
+  const D = { st: {}, stN: {}, at: '' }; if(meta.bank && meta.bank.reg) { D.reg = meta.bank.reg; D.regI = meta.bank.regI; } const Bs = [];
   for(const r of rows || []){ let B; try { B = JSON.parse(r.body); } catch(e){ continue; } B.bank = B.bank || (r.key === 'Банк/НоваПей' ? 'novapay' : 'privat'); Bs.push(B);
     if(B.bank === 'novapay') D.stN = B.st || {}; else { D.st = B.st || {}; D.at = B.at || ''; } }
   meta.bank = D; meta.bankHash = h; saveMeta();
   let n = 0; for(const B of Bs){ try { n += typeof bankApply === 'function' ? bankApply(B) : 0; } catch(e){ console.warn('bank', e); } }
   if(n){ schedulePush(300); safeRender(); } return n; }
+/* склад реєстрів: розбираємо, коли змінився файл або з'явилися нові надходження (реєстр міг прийти раніше за виписку) */
+async function npRegCheck(){ if(APP !== 'zv' || !C.ready || !isOwner() || typeof npcRegApply !== 'function') return 0;
+  const { data, error } = await sb.from(TABLE).select('key,hash').eq('owner', own).eq('app', BANK_APP).in('key', [NPREG_KEY]); if(error) throw error;
+  const r = (data || [])[0]; if(!r) return 0; const h = r.hash + '|' + incFops().reduce((a, f) => a + npcIncome(f.id).length, 0); if(h === meta.npRegHash) return 0;
+  const { data: rows, error: e2 } = await sb.from(TABLE).select('key,body,hash').eq('owner', own).eq('app', BANK_APP).in('key', [NPREG_KEY]); if(e2) throw e2;
+  const x = (rows || [])[0]; if(!x) return 0; let B; try { B = JSON.parse(x.body); } catch(e){ return 0; }
+  const n = await npcRegApply(B); meta.bank = Object.assign({}, meta.bank, { reg: B.st || {}, regI: S.npcRegInfo || null }); meta.npRegHash = h; saveMeta();
+  if(n){ save(); schedulePush(300); } safeRender(); return n; }
 let npzCache = null;
 async function npzLoad(){ if(npzCache && Date.now() - npzCache.t < 60000) return npzCache.v;
   const { data, error } = await sb.from(TABLE).select('app,key,body').eq('owner', own).in('app', ['z9119', NP_APP]).in('key', [NP_KEY, 'Замовлення/замовлення.json', 'Замовлення 9119/замовлення-9119.json']); if(error) throw error;
   const v = { items: {}, at: '', err: '', orders: [] };
   for(const r of data || []){ let B; try { B = JSON.parse(r.body); } catch(e){ continue; }
     if(r.app === NP_APP){ v.items = B.items || {}; v.at = B.at || ''; v.err = B.err || ''; }
-    else (r.key === 'Замовлення/замовлення.json' ? (B.orders || []) : (B.n9orders || [])).forEach(o => { if(o && o.ttn && !o.cancel) v.orders.push({ no: o.no, date: o.date, ttn: String(o.ttn).replace(/\D/g, ''), platform: o.platform || '', payDate: o.payDate || '', rcv: o.rcvDate || '', bg: o.payT === 'bg' ? 1 : 0, n9: r.key === 'Замовлення/замовлення.json' ? 0 : 1, nv: o.npAuto && o.npAuto.nv || null, sum: (o.items || []).reduce((a, i) => a + (Number(i.qty || i.q || 0) * Number(i.price || i.pr || 0) || Number(i.sum || 0) || 0), 0) }); }); }
+    else (r.key === 'Замовлення/замовлення.json' ? (B.orders || []) : (B.n9orders || [])).forEach(o => { if(o && !o.cancel && (o.ttn || r.key !== 'Замовлення/замовлення.json')) v.orders.push({ no: o.no, ext: o.ext || '', date: o.date, ttn: String(o.ttn || '').replace(/\D/g, ''), platform: o.platform || '', payDate: o.payDate || '', rcv: o.rcvDate || '', bg: o.payT === 'bg' ? 1 : 0, n9: r.key === 'Замовлення/замовлення.json' ? 0 : 1, nv: o.npAuto && o.npAuto.nv || null, sum: (o.items || []).reduce((a, i) => a + (Number(i.qty || i.q || 0) * Number(i.price || i.pr || 0) || Number(i.sum || 0) || 0), 0) }); }); }
   npzCache = { t: Date.now(), v }; return v; }
 C.bank = {
   data: () => meta.bank || null,
   state: async () => npRpc('zv_bank_state', { p_owner: own }),
   saveKey: async (fop, token, start) => { if(!isOwner()) throw new Error('Токен може змінити лише власник даних'); const r = await npRpc('zv_bank_key', { p_fop: fop, p_token: token, p_start: start || null }); if(r.nosql) throw new Error('спочатку виконайте SQL у Supabase (кнопка «Скопіювати SQL»)'); return r; },
   saveNp: async (fop, login, token, cert, start) => { if(!isOwner()) throw new Error('Ключ може змінити лише власник даних'); const r = await npRpc('zv_bank_np_key', { p_fop: fop, p_login: login || null, p_token: token, p_cert: cert || null, p_start: start || null }); if(r.nosql) throw new Error('спочатку ще раз виконайте SQL банків у Supabase (кнопка «Скопіювати SQL»)'); return r; },
-  copySql: () => copySqlFile('tools/supabase-bank.sql', /zv_bank_np_run/),
+  copySql: () => copySqlFile('tools/supabase-bank.sql', /zv_bank_np_reg_/),
   refresh: async () => { const r = await npRpc('zv_bank_refresh', { p_owner: own }); if(r.nosql) return r;
     let err = ''; for(let i = 0; i < 30; i++){ await sleep(2500); const p = await npRpc('zv_bank_pull', { p_owner: own }); err = p.err || ''; if(!p.pending) break; }
-    const applied = await bankCheck(true); return Object.assign(r, { err, applied }); },
+    const applied = await bankCheck(true); await npRegCheck().catch(e => console.warn('npreg', e)); return Object.assign(r, { err, applied }); },
   check: f => bankCheck(f),
   np: f => { if(f) npzCache = null; return npzLoad(); },
   /* build 270: створити платіж у Приват24 (непідписаний; підписує власник у банку). pay = {payer, iban, code, name, sum, purpose, again} */

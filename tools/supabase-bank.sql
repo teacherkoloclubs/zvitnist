@@ -477,6 +477,87 @@ begin
   return n;
 end $$;
 
+-- ---------- Склад реєстрів NovaPay за ТТН (build 515) ----------
+-- GetRegister замовляє файл «Реєстр переказів» за місяць, DownloadRegister повертає посилання на готовий файл (готується не одразу).
+-- Файл зберігаємо як є (base64) і віддаємо в рядок zv_data (app 'zv-bank', key 'Банк/Реєстри НП'); розбирає його програма (js/28a-np-regs.js).
+-- Помилка реєстрів пишеться лише сюди: виписка й залишок працюють незалежно від неї.
+create table if not exists public.zv_np_reg (
+  owner uuid not null references auth.users(id) on delete cascade,
+  fop text not null, cl text not null, f date not null,   -- клієнт NovaPay і перше число місяця
+  t date, ext text not null default 'CSV', sid text,      -- sid: № замовленого файлу
+  st text not null default 'new',                         -- new | wait | ok | err
+  n int not null default 0, name text, body text,
+  at timestamptz, ok_at timestamptz, err text,
+  primary key (owner, fop, cl, f)
+);
+alter table public.zv_np_reg enable row level security;
+revoke all on public.zv_np_reg from anon, authenticated;
+
+create or replace function public.zv_np_reg_publish_(p_owner uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare fl jsonb; st jsonb; h text; nowms bigint := (extract(epoch from clock_timestamp()) * 1000)::bigint;
+begin
+  select coalesce(jsonb_agg(jsonb_build_object('fop', r.fop, 'f', r.f, 'x', r.ext, 'n', r.name, 'b', r.body) order by r.fop, r.cl, r.f), '[]'::jsonb) into fl
+    from public.zv_np_reg r where r.owner = p_owner and r.body is not null and r.f >= current_date - 100;
+  select coalesce(jsonb_object_agg(x.fop, jsonb_strip_nulls(jsonb_build_object('ok', x.ok, 'err', x.err))), '{}'::jsonb) into st from (
+    select r.fop, to_char(max(r.ok_at) at time zone 'Europe/Kyiv', 'YYYY-MM-DD') as ok, (array_agg(r.err order by r.f desc) filter (where r.err is not null))[1] as err
+    from public.zv_np_reg r where r.owner = p_owner group by r.fop) x;
+  h := md5(fl::text || st::text);
+  insert into public.zv_data(owner, app, key, body, hash, ts, dev)
+    values (p_owner, 'zv-bank', 'Банк/Реєстри НП', jsonb_build_object('type', 'zv-np-reg', 'files', fl, 'st', st)::text, h, nowms, 'NovaPay')
+    on conflict (owner, app, key) do update set body = excluded.body, hash = excluded.hash, ts = excluded.ts, dev = excluded.dev
+    where public.zv_data.hash is distinct from excluded.hash;
+end $$;
+
+-- один прохід: замовити файли, яким пора (поточний місяць і, до 7 числа, попередній; раз на 3 години), і забрати готові. Помилок не кидає.
+create or replace function public.zv_bank_np_reg_(p_owner uuid, p_fop text, p_jwt text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare today date := (now() at time zone 'Europe/Kyiv')::date; m0 date := date_trunc('month', today)::date; q public.zv_np_reg; d xml; u text; b bytea; r extensions.http_response; e text;
+begin
+  insert into public.zv_np_reg(owner, fop, cl, f)
+    select distinct p_owner, p_fop, a ->> 'cl', m::date from public.zv_bank z, jsonb_array_elements(coalesce(z.np -> 'accs', '[]'::jsonb)) a, unnest(array[m0, (m0 - interval '1 month')::date]) m
+    where z.owner = p_owner and z.fop = p_fop and z.bank = 'novapay' and coalesce(a ->> 'cl', '') <> '' and m >= date '2026-12-01'
+    on conflict do nothing;
+  for q in select * from public.zv_np_reg x where x.owner = p_owner and x.fop = p_fop
+      and (x.st in ('new', 'wait') or x.at < now() - interval '3 hours' and (x.f = m0 or x.f = (m0 - interval '1 month')::date and (today - m0 < 7 or x.ok_at is null))) loop
+    begin
+      if q.st <> 'wait' then
+        q.t := least((q.f + interval '1 month')::date - 1, today);
+        d := public.zv_np_call_('GetRegister', '<Type>1</Type><ClientId>' || public.zv_np_e_(q.cl) || '</ClientId><From>' || to_char(q.f, 'DD.MM.YYYY') || '</From><Into>' || to_char(q.t, 'DD.MM.YYYY')
+               || '</Into><FileExtension>' || q.ext || '</FileExtension><jwt>' || public.zv_np_e_(p_jwt) || '</jwt>');
+        q.sid := public.zv_np_x_(d, 'statement_id');
+        if coalesce(q.sid, '') = '' then raise exception 'NovaPay не повернув номер файлу реєстру'; end if;
+        update public.zv_np_reg x set sid = q.sid, t = q.t, st = 'wait', n = 0, at = now() where x.owner = q.owner and x.fop = q.fop and x.cl = q.cl and x.f = q.f;
+        continue;  -- файл готується; заберемо наступної хвилини
+      end if;
+      d := public.zv_np_call_('DownloadRegister', '<Type>1</Type><Id>' || public.zv_np_e_(q.sid) || '</Id><jwt>' || public.zv_np_e_(p_jwt) || '</jwt>');
+      u := public.zv_np_x_(d, 'url');
+      if coalesce(u, '') = '' then
+        if q.n >= 15 then raise exception 'NovaPay не підготував файл реєстру (стан: %)', coalesce(public.zv_np_x_(d, 'status'), '?'); end if;
+        update public.zv_np_reg x set n = x.n + 1 where x.owner = q.owner and x.fop = q.fop and x.cl = q.cl and x.f = q.f;
+        continue;
+      end if;
+      if u !~* '^https://' then raise exception 'NovaPay повернув посилання не https'; end if;
+      perform extensions.http_set_curlopt('CURLOPT_TIMEOUT', '40');
+      r := extensions.http(row('GET', u, array[]::extensions.http_header[], null, null)::extensions.http_request);
+      if r.status <> 200 then raise exception 'NovaPay: файл реєстру, HTTP %', r.status; end if;
+      b := extensions.text_to_bytea(r.content);
+      if coalesce(length(b), 0) = 0 then raise exception 'NovaPay: файл реєстру порожній'; end if;
+      if length(b) > 3000000 then raise exception 'NovaPay: файл реєстру завеликий'; end if;
+      if coalesce(r.content_type, '') ilike '%text/html%' then raise exception 'NovaPay: замість файлу реєстру прийшла веб-сторінка'; end if;
+      update public.zv_np_reg x set st = 'ok', ok_at = now(), at = now(), err = null, name = public.zv_np_x_(d, 'file_name'), body = encode(b, 'base64')
+        where x.owner = q.owner and x.fop = q.fop and x.cl = q.cl and x.f = q.f;
+    exception when others then
+      e := left(sqlerrm, 300);  -- наступного разу попросимо інший формат: CSV або XLS
+      update public.zv_np_reg x set st = 'err', at = now(), err = e, ext = case when x.ext = 'CSV' then 'XLS' else 'CSV' end
+        where x.owner = q.owner and x.fop = q.fop and x.cl = q.cl and x.f = q.f;
+    end;
+  end loop;
+  perform public.zv_np_reg_publish_(p_owner);
+exception when others then
+  raise warning 'zv_np_reg: %', sqlerrm;
+end $$;
+
 -- щохвилини з розкладу: ФОП, яким пора (раз на 30 хв або «Оновити зараз»). Процедура (не функція), щоб зберегти новий
 -- refresh token окремою транзакцією ще до запитів виписки: навіть якщо далі щось зламається, ключ не загубиться.
 create or replace procedure public.zv_bank_np_run()
@@ -497,6 +578,13 @@ begin
     if jwt is not null then perform public.zv_bank_np_data_(v.owner, v.fop, jwt); else perform public.zv_bank_publish_(v.owner); end if;
     commit;
   end loop;
+  -- build 515: склад реєстрів — окремо від виписки, з уже чинним JWT (сам по собі вхід не робить)
+  for v in select z.owner, z.fop, z.np ->> 'jwt' as jwt from public.zv_bank z where z.bank = 'novapay' and coalesce(z.token, '') <> '' and coalesce(z.np ->> 'jwt', '') <> ''
+             and (z.np ->> 'jwt_exp')::timestamptz > now() + interval '2 minutes'
+             and (z.sent_at > now() - interval '3 minutes' or exists (select 1 from public.zv_np_reg r where r.owner = z.owner and r.fop = z.fop and r.st = 'wait')) loop
+    perform public.zv_bank_np_reg_(v.owner, v.fop, v.jwt);
+    commit;
+  end loop;
   perform pg_advisory_unlock(hashtext('zv-bank-np'));
 end $$;
 
@@ -511,6 +599,8 @@ begin
   if p_token is not null and trim(p_token) = '' then
     delete from public.zv_bank z where z.owner = me and z.fop = f and z.bank = 'novapay';
     delete from public.zv_bank_tx z where z.owner = me and z.fop = f and z.bank = 'novapay';
+    delete from public.zv_np_reg z where z.owner = me and z.fop = trim(p_fop);
+    if exists (select 1 from public.zv_data d where d.owner = me and d.app = 'zv-bank' and d.key = 'Банк/Реєстри НП') then perform public.zv_np_reg_publish_(me); end if;
     perform public.zv_bank_publish_(me);
     return json_build_object('ok', true, 'deleted', true);
   end if;
@@ -541,6 +631,8 @@ revoke all on function public.zv_np_x_(xml, text) from public, anon, authenticat
 revoke all on function public.zv_np_call_(text, text) from public, anon, authenticated;
 revoke all on function public.zv_bank_np_auth_(uuid, text) from public, anon, authenticated;
 revoke all on function public.zv_bank_np_data_(uuid, text, text) from public, anon, authenticated;
+revoke all on function public.zv_np_reg_publish_(uuid) from public, anon, authenticated;
+revoke all on function public.zv_bank_np_reg_(uuid, text, text) from public, anon, authenticated;
 revoke all on procedure public.zv_bank_np_run() from public, anon, authenticated;
 revoke all on function public.zv_bank_np_key(text, text, text, text, date) from public, anon;
 grant execute on function public.zv_bank_np_key(text, text, text, text, date) to authenticated;
